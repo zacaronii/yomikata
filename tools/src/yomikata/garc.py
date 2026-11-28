@@ -11,9 +11,8 @@ and length of its data from the data's offset), and FIMB ("BMIF": the data). A f
 Pokémon X and Y's zones (a/0/1/2) are each a "ZO" container: "ZO", a count of sections, and their offsets. The
 second section is the zone's entities: its length, then the counts of its furniture (0x14 bytes each), people
 (0x30), warps (0x18) and triggers, then those records in that order. A warp is twelve 16-bit numbers: the zone
-and the warp it leads to (the third and fourth), and where it stands (the seventh to ninth: z, the height
-(signed), x), in the units of the player's own place in memory (floats, a tile 18 apart): the bedroom's stairs at
-x 279, z 63, the player on the landing beside them at x 279, z 243.
+and the warp it leads to (the third and fourth), and where it stands (the seventh to ninth: across, the height,
+down; the height signed).
 """
 
 from __future__ import annotations
@@ -105,5 +104,5 @@ def zone_warps(zone: int, data: bytes) -> list[Warp]:
         if at + 0x18 * (k + 1) > len(ent):
             raise GarcError(f"zone {zone}'s warps run past its section")
         w = struct.unpack_from("<12H", ent, at + 0x18 * k)
-        out.append(Warp(zone, k, w[2], w[3], w[8], w[7] - 0x10000 if w[7] >= 0x8000 else w[7], w[6]))
+        out.append(Warp(zone, k, w[2], w[3], w[6], w[7] - 0x10000 if w[7] >= 0x8000 else w[7], w[8]))
     return out

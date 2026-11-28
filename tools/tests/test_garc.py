@@ -60,12 +60,11 @@ def test_the_command_lists_and_extracts_unpacked(tmp_path, capsys):
 
 
 def made_up_zone(warps, people=1):
-    """A ZO container: a header section, then entities with `people` and `warps` (to_zone, to_warp, z, h, x as the
-    record keeps them)."""
+    """A ZO container: a header section, then entities with `people` and `warps` (to_zone, to_warp, x, h, z)."""
     ent = bytearray(struct.pack("<I", 0) + bytes([0, people, len(warps), 0]))
     ent += bytes(0x30 * people)
-    for to_zone, to_warp, z, h, x in warps:
-        ent += struct.pack("<12H", 0, 0, to_zone, to_warp, 0, 0, z, h & 0xFFFF, x, 0, 0, 0)
+    for to_zone, to_warp, x, h, z in warps:
+        ent += struct.pack("<12H", 0, 0, to_zone, to_warp, 0, 0, x, h & 0xFFFF, z, 0, 0, 0)
     struct.pack_into("<I", ent, 0, len(ent))
     head = bytes(0x38)
     return b"ZO" + struct.pack("<H", 2) + struct.pack("<3I", 0x10, 0x10 + len(head), 0x10 + len(head) + len(ent)) + head + bytes(ent)
@@ -74,11 +73,11 @@ def made_up_zone(warps, people=1):
 def test_a_zones_warps_are_read(tmp_path, capsys):
     zones = made_up([[(0, made_up_zone([]))], [(0, made_up_zone([(4, 1, 63, -9, 279)], people=0))]])
     found = [garc.zone_warps(e.index, zones[e.offset: e.offset + e.size]) for e in garc.entries(zones)]
-    assert found[0] == [] and found[1] == [garc.Warp(1, 0, 4, 1, 279, -9, 63)]
+    assert found[0] == [] and found[1] == [garc.Warp(1, 0, 4, 1, 63, -9, 279)]
     with pytest.raises(garc.GarcError):
         garc.zone_warps(0, b"XX" + bytes(16))
     arc = tmp_path / "zones.garc"
     arc.write_bytes(zones)
     assert main(["garc", str(arc), "--warps"]) == 0
     assert [json.loads(line) for line in capsys.readouterr().out.splitlines()] == [
-        {"zone": 1, "warp": 0, "to_zone": 4, "to_warp": 1, "x": 279, "height": -9, "z": 63}]
+        {"zone": 1, "warp": 0, "to_zone": 4, "to_warp": 1, "x": 63, "height": -9, "z": 279}]
