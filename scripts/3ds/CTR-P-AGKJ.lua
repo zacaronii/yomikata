@@ -32,7 +32,9 @@ __module["lib.gyakuten3ds"] = function()
 -- the game indents begins with a full-width space); a shorter page leaves the tail of the one before it behind.
 -- How many of its characters are shown is a word of its own, which rises as the page types and stands once it
 -- has. A page is the first that many characters of the buffer, said once the count has stood the same for STILL
--- frames and the page differs from the last said.
+-- frames and the page differs from the last said; or, when a page gives way to another before then (pressed on
+-- quickly) or the window closes, the page that was there, if it stood QUICK frames and wasn't said. A page that
+-- only goes on (typing again after a pause within it) begins with what stood, and isn't one that gave way.
 --
 -- Both are read where the core shows the FCRAM (azahar_fcram_libretro.so, docs/harness.md), so the same
 -- addresses read over snaps.
@@ -41,6 +43,7 @@ local gyakuten3ds = {}
 
 local MOST = 64
 local STILL = 90 -- longer than the waits within a page (the count stands still while the script pauses)
+local QUICK = 8 -- a page pressed on before STILL: what stood this long when another took its place
 
 --- The page shown: the first `mem.u32(shown)` code points of the buffer at `page`, or nil when there is none.
 local function read_page(page, shown)
@@ -72,8 +75,17 @@ function gyakuten3ds.read(page, shown)
         said, last, stood = nil, nil, 0
     end)
 
+    local function say(text)
+        said = text
+        reader.emit{ text = text, channel = "dialogue", id = _G.text.hash(text) }
+    end
+
     reader.on_frame(function()
         local now = read_page(page, shown)
+        if now ~= last and last and stood >= QUICK and last ~= said and last:find("%S")
+            and not (now and now:sub(1, #last) == last) then
+            say(last)              -- it gave way before STILL: pressed on quickly, or the window closed
+        end
         if not now then
             last, stood = nil, 0
             return
@@ -83,8 +95,7 @@ function gyakuten3ds.read(page, shown)
         if stood ~= STILL or now == said or not now:find("%S") then
             return
         end
-        said = now
-        reader.emit{ text = now, channel = "dialogue", id = text.hash(now) }
+        say(now)
     end)
 end
 

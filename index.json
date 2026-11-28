@@ -1187,7 +1187,7 @@
   },
   "CTR-P-AGKJ": {
    "path": "scripts/3ds/CTR-P-AGKJ.lua",
-   "sha256": "e72e8b09ebc2d56c980bffde8335d85d2ade61ad5b6d890a094f59b949ec8b9b",
+   "sha256": "51755310b318a081214d7902a4c68dd21cc6553dc2fbe620c73219012b5aa746",
    "platform": "3ds",
    "runtime": 1,
    "title": "逆転裁判5 (Gyakuten Saiban 5)",
@@ -1200,7 +1200,7 @@
   },
   "CTR-P-AJ2J": {
    "path": "scripts/3ds/CTR-P-AJ2J.lua",
-   "sha256": "8cc067aa8990cfd6bc6d9b409b54eb519c1a29b22db19c2e897d90aa4bf0da51",
+   "sha256": "203532b9b7b5355ed05440a44b5a45b0d520aa3479b6205e7554ff030a3c91bb",
    "platform": "3ds",
    "runtime": 1,
    "title": "大逆転裁判2 -成歩堂龍ノ介の覺悟- (Dai Gyakuten Saiban 2: Naruhodou Ryuunosuke no Kakugo)",
@@ -1213,7 +1213,7 @@
   },
   "CTR-P-BDGJ": {
    "path": "scripts/3ds/CTR-P-BDGJ.lua",
-   "sha256": "5025a12e0709fec26d188de5399858452a33bf996345d876ea71ca5e952d3c6e",
+   "sha256": "2e8175603e5d4e1593346f4a1273a265c0e9e8314d873c9fb7fdc8c13ceeacf4",
    "platform": "3ds",
    "runtime": 1,
    "title": "大逆転裁判 -成歩堂龍ノ介の冒險- (Dai Gyakuten Saiban: Naruhodou Ryuunosuke no Bouken)",
@@ -1226,7 +1226,7 @@
   },
   "CTR-P-BG6J": {
    "path": "scripts/3ds/CTR-P-BG6J.lua",
-   "sha256": "94f1e3526850ab8a13798c24520403a157690e04fa17fa521edc1372ba403f93",
+   "sha256": "2191feae0911815f652c82ed61fb113f61f437e502d3da150c1b68251879928e",
    "platform": "3ds",
    "runtime": 1,
    "title": "逆転裁判6 (Gyakuten Saiban 6)",

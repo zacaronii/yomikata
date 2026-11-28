@@ -2014,6 +2014,35 @@ def test_shin_megami_tensei_a_row_is_said_when_it_is_written_with_its_voiced_mar
             r.load(bundle(ROOT / "games/sfc/SFC-56A9AAB6.lua"))
 
 
+def gs5_memory(text: str, shown: int, name: bytes = b"GS5_jpn"):
+    """What Gyakuten Saiban 5's script looks at where the core shows the FCRAM: the page's buffer (UTF-32), the
+    count of its characters shown, and the game's name for itself."""
+    return sparse({0x1AF79D3C: "".join(text).encode("utf-32-le") + bytes(8), 0x1AF79C24: struct.pack("<I", shown),
+                   0x1B7ECE20: name})
+
+
+def test_gyakuten_saiban_5_says_a_page_pressed_on_before_it_has_stood_long():
+    """A page is said once its count has stood STILL frames; one pressed on sooner (as a player quick with the
+    button does) is said as the next takes its place, if it stood a little; a pause within a page, after which it
+    only goes on, isn't a page given way. (A long page with a name's reading in 《》, said in a slow run, was
+    missed by a quicker one.)"""
+    first, second = "（あいうえお、かきくけこ　さしすせそ　《たちつてとなにぬね》のはひ）", "まみむめも"
+    moments = ([(first, n) for n in range(1, 10)] + [(first, 10)] * 12                 # types, pauses mid-page
+               + [(first, n) for n in range(11, len(first) + 1)] + [(first, len(first))] * 20   # done; pressed at 20
+               + [(second, n) for n in range(1, len(second) + 1)] + [(second, len(second))] * 95)
+    with rd.Reader(gs5_memory(first, 1), platform="3ds", game_id="CTR-P-AGKJ") as r:
+        r.load(bundle(ROOT / "games/3ds/CTR-P-AGKJ.lua"), "CTR-P-AGKJ.lua")
+        said = []
+        for frame, (text, n) in enumerate(moments, 1):
+            r.read = gs5_memory(text if n else "", n)
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+        assert said == [first, second]
+    with rd.Reader(gs5_memory(first, 1, name=b"GS6_jpn"), platform="3ds", game_id="CTR-P-AGKJ") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/3ds/CTR-P-AGKJ.lua"))
+
+
 def gyakuten_memory(script: bytes, at: int, header: bytes | None = b"GYAKUTEN_SAIASBJ"):
     """What Gyakuten Saiban's script looks at: a section of the game's script in the board's memory, the two
     words in the CPU's memory that say where it has got to and where the section begins, and the cartridge's
