@@ -263,6 +263,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--extract", type=Path, help="a scratch folder to write the archive's files into, by their paths")
     p.add_argument("--script", help="the path of a script in the archive (or, for a script on disk, any) to list instruction by instruction")
     p.add_argument("--functions", action="append", default=[], help="with --script: only the functions whose names match (fnmatch: plc_case_*)")
+    p = sub.add_parser("garc", help="Game Freak's GARC archives (the RomFS's a/0/0/0 … of Pokémon X and Y): each file listed with its size and packing (JSON lines), taken out, unpacked on asking")
+    p.add_argument("file", help="an archive on disk, or with --card the path of one in the card (romfs/a/0/1/2)")
+    p.add_argument("--card", type=Path, help="a decrypted 3DS card image to read the archive from")
+    p.add_argument("--only", action="append", default=[], help="only these files (their numbers, or n.bit for a sub-file); several may be given")
+    p.add_argument("--extract", type=Path, help="a scratch folder to write the files into, by their numbers")
+    p.add_argument("--unpack", action="store_true", help="with --extract: an LZ11-packed file is written unpacked")
+    p.add_argument("--warps", action="store_true", help="the archive is Pokémon X/Y's zones (a/0/1/2): list each zone's warps (where each stands and where it leads)")
     p = sub.add_parser("rvz", help="a GameCube or Wii disc's files out of an RVZ or WIA image (or a plain .iso/.gcm): listed with their sizes (JSON lines, names only), taken out to a scratch folder")
     p.add_argument("disc", type=Path, help="the image: .rvz, .wia, .iso or .gcm")
     p.add_argument("--only", action="append", default=[], help="a pattern of paths (fnmatch: res/Msg/*); several may be given")
@@ -745,6 +752,35 @@ def main(argv: list[str] | None = None) -> int:
                     out.write_bytes(data[e.offset: e.offset + e.size])
         except (OSError, ctr.CtrError, l5.L5Error) as e:
             print(f"l5: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if args.cmd == "garc":
+        from . import ctr, garc
+        try:
+            if args.card:
+                with ctr.Card(args.card) as card:
+                    found = [f for f in card.files() if f.path == args.file]
+                    if not found:
+                        raise garc.GarcError(f"no {args.file} in the card")
+                    data = card.read(found[0])
+            else:
+                data = Path(args.file).read_bytes()
+            for e in garc.entries(data):
+                if args.only and e.name not in args.only:
+                    continue
+                part = data[e.offset: e.offset + e.size]
+                if args.warps:
+                    for w in garc.zone_warps(e.index, garc.unpacked(part)):
+                        print(json.dumps({"zone": w.zone, "warp": w.index, "to_zone": w.to_zone, "to_warp": w.to_warp,
+                                          "x": w.x, "height": w.height, "z": w.z}))
+                    continue
+                packed = part[:1] == b"\x11" and garc.unpacked(part) is not part
+                print(json.dumps({"file": e.name, "offset": e.offset, "size": e.size, "lz11": packed}))
+                if args.extract:
+                    args.extract.mkdir(parents=True, exist_ok=True)
+                    (args.extract / f"{e.name}.bin").write_bytes(garc.unpacked(part) if args.unpack else part)
+        except (OSError, ctr.CtrError, garc.GarcError) as e:
+            print(f"garc: {e}", file=sys.stderr)
             return 1
         return 0
     if args.cmd == "rvz":
