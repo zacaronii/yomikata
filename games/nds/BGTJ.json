@@ -1,0 +1,27 @@
+{
+ "id": "BGTJ",
+ "platform": "nds",
+ "title": "ゴースト トリック",
+ "title_romaji": "Ghost Trick",
+ "versions": [
+  {
+   "header_crc32": "15bb98db"
+  }
+ ],
+ "encoding": "table",
+ "tables": [
+  "tables/nds/BGTJ.tbl"
+ ],
+ "unit": 2,
+ "status": "partial",
+ "sources": [
+  "The harness alone, from the game's file (docs/first-script.md): no reader's snapshots, no memory written; the DS core is melonDS DS",
+  "Chosen offline: of the DS cards not yet in the catalog, a card of Capcom's with much Shift-JIS in its files and a story that opens in talk, with no naming",
+  "Found offline in snaps: the shown lines in the game's own 16-bit codes (find_relative over the opening's narration: one fit), the scene's script unpacked in main memory around them, and the word that walks it a page at a time",
+  "The table: the plain hiragana are 0x40 and up in the order of the syllabary; the other 127 characters were read in play, each page's codes in snaps beside its picture",
+  "Played from power-on through the opening's narration, the talk in the world of the dead, the soul's first trick (a touch, then a drag to the core) and the talk after it",
+  "What the script said in play agreed with the rows read off 35 of 35 pictures, over 3 scenes (12, 11 and 12), compared live",
+  "Calls: 25 of a budget of 40 (by the record)"
+ ],
+ "notes": "Read by the script games/nds/BGTJ.lua. The scene's script lies unpacked in main memory; a word says where it has got to, a page at a time, and a page is said as it begins (a page of narration then shows its lines a press at a time). Not looked at: who speaks, choices, the notebook, saved games. The id BGTJ is the card's game code."
+}
