@@ -30,13 +30,13 @@ catalog's rule stands, nothing of a game goes into the repository.
 
 | | |
 |---|---|
-| `status`, `games` | What is loaded; the library's folders and files |
+| `status`, `games` | What is loaded; the library's folders and files. `status` with `core`: the core's last log lines, its warnings and errors kept apart, its memory map and how it draws (`load` with `log`: the lowest level kept in the log, so that a core's debug lines don't fill it) |
 | `budget` | How many calls a game has had, by the record, and how many it may have; sets the most. Past it the harness takes no further call for the game |
 | `load` | A game in a core, from power-on or from a savestate (one saved here, or a reader's in the inbox). With `state` the one call leaves the game ready at that state: nothing need be run or loaded after |
 | `run` | N frames with buttons and the left stick held. With a script loaded, what it emitted on the way |
 | `run_until` | Runs until a place in memory changes or holds a value, the script emits something, or the picture has stood still; at most a given number of frames. Says how far it ran and why it stopped |
 | `advance_through` | Presses a pattern of buttons over and over while a place in memory says the game is in a mode (a fight, a menu), to get through it between story pages: stops when the mode ends, a watched place changes (the text pointer), at a number of presses, or on time. A picture that stays the same for some presses, or comes again within the last `cycle` presses (6: a menu that takes no button, or one that goes round a few pictures under it, as Chrono Cross's element command does; a blinking cursor, under `still_share` of the pixels, doesn't count; the share is of the game's own screen, without a border around it: a Game Boy game's 160x144 inside a Super Game Boy's 256x224, or else the core's size for it) is backed out of with `back` up to three times, then reported as `stuck`. `buttons` may be a list of presses made in turn, and `first` a few made once before (to set a menu's cursor). `begin` waits so many frames for the mode to begin (a fight's opening plays before its flag is set); a mode that doesn't hold is said to have never begun. Its presses, backs and why it stopped go into the record of calls |
-| `steps` | Several moves in one call: hold buttons, then wait (frames, or until something as `run_until`), repeat, snap (also every few frames of a wait), take pictures. The pictures come back as one sheet. With a script loaded: stop repeating when it says something (`until_event`) or has said nothing for some presses (`until_quiet`), and steps to do whenever it does (`on`: press down and confirm at each choice) |
+| `steps` | Several moves in one call: hold buttons, then wait (frames, or until something as `run_until`), repeat, snap (also every few frames of a wait), take pictures. The pictures come back as one sheet. With a script loaded: stop repeating when it says something (`until_event`) or has said nothing for some presses (`until_quiet`), steps to do whenever it does (`on`: press down and confirm at each choice), and a snap the moment it says text (`said`) |
 | `screenshot` | The picture now |
 | `read` | Memory by address, a region by offset; also as text in the game's own codes, through a table and rules as `code_rule` words them; or as a script with text among its commands (`mixed`: text as text, other bytes as numbers, pointers marked). 4,096 bytes at most: a larger size is cut, and the answer says so (`cut`) |
 | `find` | Where a text or bytes stand, in live memory or in snaps. A text is looked for in Shift-JIS, EUC-JP, UTF-16 either way, UTF-8, Shift-JIS as 16-bit little-endian numbers, and the game's own table when one is given; in parts too, when the whole isn't found. A hit with two characters or more of text standing right before it is said to be the middle of a line, with where the line begins (`mid_line`) |
@@ -47,7 +47,7 @@ catalog's rule stands, nothing of a game goes into the repository.
 | `on_disc` | Whether a stretch of memory lies on the game's disc as it is, and where: if a place's text or font does, every place can be read from the disc without playing to it |
 | `core_options` | The loaded core's options as it declares them, and what was given at load |
 | `snap` | Keeps a moment under a name, and writes it to scratch as an inbox-style snapshot for `yomikata run` and `check` |
-| `snap_lines` | Says what a snap's screen showed, once read off its picture: its lines, or that it has no text. With `screens`, a whole route's in one call |
+| `snap_lines` | Says what a snap's screen showed, once read off its picture: its lines, or that it has no text; with `ruby`, its furigana as [base, reading] pairs, for `compare` to score. With `screens`, a whole route's in one call |
 | `sheet` | The pictures of several snaps as one image, each under its name; with `crop`, only the part the text is in, and with `number` each numbered: a route's screens read by the dozen |
 | `repeat` | Does the same frames or steps again and says whether the game ended up the same: whether the core repeats itself |
 | `differs` | How this moment's memory differs from a snap's, also one another harness wrote |
@@ -62,7 +62,14 @@ catalog's rule stands, nothing of a game goes into the repository.
 | `press_at` | Presses a button when a number in memory comes to a value, several in turn: a press in time (a ring's hand over its mark, a bar that fills). With `tries`, lists of values are tried from this moment, the game put back after each, and what the game held afterwards is given for each |
 | `place_find` | Where a game of three dimensions keeps the character's place: floats that stand while the pad is let go, move with a push and come back with the push the other way, grouped three on end |
 | `walk_3d` | Walks the character of a game of three dimensions to a place on the ground with the left stick: learns from two pushes which way the stick moves the two numbers `place_find` gave (the camera may be turned), pushes toward the place, learning again from its own pushes as the camera turns, and stops when near, when a push no longer brings it nearer (a wall, a talk begun), or at the limit |
-| `explore` | Finds where the character can walk by trying it: pushes each way from where it stands, goes back, and does the same from every place it got to. Gives the places as rows of a map in the game's numbers, with the doors it met, and leaves the game where it was; given a place, puts the game there as it was reached while trying, the pushes going into the record of the way. For ledges, fences and mazes, and for a map too dark to read. With `fight`, presses through the fights its steps bring and maps on |
+| `explore` | Finds where the character can walk by trying it: pushes each way from where it stands, goes back, and does the same from every place it got to. Gives the places as rows of a map in the game's numbers, with the doors it met, and leaves the game where it was; given a place, puts the game there as it was reached while trying, the pushes going into the record of the way. For ledges, fences and mazes, and for a map too dark to read. With `fight`, presses through the fights its steps bring and maps on; `holds` or `also` tell a fight from a fade. With `room`, a push that changes the room is a door, however far it moved |
+| `things_find` | Finds the people and things a map holds by where the game keeps them: records like the party's own, a steady distance apart, each with its place at the same offsets. Gives each one's place, nearest first, the list's stride and address |
+| `meet` | In a game of three dimensions, goes to the people near the player and talks to them, the nearest first, until one answers: finds them by the player's x and z (place_find's floats; an actors' list a steady stride apart, or with `loose` every place with the same spacing), walks to each with `walk_3d`, and holds the script's sayings after a press against a wait without one |
+| `interact` | Tries each thing near the party in turn (things_find's, or places given): walks next to it by explore's way, faces it, presses a button, waits, and says what came (text the script said, the picture changed, the room changed); puts the game back after each try, or keeps one |
+| `expedition` | Walks the rooms one after another until something is said: maps the room (explore), goes through each door found there (by the room value), maps the room beyond, fights pressed through; stops at the first saying with the legs that led there, or gives the rooms as a graph. Given `legs`, walks them again without mapping |
+| `events` | Where an event still waits in the room the game is in, as the loaded script's `events` function says (docs/script-api.md): places ready for explore's `to`. `expedition` with `events` walks to them in each room before its doors, and stops at the first that says something |
+| `replay` | Plays the record of the way from where the game is to a saved state on the same way, with the loaded script on and a snap at each saying (`said`): every talk between two states in one call. Stopped by the call's time, it keeps where it got to (`keep`), to go on from in a later call |
+| `fight` | Plays a fight by a plan and tries again from just before it when it is lost: waits for the fight's mode (paging through the scene with `lead`), keeps the state there, and each time the command menu is up plays the plan's next turn (`heal` instead while HP is low). A game over (a mode, the room changed by the end, or a saying whose id means the title) stops it at once, nothing more pressed, and the next of `plans` is tried from the kept state |
 | `map_picture` | The picture on screen under a grid in those numbers, the character's tile marked: a door or a person seen there can be given to `walk_to`. Takes where the game draws the character, for a picture that doesn't keep it in the middle |
 | `visit` | Goes round a picture's spots with the cursor, presses at each until the script is quiet, and says what it read there: a point-and-click room in one call |
 | `follows` | Places that take given values one after the other over snaps in order: the character being drawn, in a game that keeps no line of text |
@@ -117,21 +124,31 @@ In the order to try them:
    line's, the whole doesn't fit and its rows are tried by twos and alone (`parts`). A window that keeps tiles
    often has a second cell for each character (`stride`: 2) and rows that aren't next to each other: give one
    row.
-4. Surer than one line: `lines`, two or more snaps each with what its screen shows at the same place. One
+4. A game whose script lies packed (compressed, or in codes of its own with dictionary words) may unpack each
+   page whole into a buffer before its window shows it. Snap three pages or more, two snaps or more while each
+   stands and one just before each opens: `page_buffer` gives the stretches the pages differ in that held still
+   while each stood, a buffer kept twice as two stretches that alternate, and when each page was written. A
+   stretch that also moves while a page stands (a tile copy, text scrolled through) is ranked down, one that never
+   stands left out. Stretches are held to the size a page takes: give `size` (the most characters a page shows
+   times the bytes a character takes), or it is estimated from the stretches that stood, those longer than `cap`
+   left out; with one snap a page, a scene's graphics stand and differ per page too, and by length alone they
+   came first (Tales of Phantasia's first pages). It gives bytes only: `find_relative` on its address, or a table, reads them. Final Fantasy V's
+   page buffer (4 rows of 16 cells, `0x7E19D3`) is such a one.
+5. Surer than one line: `lines`, two or more snaps each with what its screen shows at the same place. One
    place must fit them all, and the characters the lines share must have the same code, so lines without a
    repeat will do.
-5. A script read where it lies keeps each line somewhere else, so two moments share no place: `apart`, several
+6. A script read where it lies keeps each line somewhere else, so two moments share no place: `apart`, several
    lines of one scene looked for together in one memory, each wherever it is. Two of them must share three
    characters or more. Give kana stretches: a game may keep kanji in two bytes, and a name the player chose
    as a code that stands for it, and either breaks a line that is taken as one code a character.
-6. A game that lets the player enter a name tells its codes outright. On the naming screen, snap, enter one
+7. A game that lets the player enter a name tells its codes outright. On the naming screen, snap, enter one
    character, snap, enter another, snap: the places that took a value one after the other are the name, and
    the values are those characters' codes. `entered` does this from the snaps and the characters. A few kana give the rule the rest follow (a row, an offset between
    hiragana and katakana), and with a handful of codes a plain `find` by bytes finds the dialogue. This is what
    found Final Fantasy IX's text, after every search by the line itself had failed.
-7. The codes it gives are the start of the game's table. With them as a table, `find` (`table`) looks for
+8. The codes it gives are the start of the game's table. With them as a table, `find` (`table`) looks for
    other lines, and each new line adds characters.
-8. A game may hold nothing that says which line is on screen once the line stands: it points at the line only
+9. A game may hold nothing that says which line is on screen once the line stands: it points at the line only
    while it types. Press, then snap through the typing (`steps` with `wait`, `every` and `snap`), and ask
    `refs` over those snaps for what points into the line: a word that does in some moments only is the one
    that follows it. `pointed` then reads the record or stack that word is in as strings. This is what found
@@ -184,6 +201,11 @@ In the order to try them:
    Read a place off an explored map with its `ruler` (a mark at every fifth column, numbered), not by
    counting characters: on Xenogears a passage was taken for nine columns east of where it was, and a walk
    "to" it found nothing. The map itself is the same each time from one state.
+   A place kept in pixels (Tales of Phantasia: x at 0x7E14A0, y at 0x7E14A2, 32 a push of 16 frames) makes
+   every pixel a push can end on a place of its own: a village was 1,300 places and the call's time ran out each
+   time, with every push a "door" at the default `jump`. `explore` now says so (`hint`: the pushes' distance as
+   a `grid` to give with `whole`); in cells a push is one place. Not reaching the place asked for, it walks to
+   the nearest place it got to and says where it stopped (`stopped_at`), so the next call goes on from there.
    With `to`, `explore` stops trying as soon as it is there, and tries the places nearest to it first: a walk
    across a room is a few seconds, and across Mother 2's hill (93 pushes) under a minute, where trying evenly
    ran out of time. A long `step` (16) with four ways covers ground fastest. What it can't see: a door whose
@@ -201,6 +223,39 @@ In the order to try them:
    there. The answer counts the fights and lists each (`fought`: where, presses, why it stopped); a walk with
    `to` keeps their presses in the record of the way. A `begin` is waited after every new place's step, so
    a flag set at once (found with `grouped` against a snap of the opening) maps fastest.
+   Chrono Cross showed two things `explore` couldn't see. Its rooms change without the place jumping (the party
+   walks out of a walkway and a stairwell by hand, and 526 places of the stairwell gave no door at `jump` 5):
+   `room`, an address that changes with the room (`room_size` bytes, default 1), makes a push that changes it a
+   door, however far the place moved. And its fight flag (0x80037E52) is also set by the fade of a room change:
+   16 false fights on one walkway. `fight` takes `holds`, the frames the mode must stand before it is a fight (a
+   fade drops it within a few), and `also`, a second mode that must hold with it; a mode that fails either is no
+   fight, its frames are kept and nothing is pressed.
+   Without a save from further on, the way a story moves is found by trying what a map holds. `things_find`
+   reads where the game keeps its people: from the party's place (as `explore` takes it) it looks for places
+   near it in memory that stand a steady distance apart (a list of records like the party's own) and gives the
+   likeliest list, nearest first, with the stride and where it starts. `interact` then tries each: it walks next
+   to the thing with `explore`'s `to`, faces it, presses `a` (or `button`), waits `wait` frames, and says what
+   came: how much the loaded script said, how much of the picture changed, whether the room changed (`room`).
+   It puts the game back after each try, so a call costs no way; `keep` leaves the game after the try it names,
+   its moves in the record. A thing that walks is tried where it stood when the list was read.
+   Where the story moves by walking rather than talking (Final Fantasy VI's town and mines, Chrono Cross's
+   fortress), `expedition` walks from room to room: it maps the room it is in with `explore`, walks to each door
+   found there and pushes through (`through` frames, then waits for the room value to change), maps the room
+   beyond, and keeps going, the rooms a graph by their room value. Fights are pressed through as `explore`'s
+   `fight` says (with `holds`). It stops at the first text the loaded script says, with the game left there and
+   its moves in the record, and gives the `legs` from where it began: each a door's place and its push. Given
+   back as `legs`, they are walked again without mapping, so a later call reaches the same place in a few
+   seconds. Without a saying it gives the graph and the legs to each room, and puts the game back. `avoid` names
+   rooms not to map (the way back): a door into one is noted only.
+   Final Fantasy VI's mines were its first real test, and taught three things. A fight's command cursor may sit on
+   an empty list: the fight watch takes `first`, presses made once as a fight begins (`[["up"]]` there), as
+   `advance_through` does. After a fight the field takes a moment to come back, and a push made at once moves
+   nobody, so the map took each place a fight ended on for a dead end: the watch now waits `after` frames (60) once
+   a fight ends. And where a fight comes every few steps, a whole room doesn't map within a call's two minutes:
+   `explore` with `to` far off in the way the story goes (it tries the places nearest the goal first) crossed the
+   same room in one call, fourteen fights pressed through. So `expedition` takes `heading` (up, down, left or
+   right): it crosses each room towards that side the same way, the places nearest it first, and tries the doors
+   met on the way, instead of mapping every room whole.
    The words a place is read from may hold only on some maps: in Dragon Quest I & II they did in the first room
    and read 0xF8 and 0 after the stairs. After a change of map, push once by hand and read them before trusting
    a walk; `cursor_find` again where they don't move.
@@ -441,6 +496,18 @@ screen all its rows with `snap_lines`, as for any other game, and each is held t
 screen before it in its scene left standing. Mother 3 (two rows, scrolling) was checked both ways, by rows
 worked out by hand and by `scrolls` on whole windows, and they agree.
 
+What a live `compare` counts is what the script said when the snap was taken: after a fix to the script or its
+table, the old snaps still hold the old script's sayings. `reread` with `live` runs the script as it now is over
+each snap's memory instead, every snap the same way (those taken with no script loaded too), and the answer, the
+bar and the record (`reread` in the call's outcome) count how many were re-read. It is a check of a fix before
+the calls of a fresh run, not a way to the bar: the bar is never met with it, since it counts what was said in
+play (when a page is said, whether it repeats), which a still snap can't show. It suits a script that reads a
+whole page from where it stands; one that says a line only as it appears reads nothing from a still snap.
+
+A snap keeps memory, not the cartridge, and a script whose build check reads the cartridge's header (a Super
+Famicom's at `0xC0FFC0`) refused every snap under `compare` before it was given one. `compare` now gives it the
+loaded game's cartridge, over snaps of that game only, as `docs/script-api.md` says ("Over a snap").
+
 ### Snaps on disk
 
 A snap is written to `snaps/` in scratch as an inbox-style snapshot: `<name>.ram.gz`, a `<name>.<region>.gz`
@@ -473,6 +540,51 @@ height (several copies of one place are usual: the character, the camera's targe
 and a place in them: two pushes teach it which way the stick moves them, and it steers there, refitting the way
 from its last pushes as the camera turns, and leaving out pushes that didn't move (a wall). It stops and says so
 when it gets no nearer. A talk or a scene that begins on the way stops it too; the script's events are counted.
+`meet` puts the two together to find someone to talk to: from the player's x and z it finds the places near
+it that hold actors (a list of records a steady distance apart with the player's own among them, or, for a game
+that keeps them anywhere in its heap, every place with the same spacing of x and z: `loose`, with `least` to
+leave out the player's own parts), walks to each in turn from where it began, and presses there; what the
+script says after the press and not in a wait without it is an answer. Where a game's stage files say where its
+people and doors stand, `targets` gives meet those places instead: `yomikata placements` reads them off the disc
+(GameCube Zelda stages first: the actors, doors and starting points of a stage's or a room's .dzs/.dzr, with
+their names and world x, y, z), and meet walks to each, nearest first, with `walk` passing walk_3d's ledge guard
+on. Wind Waker's Outset Island is res/Stage/sea/Room44.arc; its opening's people are the chunk ACT0. Between the
+character and a place there are often cliffs, walls and drops a straight walk runs into: `yomikata route` works
+out a way round them offline, from the stage's own collision (GameCube Zelda's room.dzb first). The ground facing
+up becomes floors in cells, walls shut the floors they stand in, steps up to `--up` and down to `--down` join them,
+and A* finds the way, pulled straight to a few corners; `--low` leaves out floors under water (Wind Waker: 1).
+Things placed on the ground that aren't in its collision (a tree, a barrel, other people) are gone round with
+`--avoid CHUNK` (Wind Waker: ACTR, SCOB, and the scene's layer, ACT0 in the opening); `--through NAME` leaves
+out those walked through (Wind Waker's grass, kusa*), which would otherwise squeeze the way against a fence.
+What got Wind Waker's hero from the pier to a villager: `route --low 1 --margin 6 --avoid ACTR --avoid ACT0
+--avoid-radius 60 --through kusa*`, then meet with that target and its way, walk {height (the player's y),
+fall 60, floor 35, settle 20, lag 10, push 8, way_near 40, patience 20, limit 6000}, reach 150, and keep. Its
+height reads 30 above the collision's floor (the pier at 150 reads 180; swimming 30 over the sea at 0).
+Each line it prints is one of meet's `targets` with its `way`, which walk_3d walks in turn (`way`, `way_near`).
+A character that turns and speeds up slowly, as one swimming does, moves the way it was going at the start of a
+push: walk_3d's `lag` leaves those first frames out of what it learns of the stick's way. A game that hops
+the character up a step reads high for a moment: when the ledge guard refuses every way, it stands still for 30
+frames and tries them once more from where the character landed (its refusals give the two heights).
+
+A game may show text by more than one way (its talk window by one, a cutscene's or an event's pages by
+another), and a script that reads one hears nothing of the other. `yomikata state-text` finds the other offline:
+save two states with it on screen on different pages, give each the opening of its page and an anchor RAM
+begins with (a GameCube's disc ID); it lists the words that point into the page in every state (with how far
+in), and the roots one level up that hold them at the same offset in every state: an address, an offset, then
+the text, for the script to read. meet counts a page that comes as the player arrives, and not standing still
+where the call began, as an answer (`by` arrival): a talk that starts on its own as the player comes near. A game that walks by the stick alone
+(the pad does nothing) is mapped with `explore` and `expedition` given `stick`: eight pushes of the stick in
+place of the pad's, named n, ne, … (the stick's ways, which turn with the camera); a door found so is pushed
+through by the same way.
+
+`walk_3d` steers in a straight line, which walks off a pier or a ramp. Given `height` (the float of place_find's
+three that stood) it guards each push: the push is made from a state saved before it, and one that drops the
+height more than `fall` (or sets a `water` mode) is undone, and the next-best way tried, 22.5 degrees either side
+and on round, then shorter pushes; the refused pushes are listed in the answer. Where the stick's ways turn with
+the camera, `yaw` (the camera's turn: an s16 of a turn in 65536, or a float in radians with `yaw_kind`) turns the
+way learnt at the start by how far the camera has turned since, in place of learning it again from the last
+pushes. Wind Waker's player is the floats at
+0x80ACF694 (x) and 0x80ACF69C (z), its actors in the heap.
 
 ### Waypoints
 
@@ -591,6 +703,34 @@ twice, once in a sentence and once alone. Gyakuten Saiban: 1,351 characters from
 calls; the 276 read in play all agree; the other 1,075 are read once. A font packed in the cartridge, or one
 whose codes aren't glyph numbers, wants its own way in (`yomikata font` from video memory, `glyphs`).
 
+A DS game keeps its font and its script as files on the card, often packed (LZ77, types 0x10 and 0x11), not at
+an address. `yomikata nitro` lists a card's files (NitroFS: by their paths, with the two programs and their
+overlays) with each one's size and packing, takes out those asked for into a scratch folder, unpacked, and with
+`--streams` finds the packed sections inside a file that holds many (an archive of a game's whole script):
+
+```
+yomikata nitro game.zip                                          # every file: path, size, packing (JSON lines)
+yomikata nitro game.zip --only "*.imb" --extract /scratch/work/ds --unpack
+yomikata nitro game.zip --only mes_all.bin --streams --extract /scratch/work/ds --unpack   # each section too
+```
+
+A GameCube or Wii game keeps its messages and fonts as files on the disc too, and a disc in the library is most
+often an RVZ image (Dolphin's compressed form; WIA is its older kin). `yomikata rvz` lists a disc's files and
+takes them out, as `nitro` does a card's, from RVZ, WIA or a plain .iso/.gcm. A Wii disc's files are in its
+partitions, named `P0/…`, `P1/…` (the game's is most often the last); an image keeps them decrypted, so no key is
+needed. It was written from Dolphin's public description of the two formats (docs/WiaAndRvz.md in Dolphin's
+repository), with no code of Dolphin's; RVZ's pseudorandom padding, which is never a file's, is read back as
+zeros. RVZ is compressed with Zstandard: the tools need the `zstandard` package for it (in the server extra).
+Wind Waker: 2,159 files, `res/Msg/bmgres.arc` its messages; Twilight Princess: 3,678 in its second partition.
+
+```
+yomikata rvz game.rvz --only "res/Msg/*" --extract /scratch/work/gc
+```
+
+A font file taken out so is drawn with `rom-font` on it as on a cartridge. Gyakuten Saiban 4: `fonts.imb`, 1,840
+glyphs of 16x16 in four 4-bit tiles, in code order from 0x90 (`rom-font fonts.imb --at 0 --first 90 --form
+tiles4`); `mes_all.bin`, the whole script in 113 sections, each found by `--streams`.
+
 The order of reading a font, then:
 
 1. your own reading of each glyph, off a sheet (`yomikata glyphs`, or the harness's `glyph_pairs` for a font
@@ -602,6 +742,28 @@ The order of reading a font, then:
 4. every reading the two readers differ on, and every one the order doubts, read in a sentence of the game's
    text: `glyph-read --text` prints one for each, from a dump (`yomikata disc-text`, or `run --dump`), or
    read it in play. A reading none of this settles is left out of the table.
+
+For a font of a thousand kanji or more, `yomikata font-read` turns that round: the second reader reads first,
+and you check its readings against the glyphs. It takes the font as rom-font does (a cartridge, a disc, or a
+file taken out of a card with `nitro`):
+
+```sh
+yomikata font-read fonts.imb --at 0 --first 90 --count 1840 --ocr work/ocr.tsv          # from manga-ocr's environment
+yomikata font-read fonts.imb --at 0 --first 90 --count 1840 --readings work/ocr.tsv \
+    --rows work/rows.txt --pairs work/pairs --draw ZenKakuGothicNew-Medium.ttf            # each glyph beside its reading
+yomikata font-read ... --readings work/ocr.tsv --rows work/rows.txt --fix work/fix.txt \
+    --check work/check --draw ... --tbl work/table.tbl                                    # the corrections, again
+```
+
+From each reading of a glyph alone it takes a pick: its first kanji (alone, a glyph often comes back as a word:
+a kanji and the kana after it), else the reading when it is one character, else nothing. `--rows` gives readings
+of your own first, rom-font's rows (signs and kana, which the second reader gets wrong more than kanji). On the
+`--pairs` sheets each glyph stands beside its reading in a real font, so one that is wrong shows at a glance;
+write what is wrong into `--fix` (`HEX=character`, `HEX=` for an icon). `--check` draws the corrections alone,
+each beside its glyph, and the glyphs the table gives one character to between them: read those again,
+against the glyph and not the sheet, and settle the twice-given in a sentence. Gyakuten Saiban 4: 1,840 glyphs
+in no calls; of 377 corrections, 12 were a column off on the sheet they came from, which the check found; the
+table rebuilt with the tool is the one merged.
 
 Where a game brings its kanji as pictures with each scene (Metal Gear Solid: 36 bytes a picture, after the
 scene's lines), there is no font to read once: let the script, in a copy for trying, log each picture it has no
@@ -734,11 +896,45 @@ way. A snap taken while a script is loaded keeps what the script said since the 
 `compare` with `live` counts that against the snap's lines instead: step to each line with `until` on the
 script's event, wait until the line stands, snap, and read the picture.
 
+### Fights that are lost
+
+Pressing one button through a fight wins the random ones and loses a boss: Final Fantasy VI's first boss, fought
+that way, sent the game back to its title, and the presses went on into the opening. The fight watch (explore's
+and expedition's `fight`, and the `fight` tool) knows a lost fight: give it `game_over`, modes that mean one, or
+`room`, the room value, which a return to the title changes, or (in the `fight` tool, which hears the script)
+`said_ids`, the ids of the title's or the opening's first sayings (ids, not text). It stops at once and says so.
+A `plan` plays the fight instead of a button: turns, each the steps that pick a command and its target, played
+each time the command menu is up (`menu`, a mode the game sets while it waits for a command), round and round
+(`cycle`) or keeping to the last; `heal`, a turn played instead while an HP the game keeps is below a number.
+`idle` presses a button every so often while no command menu is up: a fight may stop for a talk that waits for
+it (Final Fantasy VI's first boss does, twice), and without it the try ends after a minute with no menu. The
+`fight` tool keeps the state at the fight's start and, when a plan loses, tries the next of `plans` from there:
+a lost fight costs one try, not the way back from the title. A picture of how each try ended comes back with it,
+and a won fight's state is kept too (`<keep>-won`). A lost fight may show it late: Final Fantasy VI's ends its
+fight's mode at once, and leaves the map only after a word and a fade, so the room and the game-over modes are
+watched for `over_wait` frames after the fight (600 unless said); a check made just after it took a loss for a
+win. What a game's menu, commands and HP are
+belongs in its notes; the tool takes only addresses and buttons.
+
 ### A call's time
 
 A call that runs the game stops by itself after `--call-seconds` (120 unless said) and says so: `"stopped":
 "time"`, with how far it got; the game stands where it stopped and the next call goes on. This is what a slow
 core does to a long run, and nothing is lost by it.
+
+A session's game lasts only as long as the session, though: "the next call" means one in the same session. To go
+on in a later one, the walking tools save their progress when they stop on time, given `keep` (a state's name):
+`explore` towards a place keeps the nearest place it got to; `expedition` keeps where its walk to an event's place
+got to, or else the last room it reached; `replay` keeps how far it played. Each is a state with its way beside it,
+as `state_save` makes: load it and call the same again to go on. This is one mechanism, the record of the way. A
+kept state's way can be played again exactly with `replay`, from any state on it; `expedition`'s `legs` are the
+same walk as a recipe instead (go to a door's place, push through it), which explores again and so may take
+another path through a room, but needs no state.
+
+`replay` plays that record from where the game is to a saved state: load a state, replay to a later one saved on
+the same way (the way to it must go through where the game stands), with the script on and `said` snapping each
+saying. Every talk between two states, seen again in one call: Mother 3's opening, 31 screens over four scenes,
+took 3 calls this way, after pressing through single states had taken 13 and found little.
 
 A core that hangs inside one frame can't be stopped that way. A call that hasn't come back a minute after its
 time is answered with an error that says so, and the harness ends: its container goes, states and snaps in
@@ -758,9 +954,45 @@ claude mcp add yomikata-harness -- "$PWD/tools/scripts/harness.sh"
 ```
 
 The image is `tools/Dockerfile.harness`: the tools image with Mesa's software OpenGL and the libraries the
-Dolphin core needs. A core that needs a BIOS looks for it in `system/` under scratch, or in a folder of its own
+Dolphin core needs, and cores built with a patch of ours where the official build doesn't give out what a script
+needs (`tools/cores`, never sent upstream). Today that is one: `genesis_plus_gx_vram_libretro.so`,
+genesis_plus_gx at a pinned commit with `genesis_plus_gx-video-ram.patch`, which answers `RETRO_MEMORY_VIDEO_RAM`
+with the VDP's 64 KB (a snap then keeps a `vram` part, its words put back in the console's order). `load` takes a
+core from the cores folder first and from the image's built ones (`/opt/yomikata/cores`, or
+`YOMIKATA_BUILT_CORES`) where the folder hasn't the name. The built core has a name of its own, so a state made
+with the official build is never loaded into it, nor one of its own into the official build. Genkan's Mega Drive core carries the same patch; the two are kept the same. A core that needs a BIOS looks for it in `system/` under scratch, or in a folder of its own
 given as `YOMIKATA_SYSTEM` (mounted read-only): your own console's, never one from elsewhere. PCSX ReARMed plays
 most games without one; some show nothing until it has one.
+
+### 3DS
+
+Azahar (`azahar_libretro.so`) runs a decrypted card image (`.3ds`), drawing with OpenGL (the harness image's GL
+runner). Its official build describes only the memory the game has when it is loaded (a small area at
+0x0FFC0000 and the 6 MB of VRAM at 0x1F000000), not the heap and the linear heap the game makes after, and gives
+no system RAM. The harness image builds it again with `tools/cores/azahar-fcram.patch` as
+`azahar_fcram_libretro.so`: the FCRAM whole as the system RAM (128 MB; 256 MB on a New 3DS model), which the
+harness shows at the linear heap's address, 0x14000000 (the linear heap is the FCRAM, page for page), and the
+process's memory described again whenever its areas change (the heap at 0x08000000, at its own addresses). Its
+`retro_run` emulates until a frame is drawn, so frames count as on other consoles; the first frames after a load
+are black while it builds its shader cache. A game's files: `yomikata ctr` (its ExeFS and RomFS). Level-5's archives inside one (XFSA, .fa) and its compiled scripts (XSEQ, .xq/.xs), as the Layton
+games have them: `yomikata l5` (with `--card`, read from the card; `--script` lists a script instruction by instruction). Game Freak's GARC archives (Pokémon X and Y's
+numbered a/0/0/0 … files): `yomikata garc` (`--unpack` undoes LZ11; `--warps` over the zones' archive, a/0/1/2,
+lists each zone's warps: where each stands and the zone it leads to).
+
+The core's own settings are already its cheapest for reading (CPU JIT on, HLE audio, 1x resolution, no texture
+filtering, hardware shaders on): from the same state of Gyakuten Saiban 5, 1800 frames took 27.9 s with them,
+35.0 s with hardware shaders and accurate multiplication off, and 35.7 s with the CPU clock at 50% as well. The
+New 3DS model is the default, and Gyakuten Saiban 5's addresses were found on it (the Old 3DS model, whose
+FCRAM is half the size, wasn't tried: its states and heap may not match). A page that types
+slowly is cheapest pressed through with a step that waits until the script says it (`until: {"event":
+"dialogue", "limit": …}`) rather than on a fixed beat.
+
+A window made anew for each talk moves in the heap, so no fixed address reads it (Tobidase Doubutsu no Mori's
+talk window, a new one at each talk). If no pointer reaches it at one level, its own header can: the words it
+always begins with (sizes, flags, floats of 1.0, pointers to itself or its buffer's end, a fixed distance apart)
+are distinctive enough to occur once. The script scans a stretch of the FCRAM for them in reads of under 1 MB,
+only when the header it found stops holding and at most every so many frames while there is none
+(games/3ds/CTR-P-EGDJ.lua). Find the header by comparing the bytes before the text in snaps of two scenes.
 
 ### Saturn
 
@@ -798,6 +1030,24 @@ is the pad's left stick (`stick` in `steps`); the other buttons weren't needed a
 name and village keyboards choose a row of kana with the stick, and the N64's A (`b`) puts the kana the stick
 points at; Start ends the name. Holding the stick up and pressing `b` gave a kana each time, which was enough to
 get past both.
+
+### DS
+
+The core for a DS is melonDS DS (`melondsds_libretro.so`, the official nightly build). Of the three DS cores it is
+the one kept up, and the one that describes a memory map: the main memory (4 MB at 0x02000000, as scripts read
+a DS's, layout.py), the ARM9's ITCM at 0 and its DTCM, which the core puts at 0x0E000000 (the DTCM moves; a
+script reads the main memory). It needs no BIOS or firmware (it has its own) and draws in software by default
+(`melonds_render_mode` `software`), so it runs in the tools image as well; the two screens come one above the
+other, 256x384 (`melonds_screen_layout1` `top-bottom`, no gap). DeSmuME and the older melonDS give the main memory
+alone and no map. None of the three gives the video memory out: a game whose text is only in its screens' tiles
+would need it from the core's savestate, as a PlayStation's is (vram.py), which is not written yet. A DS game's
+files are inside the card (NitroFS), not at an address: a font or a script's text in them is read from the
+card's files offline.
+
+**Touch.** The lower screen is touched with the button `touch` in `steps` (and anywhere buttons are taken): while
+it is held, the screen is pressed at the stick's place, -1 to 1 across the core's whole picture each way (the
+lower screen is the lower half: y from 0 to 1). It goes into the record of the way as a button and a place, as a
+push does.
 
 ### Does a core repeat itself?
 

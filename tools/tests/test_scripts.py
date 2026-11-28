@@ -2014,6 +2014,35 @@ def test_shin_megami_tensei_a_row_is_said_when_it_is_written_with_its_voiced_mar
             r.load(bundle(ROOT / "games/sfc/SFC-56A9AAB6.lua"))
 
 
+def gs5_memory(text: str, shown: int, name: bytes = b"GS5_jpn"):
+    """What Gyakuten Saiban 5's script looks at where the core shows the FCRAM: the page's buffer (UTF-32), the
+    count of its characters shown, and the game's name for itself."""
+    return sparse({0x1AF79D3C: "".join(text).encode("utf-32-le") + bytes(8), 0x1AF79C24: struct.pack("<I", shown),
+                   0x1B7ECE20: name})
+
+
+def test_gyakuten_saiban_5_says_a_page_pressed_on_before_it_has_stood_long():
+    """A page is said once its count has stood STILL frames; one pressed on sooner (as a player quick with the
+    button does) is said as the next takes its place, if it stood a little; a pause within a page, after which it
+    only goes on, isn't a page given way. (A long page with a name's reading in 《》, said in a slow run, was
+    missed by a quicker one.)"""
+    first, second = "（あいうえお、かきくけこ　さしすせそ　《たちつてとなにぬね》のはひ）", "まみむめも"
+    moments = ([(first, n) for n in range(1, 10)] + [(first, 10)] * 12                 # types, pauses mid-page
+               + [(first, n) for n in range(11, len(first) + 1)] + [(first, len(first))] * 20   # done; pressed at 20
+               + [(second, n) for n in range(1, len(second) + 1)] + [(second, len(second))] * 95)
+    with rd.Reader(gs5_memory(first, 1), platform="3ds", game_id="CTR-P-AGKJ") as r:
+        r.load(bundle(ROOT / "games/3ds/CTR-P-AGKJ.lua"), "CTR-P-AGKJ.lua")
+        said = []
+        for frame, (text, n) in enumerate(moments, 1):
+            r.read = gs5_memory(text if n else "", n)
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+        assert said == [first, second]
+    with rd.Reader(gs5_memory(first, 1, name=b"GS6_jpn"), platform="3ds", game_id="CTR-P-AGKJ") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/3ds/CTR-P-AGKJ.lua"))
+
+
 def gyakuten_memory(script: bytes, at: int, header: bytes | None = b"GYAKUTEN_SAIASBJ"):
     """What Gyakuten Saiban's script looks at: a section of the game's script in the board's memory, the two
     words in the CPU's memory that say where it has got to and where the section begins, and the cartridge's
@@ -2380,3 +2409,31 @@ end)
     assert texts == ["あいう　え�あ", ".#."], texts
     assert len([m for m in logs if m.startswith("glyph ")]) == 1                      # the glyph it lacks
     assert any(m.startswith("glyph ") and " 6x12x1 " in m for m in logs)
+
+
+def test_a_dictionary_names_pictures_that_are_not_text():
+    """lib/glyphs.lua: `# not text: <HASH> …` lines (a comment to anything else that reads the file) name pictures a
+    game draws where its glyphs go that aren't text (a menu's cursor); `dictionary:text` says false for them, and
+    a note after the hashes isn't taken for one. Other pictures read as before."""
+    cursor, glyph = b"\x01" * 4, b"\x02" * 4
+    data = {"glyphs": f"# made up\n# not text: {fnv(cursor)} (a cursor, a hand)\n{fnv(glyph)}=あ\n".encode()}
+    script = bundle_text("""
+local glyphs = require("lib.glyphs")
+local dictionary = glyphs.open(reader.data("glyphs"))
+reader.on_frame(function(frame)
+    if frame ~= 1 then return end
+    local out = {}
+    for _, picture in ipairs({ "\\1\\1\\1\\1", "\\2\\2\\2\\2", "\\10" }) do
+        if dictionary:text(picture) then
+            out[#out + 1] = dictionary:read(picture, 2, 2, 8) or "?"
+        else
+            out[#out + 1] = "-"
+        end
+    end
+    reader.emit{ text = table.concat(out) }
+end)
+""")
+    with rd.Reader(lambda address, size: b"", platform="gc", game_id="GXXJ01", data=data) as r:
+        r.load(script, "t.lua")
+        r.frame(1)
+        assert [e["text"] for e in r.take("text")] == ["-あ?"]

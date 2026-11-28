@@ -17,7 +17,7 @@
   },
   "AGB-A3UJ": {
    "path": "games/gba/AGB-A3UJ.json",
-   "sha256": "7754621aa6de6484e178fb49cb958285736672d83c0a2f7c1c82af17ff5cbf3c",
+   "sha256": "864aee131ce87912298a0bb57a0dbb93f2f11f6527d0346b5f09ee66cf974136",
    "platform": "gba",
    "encoding": "table",
    "status": "partial"
@@ -36,6 +36,13 @@
    "encoding": "shift_jis",
    "status": "partial"
   },
+  "AGB-AGSJ": {
+   "path": "games/gba/AGB-AGSJ.json",
+   "sha256": "35d2c6931cb194cebfc6ce2aa1428b710272a69f3c15f1950191d65974a4b803",
+   "platform": "gba",
+   "encoding": "compressed",
+   "status": "partial"
+  },
   "AGB-ASBJ": {
    "path": "games/gba/AGB-ASBJ.json",
    "sha256": "ac9bc21808950dcd5c852966c2ce9259e0324d59b9dfb6c0df2f09d2cb0d0491",
@@ -48,6 +55,13 @@
    "sha256": "7ab5f31ae181f335014519f103c793e5371c25209f675ac5402f143a0a106c10",
    "platform": "gba",
    "encoding": "shift_jis",
+   "status": "partial"
+  },
+  "AGCJ": {
+   "path": "games/nds/AGCJ.json",
+   "sha256": "9bb86a68c9210081e44f5cf988ee51d6974b0e438924ce67aafc5618d41561a2",
+   "platform": "nds",
+   "encoding": "table",
    "status": "partial"
   },
   "CGB-AAUJ": {
@@ -78,11 +92,53 @@
    "encoding": "table",
    "status": "partial"
   },
+  "CTR-P-AGKJ": {
+   "path": "games/3ds/CTR-P-AGKJ.json",
+   "sha256": "9f9fe36309138aa16402e393374ee2d4c316c0085288b1b340eb6b776ed657ae",
+   "platform": "3ds",
+   "encoding": "utf32le",
+   "status": "partial"
+  },
+  "CTR-P-AJ2J": {
+   "path": "games/3ds/CTR-P-AJ2J.json",
+   "sha256": "543678931653bed507d07bfb1e093b7fa48326ce9f62ad27a8095a4eb114a37a",
+   "platform": "3ds",
+   "encoding": "utf32le",
+   "status": "partial"
+  },
+  "CTR-P-BDGJ": {
+   "path": "games/3ds/CTR-P-BDGJ.json",
+   "sha256": "f646af417584771c3866eaf029697939a5ea2dc2088c48300e932f8318bc99ac",
+   "platform": "3ds",
+   "encoding": "utf32le",
+   "status": "partial"
+  },
+  "CTR-P-BG6J": {
+   "path": "games/3ds/CTR-P-BG6J.json",
+   "sha256": "41447f7df85825cce138fe823cc5bad443bff8a8c2d9ceedd8a1225b8d0dd210",
+   "platform": "3ds",
+   "encoding": "utf32le",
+   "status": "partial"
+  },
+  "CTR-P-EGDJ": {
+   "path": "games/3ds/CTR-P-EGDJ.json",
+   "sha256": "108d09004a2aa09b6384c4f95599580ebc3d3a77046efc9c0c8ee48d5b556aca",
+   "platform": "3ds",
+   "encoding": "utf16le",
+   "status": "partial"
+  },
   "FC-20CC079D": {
    "path": "games/fc/FC-20CC079D.json",
    "sha256": "eaeec44b4af93659063fdd9d3f876f7e9696874deb7304f40466ca11f6302231",
    "platform": "fc",
    "encoding": "table",
+   "status": "partial"
+  },
+  "G-5512": {
+   "path": "games/md/G-5512.json",
+   "sha256": "163f1c267643cad879eaff72303972f2c4dae68ff757839f29d7f597f28ad4f1",
+   "platform": "md",
+   "encoding": "compressed",
    "status": "partial"
   },
   "G8MJ01": {
@@ -108,7 +164,7 @@
   },
   "GB-7F805941": {
    "path": "games/gb/GB-7F805941.json",
-   "sha256": "4aea0fe41f14d03fcb426a8ade727fbb4334509bb089b9fcdaf3e6ae7c3e6982",
+   "sha256": "62645ddc8219dff7bf5df8bcd0a122a0304fb06ff343b8f4922b216041be09e5",
    "platform": "gb",
    "encoding": "table",
    "status": "partial"
@@ -120,9 +176,16 @@
    "encoding": "table",
    "status": "partial"
   },
+  "GZLJ01": {
+   "path": "games/gc/GZLJ01.json",
+   "sha256": "77aace1f1edc4c6d269b91aedca24357728bbb40f065388934262b1c78d46213",
+   "platform": "gc",
+   "encoding": "shift_jis",
+   "status": "partial"
+  },
   "HDR-0152-D1": {
    "path": "games/dc/HDR-0152-D1.json",
-   "sha256": "a3ad020b75c13f6131643b3b498496406ce42c7752cc61023ccb55c7ebbc2707",
+   "sha256": "66592c85ff84a662bcb0fec41ba86beccbf356c5750decccccaea4e27fecd78e",
    "platform": "dc",
    "encoding": "shift_jis",
    "status": "partial"
@@ -171,7 +234,7 @@
   },
   "PCECD-92261ECE": {
    "path": "games/pce-cd/PCECD-92261ECE.json",
-   "sha256": "85aa6bd2472c1d821dbfde013c0f86f53754ff2a709f9bcdd424ca3e08cfecfe",
+   "sha256": "b47b470fe0044c4be47c81cd0d0d4287a4b4c1754af887bf2038be5a4c3135cf",
    "platform": "pce-cd",
    "encoding": "shift_jis",
    "status": "partial"
@@ -281,7 +344,7 @@
   },
   "SFC-819B137D": {
    "path": "games/sfc/SFC-819B137D.json",
-   "sha256": "d48354d144066d931f7d56d9d418f83d799a14ca6d11583c07cc510fb665c332",
+   "sha256": "2b7ec274ce6f7e6d21584248e7c770eaf085c99f06f2c30218bebd35ebd53974",
    "platform": "sfc",
    "encoding": "table",
    "status": "partial"
@@ -317,6 +380,13 @@
   "SHVC-AMXJ": {
    "path": "games/sfc/SHVC-AMXJ.json",
    "sha256": "65197d0a8365fb7109815880714738cb771ae5106bc3f5c4b9de2d64050d0bca",
+   "platform": "sfc",
+   "encoding": "compressed",
+   "status": "partial"
+  },
+  "SHVC-ATVJ": {
+   "path": "games/sfc/SHVC-ATVJ.json",
+   "sha256": "76493de591310bab9ce9f0741008dda9c2534ab350b21c34ca08f1d0926723d0",
    "platform": "sfc",
    "encoding": "compressed",
    "status": "partial"
@@ -439,6 +509,13 @@
    "sha256": "cb63ebff43f71b0df9550f768f8a2cd016d578975bfbe6655f428e84d5dac53e",
    "platform": "ps1",
    "encoding": "table",
+   "status": "partial"
+  },
+  "SLPM-86379": {
+   "path": "games/ps1/SLPM-86379.json",
+   "sha256": "f1488a24942e4e1ff16404accaccc0946162be69141644f5860124c2e4b4c63d",
+   "platform": "ps1",
+   "encoding": "compressed",
    "status": "partial"
   },
   "SLPM-86500": {
@@ -643,6 +720,13 @@
    "encoding": "table",
    "status": "partial"
   },
+  "SLPS-02274": {
+   "path": "games/ps1/SLPS-02274.json",
+   "sha256": "25f365e5c603032e7d16c6cb4d61fc47f47f28979e8fc95f0dd68f06effda6c8",
+   "platform": "ps1",
+   "encoding": "compressed",
+   "status": "partial"
+  },
   "SLPS-02296": {
    "path": "games/ps1/SLPS-02296.json",
    "sha256": "2eeeed1fbc811b9407dc10a4031bc7f2c6e0237fe2b70a63710e0850d9cd695c",
@@ -767,6 +851,13 @@
    "platform": "ps2",
    "encoding": "compressed",
    "status": "auto"
+  },
+  "T-28004G-D1": {
+   "path": "games/saturn/T-28004G-D1.json",
+   "sha256": "5fe4d1a293702c7de00530d5f662648527504403b6f13d8f6fbd9e04a903b7d5",
+   "platform": "saturn",
+   "encoding": "shift_jis",
+   "status": "partial"
   },
   "ULJM05110": {
    "path": "games/psp/ULJM05110.json",
@@ -916,7 +1007,7 @@
   },
   "AGB-A3UJ": {
    "path": "scripts/gba/AGB-A3UJ.lua",
-   "sha256": "4130bc93fbd05a3fa180596230fbaee4105b03f56c669a3d9e8b8a67a2dd9662",
+   "sha256": "24f838be8fded43308c09e65bb46dc526f4a34487ef33f2582a521b900d32e62",
    "platform": "gba",
    "runtime": 1,
    "title": "MOTHER3",
@@ -928,7 +1019,7 @@
    "data": {
     "tbl": {
      "path": "games/gba/AGB-A3UJ.tbl",
-     "sha256": "2970ee29018d7317cb4b4073f7437bb8403019d9f0f43e96e7660d0ceb539882"
+     "sha256": "131002563fd9b4e3c64de1c89e25d1b207b945a8a13d669734a805cc42446980"
     }
    }
   },
@@ -957,6 +1048,24 @@
    ],
    "needs": [],
    "data": {}
+  },
+  "AGB-AGSJ": {
+   "path": "scripts/gba/AGB-AGSJ.lua",
+   "sha256": "5e5474dd50fb242139ebd0fb7af0021cfd271c14f720eb7bc2b998ec041ac72e",
+   "platform": "gba",
+   "runtime": 1,
+   "title": "黄金の太陽 開かれし封印 (Ougon no Taiyou: Hirakareshi Fuuin, Game Boy Advance)",
+   "reads": "the message window's rows off the sprites that draw them once the page stands, each by its picture",
+   "builds": [
+    "81fab74a"
+   ],
+   "needs": [],
+   "data": {
+    "glyphs": {
+     "path": "games/gba/AGB-AGSJ.glyphs",
+     "sha256": "15a293b4906a6e9cf3510476cfa3ae0875d0a8b3795e8e5c7ad0212bd199859f"
+    }
+   }
   },
   "AGB-ASBJ": {
    "path": "scripts/gba/AGB-ASBJ.lua",
@@ -988,6 +1097,24 @@
    ],
    "needs": [],
    "data": {}
+  },
+  "AGCJ": {
+   "path": "scripts/nds/AGCJ.lua",
+   "sha256": "7b5ca9799ae2de0076c4ea541f48ecdf34053f6b2540495f3b1898e6b834dfd4",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "逆転裁判4 (Gyakuten Saiban 4)",
+   "reads": "a message window's page once the game has typed it out and waits",
+   "builds": [
+    "75928841"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/nds/AGCJ.tbl",
+     "sha256": "32b0e47bfe930a33c4b609862227a87d6c6c43e4d2a9b00789f95d7742ff52b1"
+    }
+   }
   },
   "CGB-AAUJ": {
    "path": "scripts/gbc/CGB-AAUJ.lua",
@@ -1045,7 +1172,7 @@
   },
   "CGB-BD3J": {
    "path": "scripts/gbc/CGB-BD3J.lua",
-   "sha256": "890565c9ebb678eeda6cc468571b90b85fd6318281bbab33f27d7f2a6611512a",
+   "sha256": "f7f88bf33af326a7a33b363e447573bc5202b960369b490e42d16512593a5925",
    "platform": "gbc",
    "runtime": 1,
    "title": "ドラゴンクエストIII そして伝説へ… (Dragon Quest III, Game Boy Color)",
@@ -1065,6 +1192,71 @@
     }
    }
   },
+  "CTR-P-AGKJ": {
+   "path": "scripts/3ds/CTR-P-AGKJ.lua",
+   "sha256": "51755310b318a081214d7902a4c68dd21cc6553dc2fbe620c73219012b5aa746",
+   "platform": "3ds",
+   "runtime": 1,
+   "title": "逆転裁判5 (Gyakuten Saiban 5)",
+   "reads": "the message window's page once it has typed out",
+   "builds": [
+    "947386f8"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "CTR-P-AJ2J": {
+   "path": "scripts/3ds/CTR-P-AJ2J.lua",
+   "sha256": "203532b9b7b5355ed05440a44b5a45b0d520aa3479b6205e7554ff030a3c91bb",
+   "platform": "3ds",
+   "runtime": 1,
+   "title": "大逆転裁判2 -成歩堂龍ノ介の覺悟- (Dai Gyakuten Saiban 2: Naruhodou Ryuunosuke no Kakugo)",
+   "reads": "the message window's page once it has typed out",
+   "builds": [
+    "3f8125b0"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "CTR-P-BDGJ": {
+   "path": "scripts/3ds/CTR-P-BDGJ.lua",
+   "sha256": "2e8175603e5d4e1593346f4a1273a265c0e9e8314d873c9fb7fdc8c13ceeacf4",
+   "platform": "3ds",
+   "runtime": 1,
+   "title": "大逆転裁判 -成歩堂龍ノ介の冒險- (Dai Gyakuten Saiban: Naruhodou Ryuunosuke no Bouken)",
+   "reads": "the message window's page once it has typed out",
+   "builds": [
+    "8d8ae444"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "CTR-P-BG6J": {
+   "path": "scripts/3ds/CTR-P-BG6J.lua",
+   "sha256": "2191feae0911815f652c82ed61fb113f61f437e502d3da150c1b68251879928e",
+   "platform": "3ds",
+   "runtime": 1,
+   "title": "逆転裁判6 (Gyakuten Saiban 6)",
+   "reads": "the message window's page once it has typed out",
+   "builds": [
+    "95f88acd"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "CTR-P-EGDJ": {
+   "path": "scripts/3ds/CTR-P-EGDJ.lua",
+   "sha256": "a03ef784df60ca270b56e7e08f91781ab78a468fdbd17ef2f10fa7da01ae3089",
+   "platform": "3ds",
+   "runtime": 1,
+   "title": "とびだせ どうぶつの森 (Tobidase Doubutsu no Mori)",
+   "reads": "the talk window's page once it has stood",
+   "builds": [
+    "6c975a16"
+   ],
+   "needs": [],
+   "data": {}
+  },
   "FC-20CC079D": {
    "path": "scripts/fc/FC-20CC079D.lua",
    "sha256": "c67022248805722f00269aa3e02e56e94993333e57e8d54b662cbde7d4a15fec",
@@ -1080,6 +1272,24 @@
     "tbl": {
      "path": "games/fc/FC-20CC079D.tbl",
      "sha256": "d0bd4647ce6863cc07db3089011bd57cfa89d1e07656792013829055a61abd86"
+    }
+   }
+  },
+  "G-5512": {
+   "path": "scripts/md/G-5512.lua",
+   "sha256": "7f2a455e9621369fd7732fb4ea30641c8398383c4638689149119071c318083c",
+   "platform": "md",
+   "runtime": 1,
+   "title": "シャイニング・フォース 神々の遺産 (Shining Force: Kamigami no Isan, Mega Drive)",
+   "reads": "the text window's rows off video memory once the page stands, each glyph by its picture",
+   "builds": [
+    "G-5512-00"
+   ],
+   "needs": [],
+   "data": {
+    "glyphs": {
+     "path": "games/md/G-5512.glyphs",
+     "sha256": "815ae643211aa3f1394ac2e09198f254d5a3478b9304d3cb57f161bbe01ccf3a"
     }
    }
   },
@@ -1167,6 +1377,19 @@
      "sha256": "90554ff4ec279a2f1e836508064d9f0a7a3a54f3d3cbf891e15a3d25b1b1d1c7"
     }
    }
+  },
+  "GZLJ01": {
+   "path": "scripts/gc/GZLJ01.lua",
+   "sha256": "a5c67eeae44732c35af65b7976bb422611e15d7cb54e2bc2eb20f98498dde483",
+   "platform": "gc",
+   "runtime": 1,
+   "title": "ゼルダの伝説 風のタクト (Zelda no Densetsu: Kaze no Takt)",
+   "reads": "the message window's page each time it changes, with the game's own furigana kept on their words",
+   "builds": [
+    "GZLJ01-00"
+   ],
+   "needs": [],
+   "data": {}
   },
   "HDR-0152-D1": {
    "path": "scripts/dc/HDR-0152-D1.lua",
@@ -1392,7 +1615,7 @@
   },
   "SHVC-AMXJ": {
    "path": "scripts/sfc/SHVC-AMXJ.lua",
-   "sha256": "ab32a957dbba196a88d58bb387798e98c74f249cd60c755e3187247be5a1ab01",
+   "sha256": "dbe7079d74f6f14636c3ea8325a33dcf6749c8f14c7f40a09ab80ca9adca2f04",
    "platform": "sfc",
    "runtime": 1,
    "title": "真・女神転生if... (Shin Megami Tensei if..., Super Famicom)",
@@ -1405,6 +1628,24 @@
     "glyphs": {
      "path": "games/sfc/SHVC-AMXJ.glyphs",
      "sha256": "cab0c43feef6152cf30c87a161303a36244b7c7451978fb03d04249d56597074"
+    }
+   }
+  },
+  "SHVC-ATVJ": {
+   "path": "scripts/sfc/SHVC-ATVJ.lua",
+   "sha256": "9034b8d585cd443a7d205389b7a07e9ccec7caefe01b729dbd6008201c9a9bbf",
+   "platform": "sfc",
+   "runtime": 1,
+   "title": "テイルズ オブ ファンタジア (Tales of Phantasia, Super Famicom)",
+   "reads": "the message window's rows off video memory once the page stands, each character by its picture",
+   "builds": [
+    "8fc7e4e3"
+   ],
+   "needs": [],
+   "data": {
+    "glyphs": {
+     "path": "games/sfc/SHVC-ATVJ.glyphs",
+     "sha256": "69a02d4fd5bf730d5f66cc4aefab6fbcaa5348682694188de2b6c0a26ca35b8e"
     }
    }
   },
@@ -1441,7 +1682,7 @@
   },
   "SLPM-66602": {
    "path": "scripts/ps2/SLPM-66602.lua",
-   "sha256": "d05cbbb2769341f8393372a572a5961d18475627d27bfd29ae314f349a4cc6d8",
+   "sha256": "4acadf65abed9a45a9eeab760c7a3d6d6ce45fc97b4f150318efddda87f13b27",
    "platform": "ps2",
    "runtime": 1,
    "title": "龍が如く2 (Ryuu ga Gotoku 2)",
@@ -1472,7 +1713,7 @@
   },
   "SLPM-86111": {
    "path": "scripts/ps1/SLPM-86111.lua",
-   "sha256": "39718132ea95c1e4dcd5866edd0ea44079649b5bfbf9062f7f43c444b7aae3fb",
+   "sha256": "5810361456404b78f2552ece7d1f9b354ef2796269522a3eb9ac13bfc4ca7c7f",
    "platform": "ps1",
    "runtime": 1,
    "title": "メタルギアソリッド (Metal Gear Solid)",
@@ -1507,6 +1748,24 @@
     "tbl": {
      "path": "games/ps1/SLPM-86168.tbl",
      "sha256": "788a00efcd430b52b0c5417bdd1d17f87f627db3d7430e40feb79e3d86e91cf7"
+    }
+   }
+  },
+  "SLPM-86379": {
+   "path": "scripts/ps1/SLPM-86379.lua",
+   "sha256": "5f66dde1c8a023e6350bf080f3de1766f4de29e588da0f51af5435191089ee24",
+   "platform": "ps1",
+   "runtime": 1,
+   "title": "ヴァルキリープロファイル (Valkyrie Profile, disc 1)",
+   "reads": "the talk window's rows once a page has typed out, each character by its picture",
+   "builds": [
+    "33619ac1f19a4679b798a0f0a000a341a58eb748"
+   ],
+   "needs": [],
+   "data": {
+    "glyphs": {
+     "path": "games/ps1/SLPM-86379.glyphs",
+     "sha256": "bdcb633563af8ac672116b6330cf7125dff843ffda0029b90d9d92ae9fceac65"
     }
    }
   },
@@ -1792,6 +2051,24 @@
     }
    }
   },
+  "SLPS-02274": {
+   "path": "scripts/ps1/SLPS-02274.lua",
+   "sha256": "c3419229b4839e3ad3177819f86fb6e103611ffbd3ea6b9b110640ad77fb6abd",
+   "platform": "ps1",
+   "runtime": 1,
+   "title": "夕闇通り探検隊 (Yuuyami Doori Tankentai)",
+   "reads": "the subtitle on screen: the page from the scene's script, each character by its picture in video memory",
+   "builds": [
+    "1b2eee02e9ae542620be83a142532dc39c468886"
+   ],
+   "needs": [],
+   "data": {
+    "glyphs": {
+     "path": "games/ps1/SLPS-02274.glyphs",
+     "sha256": "cd94c2b450b1b6a8de4f3966773124ba97bf6dc83c6d2ba2e6119db8a080f5dc"
+    }
+   }
+  },
   "SLPS-02296": {
    "path": "scripts/ps1/SLPS-02296.lua",
    "sha256": "269a096d7e504a8c0cd1c9006b69e1e3cb0bf73d7ce872bb6b9c6c8ff5191913",
@@ -1871,6 +2148,19 @@
    "reads": "the message window's line and its speaker",
    "builds": [
     "SLPS-25149-6e86bb5a"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "T-28004G-D1": {
+   "path": "scripts/saturn/T-28004G-D1.lua",
+   "sha256": "63ad702e423d0f357a85cb1597048629e0373dbd0d64df0ab0eb40a3342b11fe",
+   "platform": "saturn",
+   "runtime": 1,
+   "title": "この世の果てで恋を唄う少女YU-NO (Yu-No: Konoyo no Hate de Koi o Utau Shoujo)",
+   "reads": "the message window's page each time it changes, the speaker's name with it",
+   "builds": [
+    "T-28004G-D1-V1.002"
    ],
    "needs": [],
    "data": {}

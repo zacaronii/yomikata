@@ -74,54 +74,59 @@ def _regions(snapshot: Path) -> dict[str, bytes]:
 
 
 def with_regions(read, platform: str | None, regions: dict[str, bytes]):
-    """A read over main memory that also answers at a region's own addresses, for the regions a platform keeps
-    at console addresses (a Game Boy's `io` at 0xFF00; harness/machine.py's region_starts)."""
+    """A read over main memory that answers at a region's own addresses from the region, for the regions a
+    platform keeps at console addresses (a Game Boy's `io` at 0xFF00; harness/machine.py's region_starts)."""
     from .harness.machine import region_starts
     starts = {name: start for name, start in region_starts(platform or "").items() if name in regions}
     if not starts:
         return read
 
     def both(address: int, size: int) -> bytes:
-        got = read(address, size)
-        if got:
-            return got
+        # A region first, at its own addresses: a core's main memory may run past them with something else there
+        # (mGBA's Game Boy work RAM is 32 KB from 0xC000, and its last 256 bytes aren't the I/O registers).
         for name, start in starts.items():
             at = address - start
             if 0 <= at < len(regions[name]):
                 return regions[name][at:at + size]
-        return b""
+        return read(address, size)
     return both
 
 
-def _memory(script: Path, snapshot: Path, platform: str | None, base: int | None):
-    """A snapshot's memory as a read, with its platform and its .json."""
+def _memory(script: Path, snapshot: Path, platform: str | None, base: int | None, rom: bytes | None = None):
+    """A snapshot's memory as a read, with its platform and its .json; with `rom`, the game's file, its
+    cartridge answers where the snapshot has nothing (harness/machine.py's rom_reader)."""
     meta, _ = sidecars(snapshot)
     platform = platform_of(script, platform, meta)
     start = base if base is not None else (int(meta["base_address"], 16) if meta.get("base_address")
                                            else RAM_BASES.get(platform))
     if start is None:
         raise ValueError(f"{snapshot.name}: give the address its first byte has (--base) or its platform")
-    read = rd.memory(start, _load(snapshot), MIRRORS.get(platform, ()))
-    return with_regions(read, platform, _regions(snapshot)), platform, meta
+    read = with_regions(rd.memory(start, _load(snapshot), MIRRORS.get(platform, ())), platform, _regions(snapshot))
+    if rom is not None:
+        from .harness.machine import rom_reader, with_rom
+        read = with_rom(read, rom_reader(platform or "", rom))
+    return read, platform, meta
 
 
-def _open(script: Path, snapshot: Path, platform: str | None, base: int | None, limits: dict) -> rd.Reader:
-    read, platform, meta = _memory(script, snapshot, platform, base)
+def _open(script: Path, snapshot: Path, platform: str | None, base: int | None, limits: dict,
+          rom: bytes | None = None) -> rd.Reader:
+    read, platform, meta = _memory(script, snapshot, platform, base, rom)
     return rd.Reader(read, platform=platform, game_id=meta.get("id") or script.stem,
                      build_id=meta.get("exe_sha1") or None, regions=_regions(snapshot), data=data_files(script),
                      **limits)
 
 
 def run(script: Path, snapshots: list[Path], *, platform: str | None = None, base: int | None = None,
-        frames: int = 2, sequence: bool = False, dump: bool = False, **limits) -> list[Reading]:
-    """What the script emits over each snapshot. With `dump`, not what is on screen but everything the game
+        frames: int = 2, sequence: bool = False, dump: bool = False, rom: bytes | None = None, hold: int = 1,
+        **limits) -> list[Reading]:
+    """What the script emits over each snapshot (with `rom`, the game's file, its cartridge too). With `dump`, not what is on screen but everything the game
     has in memory there, as the script's own `dump` function says it (docs/script-api.md): the way to read
     through a place's whole text with the script's decoder and tables."""
     source = bundle(script).encode("utf-8")
     out = [Reading(path.name.split(".")[0]) for path in snapshots]
     if dump:
         for path, reading in zip(snapshots, out):
-            with _open(script, path, platform, base, limits) as reader:
+            with _open(script, path, platform, base, limits, rom) as reader:
                 try:
                     reader.load(source, script.name)
                     reader.take()
@@ -133,21 +138,25 @@ def run(script: Path, snapshots: list[Path], *, platform: str | None = None, bas
                 reading.events = reader.take()
         return out
     if sequence:
-        with _open(script, snapshots[0], platform, base, limits) as reader:
+        with _open(script, snapshots[0], platform, base, limits, rom) as reader:
             try:
                 reader.load(source, script.name)
             except rd.ScriptError as e:
                 out[0].error, out[0].events = str(e), reader.take()
                 return out[:1]
+            tick = 0
             for n, (path, reading) in enumerate(zip(snapshots, out)):
                 if n:
-                    reader.read = _memory(script, path, platform, base)[0]
+                    reader.read = _memory(script, path, platform, base, rom)[0]
                     reader.regions = _regions(path)
-                reader.frame(n + 1)
+                # One tick each; the last held for `hold` ticks (a script that says a page once it has stood).
+                for _ in range(max(1, hold) if n == len(snapshots) - 1 else 1):
+                    tick += 1
+                    reader.frame(tick)
                 reading.events = reader.take()
         return out
     for path, reading in zip(snapshots, out):
-        with _open(script, path, platform, base, limits) as reader:
+        with _open(script, path, platform, base, limits, rom) as reader:
             try:
                 reader.load(source, script.name)
                 for n in range(frames):

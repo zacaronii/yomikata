@@ -1,0 +1,23 @@
+{
+ "id": "CTR-P-BG6J",
+ "platform": "3ds",
+ "title": "逆転裁判6",
+ "title_romaji": "Gyakuten Saiban 6",
+ "versions": [
+  {
+   "header_crc32": "95f88acd",
+   "note": "the Japanese card, decrypted (the build 95f88acd)"
+  }
+ ],
+ "encoding": "utf32le",
+ "status": "partial",
+ "sources": [
+  "The harness alone, from the decrypted card on azahar_fcram_libretro.so (docs/harness.md, 3DS) with the core's own settings: no reader's snapshots, no memory written, no play outside the harness. Snaps were studied outside it",
+  "The game keeps its window as Gyakuten Saiban 5 does (lib/gyakuten3ds.lua): the page in a buffer of UTF-32 code points, how many are shown in a word of its own; both found by searching ten snaps for what their pictures showed",
+  "The build is the game's own name for itself, which it keeps in memory from the title on",
+  "Played from power-on through the opening film, the street where the guide is met, the temple square and the court's waiting room the next day, a page advanced with A once the script had said the one before",
+  "What the script said agreed with the rows read off 36 of 36 pictures, over 3 scenes, compared live",
+  "28 harness calls in all (by the record), to the bar"
+ ],
+ "notes": "Read by the script games/3ds/CTR-P-BG6J.lua: the message window's page once it has typed out. Not read: who speaks (the window's name tab), the rows' breaks, choices and the court record's screens, the episode select and other menus, the opening film's subtitles (drawn in the film)."
+}

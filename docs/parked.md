@@ -6,8 +6,9 @@ the harness's scratch (`states/`), where it may or may not still be.
 
 ## Final Fantasy VI (Super Famicom, SFC-0ACC8D36)
 
-Parked at 111 of its 300 calls, resumed and parked again at 153: the story's next long talk needs the party walked
-through the first town, and the way on wasn't found (below).
+Parked at 111 of its 300 calls, resumed and parked again at 153 and at 180, and again at 220 (a stretch of 60,
+for the event finder's first real test, stopped at 240; 20 left unspent): the reader now says the opening's
+pages, but the next talk is past the mines' fights, further than the calls went.
 
 - **Core**: bsnes_mercury_balanced. HiROM: a script reads the cartridge at `0xC00000` + its file offset.
 - **The text** is never in work RAM. A 24-bit pointer at `0x7E00C9` (low), `0x7E00CA`, `0x7E00CB` (bank) walks the
@@ -50,57 +51,197 @@ through the first town, and the way on wasn't found (below).
   can't see (a change of map takes longer than a push) leads on. **Next**: `map_picture` on both maps and a long
   push at each edge, by eye, before more exploring.
 - **States**: ff-p1 after the opening's talk (from the title, 60 presses), ff-q the second map, ff-t on the bridge.
+- **The room** (calls 154-180): u16 at `0x7E1F64` names the map (19 the street, 39 the second map; copies at
+  `0x7E0B46` and `0x7E0B98`), found from snaps on both maps. `explore` with `room` 0x7E1F64, `room_size` 2 sees
+  a map change as a door, but only with a push long enough for the change to be over: at `step` 16 the second
+  map showed no door at all, not even the way back down; at `step` 40 it showed that door, and the longer pushes
+  went past the old dead end under the house, up to row 37 and across to x 30.
+- **The way on**: from the second map's top, (30, 37), a guard's window opens and a fight follows (Magitek armour
+  against guards and dogs; `a` alone won it, and `fight` with `holds` 30 counted no fade as a fight). After it the
+  way north is open to (31, 22), where a page of the soldiers' talk comes up and the walk goes on north.
+- **Not yet known**: why the reader said neither the guard's page nor the soldiers' page live (both were on the
+  pictures; the guard's was already open when `ff-u1` was saved, and the first press closed it). Check the
+  soldiers' page offline on a snap before the next run.
+- **States** (this stretch): `ff-u1` at (30, 37) with the guard's window open, `ff-u2` after the guards' fight,
+  `ff-u3` past the soldiers' page at the north end.
+- **The people** (calls 181-220): `things_find` from the party's place in pixels (words at `0x7E086A` across and
+  `0x7E086D` down, three bytes apart: an object record) finds the object list by itself, 41 bytes a record, the
+  party's first. At `ff-u3` the four things near the party pressed `a` to no effect against not pressing (the
+  party's own escort): the story moves by walking here. The door on, north at (31, 21), leads to the mines,
+  where random fights come every few steps (`explore`'s fight watch presses through them, and the map grows
+  slowly).
+- **The reader fixed** (branch `final-fantasy-6`): a message's last page ends on its 0x00, where the pointer
+  stands, and was never said; a message's first page has no 0x12 before it, and the search back ran into what
+  lies before the message (bank 0xCD opens with a table of every byte). The reader now notes where the pointer
+  jumps to when a message begins (one byte past its start, its 「) and reads no further back. Live from the
+  title it says the opening's nine pages (four of narration, said as they fade in: snaps 30 frames after the
+  saying are readable, brightened), the soldiers' talk among them. The table has 29 more codes (8 from the
+  town's soldiers' page, 21 from the opening). A narration page opens with code 07, not in the table.
+- **Where the bar stands**: the opening (4 pages), the soldiers on the cliff (5), the town (the guard's page and
+  the soldiers' page): 11 screens over 3 scenes, where 30 are needed. The rest is past the mines.
+- **Tool that would get past it**: `explore` maps one room; the mines are several, with fights on the way. A walk
+  that goes through each door it finds into the next room, maps that one, and keeps going (the rooms as a graph,
+  by the room value), stopping as soon as the loaded script says something, would reach the next talk in a few
+  calls instead of one call a room by hand.
+- **States**: `ff-p2` after the opening's run of presses, `ff-u4` past the north door (the mines' edge), `ff-u5`
+  after a fight there.
+- **The mines** (calls 241-263, with `expedition`): the map's number is a word at `0x7E1F64` (low 9 bits; the town
+  19, the mines' first map 41). The first mine map was mapped (69 places), its one door leading back; the gate at
+  its top stays shut. A fight leaves the field still for a while after it ends (the fight watch's `after`), its
+  command cursor needs one `up` (`first`), and crossing a map with fights every few steps runs out of a call's
+  time (`heading`). Walking here takes steps of 40 frames: the place's bytes change only well after a push.
+- **The events** (calls 264-280): each map's event places are in the cartridge, a table of 2-byte offsets into
+  bank `0xC4` by map, 5 bytes a place (x and y in the party's tile numbers, then the event's address from
+  `0xCA0000`). An event that is done returns at once on a flag (its first command `0xC0`, the flag's number with
+  its top bit set, and an address holding `0xFE`); the flags are bits from `0x7E1E80` (the town's two done
+  events' flags are set, the mine map's three are clear). The script's `events()` (branch `final-fantasy-6`) gives
+  the map's places whose flag is clear, doors (an event that only loads a map, `0x6A`/`0x6B`) left out: on map 41,
+  (42, 9), (42, 5) and (33, 22), offline and live. `expedition` with `events` walks to them first, but from
+  `ff-u4` the walk to the first, through the mine's fights in steps of 40, used the whole call; from `ff-x5`
+  (at the gate, (40, 8)) the party doesn't move at all. Spent at 280 of 280.
+- **Next**: a walk to an event place that keeps its progress across calls (the nearest state reached, given back
+  to go on from), as `legs` does for doors; or the walk from `ff-u4` to (42, 9) split over two calls.
+- **Resumed (calls 281-305, a budget of 40 more, to 320)**: with `keep` (calls 241-280 count three walks of
+  mine with steps of 8 and 16 frames, where the game needs 40: the record has them). From `ff-u4` the walk
+  crawled (one tile in a call: every push of every branch may start a fight). From `ff-x5`, at the gate (40, 8),
+  which had seemed stuck only because of those steps, `expedition` with `events` and steps of 40 reached (42, 9)
+  in 2 seconds: a guard's page, and the gate opened. From there (42, 5): two more pages, and a fight began.
+  Pressing `a` blindly through it lost it: the game went back to its title and the opening's narration (state
+  `ff-k7` is after that; `ff-k6` stands before the fight, `ff-k4` with the gate open). Five codes more from the
+  guard's page held against its picture.
+- **Next**: the fight after (42, 5) is a boss's; `a` on its default target loses. A fight watch that notices a
+  game over (the opening's narration said again) and stops, and a fight plan (a command and target chosen per
+  turn), would get past it. 15 calls are left of the 320.
+- **The boss** (calls 306-320, with the `fight` tool): `ff-k6` was saved mid-fight with the party nearly down, a
+  loss whatever is pressed; `ff-k5`, at the second event place, is before it. The fight opens with a talk in its
+  own window (about a dozen presses, slowly typed). The command menu: `0x7E88B3` is 1 while a fighter's command
+  menu waits, 0 otherwise (found over two menu episodes and the frames between). A turn of `a`, `a`, `a`
+  (the second command, its first beam, the target the cursor offers: the head) did 159. State `ff-m1` stands at
+  the first command menu. The fight tool from `ff-m1` (that turn every time; the third beam as the other plan;
+  the map's word as the room): 8 and 7 turns, then no menu for a minute each time, most likely another talk in
+  the fight (or the party down, its word waiting): the tool then had no `idle` press. Spent at 320 of 320.
+- **Next**: the fight tool with `idle` (`a` every 60 frames) from `ff-m1`; the picture of each try's end says
+  what stood in the way. The talk warns against hitting the shell when the head withdraws.
+- **The boss beaten** (calls 321-347; the owner raised the budget to 353): with `idle` the fight tool's first try
+  from `ff-m1` played 8 turns and called it won, but pressing on brought back the opening: the fight was lost,
+  and the room changed only after a word and a fade, later than the tool looked (fixed: `over_wait`). In battle
+  memory the party's HP are words at `0x7E3BF4`, `0x7E3BF6`, `0x7E3BF8`, the boss's at `0x7E3BFE` (1600; a
+  beam does about 159). From `ff-boss2` (the fight's start): the beam every turn with a heal (the beam list's
+  third row) when the third member is below 20 lost (the loss seen this time, room 41 became 5); the beam and
+  the heal in turn won, in 33 turns and 5 more heals. State `ff-boss4-won` after it. North of the gate's map,
+  from (42, 4) a push up enters map 42 (state `ff-e2`, the party free at (86, 28)); its waiting place is
+  (87, 12), sixteen rows up. 100 presses there said nothing: the walk is next. 6 calls are kept of the 353.
+
+## Final Fantasy V (Super Famicom, SFC-9EA60A02)
+
+Parked for good at 178 calls (a budget of 150, extended to 180 for the bar alone: 28 over the first budget). The
+script reads right everywhere it was compared (22 of 22 screens over 3 scenes, live), short of the bar's 30: the
+scene after the rescue in the meteor's field wasn't set off. Script, table and entry on branch `final-fantasy-5`
+(draft pull request #228).
+
+- **Core**: bsnes_mercury_balanced. HiROM: the build check reads the cartridge's title at `0xC0FFC0`, which the
+  harness now gives over snaps too (`compare`, `yomikata run --rom`).
+- **The page** is unpacked whole into work RAM at `0x7E19D3`, laid out as the window shows it: 4 rows of 16 cells,
+  a byte a cell, the dictionary's words and the names written out. A kanji is its second byte in the cell, with a
+  lead byte for each cell at `0x7E1A13` (1 for `0x1E`, 2 for `0x1F`, 0 for a single-byte code). `0xFF` a blank
+  cell; a row's text ends at `0x01` or `0x00`; `0x17` ends the page; `0x0C` a pause. The script in the cartridge
+  has its own codes (dictionary words, a name inserted with `0x19`, indents): the buffer is the place to read.
+- **The window**: `0x7E0BB5` is 5 while the message window shows its page; 0 with none, 1 and 2 as it opens or
+  closes. The page is in the buffer before the window opens and stays after it closes (and through a state's
+  load), so a page stands only while that byte is 5 (over 6 frames).
+- **Windows that close by themselves** (two pages in the opening): said rightly, but a snap taken on the script's
+  text comes at the step's end, after they are gone. Snap them in a second run, 2 frames after the frame the first
+  run said them, as the bar's opening screens were.
+- **The table**: 132 codes. The kana and signs are Final Fantasy VI's single-byte codes, held against this game's
+  pages; the rest and every kanji were read in play, each page's cells in a snap beside its picture.
+- **The party's place**: x at `0x7E0AD8`, y at `0x7E0AD9`, a byte each, on the world map and on the field maps
+  (`explore` with `whole`). An `explore` that sets off a scene in a branch it drops says nothing of it: where a
+  scene is wanted, walk there for real.
+- **The way**: the first field is entered from the world map at (175, 142) with a push up. The rescue scene starts
+  at the field's far east corner (27, 21) after its first two pages at the clearing's top (16, 21). A name entry
+  follows a page of it: leave its grid by up to the bar above it, right to the end choice, and the confirm button.
+  After the scene's last page the second party member joins, and the field opens east and south (177 places).
+- **States**: `f5-a` power-on plus 40 presses (the opening's castle pages are before it); `f5-k` the rescue
+  scene's fight; `f5-q` the field after the rescue; `f5-s` the same from the latest run; `f5-u` beside a figure on
+  the crater's top-right rim.
+- **Resumed (calls 180-189, a budget of 60 more, to 238)**: the 22 screens' snaps re-read under the current script
+  with the cartridge given over snaps (#230): 22 of 22, the build check on the header holding (a check only, not
+  the bar). From `f5-u`, the figure on the crater's rim was faced from below and from the left and the confirm
+  button pressed (state `f5-v` stands right under it): no page. It may be the meteor itself or an object, not a
+  person; the scene after the rescue likely starts elsewhere (the world map, or a spot on the field the walks
+  didn't step on). Parked again at 189.
+- **Next**: look for where the scene after the rescue starts before spending calls: the field's tiles and its
+  objects in work RAM (a list of the map's people near the party's place bytes), or leave the field for the
+  world map and walk round to the meteor from outside. Then the bar over it and the 22 screens (snaps `f5r2-00`
+  to `f5r2-08` and `f5y-*-on01` to `on13`).
 
 ## Chrono Cross (PlayStation, SLPS-02364)
 
-Parked at 146 of 300 calls with a reader that works and no bar. The reader and its table are on the branch
-`chrono-cross-reader` (unmerged), to resume from.
+Parked for good at 238 of 300 calls (92 over the last two stretches) with a reader that reads the opening talk
+right and no bar: the next talk is further into the opening dungeon than any exit found leads. The reader and its
+dictionary are on the branch `chrono-cross-reader` (unmerged, opened as a draft for reference).
 
 - **Load**: disc 1's `.chd`, pcsx_rearmed. On a PlayStation pad `a` is circle (confirm) and `b` cross. Naming:
   `left` takes the cursor out of the grid into the side menu, `down` three times is the confirm item.
-- **The script lies in memory as it is**, the scene's messages in two copies (one at 0x80038000, one at
-  0x8010BC80 in the opening). `find`, `text_runs` and `find_relative` by sameness found nothing (two-byte kanji
-  among one-byte kana break it); `find_relative` with `order` gojuon on a kana-only stretch found it at once.
-- **No page is put together anywhere.** A message has slots, 0x12 and a number, that the game fills as it types
-  with the speaker's own words (endings, the hero's name): strings elsewhere (0x8006xxxx in the opening), each
-  ended by 0x00. The game types from the script a character at a time, a slot's string in its place.
-- **The reader's place**: READER, 0x80171B8C, is where the game reads next. In a slot it points into the slot's
-  string, often past its first characters by the time a frame sees it (so read the string from the 0x00 before
-  it), and the word at READER + 8 is where it goes back to in the message, just past the slot. Found offline in
-  snaps every frame across a page change: a word pointing into the script that moved every two frames.
-- **The script on the branch** follows the typing: each frame, what READER went over since the frame before,
-  and in a slot the slot's string; a page is said when READER stands on 0x02 (the button) or 0x00 (the
-  message's end). Over 90 per-frame snaps offline (`yomikata run --sequence`) a page came out right in its kana,
-  signs and three filled slots.
-- **Codes**: 0x01 a new row, 0x02 the button, 0x00 a message's end, 0x75 a space; 0x04, 0x08, 0x10, 0x18 and
-  0x12 take a byte (a pause, who speaks, the window, a slot). Kana by one plan, every point checked fitting:
-  hiragana in the order of the fifty sounds from 0x76, voiced from 0xA4, half-voiced from 0xB8, small from 0xBD;
-  katakana two bytes, the same from 0xF81A (voiced 0xF848, half-voiced 0xF85C, small 0xF861). Signs read in
-  play: 0xC6, 0xC7, 0xCA, 0xCC, 0xCD, 0xCE, 0xF5. Kanji are two bytes after 0xF8 to 0xFD, none in the table yet.
-- **Fights**: no one byte holds through a fight (0x8000E2C5 and 0x8000E2C7 follow the command menu and drop
-  between turns). The field's own data at 0x80037E52 reads 1 on the field and 0 while the fight's code lies
-  over it: `advance_through` with `differs` 1, and `begin` for a fight a walk runs into. Two fights went through
-  on `a` alone in one call each (84 and 83 presses, no backs). With the command cursor on the element command,
-  `a` went round several pictures for 300 presses and the stuck check never fired: a cycle longer than two.
-- **Missing**: the kanji (from pages beside their pictures, as Kaeru's); the speaker's name row (the message
-  names the speaker by a number, the name is a string in memory among the fill-ins, and no table of names may
-  be written into the catalog); and pages: the opening talk is about ten, the rooms walked after it had none,
-  and the next talk is further into the opening's dungeon.
-- **States** (harness scratch): `cc-a` the naming screen, `cc-b` after the opening talk, `cc-m2` the first
-  fight's menu, `cc-u` the furthest room reached.
+- **The reader reads what is drawn.** Each message window keeps the sprites that draw its page in a list at
+  0x80171C48 (a second window 0xC008 further on; the reader looks at four), 20 bytes a sprite: a textured
+  rectangle (0x64) of 11 by 11, its colour 0 when not shown. How many are the page's is a u16 0xC8 before the
+  list (the rest are left from the page before). The name row is drawn the same way, as the first row.
+- **Glyphs in bit planes**: the page's characters are drawn into a 4-bit texture at video memory half-word 640,
+  four to a place, each in a bit of its own; the sprite's palette (0x3E38 to 0x3E3B, each showing just one bit)
+  picks it. So a sprite's picture is that bit of its 11 by 11 texels: hashed, and known by the dictionary
+  `SLPS-02364.glyphs` (73 pictures from the opening talk). Kanji, names and filled slots come out as drawn: the
+  code table of the first reader is dropped.
+- **When a page is whole**: READER (0x80171B8C, the same offset in each window) is where the game reads the script
+  next; the page waits for the button where it stands on 0x02 or 0x00 out of a slot (the word at READER + 8 is
+  where it goes back to after a slot's string, far from it while in one). Said once that holds and the sprites
+  have stood 6 frames, each window's page once.
+- **Checked**: offline, the opening talk's 7 pages (both windows, names, the hero's name in a slot) read the same
+  as their pictures. The first reader, which followed the typing, said 3 of the 7 in play this stretch, one twice
+  with leftovers, and missed the window at the top of the screen.
+- **The party's place**: s16 at 0x80077C32 (across) and 0x80077C34 (down), 90 to 130 a push of 26 frames, the
+  camera turned (a push moves both); the facing at 0x80077C2A. Found with snaps a push apart (the floats
+  place_find gave first didn't map). `explore` with `whole`, `grid` 64, `step` 26 (a step counts once it's over)
+  and `diagonals` maps a room: 165 places of the walkway at `cc-v`, 526 of the stairwell at `cc-z`. It found no
+  doors with `jump` 5, though the party walks out of both by hand: a room change here isn't seen as a jump.
+- **The room**: u16 at 0x8006AFEE names the room (81 the gate room, 89 the walkway, 104 the stairwell; 7 for a
+  moment in the fade between). `explore` with `room` 0x8006AFEE, `room_size` 2 finds the doors the place's
+  jump doesn't (the walkway's into the stairwell, the stairwell's at its foot and its top, the gate room's).
+  The gate room wants `step` 52 and a wait after `cc-b` loads before a push moves anyone (`cc-b3` is after it).
+- **The loop**: the gate room of the opening talk (its round platform at the top of the stairwell's right-hand
+  stairs is the same room, 534 places) has two ways out: its upper-left doors, to the rooms walked before
+  (`cc-c` to `cc-u`) and on to the walkway, and the corridor at its foot, to the top of the stairwell. The
+  walkway's one doorway leads into the stairwell's foot. No other door showed in any of the four rooms, and A at
+  the platform's top brought no talk. The way on (an event, a lever, a door that wants a key) isn't found.
+- **Fights**: none come at random (enemies walk the field). The field's own data at 0x80037E52 reads 1 on the
+  field and 0 while a fight's code lies over it (`advance_through` with `differs` 1). In `explore` it also fires
+  on a room's fade (16 false fights at `cc-v`): give `fight` `holds` (90 here) where fights are wanted, or leave
+  `fight` out.
+- **Where play stands**: the opening talk is one scene of 7 pages. The rooms walked after it have no talk; from
+  the walkway (`cc-v`) the stairs up and the bridge lead round to the gate room of the opening talk. The next
+  talk is further on, by a way not found.
+- **States** (harness scratch): `cc-a` the naming screen, `cc-b` after the opening talk (`cc-b3` 90 frames on,
+  the pad answering), `cc-v` the walkway, `cc-z` the stairwell's foot, `cc-z6` its top, `cc-z7` the gate room
+  entered from there.
 
-## Valkyrie Profile (PlayStation, SLPM-86379 / SLPM-86380): studied, not started
+## Sakura Taisen (Saturn, GS-9037-D1)
 
-Looked at outside the harness only (0 calls); not begun, as a job of Xenogears' or Final Fantasy IX's size.
+Parked at 37 of 300 calls, for a wall in the tools, not the game. Its route: power-on, Start three times from
+frame 3600, B on the disc-1 choice, then B every 240 frames through the opening (states st-b, st-c, st-d in the
+opening's dialogue).
 
-- **Discs**: two, with the same executable (SHA-1 `33619ac1…`). Disc 1 is the executable (128 KB), `SYSTEM.CNF` and
-  one archive, `VALKYRIE.BIN` (640 MB), that holds everything else.
-- **Text**: `yomikata scan` over the disc finds 22 Shift-JIS characters in one file, no UTF-16 or UTF-8, no
-  single-byte hiragana and no compression it knows: the game's text is in a code of its own, most likely packed
-  inside the archive.
-- **Next, if begun**: snaps over a page typing to find the text in work RAM (as for Xenogears and Final Fantasy IX),
-  then the table from play or from the font in video memory (`yomikata vram`, `font`); a budget with a point to park
-  at if the text isn't found in RAM early.
+- **How it shows text.** Each page is drawn as VDP1 sprites, one a character, from glyphs it puts in VDP1's
+  memory. Its line is in no encoding in work RAM, nor on the disc (searched in Shift-JIS and EUC-JP). What goes
+  up as a page types are the sprite list's counters (in the 2 MB dump of work RAM, the command entries near
+  0x165FF2 and 0x1661CE; per-character counters at 0x165052, 0x101FC2 and 0x168514). Its font (16x16, 1 or 4
+  bits a pixel) was found neither in work RAM nor on the disc: likely packed.
+- **The wall.** A script can read neither VDP1's memory (0x05C00000) nor VDP2's: mednafen_saturn gives the work
+  RAM (2 MB, low then high, 16-bit words) and the save RAM, no memory map, no video memory. yabasanshiro
+  wouldn't load then (it wants `libGL.so.1`, which the harness image has had since #170: worth trying again).
+- **What would take it on.** A harness region for VDP1's memory (from a core that gives it), and a glyph
+  dictionary over the sprites' glyphs (the `.glyphs` way), the sprite list giving the order. Yu-No, the next
+  Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
+  yabasanshiro now loads and what it gives.
 
 ## Tools to build when needed
 
@@ -111,4 +252,3 @@ Looked at outside the harness only (0 calls); not begun, as a job of Xenogears' 
   its picture so the dictionary is quick to build. Kaeru no Tame ni Kane wa Naru draws so, but keeps its page
   unpacked in work RAM, so it didn't need one. Build it as its own pull request, with synthetic tests, when a
   game does.
-
