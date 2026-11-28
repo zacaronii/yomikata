@@ -1,0 +1,23 @@
+{
+ "id": "CTR-P-AJ2J",
+ "platform": "3ds",
+ "title": "大逆転裁判2 -成歩堂龍ノ介の覺悟-",
+ "title_romaji": "Dai Gyakuten Saiban 2: Naruhodou Ryuunosuke no Kakugo",
+ "versions": [
+  {
+   "header_crc32": "3f8125b0",
+   "note": "the Japanese card, decrypted (the build 3f8125b0)"
+  }
+ ],
+ "encoding": "utf32le",
+ "status": "partial",
+ "sources": [
+  "The harness alone, from the decrypted card on azahar_fcram_libretro.so (docs/harness.md, 3DS) with the core's own settings: no reader's snapshots, no memory written, no play outside the harness. Snaps were studied outside it",
+  "The game keeps its window as Dai Gyakuten Saiban does (lib/gyakuten3ds.lua), the furigana it shows over some words not in the buffer; the buffer and the count found by searching ten snaps for what their pictures showed",
+  "The build is the game's own name for itself, which it keeps in memory from the title on",
+  "Played from power-on through the system guide, the opening film, the defendant's waiting room and the trial's opening, a page advanced with A once the script had said the one before",
+  "What the script said agreed with the rows read off 36 of 36 pictures, over 3 scenes, compared live",
+  "31 harness calls in all (by the record), to the bar"
+ ],
+ "notes": "Read by the script games/3ds/CTR-P-AJ2J.lua: the message window's page once it has typed out. Not read: who speaks (the window's name tab), the furigana, the rows' breaks, choices and the court record's screens, the episode select and other menus, the system guide's pages, the opening film's subtitles."
+}

@@ -86,7 +86,10 @@ end)
   `text.hash` of its bytes in capitals, `=`, and the character it is. `lib/glyphs.lua` reads it, and logs a
   picture it hasn't got (once, as `glyph <hash> <width>x<height>x<bits> <hex>`) and the row of text it stood in
   (`glyph-line <hash> …`): what `yomikata unread` draws for reading (docs/harness.md, "A game's own font"). A
-  host may show such a line to a player who wants to report it, or drop it.
+  host may show such a line to a player who wants to report it, or drop it. Pictures drawn where the glyphs go
+  that aren't text (a menu's cursor, a prompt's arrow) are named on a comment line of their own,
+  `# not text: <hash> <hash> …`, and `dictionary:text(picture)` is false for them: a script leaves them out of a
+  page, and a page of nothing else is none.
   A game that keeps only its window's pixels is read with `lib/cells.lua`, which cuts the window's tiles into
   cells (a fixed grid, or a proportional font's glyphs one after another) and asks the same dictionary.
 - A script may `require` a module from `lib/` (walking tags, tiles, reading a `.tbl`). What is run and published
@@ -148,6 +151,15 @@ snapshot, so that a place's text can be read through with the decoder and the ta
 characters that have no reading (U+FFFD), and with `--containing` prints the shortest texts that hold given
 characters, which is how a doubtful reading of a glyph is settled (docs/harness.md, "A game's own font"). A
 script without the function is none the worse.
+
+## Events: where a scene still waits
+
+A script may also define a global function `events`, which gives the places in the room the game is in now where
+an event still waits: a list of `{ x, y }`, in the same numbers as the party's place the harness walks by. For a
+game that keeps each room's event places (a table in the cartridge, say) and a flag for each that is done, it is
+the room's places whose flag is still clear. A host never calls it; the harness does (`events`, and
+`expedition` with `events`), to walk to a scene instead of searching every tile for it. A script without the
+function is none the worse.
 
 ## The build
 
@@ -247,6 +259,30 @@ A script may leave interface text out altogether: a host has OCR for menus other
 know the channel must drop it, not show it as dialogue. *Open: Furoshiki has no such channel; there a script
 that emits one would have it shown as a line of its own channel.*
 
+### Menus and pages
+
+A menu is told from a page by what the game does, not by what the text says. Ways a script tells them, the
+surest first:
+
+- **The game's own mode.** A byte or word that names the screen (field, menu, talk, fight): find it as a fight's
+  mode is found, a snap with the menu open against snaps of talk (`grouped`, or `changed` with `differs`), and
+  read it before anything else. Chrono Cross's field data (0x80037E52: 1 on the field, 0 while a fight's code
+  lies over it) is of this kind.
+- **Where it is drawn.** A menu's windows are often another layer, another plane, another set of sprites or
+  another palette than the talk window: Golden Sun's menus are on the background while its talk is in sprites,
+  so its reader never sees their text, only their cursor, a sprite of the same shape, which its dictionary
+  names as `not text` (above).
+- **What the window is.** A talk window is opened by the script's text; a menu's is set up by the game's menu
+  code: a window's record often says which (a type, a flag, the routine that drew it).
+
+What is then done with a menu's text is the `interface` channel's (above): emitted once when the menu shows it,
+with a `window` and a `reader.layout` for each pane, never as dialogue. A menu of the kind Final Fantasy's are
+(a pane of commands, a pane of a list that scrolls, a pane describing what the cursor is on) is best one window
+a pane: the commands and the list as one emit each, a line an entry, emitted again only when the list scrolls;
+the description as its own text each time the cursor moves to another entry (its `id` the entry's, so moving
+back is a reread). A script that can't tell a menu from a page leaves menus out: a menu read as dialogue is worse
+than one not read, since a host shows it among the story.
+
 ### `reader.layout`
 
 Says where the text last emitted for `window` is drawn, so a player can point at a word on the picture.
@@ -308,12 +344,13 @@ bytes as they lie in memory.
 | `gb`, `gbc` | `0xC000`, 8 KB | And the cartridge, whole, at `0x01000000` on (below). The I/O registers and high RAM at `0xFF00`-`0xFFFF` where the core maps them (mGBA does): LCDC at `0xFF40`, WY and WX at `0xFF4A`, say whether the window layer shows, which a game's copy of the screen in work RAM doesn't. Kept in a snap as the region `io`, and read at those addresses over a snap too |
 | `pce-cd` | `0xD0000`, 256 KB: the Super System Card's RAM, then the CD's own (from `0x100000`) | The console's 8 KB at `0x1F0000` too (the region `wram` in a snap). Not `0x0E0000`-`0x0EFFFF`: below |
 | `pce` | `0x1F0000`, 8 KB: the console's own RAM (bank `0xF8`), which is all a HuCard has | Where beetle pce_fast's map puts it. The video memory (64 KB) is the region `vram`; the backup RAM (2 KB at `0x1EE000`) is in the map too |
+| `3ds` | `0x14000000`, the FCRAM (128 MB; 256 MB on a New 3DS model) | Little-endian. From `azahar_fcram_libretro.so` (docs/harness.md): the linear heap's addresses, the FCRAM page for page; the application's heap at `0x08000000` and the VRAM at `0x1F000000` as the core describes them |
 | `saturn` | `0x06000000`, 1 MB (the high work RAM), and `0x00200000`, 1 MB (the low) | Big-endian, as the console has it (mednafen_saturn keeps both as 16-bit words in the host's order; they are put back). The same again past the cache at `0x26000000` and `0x20200000`. The low 1 MB is the region `lwram` in a snap. No video memory: the core gives out neither VDP1's nor VDP2's |
 | `n64` | `0x80000000`, 8 MB (the RDRAM; a game without the Expansion Pak uses the first 4) | Big-endian, as the console has it (mupen64plus_next keeps it as 32-bit words in the host's order; they are put back). The same again past the cache at `0xA0000000`. No video memory, and the cartridge isn't given |
 | `dc` | `0x8C000000`, 16 MB (the main memory) | Little-endian. The same at `0x0C000000` and `0xAC000000`. flycast gives no video memory |
 | `fc` | `0x0000`, 2 KB (the same again at `0x0800`, `0x1000` and `0x1800`) | And the cartridge, whole, at `0x01000000` on (below). A cartridge's work RAM at `0x6000`-`0x7FFF`, where the core maps it (fceumm does, in 1 KB pages), read through its map; kept in a snap as the region `wram`. The video memory (`vram` in a snap) is the two nametables, 2 KB: the screen's tiles. fceumm gives out no video memory as such; the harness takes them where its map puts them |
 | `fds` | `0x0000`, 2 KB, as `fc` | And the disk, whole, at `0x01000000` on (below). The Disk System's RAM is `0x6000`-`0xDFFF` (32 KB), but fceumm's map gives only its first 8 KB, `0x6000`-`0x7FFF` (the region `wram` in a snap): a script reading `0x8000` on gets nothing. The nametables as `fc`'s. The core's "save RAM" is the disk side, not RAM |
-| `md` | `0xFF0000`, 64 KB | Big-endian, as the console has it: genesis_plus_gx gives its work RAM as 16-bit words in the host's order, with no map, and they are put back. And the cartridge, whole, at `0x01000000` on (below) |
+| `md` | `0xFF0000`, 64 KB | Big-endian, as the console has it: genesis_plus_gx gives its work RAM as 16-bit words in the host's order, with no map, and they are put back. And the cartridge, whole, at `0x01000000` on (below). The VDP's video memory (64 KB, the region `vram`: tiles, the planes' maps, the sprite table, at the VDP's own addresses from 0) only from genesis_plus_gx built with `tools/cores/genesis_plus_gx-video-ram.patch` (the harness image's `genesis_plus_gx_vram_libretro.so`); the official build gives none, and `mem.region("vram")` is then nil. That core keeps it as 16-bit words in the host's order too, and they are put back: a tile's bytes read as the console has them (4 bits a pixel, the leftmost pixel in a byte's high half). Not CRAM (the colours) or VSRAM |
 
 **A Super Famicom cartridge.** Some games never copy their text into work RAM and draw it straight from the
 cartridge, so a script may read the cartridge at the addresses the game itself uses:
@@ -321,7 +358,9 @@ cartridge, so a script may read the cartridge at the addresses the game itself u
 - a HiROM cartridge at `0xC00000` on, byte for byte (bank `0xC0` is the file's first 64 KB). Read it through
   these linear addresses, not through its mirrors (`0x40`-`0x7D`, and `0x8000`-`0xFFFF` of banks `0x00`-`0x3F`),
   which a host may not give truly;
-- a LoROM cartridge isn't dependable yet: a script shouldn't rely on reading one;
+- a LoROM cartridge in the upper halves (`0x8000`-`0xFFFF`) of banks `0x00`-`0x3F`: bank `n`'s is the file's
+  32 KB at `n x 0x8000`, its header at `0x00FFC0`. Not its other banks or mirrors (`0x40`-`0x7D`, `0x80` on), which
+  LoROM maps differ in;
 - a script that needs the cartridge checks a read, and where it gets nothing says so once in the log and
   reads nothing. It must not fail: a host may give work RAM alone.
 
@@ -336,7 +375,8 @@ as on a host that follows the map. A snap's main memory and the searches over it
 **A Game Boy cartridge.** A core shows a script only the two banks the game has switched in, and by the time a
 line stands the game may have switched to others. The harness gives the cartridge's file whole at `0x01000000`
 on, byte for byte (bank `n` at `0x01000000 + n x 0x4000`). The same rule holds: a script checks a read there, and
-where it gets nothing says so once and reads nothing.
+where it gets nothing says so once and reads nothing. Bank 0, which the console always shows at `0x0000`-`0x3FFF`
+(its header at `0x0134`), may be read there too.
 
 **A Famicom cartridge or disk.** fceumm's map has no program ROM at all (`0x8000`-`0xFFFF` reads nothing), so a
 script has nothing there to check its build against or to read text from. The harness gives a Famicom image at
@@ -345,10 +385,12 @@ script has nothing there to check its build against or to read text from. The ha
 there after its fwNES header (where it has one), side after side (65,500 bytes each). The same rule holds.
 
 **Over a snap.** A snap keeps memory, not the cartridge. Where a script reads one of the cartridges above (a
-Super Famicom HiROM cartridge at `0xC00000`, a Game Boy, Famicom, Disk System or Mega Drive image at
-`0x01000000`), the harness's `compare` gives it the loaded game's, over snaps of that game, and `yomikata run`
-gives it with `--rom` and the game's file: a build check on the cartridge's header holds there as in play. A Super
-Famicom cartridge is given only as above (no mirrors, no LoROM), so that what reads over a snap reads in play.
+Super Famicom cartridge as above, a Game Boy's bank 0 at `0x0000`, a Game Boy, Famicom, Disk System or Mega Drive
+image at `0x01000000`), the harness's `compare` gives it the loaded game's, over snaps of that game, `yomikata run`
+gives it with `--rom` and the game's file, and so does the nightly regression check: a build check on the
+cartridge's header holds there as in play. A Super Famicom cartridge is given only as above (no mirrors), so that
+what reads over a snap reads in play. A Famicom's nametables (the snap's `vram`) answer at `0x80002000` over a snap,
+as in play.
 
 **A Mega Drive cartridge.** genesis_plus_gx gives out no map of the cartridge either. The harness gives it whole at
 `0x01000000` on, as the console sees it (byte `n` of the ROM at `0x01000000 + n`; an SMD dump put back in order), so

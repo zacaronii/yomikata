@@ -85,49 +85,78 @@ pages, but the next talk is past the mines' fights, further than the calls went.
   calls instead of one call a room by hand.
 - **States**: `ff-p2` after the opening's run of presses, `ff-u4` past the north door (the mines' edge), `ff-u5`
   after a fight there.
-
-## Final Fantasy V (Super Famicom, SFC-9EA60A02)
-
-Parked for good at 178 calls (a budget of 150, extended to 180 for the bar alone: 28 over the first budget). The
-script reads right everywhere it was compared (22 of 22 screens over 3 scenes, live), short of the bar's 30: the
-scene after the rescue in the meteor's field wasn't set off. Script, table and entry on branch `final-fantasy-5`
-(draft pull request #228).
-
-- **Core**: bsnes_mercury_balanced. HiROM: the build check reads the cartridge's title at `0xC0FFC0`, which the
-  harness now gives over snaps too (`compare`, `yomikata run --rom`).
-- **The page** is unpacked whole into work RAM at `0x7E19D3`, laid out as the window shows it: 4 rows of 16 cells,
-  a byte a cell, the dictionary's words and the names written out. A kanji is its second byte in the cell, with a
-  lead byte for each cell at `0x7E1A13` (1 for `0x1E`, 2 for `0x1F`, 0 for a single-byte code). `0xFF` a blank
-  cell; a row's text ends at `0x01` or `0x00`; `0x17` ends the page; `0x0C` a pause. The script in the cartridge
-  has its own codes (dictionary words, a name inserted with `0x19`, indents): the buffer is the place to read.
-- **The window**: `0x7E0BB5` is 5 while the message window shows its page; 0 with none, 1 and 2 as it opens or
-  closes. The page is in the buffer before the window opens and stays after it closes (and through a state's
-  load), so a page stands only while that byte is 5 (over 6 frames).
-- **Windows that close by themselves** (two pages in the opening): said rightly, but a snap taken on the script's
-  text comes at the step's end, after they are gone. Snap them in a second run, 2 frames after the frame the first
-  run said them, as the bar's opening screens were.
-- **The table**: 132 codes. The kana and signs are Final Fantasy VI's single-byte codes, held against this game's
-  pages; the rest and every kanji were read in play, each page's cells in a snap beside its picture.
-- **The party's place**: x at `0x7E0AD8`, y at `0x7E0AD9`, a byte each, on the world map and on the field maps
-  (`explore` with `whole`). An `explore` that sets off a scene in a branch it drops says nothing of it: where a
-  scene is wanted, walk there for real.
-- **The way**: the first field is entered from the world map at (175, 142) with a push up. The rescue scene starts
-  at the field's far east corner (27, 21) after its first two pages at the clearing's top (16, 21). A name entry
-  follows a page of it: leave its grid by up to the bar above it, right to the end choice, and the confirm button.
-  After the scene's last page the second party member joins, and the field opens east and south (177 places).
-- **States**: `f5-a` power-on plus 40 presses (the opening's castle pages are before it); `f5-k` the rescue
-  scene's fight; `f5-q` the field after the rescue; `f5-s` the same from the latest run; `f5-u` beside a figure on
-  the crater's top-right rim.
-- **Resumed (calls 180-189, a budget of 60 more, to 238)**: the 22 screens' snaps re-read under the current script
-  with the cartridge given over snaps (#230): 22 of 22, the build check on the header holding (a check only, not
-  the bar). From `f5-u`, the figure on the crater's rim was faced from below and from the left and the confirm
-  button pressed (state `f5-v` stands right under it): no page. It may be the meteor itself or an object, not a
-  person; the scene after the rescue likely starts elsewhere (the world map, or a spot on the field the walks
-  didn't step on). Parked again at 189.
-- **Next**: look for where the scene after the rescue starts before spending calls: the field's tiles and its
-  objects in work RAM (a list of the map's people near the party's place bytes), or leave the field for the
-  world map and walk round to the meteor from outside. Then the bar over it and the 22 screens (snaps `f5r2-00`
-  to `f5r2-08` and `f5y-*-on01` to `on13`).
+- **The mines** (calls 241-263, with `expedition`): the map's number is a word at `0x7E1F64` (low 9 bits; the town
+  19, the mines' first map 41). The first mine map was mapped (69 places), its one door leading back; the gate at
+  its top stays shut. A fight leaves the field still for a while after it ends (the fight watch's `after`), its
+  command cursor needs one `up` (`first`), and crossing a map with fights every few steps runs out of a call's
+  time (`heading`). Walking here takes steps of 40 frames: the place's bytes change only well after a push.
+- **The events** (calls 264-280): each map's event places are in the cartridge, a table of 2-byte offsets into
+  bank `0xC4` by map, 5 bytes a place (x and y in the party's tile numbers, then the event's address from
+  `0xCA0000`). An event that is done returns at once on a flag (its first command `0xC0`, the flag's number with
+  its top bit set, and an address holding `0xFE`); the flags are bits from `0x7E1E80` (the town's two done
+  events' flags are set, the mine map's three are clear). The script's `events()` (branch `final-fantasy-6`) gives
+  the map's places whose flag is clear, doors (an event that only loads a map, `0x6A`/`0x6B`) left out: on map 41,
+  (42, 9), (42, 5) and (33, 22), offline and live. `expedition` with `events` walks to them first, but from
+  `ff-u4` the walk to the first, through the mine's fights in steps of 40, used the whole call; from `ff-x5`
+  (at the gate, (40, 8)) the party doesn't move at all. Spent at 280 of 280.
+- **Next**: a walk to an event place that keeps its progress across calls (the nearest state reached, given back
+  to go on from), as `legs` does for doors; or the walk from `ff-u4` to (42, 9) split over two calls.
+- **Resumed (calls 281-305, a budget of 40 more, to 320)**: with `keep` (calls 241-280 count three walks of
+  mine with steps of 8 and 16 frames, where the game needs 40: the record has them). From `ff-u4` the walk
+  crawled (one tile in a call: every push of every branch may start a fight). From `ff-x5`, at the gate (40, 8),
+  which had seemed stuck only because of those steps, `expedition` with `events` and steps of 40 reached (42, 9)
+  in 2 seconds: a guard's page, and the gate opened. From there (42, 5): two more pages, and a fight began.
+  Pressing `a` blindly through it lost it: the game went back to its title and the opening's narration (state
+  `ff-k7` is after that; `ff-k6` stands before the fight, `ff-k4` with the gate open). Five codes more from the
+  guard's page held against its picture.
+- **Next**: the fight after (42, 5) is a boss's; `a` on its default target loses. A fight watch that notices a
+  game over (the opening's narration said again) and stops, and a fight plan (a command and target chosen per
+  turn), would get past it. 15 calls are left of the 320.
+- **The boss** (calls 306-320, with the `fight` tool): `ff-k6` was saved mid-fight with the party nearly down, a
+  loss whatever is pressed; `ff-k5`, at the second event place, is before it. The fight opens with a talk in its
+  own window (about a dozen presses, slowly typed). The command menu: `0x7E88B3` is 1 while a fighter's command
+  menu waits, 0 otherwise (found over two menu episodes and the frames between). A turn of `a`, `a`, `a`
+  (the second command, its first beam, the target the cursor offers: the head) did 159. State `ff-m1` stands at
+  the first command menu. The fight tool from `ff-m1` (that turn every time; the third beam as the other plan;
+  the map's word as the room): 8 and 7 turns, then no menu for a minute each time, most likely another talk in
+  the fight (or the party down, its word waiting): the tool then had no `idle` press. Spent at 320 of 320.
+- **Next**: the fight tool with `idle` (`a` every 60 frames) from `ff-m1`; the picture of each try's end says
+  what stood in the way. The talk warns against hitting the shell when the head withdraws.
+- **The boss beaten** (calls 321-347; the owner raised the budget to 353): with `idle` the fight tool's first try
+  from `ff-m1` played 8 turns and called it won, but pressing on brought back the opening: the fight was lost,
+  and the room changed only after a word and a fade, later than the tool looked (fixed: `over_wait`). In battle
+  memory the party's HP are words at `0x7E3BF4`, `0x7E3BF6`, `0x7E3BF8`, the boss's at `0x7E3BFE` (1600; a
+  beam does about 159). From `ff-boss2` (the fight's start): the beam every turn with a heal (the beam list's
+  third row) when the third member is below 20 lost (the loss seen this time, room 41 became 5); the beam and
+  the heal in turn won, in 33 turns and 5 more heals. State `ff-boss4-won` after it. North of the gate's map,
+  from (42, 4) a push up enters map 42 (state `ff-e2`, the party free at (86, 28)); its waiting place is
+  (87, 12), sixteen rows up. 100 presses there said nothing: the walk is next. 6 calls are kept of the 353.
+- **The scene found, and parked at 375 of 383** (calls 354-375; the budget raised to 383 for this stretch):
+  - **The event place, offline:** map 42's only event place is (87, 12) (CA+0x29F63). It opens with
+    `C0 01 80` and a return: `C0 nnnn addr` jumps to `addr` (a 0xFE return) when the flag is set, the top bit of
+    `nnnn` asking for set. Checked on the mine guard's event (flag 0x12C), clear in the snaps before its page and
+    set in every one after. Flag 0x001 was clear, so the event was still to run.
+  - **The way, offline:** the map's layout is in work RAM at `0x7F0000`, 256 bytes a row, in the party's tile
+    numbers. Floor tiles walked: 0x92, 0x96, 0x9A, 0x9B, 0x0D, 0x0E, 0x1D. 0x86 is a wall, and the event's own
+    tile is 0xB0, the only one on the map. From (86, 28): left, up 4, left, up 1, right 3 to (87, 22), then
+    straight up column 87. One push is `hold` 12 + `wait` 28 and moves exactly one tile.
+  - **Fights on the way:** random fights come every few steps. `steps` with `fight` (0x7E0002 differs 0xFF,
+    `holds` 30, `begin` 20, `first` up, `after` 60) plays them through and walks on. The push that brings a fight
+    brings no move, so give one push more. `expedition` ran out of time on this walk and used to throw it away
+    (fixed: it now stays where it got).
+  - **The battle byte:** `0x7E0002` is 0 in a battle (the boss's and a random one) and 0xFF on the field and in a
+    field event. It needs no second mode.
+  - **The scene:** stepping onto (87, 12) starts it. The reader says its first page live, then the scene goes
+    into the battle engine (a scripted battle, which the fight watch rightly plays through; battle text isn't
+    what the reader reads). After it the party is in the house where it wakes. 80 presses there (with pictures)
+    said nothing and showed no window.
+  - **States:** `ff-e4` at (87, 22), `ff-e5` at (87, 13), `ff-e6` after the scripted battle, `ff-e7` in the house.
+  - **Open:** whether the waking talk played during the presses after the battle (no pictures were taken then)
+    and the reader missed it (it has missed live pages before), or whether it waits for a walk to someone in the
+    house.
+  - **Next, offline first:** run the reader over the house snaps (and that run's step snaps, if kept) to settle
+    it; then the house map's event places from the C4 table, as with the cave. The bar needs 19 more screens; 8
+    calls are kept.
 
 ## Chrono Cross (PlayStation, SLPS-02364)
 
@@ -177,6 +206,25 @@ dictionary are on the branch `chrono-cross-reader` (unmerged, opened as a draft 
 - **States** (harness scratch): `cc-a` the naming screen, `cc-b` after the opening talk (`cc-b3` 90 frames on,
   the pad answering), `cc-v` the walkway, `cc-z` the stairwell's foot, `cc-z6` its top, `cc-z7` the gate room
   entered from there.
+
+## Sakura Taisen (Saturn, GS-9037-D1)
+
+Parked at 37 of 300 calls, for a wall in the tools, not the game. Its route: power-on, Start three times from
+frame 3600, B on the disc-1 choice, then B every 240 frames through the opening (states st-b, st-c, st-d in the
+opening's dialogue).
+
+- **How it shows text.** Each page is drawn as VDP1 sprites, one a character, from glyphs it puts in VDP1's
+  memory. Its line is in no encoding in work RAM, nor on the disc (searched in Shift-JIS and EUC-JP). What goes
+  up as a page types are the sprite list's counters (in the 2 MB dump of work RAM, the command entries near
+  0x165FF2 and 0x1661CE; per-character counters at 0x165052, 0x101FC2 and 0x168514). Its font (16x16, 1 or 4
+  bits a pixel) was found neither in work RAM nor on the disc: likely packed.
+- **The wall.** A script can read neither VDP1's memory (0x05C00000) nor VDP2's: mednafen_saturn gives the work
+  RAM (2 MB, low then high, 16-bit words) and the save RAM, no memory map, no video memory. yabasanshiro
+  wouldn't load then (it wants `libGL.so.1`, which the harness image has had since #170: worth trying again).
+- **What would take it on.** A harness region for VDP1's memory (from a core that gives it), and a glyph
+  dictionary over the sprites' glyphs (the `.glyphs` way), the sprite list giving the order. Yu-No, the next
+  Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
+  yabasanshiro now loads and what it gives.
 
 ## Tools to build when needed
 

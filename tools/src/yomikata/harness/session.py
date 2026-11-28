@@ -26,10 +26,43 @@ from .machine import BIG_ENDIAN
 from . import search
 
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
-BUTTONS = ("a", "b", "x", "y", "l", "r", "l2", "r2", "l3", "r3", "start", "select", "up", "down", "left", "right")
+BUTTONS = ("a", "b", "x", "y", "l", "r", "l2", "r2", "l3", "r3", "start", "select", "up", "down", "left", "right",
+           "touch")
 MAX_FRAMES, MAX_READ, MAX_HITS, MAX_EVENTS = 36000, 4096, 200, 300
 MAX_INFO = 50          # a script's info-level logs kept in a call's events, so that they can't crowd out its text
 MAX_STEPS, MAX_SHOTS, MAX_ROWS = 200, 48, 60
+MAX_BEFORE = 300                    # frames said's `before` keeps memory for (as memory allows: MAX_SNAP_BYTES)
+MAX_SNAP_BYTES = 512 * 1024 * 1024  # memory snapped during waits (every) in a call: many small snaps, or few large
+
+
+# explore's pushes with the stick, for a game that walks by it (in three dimensions, most): eight ways, by name.
+STICK_WAYS = {"n": (0.0, -1.0), "ne": (0.7071, -0.7071), "e": (1.0, 0.0), "se": (0.7071, 0.7071),
+              "s": (0.0, 1.0), "sw": (-0.7071, 0.7071), "w": (-1.0, 0.0), "nw": (-0.7071, -0.7071)}
+
+
+def push_of(push: str) -> tuple[set, tuple[float, float]]:
+    """The buttons and the stick a push of explore's names: a stick way (n, ne, …) or buttons ("up+left")."""
+    if push in STICK_WAYS:
+        return set(), STICK_WAYS[push]
+    return set(push.split("+")), (0.0, 0.0)
+
+
+def ruby_agreement(given: list, seen: list) -> float:
+    """How far a script's furigana agree with those read off the picture: the [base, reading] pairs both have
+    (spaces aside, each pair counted once), over the larger of the two counts, so that a reading missed and one
+    the screen hasn't both count against. A screen with none and a script with none agree."""
+    def key(pair):
+        return ("".join(str(pair[0]).split()), "".join(str(pair[1]).split()))
+    left = [key(p) for p in given]
+    matched = 0
+    for p in seen:
+        k = key(p)
+        if k in left:
+            left.remove(k)
+            matched += 1
+    most = max(len(given), len(seen))
+    return 1.0 if most == 0 else matched / most
+RECORDS = 64              # things_find: records of a list looked at each way from the party's own
 # Consoles whose games keep a place as whole numbers only (no numbers with a point): explore's grid needs whole.
 WHOLE_ONLY = ("fc", "fds", "gb", "gbc", "sfc", "pce", "pce-cd")
 # Options a core is loaded with unless the call gives its own. mupen64plus_next draws with GLideN64 unless told
@@ -69,6 +102,16 @@ class Roots:
     inbox: Path
     scratch: Path
     system: Path | None = None      # where a core looks for a BIOS, when it isn't scratch's own system/
+    built: Path | None = None       # cores built into the image (patched ones), for a name the cores folder hasn't got
+
+    def core(self, name: str) -> Path:
+        """A core's file: in the cores folder, or else among the image's own built cores (tools/cores)."""
+        path = self.inside("cores", name)
+        if not path.is_file() and self.built is not None:
+            built = self.inside("built", name)
+            if built.is_file():
+                return built
+        return path
 
     def inside(self, root: str, relative: str) -> Path:
         """A path under one of the roots. One that climbs out of it, by .. or by a link, is refused."""
@@ -166,7 +209,10 @@ class Session:
                 else:
                     self.layouts[event["window"]] = event
             if kind == "text":
-                self.said.append({k: event.get(k) for k in ("channel", "speaker", "text")})
+                entry = {k: event.get(k) for k in ("channel", "speaker", "text")}
+                if event.get("ruby"):
+                    entry["ruby"] = event["ruby"]               # furigana, for compare to score
+                self.said.append(entry)
                 del self.said[:-MAX_EVENTS]
             if kind == "log" and str(event.get("message", "")).startswith(("glyph ", "glyph-line ")):
                 self._keep_glyph(event["message"])
@@ -333,12 +379,25 @@ class Session:
 
     # ---- the game
 
-    @tool("What is loaded and where things are: the game, the frame count, saved states and snaps, the script.")
-    def status(self) -> dict:
+    @tool("What is loaded and where things are: the game, the frame count, saved states and snaps, the script. "
+          "With `core`, what the core itself says: its last log lines, its last warnings and errors (kept apart, "
+          "so that its debug lines don't push them out), the memory map it gave (each stretch's "
+          "address and length), and why a drawing context was refused, if one was: for a new core or console, "
+          "or a game that shows nothing",
+          core=("boolean", "also the core's log, memory map and drawing context (default false)", False))
+    def status(self, core: bool = False) -> dict:
         states = sorted(p.name[:-len(".state.gz")] for p in (self.roots.scratch / "states").glob("*.state.gz"))
-        return {"game": self.game, "platform": getattr(self.machine, "platform", None),
-                "frames": getattr(self.machine, "frames", None), "states": states, "snaps": sorted(self.snaps),
-                "script": self.script_name, **({"memory_writes": self.pokes} if self.allow_poke else {})}
+        out = {"game": self.game, "platform": getattr(self.machine, "platform", None),
+               "frames": getattr(self.machine, "frames", None), "states": states, "snaps": sorted(self.snaps),
+               "script": self.script_name, **({"memory_writes": self.pokes} if self.allow_poke else {})}
+        lib = getattr(self.machine, "core", None) if core else None
+        if lib is not None:
+            out["core"] = {"log": list(getattr(lib, "log", []) or [])[-40:],
+                           "warnings": list(getattr(lib, "warnings", []) or [])[-40:],
+                           "memory_map": [[f"0x{start:X}", length] for start, length, *_ in getattr(lib, "maps", []) or []][:64],
+                           **({"gl_error": lib.gl_error} if getattr(lib, "gl_error", None) else {}),
+                           "drawing": "opengl" if getattr(lib, "gl", None) is not None else "software"}
+        return out
 
     @tool("How many calls a game has had and how many it may have. The count is the record's own (what "
           "`yomikata calls` sums), over every run of the harness; every answer of every tool carries it as "
@@ -440,19 +499,23 @@ class Session:
 
     @tool("Loads a game in a core, from power-on or from a savestate. The game loaded before is dropped.",
           game=("string", "path of the game under the library, e.g. psx/Some Game (Japan).chd", True),
-          core=("string", "the core's file under the cores folder, e.g. pcsx_rearmed_libretro.so", True),
+          core=("string", "the core's file under the cores folder, e.g. pcsx_rearmed_libretro.so, or one built into "
+                          "the image with a patch (genesis_plus_gx_vram_libretro.so: a Mega Drive's video memory)", True),
           platform=("string", "the catalog's name for the console: ps1, gc, sfc, …", True),
           state=("string", "a state saved here (its name), or a path under the inbox's snapshots ending in "
                            ".state.gz: the game is started, taken to the state and left ready (a picture, "
                            "memory as the state has it) in this one call. No run or state_load is wanted after", False),
           options=("object", "core options, name to value", False),
           settle=("integer", "with state: frames run after it, so that there is a picture and memory is the "
-                             "core's own again (default 2; 0 to stand exactly on the state)", False))
+                             "core's own again (default 2; 0 to stand exactly on the state)", False),
+          log=("string", "the lowest level of the core's own log kept in status(core)'s `log`: debug (the "
+                         "default), info, warn or error; its warnings and errors are kept apart whatever this is",
+               False))
     def load(self, game: str, core: str, platform: str, state: str = "", options: dict | None = None,
-             settle: int = 2) -> dict:
+             settle: int = 2, log: str = "") -> dict:
         if self.make_machine is None:
             raise HarnessError("this harness has no cores")
-        game_path, core_path = self.roots.inside("games", game), self.roots.inside("cores", core)
+        game_path, core_path = self.roots.inside("games", game), self.roots.core(core)
         if not game_path.is_file() or not core_path.is_file():
             raise HarnessError("no such game or core")
         if self.once:
@@ -462,6 +525,11 @@ class Session:
         self.machine, self.snaps, self.pokes, self.first_snap = None, {}, 0, None
         platform = PLATFORM_ALIASES.get(platform, platform)         # ngc is the catalog's gc
         options = {**CORE_OPTIONS.get(Path(core).name, {}), **(options or {})}
+        if log:
+            from ..replay.libretro import LOG_LEVELS, LOG_OPTION
+            if log not in LOG_LEVELS:
+                raise HarnessError(f"log is one of: {', '.join(LOG_LEVELS)}")
+            options[LOG_OPTION] = log
         self.machine = self.make_machine(core_path, self._unpacked(game_path), platform,
                                          self.roots.system or self.roots.scratch / "system",
                                          {str(k): str(v) for k, v in (options or {}).items()})
@@ -682,6 +750,64 @@ class Session:
                 "value": None if value is None else hex(value),
                 **({"events": events} if self.reader is not None else {})}
 
+    def _said_snaps(self, prefix: str, said: dict, events: list, shots: list) -> list[dict]:
+        """A snap the moment text is said: each frame (the hook _advance calls) looks at what has come since in
+        `events`, and takes the snap `after` frames on, mid-wait or mid-press as it falls. Sets the hook (the
+        caller puts the one before it back) and gives the list the snaps are added to."""
+        if not isinstance(said, dict) or set(said) - {"after", "shot", "before"} or int(said.get("after", 2)) < 0:
+            raise HarnessError("said is an object: after (frames, 0 or more), shot, and before")
+        machine, before_hook = self.machine, self.each_frame
+        after, said_shot = int(said.get("after", 2)), bool(said.get("shot"))
+        before = said.get("before") or []
+        if not isinstance(before, list) or not all(isinstance(b, int) and 0 < b <= MAX_BEFORE for b in before):
+            raise HarnessError(f"before is a list of frames before each saying, each 1 to {MAX_BEFORE}")
+        before = sorted(set(before), reverse=True)
+        if before:
+            size = len(machine.ram()[1]) + sum(len(v) for v in machine.regions().values())
+            if (before[0] + 1) * size > MAX_SNAP_BYTES:
+                raise HarnessError(f"before keeps memory for {before[0]} frames, {size} bytes each: more than "
+                                   f"{MAX_SNAP_BYTES // (1024 * 1024)} MB; at most {MAX_SNAP_BYTES // size - 1} frames here")
+        taken, due, seen = [], [], [0]
+        kept: list = []                         # memory of the last frames, for `before`: (frame, base, ram, regions)
+
+        def on_frame():
+            if before_hook is not None:
+                before_hook()
+            if before:
+                if kept and machine.frames <= kept[-1][0]:
+                    kept.clear()                # a state was loaded: what was kept is of another moment
+                base, ram = machine.ram()
+                kept.append((machine.frames, base, ram, machine.regions()))
+                while kept and kept[0][0] < machine.frames - before[0]:
+                    kept.pop(0)
+            for e in events[seen[0]:]:
+                if e["kind"] == "text" and len(taken) + len(due) < MAX_STEPS:
+                    # The page's sequence: memory as it was those frames before the saying (as far as kept), named
+                    # after the snap the saying will have (docs/regress.md: <bar>-seq-NN).
+                    name = f"{prefix}-said-{len(taken) + len(due):02d}"
+                    # Each frame kept once: where the frames asked for reach back past what is kept (the run, or
+                    # the state loaded, began later), the earliest isn't written over and over, which a script
+                    # counting still frames would take for the page standing.
+                    chosen = {}
+                    for back in before:
+                        at = next((m for m in kept if m[0] >= machine.frames - back), None)
+                        if at is not None:
+                            chosen[at[0]] = at
+                    for k, frame in enumerate(sorted(chosen)):
+                        at = chosen[frame]
+                        self._write_snap(f"{name}-seq-{k:02d}", at[1], at[2], at[3], at[0], picture=False,
+                                         said=False)
+                    due.append(machine.frames + after)
+            seen[0] = len(events)
+            while due and machine.frames >= due[0]:
+                due.pop(0)
+                name = self.snap(f"{prefix}-said-{len(taken):02d}")["snap"]
+                taken.append({"snap": name, "frame": machine.frames})
+                if said_shot and len(shots) < MAX_SHOTS and machine.picture() is not None:
+                    shots.append((f"s{len(taken) - 1}", self._picture()))
+        self.each_frame = on_frame
+        return taken
+
     @tool("Several moves in one call: each step holds buttons for a few frames, then waits (a number of frames, "
           "or until something happens, as run_until), and may snap or take a picture. With pictures, they come "
           "back as one sheet, numbered by step. Stops where the call's time is up and says at which step.",
@@ -689,7 +815,9 @@ class Session:
                           "wait (frames after, default 0), until (object: run_until's address/size/equals/event/"
                           "still, with limit), times (repeat it, default 1), snap (true, or a name), shot (true), "
                           "every (with wait and snap: a snap each so many frames of the wait, to catch what "
-                          "is there only while something happens)", True),
+                          "is there only while something happens), state (a saved state loaded before the step: "
+                          "segments of a run, each from its own state, in one call; the script starts over as "
+                          "after any load)", True),
           on=("object", "what to do when the script says something: a kind of event (text, dialogue, choice, "
                         "any) and the steps to do right after the step it came in, e.g. {\"choice\": [{\"buttons\": "
                         "[\"down\"]}, {\"buttons\": [\"a\"], \"wait\": 30}]}. A step with times and "
@@ -699,22 +827,28 @@ class Session:
           prefix=("string", "names snaps taken with snap: true, as <prefix>-000, -001, … (default: step)", False),
           columns=("integer", "pictures across the sheet (default 4)", False),
           scale=("number", "each picture's scale on the sheet (default 1: text stays readable)", False),
+          fight=("object", "a fight's mode, as explore's fight (advance_through's address, and equals or differs, "
+                           "with its buttons, holds, begin, first, plan): after each step, a fight that has come is "
+                           "played through and the steps go on after it; each step's row says the fight", False),
           said=("object", "a snap the moment the script says text, wherever in a step that falls: {\"after\": "
-                          "frames after the saying (default 2), \"shot\": true for a picture too}. Named "
+                          "frames after the saying (default 2; a step that waits until the script says something "
+                          "waits on for it, before the next step presses), \"shot\": true for a picture too}. Named "
                           "<prefix>-said-00, -01, …; for a page that gives way to the next within a step, which a "
-                          "snap at the step's end (on) misses", False))
+                          "snap at the step's end (on) misses. \"before\": [frames, …] also snaps memory as it was "
+                          "that many frames before each saying, <said snap>-seq-00, -01, … (the furthest first): "
+                          "the sequence the nightly check reads a typing page by (docs/regress.md)", False))
     def steps(self, steps: list, prefix: str = "step", columns: int = 4, scale: float = 1.0,
-              on: dict | None = None, said: dict | None = None):
+              on: dict | None = None, said: dict | None = None, fight: dict | None = None):
         machine, prefix = self._need(), self._name(prefix)
         if said is not None:
             if self.reader is None:
                 raise HarnessError("no script is loaded to say anything: call script_try first")
-            if not isinstance(said, dict) or set(said) - {"after", "shot"} or int(said.get("after", 2)) < 0:
-                raise HarnessError("said is an object: after (frames, 0 or more) and shot")
+            if not isinstance(said, dict) or set(said) - {"after", "shot", "before"} or int(said.get("after", 2)) < 0:
+                raise HarnessError("said is an object: after (frames, 0 or more), shot, and before")
         if not isinstance(steps, list) or not steps or not all(isinstance(s, dict) for s in steps):
             raise HarnessError("steps is a list of objects")
         known = {"buttons", "stick", "hold", "wait", "until", "times", "snap", "shot", "every", "until_event",
-                 "until_quiet"}
+                 "until_quiet", "state"}
         kinds = ("text", "any", *STORY)
         on = dict(on or {})
         if on or any("until_event" in step or "until_quiet" in step for step in steps):
@@ -733,9 +867,23 @@ class Session:
                     raise HarnessError("every goes with wait and snap, and is a number of frames")
                 during += max(1, int(step.get("times", 1))) * (int(step["wait"]) // int(step["every"]))
         if during > MAX_STEPS:
-            raise HarnessError(f"at most {MAX_STEPS} snaps during waits in a call")
+            # Past the count, by size: a console with little memory may snap many frames (a page's typing, frame
+            # by frame), kept as differences from the first, while one with much may not.
+            base_ram = machine.ram()[1]
+            size = len(base_ram) + sum(len(v) for v in machine.regions().values())
+            if during * size > MAX_SNAP_BYTES or during > 20 * MAX_STEPS:
+                raise HarnessError(f"at most {MAX_STEPS} snaps during waits in a call, or as many as come to "
+                                   f"{MAX_SNAP_BYTES // (1024 * 1024)} MB of memory ({size} bytes a snap here: "
+                                   f"{min(20 * MAX_STEPS, MAX_SNAP_BYTES // max(1, size))})")
         for step in [*steps, *(x for v in on.values() for x in v)]:
             self._buttons(step.get("buttons"))
+            if "state" in step:
+                # A saved state loaded before the step's press: segments of a run, each from its own state, in one
+                # call. Looked for now, so that a name wrong fails before anything is played.
+                name = str(step["state"])
+                path = self.roots.inside("inbox", name) if name.endswith(".state.gz") else self._state_file(name)
+                if not path.is_file():
+                    raise HarnessError(f"no such state: {name}")
             if "until" in step and not (isinstance(step["until"], dict) and "limit" in step["until"]):
                 raise HarnessError("until is an object with a limit, as run_until takes")
         for step in steps:
@@ -751,24 +899,13 @@ class Session:
         quiet: dict[int, int] = {}
         # A snap the moment text is said: each frame (the hook _advance calls) looks at what has come since, and
         # takes the snap `after` frames on, mid-wait or mid-press as it falls.
-        taken_said, due, seen_said, before_hook = [], [], [0], self.each_frame
-        if said is not None:
-            after, said_shot = int(said.get("after", 2)), bool(said.get("shot"))
-
-            def on_frame():
-                if before_hook is not None:
-                    before_hook()
-                for e in events[seen_said[0]:]:
-                    if e["kind"] == "text" and len(taken_said) + len(due) < MAX_STEPS:
-                        due.append(machine.frames + after)
-                seen_said[0] = len(events)
-                while due and machine.frames >= due[0]:
-                    due.pop(0)
-                    name = self.snap(f"{prefix}-said-{len(taken_said):02d}")["snap"]
-                    taken_said.append({"snap": name, "frame": machine.frames})
-                    if said_shot and len(shots) < MAX_SHOTS and machine.picture() is not None:
-                        shots.append((f"s{len(taken_said) - 1}", self._picture()))
-            self.each_frame = on_frame
+        before_hook = self.each_frame
+        taken_said = self._said_snaps(prefix, said, events, shots) if said is not None else []
+        # A fight between steps (a random one on a walk) is played through on the record, the script ticking,
+        # so that the presses after it walk on instead of going into the fight.
+        fighter = self._fight_through(fight, run=lambda n, held: self._advance(n, set(held), (0.0, 0.0), events),
+                                      events=events) if fight else None
+        fights = 0
         try:
             while queue:
                 step = queue.pop(0)
@@ -779,8 +916,11 @@ class Session:
                     if step is skipping:                        # the rest of a repetition whose event has come
                         continue
                     skipping = None
+                if "state" in step:
+                    self.state_load(str(step["state"]))         # the reader starts over, as after any load
                 held, where, before = self._buttons(step.get("buttons")), self._stick(step.get("stick")), len(events)
-                row, why = {"step": number, **({"on": answer} if answer else {})}, None
+                row, why = {"step": number, **({"on": answer} if answer else {}),
+                            **({"state": str(step["state"])} if "state" in step else {})}, None
                 answers = answers + 1 if answer else answers
                 label = f"{prefix}-{number:03d}" + (f"-on{answers:02d}" if answer else "")
                 if held or where != (0.0, 0.0):
@@ -793,6 +933,11 @@ class Session:
                     except TypeError:
                         raise HarnessError("until takes: limit, address, size, equals, event, still") from None
                     _, why = self._advance(limit, set(), (0.0, 0.0), events, watch)
+                    if why == "event" and said is not None and int(said.get("after", 2)):
+                        # The snap of what was said comes `after` frames on: wait for it here, before the next
+                        # step presses (a press clears a page, and the snap would hold none).
+                        _, late = self._advance(int(said.get("after", 2)), set(), (0.0, 0.0), events)
+                        why = late or why
                     row["stopped"], why = why or "limit", why if why == "time" else None
                 elif not why and "every" in step:
                     # A snap each few frames of the wait: for what memory holds only while a line types or a
@@ -809,6 +954,12 @@ class Session:
                     row["snaps"] = taken
                 elif not why and int(step.get("wait", 0)) > 0:
                     _, why = self._advance(min(int(step["wait"]), MAX_FRAMES), set(), (0.0, 0.0), events)
+                if fighter is not None and not why:
+                    _, outcome = fighter()
+                    if outcome is not None:
+                        fights += 1
+                        row["fight"] = outcome
+                        why = "time" if self._late() else None
                 row["frames"] = machine.frames
                 if len(events) > before:
                     row["events"] = len(events) - before
@@ -837,6 +988,7 @@ class Session:
         finally:
             self.each_frame = before_hook
         out = {"frames": machine.frames, "steps": done, **({"stopped": "time", "left": left} if why == "time" else {}),
+               **({"fights": fights} if fight else {}),
                **({"said": taken_said} if said is not None else {}),
                **({"events": events} if self.reader is not None else {})}
         return ("both", out, self._png(self._sheet(shots, columns, scale))) if shots else out
@@ -1174,12 +1326,18 @@ class Session:
           ocr=("array", "the lines on screen, if you read them off the frame", False),
           no_text=("boolean", "true when the screen shows no text", False))
     def snap(self, name: str, ocr: list | None = None, no_text: bool = False) -> dict:
+        machine = self._need()
+        base, ram = machine.ram()
+        return self._write_snap(name, base, ram, machine.regions(), machine.frames, ocr, no_text,
+                                picture=machine.picture() is not None)
+
+    def _write_snap(self, name: str, base: int, ram: bytes, regions: dict, frame: int, ocr: list | None = None,
+                    no_text: bool = False, picture: bool = True, said: bool = True) -> dict:
+        """A snap of memory taken now or kept from a few frames before (said's `before`): its files, as `snap`."""
         machine, name = self._need(), self._name(name)
         folder = self.roots.scratch / "snaps"
         self._not_anothers(folder, name, machine.platform)
-        base, ram = machine.ram()
-        regions = machine.regions()
-        self.snaps[name] = Snap(base, machine.frames)
+        self.snaps[name] = Snap(base, frame)
         # All but the session's first are written as what differs from it (snapfile.py): a few kilobytes, not
         # all of memory again. Writing over the first makes this one the first; the snaps kept as differing
         # from a file about to be written over (this run's, or an earlier run's under the same name) are
@@ -1195,20 +1353,20 @@ class Session:
         if first is None:
             self.first_snap = (name, ram, regions)
         meta = {"platform": machine.platform, "game": self.game, "base_address": f"0x{base:X}",
-                "frame": machine.frames, "ocr": list(ocr or [])}
+                "frame": frame, "ocr": list(ocr or [])}
         if no_text:
             meta["no_text"] = True
         elif not ocr:
             meta["ocr_unavailable"] = True
         if self.pokes:                          # what this moment shows was reached with memory written
             meta["memory_writes"] = self.pokes
-        if self.reader is not None:             # what the script said on the way here, for `compare` with `live`
+        if self.reader is not None and said:    # what the script said on the way here, for `compare` with `live`
             meta["said"] = self.said
-        self.said = []
+            self.said = []
         (folder / f"{name}.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
-        if machine.picture() is not None:
+        if picture and machine.picture() is not None:
             (folder / f"{name}.png").write_bytes(self._png(self._picture()))
-        return {"snap": name, "frame": machine.frames, "bytes": len(ram), "regions": sorted(regions),
+        return {"snap": name, "frame": frame, "bytes": len(ram), "regions": sorted(regions),
                 **({"written_over": "a snap of this name was there, and others were kept as what differs from "
                                     "it: they are whole files now. A name of its own for each snap saves that"}
                    if kept else {}),
@@ -1238,12 +1396,23 @@ class Session:
           no_text=("boolean", "true when the screen shows no text", False),
           screens=("object", "or many snaps at once: each snap's name to its lines (a list), or to false or "
                              "an empty list for a screen that shows no text. Nothing is written unless "
-                             "every one of them is a snap", False))
+                             "every one of them is a snap", False),
+          ruby=(["array", "object"], "the furigana on screen, read off the picture as the lines are: a list of [base, reading] "
+                       "pairs, each reading with the characters it stands over (with name), or each snap's name "
+                       "to its list (with screens; a snap left out has none read). compare scores them against "
+                       "the script's", False))
     def snap_lines(self, name: str = "", ocr: list | None = None, no_text: bool = False,
-                   screens: dict | None = None) -> dict:
+                   screens: dict | None = None, ruby=None) -> dict:
+        def pairs(value, snap):
+            if not isinstance(value, list) or not all(isinstance(p, (list, tuple)) and len(p) == 2 and all(
+                    isinstance(x, str) and x for x in p) for p in value):
+                raise HarnessError(f"{snap}: furigana as a list of [base, reading] pairs")
+            return [[p[0], p[1]] for p in value]
         if screens is not None:
             if name or ocr or no_text or not isinstance(screens, dict) or not screens:
                 raise HarnessError("give screens alone: a snap's name to its lines, or to false for no text")
+            if ruby is not None and (not isinstance(ruby, dict) or set(ruby) - set(screens)):
+                raise HarnessError("with screens, ruby is each snap's name (one of the screens) to its pairs")
             wanted = {}
             for snap, lines in screens.items():
                 if lines is not False and not isinstance(lines, list):
@@ -1251,29 +1420,36 @@ class Session:
                 path = self.roots.inside("scratch", f"snaps/{self._name(snap)}.json")
                 if not path.is_file():
                     raise HarnessError(f"no snap called {snap}")
-                wanted[snap] = (path, [str(line) for line in lines or []])
-            for path, lines in wanted.values():
-                self._lines(path, lines)
-            return {"snaps": len(wanted), "with_text": sum(1 for _, lines in wanted.values() if lines),
-                    "no_text": sum(1 for _, lines in wanted.values() if not lines)}
+                read = pairs(ruby[snap], snap) if ruby and snap in ruby else None
+                wanted[snap] = (path, [str(line) for line in lines or []], read)
+            for path, lines, read in wanted.values():
+                self._lines(path, lines, read)
+            return {"snaps": len(wanted), "with_text": sum(1 for _, lines, _ in wanted.values() if lines),
+                    "no_text": sum(1 for _, lines, _ in wanted.values() if not lines),
+                    **({"with_ruby": sum(1 for _, _, read in wanted.values() if read is not None)} if ruby else {})}
         path = self.roots.inside("scratch", f"snaps/{self._name(name)}.json") if name else None
         if path is None or not path.is_file():
             raise HarnessError(f"no snap called {name}")
         if bool(ocr) == bool(no_text):
             raise HarnessError("give the lines, or no_text: true")
         lines = [str(line) for line in ocr or []]
-        self._lines(path, lines)
-        return {"snap": name, "lines": len(lines), "no_text": bool(no_text)}
+        read = pairs(ruby, name) if ruby is not None else None
+        self._lines(path, lines, read)
+        return {"snap": name, "lines": len(lines), "no_text": bool(no_text),
+                **({"ruby": len(read)} if read is not None else {})}
 
     @staticmethod
-    def _lines(path: Path, lines: list[str]) -> None:
-        """What a snap's screen showed goes into the file beside it: its lines, or that it has none."""
+    def _lines(path: Path, lines: list[str], ruby: list | None = None) -> None:
+        """What a snap's screen showed goes into the file beside it: its lines, or that it has none; and its
+        furigana, when they were read (an empty list: the screen has none)."""
         meta = json.loads(path.read_text(encoding="utf-8"))
-        for key in ("ocr_unavailable", "no_text"):
+        for key in ("ocr_unavailable", "no_text", "ruby_seen"):
             meta.pop(key, None)
         meta["ocr"] = lines
         if not lines:
             meta["no_text"] = True
+        if ruby is not None:
+            meta["ruby_seen"] = ruby
         path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
 
     @tool("The pictures of several snaps as one sheet, each under its name: many moments for one look.",
@@ -2209,9 +2385,37 @@ class Session:
           near=("number", "how near is near enough, in the game's units (default: what a 4-frame push "
                           "moves the character)", False),
           push=("integer", "frames of each push toward the place (default 8)", False),
-          limit=("integer", "at most this many frames (default 1200)", False))
+          limit=("integer", "at most this many frames (default 1200)", False),
+          height=("string", "the ledge guard: where the game keeps the character's height, hex (a float: the one of "
+                            "place_find's three that stood). Each push is made from a state saved before it; one "
+                            "that drops the height more than `fall` is undone, and the next-best way tried (22.5 "
+                            "degrees either side, then 45, … then shorter pushes): a pier or a ramp is followed, "
+                            "not fallen off", False),
+          fall=("number", "with height: a drop of more than this, in the game's units, is a fall (default 30)", False),
+          settle=("integer", "with the guard: frames waited after each push before the height is read: a game that "
+                             "jumps the character off a ledge it runs at drops it only after the push", False),
+          floor=("number", "with height: a push that ends lower than this is refused too: a way down by small steps "
+                           "into water stands below the land (Wind Waker: swimming at 30, its pier at 180)", False),
+          water=("object", "with the guard: a mode that means the character is in water or has fallen (address, "
+                           "size, equals or differs): a push that sets it is undone too", False),
+          yaw=("string", "the camera's turn, hex, where the stick's ways turn with it: the way the stick moves the "
+                         "character is learnt once, and turned by how far the camera has turned since, in place of "
+                         "learning it again from the last pushes", False),
+          yaw_kind=("string", "s16 (a turn is 65536: most consoles' angles) or float (radians) (default s16)", False),
+          way=("array", "waypoints [[x, z], …] walked to in turn before x, z (without x and z, the last is the place): "
+                        "a way round what a straight line runs into, as `yomikata route` gives it from the stage's "
+                        "collision", False),
+          way_near=("number", "how near a waypoint is near enough to go on to the next (default 50)", False),
+          patience=("integer", "pushes in a row that bring it no nearer before it stops (default 6): more for a "
+                               "character that starts each push from a standstill or turns slowly", False),
+          lag=("integer", "frames at the start of each push that aren't learnt from: a character that turns and "
+                          "speeds up slowly (swimming) moves the way it was going before the stick, at first; the "
+                          "pushes that teach the way are this much longer (default 0)", False))
     def walk_3d(self, x_address: str, z_address: str, x: float | None = None, z: float | None = None,
-                near: float = 0.0, push: int = 8, limit: int = 1200) -> dict:
+                near: float = 0.0, push: int = 8, limit: int = 1200, height: str = "", fall: float = 30.0,
+                water: dict | None = None, yaw: str = "", yaw_kind: str = "s16", floor: float | None = None,
+                settle: int = 0, way: list | None = None, way_near: float = 50.0, lag: int = 0,
+                patience: int = 6) -> dict:
         import math
         import struct
         machine = self._need()
@@ -2229,12 +2433,58 @@ class Session:
             if not (math.isfinite(px) and math.isfinite(pz)):
                 raise HarnessError("the addresses don't hold numbers with a point")
             return px, pz
+        def float_at(address: int) -> float | None:
+            b = machine.read(address, 4)
+            return struct.unpack(order, b)[0] if len(b) == 4 else None
+        at_h = int(str(height), 16) if height else None
+        at_yaw = int(str(yaw), 16) if yaw else None
+        if yaw_kind not in ("s16", "float"):
+            raise HarnessError("yaw_kind is s16 or float")
+
+        def turned() -> float | None:
+            """The camera's turn now, in radians."""
+            if at_yaw is None:
+                return None
+            if yaw_kind == "float":
+                return float_at(at_yaw)
+            b = machine.read(at_yaw, 2)
+            if len(b) < 2:
+                return None
+            v = struct.unpack(">h" if machine.platform in BIG_ENDIAN else "<h", b)[0]
+            return v * 2 * math.pi / 65536
+        wet = None
+        if water is not None:
+            if not isinstance(water, dict) or not water.get("address"):
+                raise HarnessError("water is a mode: address, size, equals or differs")
+            w_at, w_size = int(str(water["address"]), 16), int(water.get("size", 1))
+            w_eq, w_ne = str(water.get("equals", "")), str(water.get("differs", ""))
+            if (w_eq == "") == (w_ne == "") or w_size not in (1, 2, 4):
+                raise HarnessError("water: address, size 1, 2 or 4, and equals or differs, one of them")
+
+            def wet():
+                v = self._cell(w_at, w_size)
+                return v is not None and (v == int(w_eq, 0) if w_eq else v != int(w_ne, 0))
+        guarded = at_h is not None or wet is not None
+        refused: list = []
         events, ran = [], 0
         start = where()
+        points = []
+        if way is not None:
+            try:
+                points = [(float(w[0]), float(w[1])) for w in way]
+            except (TypeError, ValueError, IndexError):
+                raise HarnessError("way is a list of [x, z]") from None
+            if (x is None or z is None) and points:
+                (x, z), points = points[-1], points[:-1]
+        lag = max(0, min(int(lag), 120))
         if x is None or z is None:
-            return {"at": [round(start[0], 3), round(start[1], 3)], "frame": machine.frames}
+            return {"at": [round(start[0], 3), round(start[1], 3)], "frame": machine.frames,
+                    **({"height": round(float_at(at_h), 3)} if at_h is not None and float_at(at_h) is not None else {}),
+                    **({"yaw": round(turned(), 4)} if at_yaw is not None and turned() is not None else {})}
         push, limit = max(2, min(int(push), 60)), max(push, min(int(limit), MAX_FRAMES))
-        target = (float(x), float(z))
+        goals = points + [(float(x), float(z))]
+        leg = 0
+        target = goals[0]
 
         def stick(s, frames):
             nonlocal ran
@@ -2243,15 +2493,42 @@ class Session:
             ran += done
             after = where()
             return (after[0] - before[0], after[1] - before[1]), why
+
+        def pushed(s, frames):
+            """A push: (the whole move, the move after its first `lag` frames and how many frames that was, why it
+            stopped)."""
+            first = min(lag, frames // 2)
+            if not first:
+                move, why = stick(s, frames)
+                return move, move, frames, why
+            m1, why = stick(s, first)
+            if why:
+                return m1, m1, first, why
+            m2, why = stick(s, frames - first)
+            return (m1[0] + m2[0], m1[1] + m2[1]), m2, frames - first, why
         # The way each stick axis moves the two numbers, per frame: two pushes to learn it.
         learn = max(4, push)
         seen = []                                           # (stick, move per frame) of the pushes made
         for s in ((1.0, 0.0), (0.0, 1.0)):
-            move, why = stick(s, learn)
+            # With the ledge guard, each push that teaches the way is undone after: one may walk off the edge.
+            if guarded:
+                taught_from = (machine.save_state(), json.loads(json.dumps(self.route)), machine.frames)
+            why, move = None, (0.0, 0.0)
+            if lag:
+                _, why = stick(s, lag)                      # turning and speeding up: not learnt from
+            if not why:
+                move, why = stick(s, learn)
+            if guarded and why != "time":
+                machine.load_state(taught_from[0])
+                self.route, machine.frames = taught_from[1], taught_from[2]
+                if self.reader is not None:
+                    self.reader.state_loaded()
+                    self.reader.take()
             if why == "time":
                 return {"reached": False, "stopped": "time", "at": list(map(lambda v: round(v, 3), where())),
                         "frames": ran}
             seen.append((s, (move[0] / learn, move[1] / learn)))
+        learnt_at = turned()                                # the camera's turn when the way was learnt
         speed = max(math.hypot(*m) for _, m in seen)
         if speed < 1e-9:
             return {"reached": False, "stopped": "the stick doesn't move the two numbers: are they the place, and "
@@ -2259,26 +2536,49 @@ class Session:
         near = float(near) if near and near > 0 else 4 * speed
 
         def way():
-            """The 2x2 that takes a stick to a move per frame, fitted to the last pushes (least squares)."""
-            rows = seen[-6:]
-            sxx = sum(s[0] * s[0] for s, _ in rows); sxy = sum(s[0] * s[1] for s, _ in rows)
-            syy = sum(s[1] * s[1] for s, _ in rows)
-            det = sxx * syy - sxy * sxy
+            """The 2x2 that takes a stick to a move per frame, fitted to the last pushes (least squares); with yaw,
+            the one learnt first, turned as far as the camera has turned since."""
+            for rows in ((seen[:2],) if learnt_at is not None else (seen[-6:], seen[:2] + seen[-6:])):
+                # The last pushes alone, when they go more than one way; else with the two that taught the way
+                # (a long straight walk pushes one way only).
+                sxx = sum(s[0] * s[0] for s, _ in rows); sxy = sum(s[0] * s[1] for s, _ in rows)
+                syy = sum(s[1] * s[1] for s, _ in rows)
+                det = sxx * syy - sxy * sxy
+                if abs(det) >= 1e-3 * max(1.0, len(rows)) ** 2:
+                    break
             if abs(det) < 1e-9:
                 return None
             out = []
             for k in (0, 1):                                # each of the two numbers
                 bx = sum(s[0] * m[k] for s, m in rows); by = sum(s[1] * m[k] for s, m in rows)
                 out.append(((syy * bx - sxy * by) / det, (sxx * by - sxy * bx) / det))
+            now = turned() if learnt_at is not None else None
+            if now is not None:
+                # The camera turned by d: what a stick did then, it does now turned by d in the ground's plane.
+                d = now - learnt_at
+                c, sn = math.cos(d), math.sin(d)
+                out = [(c * out[0][0] - sn * out[1][0], c * out[0][1] - sn * out[1][1]),
+                       (sn * out[0][0] + c * out[1][0], sn * out[0][1] + c * out[1][1])]
             return out                                      # move[k] = out[k][0] * sx + out[k][1] * sy
         best, stuck, why = math.inf, 0, None
+        last_ok, backed, short = None, 0, 1                # the state before the last push let through
         while ran < limit:
             px, pz = where()
             gap = (target[0] - px, target[1] - pz)
             dist = math.hypot(*gap)
-            if dist <= near:
+            last = math.hypot(goals[-1][0] - px, goals[-1][1] - pz)
+            if leg < len(goals) - 1 and last <= near:
+                # The place itself is near enough: the waypoints left (the last often stands in what is
+                # met, a person's own body) aren't walked to.
+                leg, target, gap, dist = len(goals) - 1, goals[-1], (goals[-1][0] - px, goals[-1][1] - pz), last
+            if leg < len(goals) - 1 and dist <= max(float(way_near), 1.0):
+                leg += 1                                    # a waypoint passed: on to the next
+                target, best, stuck = goals[leg], math.inf, 0
+                continue
+            if dist <= near and leg == len(goals) - 1:
                 return {"reached": True, "at": [round(px, 3), round(pz, 3)], "frames": ran,
-                        "events": len(events)}
+                        "events": len(events), **({"waypoints": leg} if points else {}),
+                        **({"refused": refused} if guarded else {})}
             m = way()
             if m is None:
                 why = "the pushes don't tell the way apart"
@@ -2296,23 +2596,94 @@ class Session:
                 why = "no way toward the place"
                 break
             frames = push if length > push else max(2, int(round(length)))
+            frames = max(2, frames // short)
             sx, sy = sx / length, sy / length
-            move, why = stick((sx, sy), frames)
-            if why:
-                break
+            if guarded:
+                # The ledge guard: the push from a state saved before it; a fall or water undoes it, and the next
+                # ways round the wanted one are tried, nearest first.
+                moved_to = None
+                tries = [(f, t) for f in dict.fromkeys((frames, max(2, frames // 2), max(2, frames // 4)))
+                         for t in (0, 22.5, -22.5, 45, -45, 67.5, -67.5, 90, -90, 135, -135)]
+                for attempt in (0, 1):
+                    if attempt and last_ok is not None and backed < 3:
+                        # Every way refused: the character may already be in the air, over an edge the last push
+                        # let through before it dropped. Back to before that push, and on with shorter pushes and
+                        # a longer wait after each (a game that lets a character run on air a moment before it drops).
+                        machine.load_state(last_ok[0])
+                        self.route, machine.frames = last_ok[1], last_ok[2]
+                        if self.reader is not None:
+                            self.reader.state_loaded()
+                            self.reader.take()
+                        backed, short, last_ok = backed + 1, short * 2, None
+                        why = "backed"
+                        break
+                    if attempt:
+                        # Every way refused: the height may have been read mid-hop (a game that hops the character
+                        # up a step), so every push lands "lower". Stand still a moment, then once more from there.
+                        done, why = self._advance(30, set(), (0.0, 0.0), events)
+                        ran += done
+                        if why:
+                            break
+                    for frames, turn in tries:
+                        a = math.radians(turn)
+                        tx, ty = sx * math.cos(a) - sy * math.sin(a), sx * math.sin(a) + sy * math.cos(a)
+                        before_state, before_route, before_frames = machine.save_state(), json.loads(json.dumps(self.route)), machine.frames
+                        h0 = float_at(at_h) if at_h is not None else None
+                        move, felt, felt_frames, why = pushed((tx, ty), frames)
+                        if not why and (settle or short > 1):
+                            wait = max(int(settle), 8) * short if short > 1 else int(settle)
+                            done, why = self._advance(max(0, min(wait, 120)), set(), (0.0, 0.0), events)
+                            ran += done
+                        if why:
+                            break
+                        h1 = float_at(at_h) if at_h is not None else None
+                        fell = h0 is not None and h1 is not None and (h0 - h1 > float(fall)
+                                                                       or (floor is not None and h1 < float(floor)))
+                        if fell or (wet is not None and wet()):
+                            machine.load_state(before_state)
+                            machine.frames, self.route = before_frames, before_route
+                            if self.reader is not None:
+                                self.reader.state_loaded()
+                                self.reader.take()
+                            if len(refused) < MAX_ROWS:
+                                px0, pz0 = where()
+                                refused.append({"at": [round(px0, 1), round(pz0, 1)], "turn": turn,
+                                                "why": "fell" if fell else "water",
+                                                **({"height": [round(h0, 1), round(h1, 1)]}
+                                                   if h0 is not None and h1 is not None else {})})
+                            continue
+                        moved_to = (tx, ty)
+                        break
+                    if why or moved_to is not None:
+                        break
+                if why == "backed":
+                    why, best, stuck = None, math.inf, 0
+                    continue
+                if why:
+                    break
+                if moved_to is None:
+                    why = "every way from here falls or enters the water"
+                    break
+                sx, sy = moved_to
+                last_ok = (before_state, before_route, before_frames)
+            else:
+                move, felt, felt_frames, why = pushed((sx, sy), frames)
+                if why:
+                    break
             # Learnt from only when it moved: a push against a wall says nothing of the way, and would turn it.
-            if math.hypot(*move) >= 0.25 * speed * frames:
-                seen.append(((sx, sy), (move[0] / frames, move[1] / frames)))
+            if math.hypot(*felt) >= 0.25 * speed * felt_frames:
+                seen.append(((sx, sy), (felt[0] / felt_frames, felt[1] / felt_frames)))
             if dist < best - 0.25 * speed * frames:
                 best, stuck = dist, 0
             else:
                 stuck += 1
-                if stuck >= 6:
+                if stuck >= max(1, min(int(patience), 200)):
                     why = "it stopped getting nearer: something is in the way, or a talk has begun"
                     break
         px, pz = where()
-        return {"reached": math.hypot(target[0] - px, target[1] - pz) <= near, "stopped": why or "limit",
-                "at": [round(px, 3), round(pz, 3)], "frames": ran, "events": len(events)}
+        return {"reached": leg == len(goals) - 1 and math.hypot(target[0] - px, target[1] - pz) <= near,
+                "stopped": why or "limit", "at": [round(px, 3), round(pz, 3)], "frames": ran, "events": len(events),
+                **({"waypoints": leg} if points else {}), **({"refused": refused} if guarded else {})}
 
     @tool("Moves the cursor to a place, in the game's own numbers for it (cursor_find says where they are kept "
           "and how far a few frames move it; the picture says what the numbers mean): holds the pad a frame "
@@ -2461,17 +2832,30 @@ class Session:
                 **({"stopped": why} if why else {}), **({"turned": turns} if turns else {}),
                 **({"events": events} if self.reader is not None and events else {})}
 
-    def _fight_through(self, fight: dict):
-        """For explore: a function that, after a step, waits up to `begin` frames for a fight's mode and presses
-        through it as advance_through does (no stuck check: a menu that holds the fight runs to `most`). A mode
-        that comes and goes within `holds` frames (a screen's fade on a room change), or comes without `also` (a
-        second mode, the same keys), is no fight: the frames it took are kept and nothing is pressed. It gives
-        the moves made, as [frames, buttons], and the fight's outcome, or None when no fight came."""
+    def _fight_through(self, fight: dict, run=None, events: list | None = None):
+        """For explore, expedition and the fight tool: a function that, after a step, waits up to `begin` frames
+        for a fight's mode and plays through it. Without a plan it presses `buttons` over and over, as
+        advance_through does (no stuck check: a menu that holds the fight runs to `most`); with a `plan`, each
+        time the command menu is up (`menu`, a mode of its own) it plays the plan's next turn (a list of steps),
+        cycling through them or keeping to the last, and the `heal` turn instead while the HP it reads is below
+        a number. A mode that comes and goes within `holds` frames (a screen's fade on a room change), or comes
+        without `also` (a second mode, the same keys), is no fight: the frames it took are kept and nothing is
+        pressed. A game over (`game_over`: modes that mean it, the `room` other than it was once the fight is
+        over, or a saying whose id is in `said_ids`) stops it at once, nothing more pressed. `run` plays frames
+        (default: the machine, off the record); `events`, what the script said, for said_ids. It gives the moves
+        made, as [frames, buttons], and the fight's outcome, or None when no fight came."""
         machine = self.machine
         if not isinstance(fight, dict) or not fight.get("address"):
             raise HarnessError("fight is advance_through's mode: address, and equals or differs")
+        known = {"address", "size", "equals", "differs", "also", "buttons", "hold", "wait", "most", "begin", "holds",
+                 "after", "first", "plan", "cycle", "menu", "heal", "game_over", "room", "said_ids", "idle",
+                 "over_wait"}
+        if set(fight) - known:
+            raise HarnessError(f"fight takes: {', '.join(sorted(known))}")
 
         def condition(spec: dict, what: str):
+            if not isinstance(spec, dict):
+                raise HarnessError(f"{what}: address, size 1, 2 or 4, and equals or differs, one of them")
             size = int(spec.get("size", 1))
             equals, differs = str(spec.get("equals", "")), str(spec.get("differs", ""))
             if size not in (1, 2, 4) or (equals == "") == (differs == "") or not spec.get("address"):
@@ -2482,6 +2866,22 @@ class Session:
                 value = self._cell(at, size)
                 return value is not None and (value == want if equals != "" else value != want)
             return holds_now
+
+        def reading(spec: dict, what: str):
+            if not isinstance(spec, dict) or not spec.get("address") or int(spec.get("size", 1)) not in (1, 2, 4):
+                raise HarnessError(f"{what}: address and size 1, 2 or 4")
+            at, size = int(str(spec["address"]), 16), int(spec.get("size", 1))
+            return lambda: self._cell(at, size)
+
+        def turns_of(value, what: str) -> list:
+            if not isinstance(value, list) or not value or not all(
+                    isinstance(t, list) and t and all(isinstance(x, dict) and not set(x) - {"buttons", "hold", "wait"}
+                                                      for x in t) for t in value):
+                raise HarnessError(f"{what} is a list of turns, each a list of steps {{buttons, hold, wait}}")
+            for t in value:
+                for x in t:
+                    self._buttons(x.get("buttons"))
+            return value
         mode = condition(fight, "fight")
         also = fight.get("also")
         if also is not None and not isinstance(also, dict):
@@ -2491,11 +2891,44 @@ class Session:
         hold, wait = max(1, int(fight.get("hold", 6))), max(0, int(fight.get("wait", 30)))
         most, begin = max(1, min(int(fight.get("most", 300)), MAX_FRAMES // 8)), max(0, int(fight.get("begin", 0)))
         holds = max(0, min(int(fight.get("holds", 0)), 600))
+        after = max(0, min(int(fight.get("after", 60)), 600))
+        first = [sorted(self._buttons(list(p) if isinstance(p, (list, tuple)) else [p])) for p in (fight.get("first") or [])]
+        plan = turns_of(fight["plan"], "plan") if fight.get("plan") is not None else None
+        cycle = bool(fight.get("cycle", True))
+        menu = condition(fight["menu"], "fight's menu") if fight.get("menu") is not None else None
+        if plan is not None and menu is None:
+            raise HarnessError("a plan is played each time the command menu is up: give menu, its mode")
+        heal = fight.get("heal")
+        if heal is not None:
+            if not isinstance(heal, dict) or "below" not in heal or "hp" not in heal or "turn" not in heal:
+                raise HarnessError("heal is {hp: {address, size}, below: a number, turn: steps}")
+            hp, below, heal_turn = reading(heal["hp"], "heal's hp"), int(heal["below"]), turns_of([heal["turn"]], "heal's turn")[0]
+        overs = [condition(spec, "a game_over mode") for spec in (fight.get("game_over") or [])]
+        room = reading(fight["room"], "fight's room") if fight.get("room") is not None else None
+        said_ids = {str(i) for i in (fight.get("said_ids") or [])}
+        over_wait = max(0, min(int(fight.get("over_wait", 600)), 3600))
+        idle = fight.get("idle")
+        if idle is not None and (not isinstance(idle, dict) or not idle.get("buttons")):
+            raise HarnessError("idle is {buttons, every}: pressed while the command menu isn't up")
+        idle_keys = sorted(self._buttons(idle["buttons"])) if idle else []
+        idle_every = max(10, int(idle.get("every", 60))) if idle else 0
+        if said_ids and events is None:
+            raise HarnessError("said_ids needs the script's sayings: the fight tool watches them, explore doesn't")
+        play = run or (lambda n, held: machine.run(n, set(held), (0.0, 0.0)))
+
+        def over(seen: int):
+            for k, check in enumerate(overs):
+                if check():
+                    return f"game_over mode {k}"
+            if said_ids and any(str(e.get("id")) in said_ids for e in (events or [])[seen:] if e.get("kind") == "text"):
+                return "said_ids"
+            return None
 
         def through():
             moves, waited = [], 0
+            seen = len(events) if events is not None else 0
             while waited < begin and not mode():
-                machine.run(1, set(), (0.0, 0.0))
+                play(1, [])
                 waited += 1
             if waited:
                 moves.append([waited, []])
@@ -2505,20 +2938,170 @@ class Session:
             # the frames kept in the moves whatever they show.
             stood = 0
             while stood < holds and mode():
-                machine.run(1, set(), (0.0, 0.0))
+                play(1, [])
                 stood += 1
             if stood:
                 moves.append([stood, []])
             if not mode() or (second is not None and not second()):
                 return moves, None
-            presses = 0
-            while mode() and presses < most:
-                machine.run(hold, set(keys), (0.0, 0.0))
-                machine.run(wait, set(), (0.0, 0.0))
-                moves += [[hold, keys], [wait, []]]
-                presses += 1
-            return moves, {"presses": presses, "stopped": "mode ended" if not mode() else "most"}
+            room_before = room() if room is not None else None
+
+            def step(n: int, held: list) -> str | None:
+                """n frames with held, a frame at a time while a game over is looked for."""
+                for _ in range(n):
+                    play(1, held)
+                    why = over(seen)
+                    if why:
+                        return why
+                return None
+
+            def ended(outcome: dict, why: str | None) -> tuple:
+                if why:
+                    outcome = {**outcome, "stopped": "game over", "game_over": why}
+                return moves, outcome
+            for once in first:                  # pressed once as the fight begins (a menu's cursor set first)
+                why = step(hold, once) or step(wait, [])
+                moves += [[hold, once], [wait, []]]
+                if why:
+                    return ended({"presses": 0}, why)
+            presses, turns, healed, idle_frames = 0, 0, 0, 0
+            while mode() and presses < most and not self._late():
+                if plan is None:
+                    why = step(hold, keys) or step(wait, [])
+                    moves += [[hold, keys], [wait, []]]
+                    presses += 1
+                elif menu():
+                    low = heal is not None and (hp() is not None and hp() < below)
+                    turn = heal_turn if low else plan[turns % len(plan)] if cycle else plan[min(turns, len(plan) - 1)]
+                    why = None
+                    for x in turn:
+                        held = sorted(self._buttons(x.get("buttons")))
+                        n_hold, n_wait = max(1, int(x.get("hold", hold))), max(0, int(x.get("wait", wait)))
+                        why = (step(n_hold, held) if held else None) or step(n_wait, [])
+                        moves += [[n_hold, held]] if held else []
+                        moves += [[n_wait, []]]
+                        if why:
+                            break
+                    healed += 1 if low else 0
+                    turns += 0 if low else 1
+                    presses += 1
+                    idle_frames = 0
+                else:
+                    # No menu: a message in the fight may wait for a button (a talk, a game over's word), which
+                    # `idle` presses every so often; else a frame goes by.
+                    pressing = bool(idle_keys) and idle_frames >= idle_every and idle_frames % idle_every < hold
+                    why = step(hold, idle_keys) if pressing else step(1, [])
+                    moves.append([hold, idle_keys] if pressing else [1, []])
+                    idle_frames += hold if pressing else 1
+                    if idle_frames >= 60 * 60:         # a minute with no menu: not this fight's way
+                        return ended({"turns": turns, "stopped": "no menu for a minute"}, why)
+                if why:
+                    return ended({"presses": presses, **({"turns": turns, "healed": healed} if plan else {})}, why)
+            outcome = {"presses": presses, **({"turns": turns, "healed": healed} if plan else {}),
+                       "stopped": "mode ended" if not mode() else "most"}
+            if after and not mode():
+                # The field takes a moment to come back after a fight (a fade): a push made at once moves
+                # nobody, and the map would take the place for a dead end.
+                why = step(after, [])
+                moves.append([after, []])
+                if why:
+                    return ended(outcome, why)
+            if (room is not None or overs or said_ids) and not mode():
+                # A lost fight may show it only once its last word and a fade are over (the title comes, the room
+                # changes): watched a while (over_wait frames), so that a loss isn't taken for a win.
+                waited = 0
+                while (room is None or room() == room_before) and waited < over_wait and not self._late():
+                    why = step(10, [])
+                    moves.append([10, []])
+                    waited += 10
+                    if why:
+                        return ended(outcome, why)
+                if room is not None and room() != room_before:
+                    return ended(outcome, f"room {room_before} became {room()}")
+            return moves, outcome
+        through.mode = mode
         return through
+
+    @tool("Plays a fight through to its end by a plan, and tries again from just before it if it is lost. It "
+          "waits for the fight's mode (pressing `lead` meanwhile, to page through the scene that brings it), saves "
+          "the game there (`keep`), and plays the fight as the fight watch does: each time the command menu is up "
+          "(`menu`) the plan's next turn, a list of steps (the command picked by its buttons); `heal` instead while "
+          "the HP it reads is below a number. A game over (a `game_over` mode, the `room` changed by the end, or a "
+          "saying whose id is in `said_ids`) stops it at once, and the next of `plans` is tried from the kept "
+          "state. The loaded script is on throughout. Gives each try's outcome; won, the game stands after the "
+          "fight; lost every way, it stands at the kept state.",
+          fight=("object", "the fight's mode and its play, as explore's fight takes it: address, equals or differs, "
+                           "also; menu (the command menu's mode), plan (turns: lists of steps {buttons, hold, "
+                           "wait}), cycle (true: round the turns again; false: keep to the last), heal ({hp: "
+                           "{address, size}, below, turn}), game_over (modes), room ({address, size}), said_ids "
+                           "(ids of sayings that mean a game over: the title's or the opening's), idle ({buttons, every}: "
+                           "pressed while no command menu is up, for a talk in the fight that waits for a button), "
+                           "over_wait (frames the room is watched after the fight, default 600: a loss may leave it "
+                           "late), after, most", True),
+          plans=("array", "other plans, tried in order from the kept state when one loses (each as fight's plan)", False),
+          lead=("array", "buttons pressed every `every` frames while waiting for the fight (default: none)", False),
+          every=("integer", "frames between lead's presses (default 60)", False),
+          begin=("integer", "frames waited at most for the fight to begin (default 3600)", False),
+          keep=("string", "the name the state just before the fight is saved under (default fight-start); "
+                         "won, the state after it is saved as <keep>-won", False))
+    def fight(self, fight: dict, plans: list | None = None, lead: list | None = None, every: int = 60,
+              begin: int = 3600, keep: str = "fight-start") -> dict:
+        machine = self._need()
+        events: list = []
+
+        def run(n: int, held) -> None:
+            self._advance(n, set(held), (0.0, 0.0), events)
+        tries_plans = [fight.get("plan")] + list(plans or [])
+        watch = self._fight_through({**fight, "begin": 0}, run, events)      # checks the whole fight dict once
+        for other in plans or []:
+            self._fight_through({**fight, "plan": other, "begin": 0}, run, events)
+        lead_keys = sorted(self._buttons(lead)) if lead else []
+        every, waited = max(2, int(every)), 0
+        while not watch.mode() and waited < max(1, int(begin)) and not self._late():
+            if lead_keys:
+                run(6, lead_keys)
+                run(every - 6, [])
+                waited += every
+            else:
+                run(1, [])
+                waited += 1
+        if not watch.mode():
+            return {"fought": False, "why": "the fight's mode didn't come" + (" (the call's time ran out)" if self._late() else ""),
+                    "frames": machine.frames, "said": self._said_texts(events)}
+        kept = self._keep(keep)
+        kept_route, kept_frames = json.loads(json.dumps(self.route)), machine.frames
+        kept_state = machine.save_state()
+        tries, shots = [], []
+        for k, plan in enumerate(tries_plans):
+            if k:
+                machine.load_state(kept_state)
+                machine.frames, self.route = kept_frames, json.loads(json.dumps(kept_route))
+                if self.reader is not None:
+                    self.reader.state_loaded()
+                    self.reader.take()
+            through = self._fight_through({**fight, "plan": plan, "begin": 0} if plan is not None
+                                          else {**fight, "begin": 0}, run, events)
+            _, outcome = through()
+            tries.append({"plan": k, **(outcome or {"stopped": "no fight"})})
+            if machine.picture() is not None and len(shots) < MAX_SHOTS:
+                shots.append((f"try {k}", self._picture()))          # how each try ended, to see why
+            if outcome is not None and not outcome.get("game_over") and outcome.get("stopped") == "mode ended":
+                out = {"fought": True, "won": True, "kept": kept, "kept_after": self._keep(f"{keep}-won"), "tries": tries,
+                       "frames": machine.frames, "said": self._said_texts(events)}
+                return ("both", out, self._png(self._sheet(shots, 4, 1.0))) if shots else out
+            if self._late():
+                break
+        machine.load_state(kept_state)
+        machine.frames, self.route = kept_frames, json.loads(json.dumps(kept_route))
+        if self.reader is not None:
+            self.reader.state_loaded()
+            self.reader.take()
+        out = {"fought": True, "won": False, "kept": kept, "tries": tries, "frames": machine.frames,
+               "said": self._said_texts(events), **({"stopped": "time"} if self._late() else {})}
+        return ("both", out, self._png(self._sheet(shots, 4, 1.0))) if shots else out
+
+    def _said_texts(self, events: list) -> list[str]:
+        return [e["text"] for e in events if e.get("kind") == "text" and e.get("channel") != "interface"][:MAX_ROWS]
 
     @tool("Finds where the character can walk by trying it: from where it stands it pushes each way for a few "
           "frames, goes back, and does the same from every place it got to, until nothing new comes or `most` "
@@ -2544,6 +3127,10 @@ class Session:
           diagonals=("boolean", "push the four slanting ways too: for a passage that runs aslant of the pad's "
                                 "ways and is narrower than a push (a camera turned, as in most games of three "
                                 "dimensions)", False),
+          stick=("boolean", "push the stick, eight ways (n, ne, e, se, s, sw, w, nw), not the pad: for a game that "
+                            "walks by the stick (in three dimensions, most). The ways turn with the camera, so a "
+                            "push's name is the stick's, not the map's; a door found so is pushed through the same way",
+                 False),
           whole=("boolean", "with grid: the place is whole numbers of `size` bytes, not floats: pixels, or any "
                             "place a push moves by many (a console without floats)", False),
           grid=("number", "count in cells of this many of the game's units, so that places a hair apart are one: "
@@ -2554,21 +3141,28 @@ class Session:
                            "no push moves the character from where it stands, not even a longer one (a message "
                            "open takes the pad). Without it such a start is only said (`still`)", False),
           fight=("object", "where walking brings fights at random: the fight's mode as advance_through takes it "
+                           "(`first`: presses made once as a fight begins, as advance_through's; `after`: frames waited "
+                           "once it ends for the field to come back, default 60) "
                            "(address, size, equals or differs, buttons, hold, wait, most) and `begin`, frames "
                            "after a step for the fight to begin (0: the mode is set at once). A fight a push "
                            "starts is pressed through there and the map goes on from where it ended; the "
                            "fights are counted and listed, and a walk with `to` keeps their presses in the "
                            "record of the way. `holds`: frames the mode must stand before it is a fight (a "
                            "screen's fade on a room change may set it for a few); `also`: a second mode, the "
-                           "same keys, that must hold with it", False),
+                           "same keys, that must hold with it. And as the fight tool plays one: `menu` and `plan` "
+                           "(turns played each time the command menu is up), `cycle`, `heal`, and `game_over` and "
+                           "`room` (a lost fight: the push leads nowhere)", False),
           room=("string", "where the game keeps which room it is in, hex: a push that changes it is a door, "
                           "however far the place moved (a game whose rooms share their numbers, or whose door "
                           "moves the place less than jump)", False),
-          room_size=("integer", "bytes of room: 1, 2 or 4 (default 1)", False))
+          room_size=("integer", "bytes of room: 1, 2 or 4 (default 1)", False),
+          keep=("string", "with `to`: a state's name to save the nearest place it got to under, when the call's time "
+                          "runs out (load it and explore again to go on)", False))
     def explore(self, x_address: str = "", y_address: str = "", size: int = 2, step: int = 8, most: int = 400,
                 to: list | None = None, near: int = 1, jump: int = 8, within: list | None = None,
                 grid: float = 0.0, diagonals: bool = False, whole: bool = False, close: str = "",
-                fight: dict | None = None, room: str = "", room_size: int = 1) -> dict:
+                fight: dict | None = None, room: str = "", room_size: int = 1, keep: str = "",
+                stick: bool = False) -> dict:
         machine = self._need()
         at_x, at_y, size = self._cursor_cells(x_address, y_address, size)
         if room_size not in (1, 2, 4):
@@ -2609,7 +3203,8 @@ class Session:
             raise HarnessError("the place can't be read" + (": with grid and without whole it is read as numbers with "
                                                              "a point; for whole numbers give whole" if grid and not whole else ""))
         import zlib
-        ways = ("up", "down", "left", "right") + (("up+left", "up+right", "down+left", "down+right") if diagonals else ())
+        ways = tuple(STICK_WAYS) if stick else \
+            ("up", "down", "left", "right") + (("up+left", "up+right", "down+left", "down+right") if diagonals else ())
 
         def moves(frames: int) -> bool:
             """Whether a push of so many frames, any way, moves the character from here; the game is put back."""
@@ -2617,7 +3212,7 @@ class Session:
             try:
                 for push in ways:
                     machine.load_state(here)
-                    machine.run(frames, set(push.split("+")), (0.0, 0.0))
+                    machine.run(frames, *push_of(push))
                     if now() != origin:
                         return True
                 return False
@@ -2665,7 +3260,7 @@ class Session:
                     break
                 machine.load_state(zlib.decompress(places[here][0]))
                 room_before = room_now()
-                machine.run(step, set(push.split("+")), (0.0, 0.0))
+                machine.run(step, *push_of(push))
                 there, fought = now(), []
                 if through is not None and None not in there and there != here:
                     # A step may bring a fight: pressed through here, and the map goes on from where it ended.
@@ -2673,6 +3268,8 @@ class Session:
                     if outcome is not None:
                         fights.append({"at": list(there), **outcome})
                         there = now()
+                        if outcome.get("game_over"):
+                            continue                # a fight lost: no way on from this push
                 if room_at is not None and room_now() != room_before:
                     # The room changed: a door, however far (or little) the place moved.
                     doors.setdefault(here, push)
@@ -2755,7 +3352,7 @@ class Session:
         machine.load_state(zlib.decompress(places[goal][0]))
         machine.frames = frames + sum(step + sum(n for n, _ in fought) for _, fought in pushes)
         for push, fought in reversed(pushes):
-            self._moved(step, set(push.split("+")), (0.0, 0.0))
+            self._moved(step, *push_of(push))
             for n, keys in fought:                  # a fight the push brought, pressed through
                 self._moved(n, set(keys), (0.0, 0.0))
         events = []
@@ -2769,10 +3366,614 @@ class Session:
                    else "the way on wasn't found among the places it could reach")
             return {**{k: v for k, v in out.items() if k != "map"}, "x": cx, "y": cy, "pushes": len(pushes),
                     "reached": False, "stopped_at": [cx, cy],
-                    "why": f"didn't reach {list(to)}: {why}; walked to the nearest place it got to"}
+                    "why": f"didn't reach {list(to)}: {why}; walked to the nearest place it got to",
+                    **({"kept": self._keep(keep)} if keep and late else {})}
         return {**{k: v for k, v in out.items() if k != "map"}, "x": cx, "y": cy, "pushes": len(pushes),
                 "reached": (cx, cy) == goal, "frames": machine.frames,
                 **({"events": events} if self.reader is not None and events else {})}
+
+    @tool("Finds the people and things a map holds, by where the game keeps them: most games keep every one that "
+          "walks or can be spoken to as a record like the party's own, the same distance apart, each with its "
+          "place in the same numbers at the same offsets. Given the party's place (as explore takes it), it "
+          "looks through memory for places near the party's at a steady distance apart, and gives the "
+          "likeliest list: each thing's place, nearest first, and where it is kept. For interact, or to walk to "
+          "by hand. A list that holds the party itself gives it too, marked.",
+          x_address=("string", "where the game keeps the party's place across, hex (default: as cursor_find found)", False),
+          y_address=("string", "and down", False), size=("integer", "bytes of each: 1, 2 or 4 (default 2)", False),
+          near=("number", "how far from the party a thing may be, in the place's numbers (default 4096; in cells "
+                          "with grid)", False),
+          grid=("number", "count in cells of this many units, as explore's grid with whole", False),
+          most=("integer", "things at most (default 32)", False),
+          stride=("integer", "the list's records' spacing in bytes, when known (another of other_strides)", False))
+    def things_find(self, x_address: str = "", y_address: str = "", size: int = 2, near: float = 4096,
+                    grid: float = 0.0, most: int = 32, stride: int = 0) -> dict:
+        import numpy as np
+        machine = self._need()
+        at_x, at_y, size = self._cursor_cells(x_address, y_address, size)
+        base, ram = machine.ram()
+        if size not in (1, 2, 4):
+            raise HarnessError("size is 1, 2 or 4")
+        raw = np.frombuffer(ram, dtype=np.uint8).astype(np.int64)
+        # A number of `size` bytes at every byte of memory, in the console's order and signed: a record's fields
+        # needn't stand a whole number of numbers apart (Final Fantasy VI's x and y are words three bytes apart).
+        count = len(raw) - size + 1
+        big = machine.platform in BIG_ENDIAN
+        cells = np.zeros(count, dtype=np.int64)
+        for k in range(size):
+            cells |= raw[k:k + count] << (8 * (size - 1 - k) if big else 8 * k)
+        cells = np.where(cells >= 1 << (8 * size - 1), cells - (1 << 8 * size), cells)
+        gap, ix = at_y - at_x, at_x - base
+        if not 0 <= ix < count or not 0 <= ix + gap < count:
+            raise HarnessError("the party's place isn't in main memory at those addresses")
+        g = float(grid) or 1.0
+        px, py = cells[ix], cells[ix + gap]
+        span = count - abs(gap)
+        xs = cells[:span] if gap >= 0 else cells[-gap:-gap + span]
+        ys = cells[gap:gap + span] if gap >= 0 else cells[:span]
+        reach = float(near) * g
+        close = np.nonzero((np.abs(xs - px) <= reach) & (np.abs(ys - py) <= reach))[0] + (0 if gap >= 0 else -gap)
+        close = close[(close != ix)]
+        # A list's records stand the same distance apart, most often with the party's own among them: the stride
+        # whose multiples from the party's record (at most RECORDS each way) hold the most different places near
+        # it (filler repeats one, or stands at 0). Only where no such list holds any, one of its own: places near
+        # the party on one residue, kept together.
+        def score(members):
+            places = {(int(cells[m]), int(cells[m + gap])) for m in members}
+            return len({p for p in places if p[0] and p[1]})       # a place at 0 is most often filler
+
+        ranked = []
+        strides = [int(stride)] if stride else range(max(4, size + 1), 513)
+        for each in strides:
+            on_party = close[((close - ix) % each == 0) & (np.abs(close - ix) <= RECORDS * each)]
+            if len(on_party) and score(on_party):
+                ranked.append((score(on_party), True, each, on_party))
+        if not ranked:
+            for each in strides:
+                residues = close % each
+                for r in np.unique(residues):
+                    members = close[residues == r]
+                    run = max(np.split(members, np.nonzero(np.diff(members) > each * 4)[0] + 1), key=len)
+                    if len(run) >= 2 and score(run):
+                        ranked.append((score(run), False, each, run))
+        if not ranked:
+            return {"things": [], "why": "no places near the party's stand a steady distance apart"}
+        # The most different places; on a tie the list that holds the party's own record, then the longer stride.
+        ranked.sort(key=lambda r: (r[0], r[1], r[2]), reverse=True)
+        (_, holds_party, stride, run), others = ranked[0], ranked[1:4]
+        things = []
+        for k in sorted(set(int(m) for m in run)):
+            x, y = int(cells[k]), int(cells[k + gap])
+            if (x, y) == (int(px), int(py)):
+                continue                                # the party itself, or those walking behind it
+            things.append({"x": round(x / g) if grid else x, "y": round(y / g) if grid else y,
+                           "address": f"0x{base + k:X}",
+                           "distance": round(float(max(abs(x - px), abs(y - py))) / g, 1)})
+        things.sort(key=lambda t: t["distance"])
+        return {"party": {"x": round(int(px) / g) if grid else int(px), "y": round(int(py) / g) if grid else int(py)},
+                "stride": stride, "holds_party": bool(holds_party), "things": things[:max(1, min(int(most), 128))],
+                "other_strides": [{"stride": o[2], "places": o[0], "holds_party": o[1]} for o in others]}
+
+    def _things_3d(self, at_x: int, at_z: int, near: float, stride: int = 0, loose: bool = False,
+                   least: float = 0.0) -> dict:
+        """things_find for a place kept as numbers with a point (a game in three dimensions): the records holding
+        two floats as far apart as the player's x and z, both within `near` of the player's, a steady distance
+        apart (the actors' list, most often with the player's own record among them)."""
+        import numpy as np
+        machine = self._need()
+        base, ram = machine.ram()
+        order = ">f4" if machine.platform in BIG_ENDIAN else "<f4"
+        n = len(ram) // 4 * 4
+        floats = np.frombuffer(ram[:n], dtype=order).astype(np.float64)
+        gap, ix = at_z - at_x, at_x - base
+        if gap % 4 or ix % 4 or not 0 <= ix < n or not 0 <= ix + gap < n:
+            raise HarnessError("the player's place isn't in main memory at those addresses (4-byte floats)")
+        g, i = gap // 4, ix // 4
+        px, pz = floats[i], floats[i + g]
+        if not (np.isfinite(px) and np.isfinite(pz)):
+            raise HarnessError("the player's x and z aren't numbers with a point")
+        span = len(floats) - abs(g)
+        xs = floats[:span] if g >= 0 else floats[-g:-g + span]
+        zs = floats[g:g + span] if g >= 0 else floats[:span]
+        with np.errstate(invalid="ignore"):
+            close = np.nonzero(np.isfinite(xs) & np.isfinite(zs) & (np.abs(xs - px) <= near) & (np.abs(zs - pz) <= near)
+                               & (xs != 0) & (zs != 0))[0] + (0 if g >= 0 else -g)   # a 0 is most often filler
+        close = close[close != i]
+        if least > 0:
+            close = close[np.hypot(floats[close] - px, floats[close + g] - pz) >= least]
+        if loose:
+            # Actors kept anywhere in the heap, in no list: every place with the player's spacing near it, once.
+            seen, things = set(), []
+            for k in close:
+                x, z = float(floats[k]), float(floats[k + g])
+                key = (round(x, 1), round(z, 1))
+                if key in seen or (x, z) == (float(px), float(pz)):
+                    continue
+                seen.add(key)
+                things.append({"x": round(x, 3), "z": round(z, 3), "address": f"0x{base + 4 * int(k):X}",
+                               "distance": round(float(np.hypot(x - px, z - pz)), 3)})
+            things.sort(key=lambda t: t["distance"])
+            return {"player": {"x": round(float(px), 3), "z": round(float(pz), 3)}, "stride": None, "things": things}
+
+        def score(members):
+            return len({(round(float(floats[m]), 2), round(float(floats[m + g]), 2)) for m in members})
+        ranked = []
+        # A record holds its x and z, so it is longer than the gap between them: a shorter stride would pair one
+        # record's numbers with the next one's.
+        for each in ([int(stride) // 4] if stride else range(abs(g) + 1, 513)):
+            on_player = close[((close - i) % each == 0) & (np.abs(close - i) <= RECORDS * each)]
+            if len(on_player) and score(on_player):
+                ranked.append((score(on_player), each, on_player))
+        if not ranked:
+            return {"things": [], "why": "no places near the player's stand a steady distance apart with its own"}
+        ranked.sort(key=lambda r: (r[0], r[1]), reverse=True)
+        _, each, run = ranked[0]
+        things = []
+        for k in sorted(set(int(m) for m in run)):
+            x, z = float(floats[k]), float(floats[k + g])
+            if (x, z) == (float(px), float(pz)):
+                continue                                    # the player, or a copy of its place (the camera's aim)
+            things.append({"x": round(x, 3), "z": round(z, 3), "address": f"0x{base + 4 * k:X}",
+                           "distance": round(float(np.hypot(x - px, z - pz)), 3)})
+        things.sort(key=lambda t: t["distance"])
+        return {"player": {"x": round(float(px), 3), "z": round(float(pz), 3)}, "stride": 4 * each, "things": things}
+
+    @tool("Goes to the people near the player in a game of three dimensions and talks to them, the nearest first, "
+          "until one says something: finds the actors' list by the player's place (two floats, x and z, as "
+          "place_find gives them: the records that hold places near it a steady distance apart, the player's own "
+          "among them), walks to each with walk_3d from where the call began, presses the button there and holds "
+          "the script's sayings against a wait without the press (what the scene says by itself doesn't count). "
+          "What comes after it arrives without the press, and not standing still where the call began, came on "
+          "arrival (a talk or a cutscene that starts as the player comes near): an answer too, `by` arrival. "
+          "Stops at the first that answers and leaves the game there; else goes back to where it began. With no "
+          "script loaded, or `look`, it only lists the people.",
+          x_address=("string", "the player's x, hex: a float, as place_find gives it (required)", True),
+          z_address=("string", "and its z: the other float that moves on the ground (required)", True),
+          near=("number", "how far from the player to look for people, in the place's units (default 2000)", False),
+          stride=("integer", "the list's records' size in bytes, if known (default: found)", False),
+          reach=("number", "how near to walk before pressing, in the place's units (default: walk_3d's own)", False),
+          button=("string", "the button that talks (default a)", False),
+          wait=("integer", "frames after the press for a saying (default 90)", False),
+          most=("integer", "people tried at most (default 6)", False),
+          look=("boolean", "only list the people, nearest first", False),
+          loose=("boolean", "for actors kept anywhere in the heap, in no list: every place with the player's spacing "
+                            "of x and z near it, once (the answer sorts the people from the things)", False),
+          least=("number", "leave out places nearer the player than this: its own parts and what it carries", False),
+          keep=("string", "a state's name to save the game under where someone answered (when no one did, where the "
+                          "last walk got to)", False),
+          targets=("array", "the people to go to, instead of looking for them in memory: [{x, z, name, way}, …] in "
+                            "the player's numbers, as `yomikata placements` reads them off the disc (and `yomikata "
+                            "route` gives each a way round what is between); tried nearest first", False),
+          walk=("object", "walk_3d's own options for each walk: height, fall, floor, settle, water, yaw, push, "
+                          "limit, lag, way_near, patience", False))
+    def meet(self, x_address: str, z_address: str, near: float = 2000.0, stride: int = 0, reach: float = 0.0,
+             button: str = "a", wait: int = 90, most: int = 6, look: bool = False, keep: str = "",
+             loose: bool = False, least: float = 0.0, targets: list | None = None, walk: dict | None = None) -> dict:
+        machine = self._need()
+        try:
+            ax, az = int(str(x_address), 16), int(str(z_address), 16)
+        except ValueError:
+            raise HarnessError("x_address and z_address are hex addresses") from None
+        if targets is not None:
+            import math
+            import struct
+            if not isinstance(targets, list) or not all(isinstance(t, dict) and "x" in t and "z" in t for t in targets):
+                raise HarnessError("targets is a list of {x, z, name}")
+            order = ">f" if machine.platform in BIG_ENDIAN else "<f"
+            px, pz = (struct.unpack(order, machine.read(a, 4))[0] for a in (ax, az))
+            people = sorted(({"x": float(t["x"]), "z": float(t["z"]), "address": str(t.get("name", "")),
+                              "distance": round(math.hypot(float(t["x"]) - px, float(t["z"]) - pz), 3),
+                              **({"way": t["way"]} if t.get("way") else {})} for t in targets),
+                            key=lambda t: t["distance"])
+            found = {"player": {"x": round(px, 3), "z": round(pz, 3)}, "stride": None, "things": people}
+        else:
+            found = self._things_3d(ax, az, float(near), int(stride), bool(loose), float(least))
+        people = found.get("things", [])
+        if look or not people or self.reader is None:
+            return {**found, "things": people[:MAX_ROWS],
+                    **({"why": found.get("why") or "no script is loaded to hear an answer: listed only"}
+                       if not look and (not people or self.reader is None) else {})}
+        keys = self._buttons([button])
+        wait = max(10, min(int(wait), 600))
+        start, route, frames = machine.save_state(), json.loads(json.dumps(self.route)), machine.frames
+
+        def back(state=start):
+            machine.load_state(state)
+            machine.frames, self.route = frames, json.loads(json.dumps(route))
+            self.reader.state_loaded()
+            self.reader.take()
+
+        def said(events):
+            return [e["text"] for e in events if e.get("kind") == "text" and e.get("channel") != "interface"]
+        # What comes by itself standing still where the player starts, for as long as after each arrival: text
+        # that comes after an arrival and not here (a cutscene's page, a talk that starts on its own when the
+        # player comes near) is an answer too.
+        still: list = []
+        self._advance(6 + wait, set(), (0.0, 0.0), still)
+        back()
+        tried = []
+        last_reached = None
+        for person in people[:max(1, min(int(most), 32))]:
+            if self._late():
+                break
+            back()
+            allowed = {"height", "fall", "floor", "settle", "water", "yaw", "yaw_kind", "push", "limit", "lag",
+                       "way_near", "patience"}
+            if walk and set(walk) - allowed:
+                raise HarnessError(f"walk takes: {', '.join(sorted(allowed))}")
+            walked = self.walk_3d(f"0x{ax:X}", f"0x{az:X}", person["x"], person["z"], near=float(reach) or 0.0,
+                                  way=[w[:2] for w in person["way"]] if person.get("way") else None, **(walk or {}))
+            row = {"x": person["x"], "z": person["z"], "address": person["address"],
+                   "reached": bool(walked.get("reached"))}
+            if not walked.get("reached"):
+                tried.append({**row, "stopped": walked.get("stopped") or walked.get("why"), "at": walked.get("at"),
+                              **({"waypoints": walked["waypoints"]} if "waypoints" in walked else {}),
+                              **({"refused": len(walked["refused"])} if walked.get("refused") else {})})
+                continue
+            there = machine.save_state()
+            last_reached = (there, json.loads(json.dumps(self.route)), machine.frames)
+            self.reader.state_loaded()                  # heard afresh: a page that came during the walk counts
+            self.reader.take()
+            quiet: list = []
+            self._advance(6 + wait, set(), (0.0, 0.0), quiet)        # without the press: what comes by itself
+            machine.load_state(there)
+            self.reader.state_loaded()
+            self.reader.take()
+            heard: list = []
+            self._advance(6, keys, (0.0, 0.0), heard)
+            self._advance(wait, set(), (0.0, 0.0), heard)
+            answer = [t for t in said(heard) if t not in said(quiet)]
+            came = [t for t in said(quiet) if t not in said(still)]
+            row["said"] = len(answer)
+            if came and not answer:
+                # It came on arrival, without the press: kept where it is about to (before the frames waited).
+                row["came"] = len(came)
+                machine.load_state(there)
+                self.reader.state_loaded()
+                self.reader.take()
+                tried.append(row)
+                return {"met": {**row, "by": "arrival"}, "said": came[:3], "tried": tried, "stride": found["stride"],
+                        "frames": machine.frames, **({"kept": self._keep(keep)} if keep else {})}
+            tried.append(row)
+            if answer:
+                return {"met": row, "said": answer[:3], "tried": tried, "stride": found["stride"],
+                        "frames": machine.frames, **({"kept": self._keep(keep)} if keep else {})}
+        if keep and last_reached is not None:
+            # No one answered, but a walk got there: kept where the last one did (to look, or press, from there).
+            machine.load_state(last_reached[0])
+            self.route, machine.frames = last_reached[1], last_reached[2]
+            self.reader.state_loaded()
+            self.reader.take()
+            return {"met": None, "tried": tried, "stride": found["stride"], "frames": machine.frames,
+                    "kept": self._keep(keep), "kept_at": "the last place reached; no one answered",
+                    **({"stopped": "time"} if self._late() else {})}
+        back()
+        return {"met": None, "tried": tried, "stride": found["stride"], "frames": machine.frames,
+                **({"stopped": "time"} if self._late() else {})}
+
+    @tool("Tries each thing near the party in turn, the nearest first: walks next to it by the way explore finds, "
+          "faces it, presses a button, waits, and says what came: text the loaded script said, the picture "
+          "changed, the room changed (with `room`). The game is put back where it was after each try, and left "
+          "there at the end, so the calls cost no way; `keep` leaves it after one try instead, its moves in "
+          "the record of the way. For finding who or what moves the story on without a save from where it "
+          "is: things_find's list, or places given.",
+          things=("array", "places [[x, y], …] to try, in the place's numbers (cells with grid); default: things_find's", False),
+          x_address=("string", "where the game keeps the party's place across, hex (default: as cursor_find found)", False),
+          y_address=("string", "and down", False), size=("integer", "bytes of each: 1, 2 or 4 (default 2)", False),
+          step=("integer", "frames a push is held, as explore's (default 8)", False),
+          grid=("number", "as explore's", False), whole=("boolean", "as explore's", False),
+          diagonals=("boolean", "as explore's", False),
+          button=("string", "what is pressed facing it (default a)", False),
+          wait=("integer", "frames waited after the press (default 90)", False),
+          most=("integer", "things tried at most (default 8)", False),
+          near=("number", "with no things given: how far from the party things_find looks (default 4096)", False),
+          room=("string", "as explore's: where the room is kept, hex", False),
+          room_size=("integer", "bytes of room (default 1)", False),
+          keep=("integer", "leave the game after this try (its index in the answer), not where it began", False),
+          shot=("boolean", "a picture of what each press brought, on a sheet", False))
+    def interact(self, things: list | None = None, x_address: str = "", y_address: str = "", size: int = 2,
+                 step: int = 8, grid: float = 0.0, whole: bool = False, diagonals: bool = False, button: str = "a",
+                 wait: int = 90, most: int = 8, near: float = 4096, room: str = "", room_size: int = 1,
+                 keep: int | None = None, shot: bool = False):
+        import numpy as np
+        machine = self._need()
+        at_x, at_y, size = self._cursor_cells(x_address, y_address, size)
+        x_address, y_address = f"0x{at_x:X}", f"0x{at_y:X}"
+        if things is None:
+            found = self.things_find(x_address, y_address, size, near=near, grid=grid)
+            things = [[t["x"], t["y"]] for t in found["things"] if t["distance"] > 0]
+        keys = sorted(self._buttons([button]))
+        start, route, frames = machine.save_state(), json.loads(json.dumps(self.route)), machine.frames
+        room_at = int(room, 16) if room else None
+
+        def back():
+            machine.load_state(start)
+            machine.frames, self.route = frames, json.loads(json.dumps(route))
+            if self.reader is not None:
+                self.reader.state_loaded()
+                self.reader.take()
+
+        tried, shots = [], []
+
+        def answer(out):
+            return ("both", out, self._png(self._sheet(shots, 4, 1.0))) if shots else out
+        for index, (tx, ty) in enumerate(list(things)[:max(1, min(int(most), 32))]):
+            if self._late():
+                break
+            walked = self.explore(x_address, y_address, size, step, 400, to=[tx, ty], near=1, grid=grid,
+                                  whole=whole, diagonals=diagonals, room=room, room_size=room_size)
+            row = {"thing": [tx, ty], "reached": bool(walked.get("reached")), "at": [walked.get("x"), walked.get("y")]}
+            if row["reached"]:
+                dx, dy = tx - walked["x"], ty - walked["y"]
+                face = ("right" if dx > 0 else "left") if abs(dx) >= abs(dy) else ("down" if dy > 0 else "up")
+                events: list = []
+                self._advance(max(2, step // 2), {face}, (0.0, 0.0), events)
+                self._advance(4, set(), (0.0, 0.0), events)
+                faced, faced_route, faced_frames = machine.save_state(), json.loads(json.dumps(self.route)), machine.frames
+                # What the press brings is told against the same wait without it, from the same moment: a step
+                # that scrolls the screen, or water that moves, change the picture either way.
+                room_before = self._cell(room_at, room_size) if room_at is not None else None
+                self._advance(max(1, int(wait)) + 6, set(), (0.0, 0.0), [])
+                unpressed = machine.picture()
+                machine.load_state(faced)
+                machine.frames, self.route = faced_frames, json.loads(json.dumps(faced_route))
+                if self.reader is not None:
+                    self.reader.state_loaded()
+                    self.reader.take()
+                self._advance(6, set(keys), (0.0, 0.0), events)
+                self._advance(max(1, int(wait)), set(), (0.0, 0.0), events)
+                pressed = machine.picture()
+                changed = 0.0
+                if unpressed is not None and pressed is not None and unpressed.shape == pressed.shape:
+                    changed = float(np.mean(np.any(unpressed != pressed, axis=-1)))
+                said = [e["text"] for e in events if e.get("kind") == "text" and e.get("channel") != "interface"]
+                row.update({"faced": face, "said": len(said), "picture_changed": round(changed, 3),
+                            **({"room_changed": self._cell(room_at, room_size) != room_before} if room_at is not None else {})})
+                if said:
+                    row["first_said"] = said[0][:40]
+                if shot and pressed is not None:
+                    from PIL import Image
+                    shots.append((f"{index}", Image.fromarray(pressed)))
+            tried.append(row)
+            if keep is not None and int(keep) == index:
+                return answer({"tried": tried, "kept": index, "frames": machine.frames})
+            back()
+        return answer({"tried": tried, "frames": machine.frames})
+
+    def _script_events(self) -> list[list[int]]:
+        """The places the loaded script's `events` function says an event still waits at, in the room the game is
+        in now (docs/script-api.md): [[x, y], ...] in the numbers of the party's place. [] without the function."""
+        if self.reader is None:
+            return []
+        if self.reader.eval("return type(events)") != "function":
+            return []
+        out = self.reader.eval("local o = {} for _, p in ipairs(events() or {}) do "
+                               "o[#o + 1] = string.format('%d,%d', p[1], p[2]) end return table.concat(o, ';')")
+        places = []
+        for part in filter(None, out.strip().split(";")):
+            x, _, y = part.partition(",")
+            places.append([int(x), int(y)])
+        return places
+
+    @tool("Where an event still waits in the room the game is in, as the loaded script says it (its `events` "
+          "function, docs/script-api.md: for a game that keeps each room's event places and a flag for each that "
+          "is done). Places in the numbers of the party's place, ready for explore's `to` or expedition's `events`.")
+    def events(self) -> dict:
+        self._need()
+        if self.reader is None:
+            raise HarnessError("no script is loaded: call script_try first")
+        if self.reader.eval("return type(events)") != "function":
+            raise HarnessError("the loaded script has no events function")
+        places = self._script_events()
+        return {"places": places[:MAX_ROWS], "count": len(places), "frame": self.machine.frames}
+
+    @tool("Walks a game's rooms one after another until something is said: maps the room it is in (explore), "
+          "walks to each door found there and pushes through it, maps the room beyond, and so on, the rooms "
+          "kept as a graph by the game's room value (`room`), fights pressed through (`fight`, with `holds`). "
+          "It stops at the first text the loaded script says (and leaves the game there, its moves in the record "
+          "of the way), or when `rooms` rooms are mapped or the call's time runs out (and leaves the game where "
+          "it began). Gives the graph (each room's doors and where they lead) and the legs from where it began to "
+          "where it stopped: given back as `legs`, they are walked again without mapping, to reach the same "
+          "place cheaply in a later call.",
+          room=("string", "where the game keeps which room it is in, hex (required)", True),
+          room_size=("integer", "bytes of room (default 1)", False),
+          x_address=("string", "where the game keeps the party's place across, hex (default: as cursor_find found)", False),
+          y_address=("string", "and down", False), size=("integer", "bytes of each: 1, 2 or 4 (default 2)", False),
+          step=("integer", "frames a push is held, as explore's (default 8)", False),
+          grid=("number", "as explore's", False), whole=("boolean", "as explore's", False),
+          stick=("boolean", "as explore's: push the stick, eight ways", False),
+          diagonals=("boolean", "as explore's", False),
+          fight=("object", "as explore's (address, equals or differs, holds, …)", False),
+          through=("integer", "frames a door's push is held, and then waited for the room to change (default 60)", False),
+          rooms=("integer", "rooms mapped at most (default 8)", False),
+          most=("integer", "places mapped in a room at most (default 400)", False),
+          legs=("array", "legs an earlier call gave, walked again in order instead of searching: [{at, push}, …]", False),
+          avoid=("array", "room values not to map (the way back, rooms already known): a door into one is noted only", False),
+          heading=("string", "up, down, left or right: cross each room towards that side instead of mapping all of it "
+                             "(explore with a far `to`, the places nearest it first), for rooms where fights come "
+                             "every few steps; the doors met on the way are tried", False),
+          keep=("string", "a state's name: where it stopped is saved under it, at a saying (to go on through the "
+                          "scene from there in a later call) or when the call's time runs out (the end of a walk "
+                          "to an event's place, or else the last room it reached, instead of going back to where it "
+                          "began; load it and call again to go on)", False),
+          events=("boolean", "in each room, first walk to the places the loaded script's `events` function says "
+                             "an event still waits at (docs/script-api.md), and stop at the first that says "
+                             "something; then map the room and try its doors as before", False))
+    def expedition(self, room: str, room_size: int = 1, x_address: str = "", y_address: str = "", size: int = 2,
+                   step: int = 8, grid: float = 0.0, whole: bool = False, diagonals: bool = False,
+                   fight: dict | None = None, through: int = 60, rooms: int = 8, most: int = 400,
+                   legs: list | None = None, avoid: list | None = None, heading: str = "",
+                   events: bool = False, keep: str = "", stick: bool = False) -> dict:
+        machine = self._need()
+        if heading and heading not in ("up", "down", "left", "right"):
+            raise HarnessError("heading is up, down, left or right")
+        at_x, at_y, size = self._cursor_cells(x_address, y_address, size)
+        x_address, y_address = f"0x{at_x:X}", f"0x{at_y:X}"
+        room_at = int(str(room), 16)
+        through = max(4, min(int(through), 600))
+        fighter = self._fight_through(fight) if fight else None
+        mapping = dict(x_address=x_address, y_address=y_address, size=size, step=step, grid=grid, whole=whole,
+                       diagonals=diagonals, room=room, room_size=room_size, fight=fight, stick=stick)
+
+        def room_now():
+            return self._cell(room_at, room_size)
+
+        def said(events):
+            return [e["text"] for e in events if e.get("kind") == "text" and e.get("channel") != "interface"]
+
+        def push_through(push: str, events: list) -> bool:
+            """Holds the door's push, then waits for the room to change (a fight on the way pressed through)."""
+            before = room_now()
+            self._advance(through, *push_of(push), events)
+            waited = 0
+            while room_now() == before and waited < through:
+                self._advance(4, set(), (0.0, 0.0), events)
+                waited += 4
+            if fighter is not None:
+                for n, keys in fighter()[0]:
+                    self._moved(n, set(keys), (0.0, 0.0))
+            return room_now() != before
+
+        def walk(leg: dict, events: list) -> bool:
+            """To the leg's place in the room it is in, then through its door."""
+            got = self.explore(to=list(leg["at"]), near=0, most=most, **mapping)
+            if not got.get("reached"):
+                return False
+            for e in got.get("events", []):
+                events.append(e)
+            return push_through(leg["push"], events)
+
+        if events and self.reader is None:
+            raise HarnessError("events: no script is loaded to say where events wait: call script_try first")
+        wants_events = bool(events)
+
+        if legs is not None:
+            events, done = [], 0
+            for leg in legs:
+                if self._late() or not walk(leg, events):
+                    break
+                done += 1
+                if said(events):
+                    break
+            out = {"legs_walked": done, "of": len(legs), "room": room_now(), "frames": machine.frames}
+            if said(events):
+                out["said"] = said(events)[:3]
+            return out
+
+        start, route, frames = machine.save_state(), json.loads(json.dumps(self.route)), machine.frames
+        first = room_now()
+        graph: dict[str, dict] = {}
+        # Each room reached: its entry (the state, the record's route and frames, the legs that led there).
+        entries = {str(first): (start, route, frames, [])}
+        queue, stopped, found = [str(first)], None, None
+        here, walked_on = str(first), False      # walked_on: the game stands where a walk to an event got to
+        while queue and not found:
+            if self._late():
+                stopped = "time"
+                break
+            if len(graph) >= max(1, min(int(rooms), 64)):
+                stopped = "rooms"
+                break
+            here = queue.pop(0)
+            state, there_route, there_frames, there_legs = entries[here]
+            machine.load_state(state)
+            machine.frames, self.route = there_frames, json.loads(json.dumps(there_route))
+            if self.reader is not None:
+                self.reader.state_loaded()
+                self.reader.take()
+            if wants_events:
+                tried_events = []
+                for place in self._script_events():
+                    if self._late():
+                        break
+                    machine.load_state(state)
+                    machine.frames, self.route = there_frames, json.loads(json.dumps(there_route))
+                    self.reader.state_loaded()
+                    self.reader.take()
+                    heard: list = []
+                    got = self.explore(to=list(place), near=0, most=most, **mapping)
+                    heard += got.get("events", [])
+                    if got.get("reached"):
+                        self._advance(max(through, 240), set(), (0.0, 0.0), heard)
+                    tried_events.append({"at": list(place), "reached": bool(got.get("reached")),
+                                         "places": got.get("places"), "stopped_at": got.get("stopped_at")})
+                    if said(heard):
+                        found = {"room": str(room_now()), "legs": there_legs, "event_at": list(place),
+                                 "said": said(heard)[:3]}
+                        break
+                if found:
+                    graph[here] = {"events": tried_events}
+                    break
+                if self._late():
+                    graph[here] = {"events": tried_events}
+                    stopped, walked_on = "time", bool(tried_events)
+                    break
+                machine.load_state(state)
+                machine.frames, self.route = there_frames, json.loads(json.dumps(there_route))
+                self.reader.state_loaded()
+                self.reader.take()
+            if heading:
+                here_at = self.explore(most=1, **mapping)          # where the party stands, in the map's numbers
+                x0, y0, far = here_at["x"], here_at["y"], 10_000
+                goal = {"up": [x0, y0 - far], "down": [x0, y0 + far], "left": [x0 - far, y0],
+                        "right": [x0 + far, y0]}[heading]
+                mapped = self.explore(most=most, to=goal, near=0, **mapping)
+                mapped.setdefault("places", 0)
+                machine.load_state(state)
+                machine.frames, self.route = there_frames, json.loads(json.dumps(there_route))
+            else:
+                mapped = self.explore(most=most, **mapping)
+            if mapped.get("stopped") == "time":
+                stopped = "time"
+                break
+            node = graph.setdefault(here, {"entered": [mapped.get("x"), mapped.get("y")], "places": mapped["places"],
+                                           "doors": []})
+            if wants_events:
+                node["events"] = tried_events
+            for door in mapped.get("doors", []):
+                if self._late():
+                    stopped = "time"
+                    break
+                machine.load_state(state)
+                machine.frames, self.route = there_frames, json.loads(json.dumps(there_route))
+                if self.reader is not None:
+                    self.reader.state_loaded()
+                    self.reader.take()
+                events: list = []
+                leg = {"at": door["at"], "push": door["push"]}
+                went = walk(leg, events)
+                beyond = str(room_now()) if went else None
+                node["doors"].append({**leg, "to": beyond})
+                if went and said(events):
+                    found = {"room": beyond, "legs": there_legs + [leg], "said": said(events)[:3]}
+                    break
+                if went and beyond not in entries and beyond not in {str(a) for a in (avoid or [])}:
+                    entries[beyond] = (machine.save_state(), json.loads(json.dumps(self.route)), machine.frames,
+                                       there_legs + [leg])
+                    queue.append(beyond)
+        graph_out = {k: {**v, "doors": v.get("doors", [])[:MAX_ROWS]} for k, v in graph.items()}
+        if found:
+            return {"stopped": "said", **found, "rooms": graph_out, "frames": machine.frames,
+                    **({"kept": self._keep(keep)} if keep else {})}
+        if stopped == "time":
+            # Out of time: the game stays as far as it got (the walk toward an event, or the room it was in), and
+            # says where, so that the next call goes on from there; `keep` also saves it as a state.
+            if not walked_on:
+                state, there_route, there_frames, _ = entries[here]
+                machine.load_state(state)
+                machine.frames, self.route = there_frames, json.loads(json.dumps(there_route))
+                if self.reader is not None:
+                    self.reader.state_loaded()
+                    self.reader.take()
+            return {"stopped": "time", **({"kept": self._keep(keep)} if keep else {}), "room": room_now(),
+                    "at": [self._cell(at_x, size), self._cell(at_y, size)], "rooms": graph_out,
+                    "legs": {k: v[3] for k, v in entries.items()}, "frames": machine.frames}
+        machine.load_state(start)
+        machine.frames, self.route = frames, route
+        if self.reader is not None:
+            self.reader.state_loaded()
+            self.reader.take()
+        return {"stopped": stopped or "every door tried", "rooms": graph_out,
+                "legs": {k: v[3] for k, v in entries.items()}, "frames": machine.frames}
 
     @tool("The picture on screen with a grid over it in the game's own numbers for where the character stands, "
           "the numbers along the top and the left, and the character's own tile marked: so that a door, a "
@@ -3225,6 +4426,99 @@ class Session:
             self._collect(self.reader.take(), [])
         return {"loaded": name, "frames": machine.frames, **({"memory_writes": self.pokes} if self.pokes else {})}
 
+    def _keep(self, name: str) -> str:
+        """Where a call that stopped on time got to, saved as a state with its way (state_save), so that loading
+        it and calling again goes on from there."""
+        return self.state_save(name)["state"]
+
+    def _rest_of_way(self, to: str) -> list:
+        """The moves from where the game is now to the saved state `to`, by the record of the way: this game's way
+        must be the first part of that state's (the last move here may be the first frames of one there)."""
+        path = self._state_file(to)
+        way = path.with_name(f"{to}.route.json")
+        if not path.is_file() or not way.is_file():
+            raise HarnessError(f"no state {to} with its way kept beside it")
+        target = json.loads(way.read_text(encoding="utf-8"))
+        if target.get("game") != self.game:
+            raise HarnessError(f"{to} is another game's state")
+        here, there = self.route.get("moves", []), target.get("moves", [])
+        if self.route.get("base") != target.get("base") or len(here) > len(there):
+            raise HarnessError(f"the way to {to} doesn't go through where the game is now: load a state on its way "
+                               "(one it was saved after, or one a replay kept)")
+        for k, move in enumerate(here):
+            last = k == len(here) - 1
+            other = there[k]
+            if move == other:
+                continue
+            if last and isinstance(move, list) and isinstance(other, list) and move[1:] == other[1:] \
+                    and move[0] < other[0]:
+                return [[other[0] - move[0], *other[1:]], *there[k + 1:]]
+            raise HarnessError(f"the way to {to} parts from where the game is now at its move {k}: load a state on "
+                               "its way")
+        return list(there[len(here):])
+
+    @tool("Plays the record of the way from where the game is now to a saved state: the moves that state was "
+          "reached by (kept beside it) after those that led here, with the loaded script on, and a snap each time "
+          "it says text (`said`). To see again everything said between two states in one call: load the first, "
+          "replay to the second. Where the call's time runs out, it stops, and with `keep` saves where it got to as "
+          "a state: load that and replay to the same state again to go on.",
+          to=("string", "the saved state to go to, whose way goes through where the game is now (required)", True),
+          keep=("string", "a state's name to save where it got to under, if the call's time runs out", False),
+          said=("object", "as steps' said: {after, shot, before}: a snap the moment the script says text", False),
+          prefix=("string", "names the snaps <prefix>-said-00, … (default: replay)", False),
+          marks=("array", "snaps at given frames of the replay: [[frames from its start, name], …], as a route's "
+                          "bar snaps were placed", False),
+          columns=("integer", "pictures across the sheet, with shot (default 4)", False),
+          scale=("number", "each picture's scale on the sheet (default 1)", False))
+    def replay(self, to: str, keep: str = "", said: dict | None = None, prefix: str = "replay", columns: int = 4,
+               scale: float = 1.0, marks: list | None = None):
+        machine, prefix = self._need(), self._name(prefix)
+        if said is not None and self.reader is None:
+            raise HarnessError("no script is loaded to say anything: call script_try first")
+        rest = self._rest_of_way(to)
+        if any(not (isinstance(m, list) and len(m) == 3) for m in rest):
+            raise HarnessError(f"the way to {to} holds a move a replay can't play (a state loaded or memory written "
+                               "on the way): replay to a state saved before it")
+        try:
+            due = sorted((int(m[0]), self._name(str(m[1]))) for m in (marks or []))
+        except (TypeError, ValueError, IndexError):
+            raise HarnessError("marks is a list of [frames, name]") from None
+        if len(due) > MAX_STEPS or any(f < 0 for f, _ in due):
+            raise HarnessError(f"at most {MAX_STEPS} marks, each at 0 frames or more")
+        events, shots, before_hook = [], [], self.each_frame
+        taken = self._said_snaps(prefix, said, events, shots) if said is not None else []
+        played, why, start, marked = 0, None, machine.frames, []
+        try:
+            for frames, held, where in rest:
+                left, keys, stick = int(frames), set(held), (float(where[0]), float(where[1]))
+                # A move is played in pieces where a mark falls inside it: the snap at its frame.
+                while left > 0 and not why:
+                    upto = left
+                    if due and due[0][0] - (machine.frames - start) < left:
+                        upto = max(0, due[0][0] - (machine.frames - start))
+                    if upto:
+                        _, why = self._advance(upto, keys, stick, events)
+                        left -= upto
+                    while due and not why and due[0][0] <= machine.frames - start:
+                        marked.append(self.snap(due.pop(0)[1])["snap"])
+                if why == "time":
+                    break
+                played += 1
+            while due and not why and due[0][0] <= machine.frames - start:
+                marked.append(self.snap(due.pop(0)[1])["snap"])
+        finally:
+            self.each_frame = before_hook
+        out = {"to": to, "moves": len(rest), "played": played, "frames": machine.frames,
+               **({"said": taken} if said is not None else {}), **({"marked": marked} if marks else {}),
+               **({"events": events[:MAX_ROWS]} if self.reader is not None else {})}
+        if why == "time":
+            out.update(stopped="time", left=len(rest) - played)
+            if keep:
+                out["kept"] = self._keep(keep)
+        else:
+            out["reached"] = to
+        return ("both", out, self._png(self._sheet(shots, columns, scale))) if shots else out
+
     # ---- waypoints
 
     def _waypoint(self, name: str) -> Path:
@@ -3279,7 +4573,7 @@ class Session:
         wanted = (point["game"], point["core"], point["platform"], point["options"])
         state = path.with_suffix(".state.gz")
         loaded_now = self.machine is not None and self.loaded == wanted
-        core_file = self.roots.inside("cores", point["core"])
+        core_file = self.roots.core(point["core"])
         same_build = core_file.is_file() and hashlib.sha256(core_file.read_bytes()).hexdigest() == point["core_sha256"]
         via = "state" if same_build and state.is_file() and not replay else "replay"
         if via == "state":
@@ -3434,7 +4728,8 @@ class Session:
                     raise HarnessError(f"{n} was taken with no script loaded: nothing was said on the way to it "
                                        "(give reread to run the script over every snap again)")
                 reading.events = [("text", {"channel": e.get("channel") or "dialogue", "speaker": e.get("speaker") or "",
-                                            "text": e.get("text") or ""}) for e in meta["said"]]
+                                            "text": e.get("text") or "", "ruby": e.get("ruby") or []})
+                                  for e in meta["said"]]
             try:
                 with (_NoReader() if played else rd.Reader(read, platform=platform, game_id=Path(name).stem,
                                                          regions=_regions(path), data=blobs)) as reader:
@@ -3461,9 +4756,15 @@ class Session:
                 keep = next((k for k in range(min(len(before), len(whole)), 0, -1)
                              if [tidy(r) for r in before[-k:]] == [tidy(r) for r in whole[:k]]), 0)
                 seen, left = whole[keep:], whole
+            # The furigana the script gave, as [base, reading] pairs, against those read off the picture.
+            given = [[e["text"][r[0]:r[0] + r[1]], r[2]] for e in reading.story() for r in (e.get("ruby") or [])
+                     if isinstance(r, (list, tuple)) and len(r) == 3]
+            ruby_seen = meta.get("ruby_seen")
             rows.append({"snap": n, "read": said, "seen": seen, "error": reading.error,
                          "written": bool(meta.get("memory_writes")), "reread": reread,
-                         "agreement": None if seen is None else round(agreement(said, seen), 2)})
+                         "agreement": None if seen is None else round(agreement(said, seen), 2),
+                         **({"ruby_read": given, "ruby_seen": ruby_seen,
+                             "ruby_agreement": round(ruby_agreement(given, ruby_seen), 2)} if ruby_seen is not None else {})})
         lined, empty = [r for r in rows if r["seen"]], [r for r in rows if r["seen"] == []]
         out = {"script": {"snapshots": len(rows),
                           "reading something": sum(1 for r in rows if r["read"]),
@@ -3474,6 +4775,10 @@ class Session:
                           "marked as showing no text": len(empty),
                           "of those, reading nothing": sum(1 for r in empty if not r["read"]),
                           "taken after a memory write": sum(1 for r in rows if r["written"])}}
+        with_ruby = [r for r in rows if "ruby_agreement" in r]
+        if with_ruby:
+            out["script"]["with furigana read off the screen"] = len(with_ruby)
+            out["script"]["of those, furigana agreeing 80% or more"] = sum(1 for r in with_ruby if r["ruby_agreement"] >= 0.8)
         if live:
             out["script"]["re-read offline"] = sum(1 for r in rows if r["reread"])
         if scenes:
@@ -3497,9 +4802,13 @@ class Session:
                 short.append(f"{agreeing} of {len(lined)} screens with text agree: nine in ten are wanted")
             if quiet < len(empty):
                 short.append(f"something was read on {len(empty) - quiet} screen(s) that show no text")
+            ruby_agreeing = sum(1 for r in with_ruby if r["ruby_agreement"] >= 0.8)
+            if with_ruby and ruby_agreeing < 0.9 * len(with_ruby):
+                short.append(f"the furigana of {ruby_agreeing} of {len(with_ruby)} screens agree: nine in ten are wanted")
             by = {r["snap"]: r for r in rows}
             out["bar"] = {"met": not short, "short_of_it": short,
                           "screens with text": len(lined), "screens showing none": len(empty),
+                          **({"furigana": {"screens": len(with_ruby), "agreeing": ruby_agreeing}} if with_ruby else {}),
                           "re-read offline": sum(1 for r in rows if r["reread"]),
                           "scenes": {scene: {"screens": sum(1 for n in group if by[n]["seen"] is not None),
                                              "agreeing": sum(1 for n in group if by[n]["seen"] and by[n]["agreement"] >= 0.8)

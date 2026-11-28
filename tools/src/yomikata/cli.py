@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import os
 import sys
+import zipfile
 from pathlib import Path
 
 from . import catalog, snapfile
@@ -24,6 +26,12 @@ def _option(text: str) -> tuple[str, str]:
 def romfont_forms() -> tuple:
     from .romfont import FORMS
     return FORMS
+
+
+def built_cores() -> Path | None:
+    """The cores built into the harness image (tools/Dockerfile.harness), where it has them."""
+    folder = Path(os.environ.get("YOMIKATA_BUILT_CORES", "/opt/yomikata/cores"))
+    return folder if folder.is_dir() else None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -204,6 +212,25 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mine", type=Path, help="your readings: a table (HEX=character lines); codes as in the glyphs file")
     p.add_argument("--text", type=Path, help="the game's text, a line a message (scratch): each differing reading is shown in a sentence")
     p.add_argument("--out", type=Path, required=True, help="where to write the second reader's readings (code, a tab, the reading)")
+    p = sub.add_parser("font-read", help="read a whole font glyph by glyph: a second reader's readings (manga-ocr, from a scratch environment), sheets of each glyph beside its reading and of each correction beside its glyph, the table, and the characters given to two glyphs")
+    p.add_argument("font", type=Path, help="the cartridge, disc, or a font file taken out of a card (nitro)")
+    p.add_argument("--at", required=True, help="where the font's first glyph is (hex), as rom-font draws it")
+    p.add_argument("--first", default="0", help="its code (hex)")
+    p.add_argument("--count", type=int, required=True, help="glyphs")
+    p.add_argument("--form", default="tiles4", help="the glyphs' form, as rom-font's --form (default tiles4)")
+    p.add_argument("--width", type=int, default=16)
+    p.add_argument("--height", type=int, default=16)
+    p.add_argument("--lead", help="as rom-font's: codes below this (hex) are one byte")
+    p.add_argument("--ocr", type=Path, help="read every glyph with the second reader now and write its readings here (code, a tab, the reading); needs manga-ocr")
+    p.add_argument("--readings", type=Path, help="the second reader's readings written by --ocr before")
+    p.add_argument("--rows", type=Path, help="readings off rom-font's sheets as rows (a code and the characters from it on), given before the second reader's: for signs and kana")
+    p.add_argument("--fix", type=Path, help="corrections: HEX=character a line, HEX= for a glyph that is no character")
+    p.add_argument("--pairs", type=Path, help="a scratch folder: sheets of every glyph beside its reading, to find what is wrong")
+    p.add_argument("--check", type=Path, help="a scratch folder: sheets of each correction beside its glyph, and of the characters given to two glyphs")
+    p.add_argument("--draw", type=Path, help="a font file (TTF/OTF) with the characters to draw the readings on the sheets in (without one, Pillow's own, which has no kanji)")
+    p.add_argument("--tbl", type=Path, help="write the table (HEX=character a line; codes as rom-font's --tbl writes them)")
+    p.add_argument("--unit", type=int, default=2, help="table: bytes a code (default 2)")
+    p.add_argument("--big-endian", action="store_true", help="table: codes are high byte first in memory")
     p = sub.add_parser("unread", help="the pictures a script logged for want of a reading (lib/glyphs.lua; the harness keeps them in scratch): a sheet of those the dictionary hasn't got, the second reader's readings, and readings written into the dictionary")
     p.add_argument("logs", type=Path, nargs="+", help="files with the logged lines: scratch's glyphs/<script>.log, or a host's log")
     p.add_argument("--dictionary", type=Path, required=True, help="the script's dictionary: games/<platform>/<id>.glyphs")
@@ -219,6 +246,69 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("readings", type=Path, help="a line for each glyph in the font's order: its reading, or ? (anything after the first character is a note)")
     p.add_argument("--order", default="jis", help="jis (default), sjis or unicode")
     p.add_argument("--all", action="store_true", help="print the glyphs that are in order as well")
+    p = sub.add_parser("nitro", help="a DS card's files (NitroFS): listed with their sizes and packing (JSON lines, names only), taken out to a scratch folder, LZ77 (0x10, 0x11) undone")
+    p.add_argument("card", type=Path, help="the card image (.nds, or a .zip with one)")
+    p.add_argument("--only", action="append", default=[], help="a pattern of paths (fnmatch: *.bin, font/*); several may be given")
+    p.add_argument("--extract", type=Path, help="a scratch folder to write the files into, by their paths")
+    p.add_argument("--unpack", action="store_true", help="with --extract: a packed file is written unpacked (and its streams, with --streams)")
+    p.add_argument("--streams", action="store_true", help="list the packed streams inside each file (an archive of sections); with --extract --unpack, write each as <path>@<offset>.bin")
+    p = sub.add_parser("ctr", help="a 3DS card image's files (ExeFS and RomFS, from a decrypted .3ds/.cci): listed with their sizes (JSON lines, names only), taken out to a scratch folder")
+    p.add_argument("card", type=Path, help="the card image (.3ds or .cci, decrypted)")
+    p.add_argument("--only", action="append", default=[], help="a pattern of paths (fnmatch: romfs/archive/msg_*); several may be given")
+    p.add_argument("--extract", type=Path, help="a scratch folder to write the files into, by their paths")
+    p = sub.add_parser("l5", help="Level-5's 3DS files (the Layton games'): an XFSA archive's files (.fa) listed with their sizes (JSON lines) and taken out, or a compiled XSEQ script (.xq/.xs) listed instruction by instruction")
+    p.add_argument("file", help="an archive or a script on disk, or with --card the path of one in the card (romfs/lt5_a.fa)")
+    p.add_argument("--card", type=Path, help="a decrypted 3DS card image to read the file from")
+    p.add_argument("--only", action="append", default=[], help="a pattern of the archive's paths (fnmatch: res/plc/*); several may be given")
+    p.add_argument("--extract", type=Path, help="a scratch folder to write the archive's files into, by their paths")
+    p.add_argument("--script", help="the path of a script in the archive (or, for a script on disk, any) to list instruction by instruction")
+    p.add_argument("--functions", action="append", default=[], help="with --script: only the functions whose names match (fnmatch: plc_case_*)")
+    p = sub.add_parser("garc", help="Game Freak's GARC archives (the RomFS's a/0/0/0 … of Pokémon X and Y): each file listed with its size and packing (JSON lines), taken out, unpacked on asking")
+    p.add_argument("file", help="an archive on disk, or with --card the path of one in the card (romfs/a/0/1/2)")
+    p.add_argument("--card", type=Path, help="a decrypted 3DS card image to read the archive from")
+    p.add_argument("--only", action="append", default=[], help="only these files (their numbers, or n.bit for a sub-file); several may be given")
+    p.add_argument("--extract", type=Path, help="a scratch folder to write the files into, by their numbers")
+    p.add_argument("--unpack", action="store_true", help="with --extract: an LZ11-packed file is written unpacked")
+    p.add_argument("--warps", action="store_true", help="the archive is Pokémon X/Y's zones (a/0/1/2): list each zone's warps (where each stands and where it leads)")
+    p = sub.add_parser("rvz", help="a GameCube or Wii disc's files out of an RVZ or WIA image (or a plain .iso/.gcm): listed with their sizes (JSON lines, names only), taken out to a scratch folder")
+    p.add_argument("disc", type=Path, help="the image: .rvz, .wia, .iso or .gcm")
+    p.add_argument("--only", action="append", default=[], help="a pattern of paths (fnmatch: res/Msg/*); several may be given")
+    p.add_argument("--extract", type=Path, help="a scratch folder to write the files into, by their paths")
+    p = sub.add_parser("state-text", help="where a game keeps the page it shows, from two saved states or more on different pages: the words that point into the page in every state, and roots that hold them (JSON: addresses and counts only)")
+    p.add_argument("--state", type=Path, action="append", required=True, help="a saved state (.state.gz or raw); one per page, in order")
+    p.add_argument("--text", action="append", required=True, help="the opening of that state's page, as shown (encoded with --encoding), or hex:… for its bytes")
+    p.add_argument("--encoding", default="cp932", help="how the game encodes its text (default cp932: Shift-JIS)")
+    p.add_argument("--anchor", required=True, help="bytes RAM begins with, to find it in a state (text, or hex:…); a GameCube's: its disc ID")
+    p.add_argument("--address", type=lambda v: int(v, 0), default=0x80000000, help="RAM's address (default 0x80000000)")
+    p.add_argument("--size", type=lambda v: int(v, 0), default=0x1800000, help="RAM's size (default 0x1800000: a GameCube's 24 MB)")
+    p.add_argument("--order", choices=["big", "little"], default="big", help="the words' byte order (default big)")
+    p.add_argument("--back", type=lambda v: int(v, 0), default=64, help="bytes before the opening a word may point (where its message starts; default 64)")
+    p.add_argument("--ahead", type=lambda v: int(v, 0), default=256, help="bytes after it (a pointer that moves as the page types; default 256)")
+    p.add_argument("--reach", type=lambda v: int(v, 0), default=0x400, help="one level up: how far before a slot a root may point (default 0x400)")
+    p = sub.add_parser("placements", help="where a game puts its people, doors and things, read off its disc: targets in its own world coordinates for the harness's walk_3d and meet (JSON lines: names and places only). GameCube Zelda stages first")
+    p.add_argument("disc", type=Path, help="the disc image (.rvz, .wia, .iso, .gcm)")
+    p.add_argument("archive", help="the stage or room archive on the disc, e.g. res/Stage/sea/Room44.arc")
+    p.add_argument("--name", action="append", default=[], help="only entries whose name matches (fnmatch); several may be given")
+    p.add_argument("--chunk", action="append", default=[], help="only entries of these chunks (ACTR, ACT0, TGDR, PLYR, …; fnmatch)")
+    p = sub.add_parser("route", help="a way over a game's own ground, from where the character stands to places on the disc's stage, round its cliffs, walls and drops: meet's targets, each with its waypoints (JSON lines: names and places only). GameCube Zelda collision (.dzb) first")
+    p.add_argument("disc", type=Path, help="the disc image (.rvz, .wia, .iso, .gcm)")
+    p.add_argument("archive", help="the stage or room archive with the collision and the placements, e.g. res/Stage/sea/Room44.arc")
+    p.add_argument("--from", dest="frm", type=float, nargs=3, required=True, metavar=("X", "Y", "Z"), help="where the character stands (walk_3d says x and z, its height y)")
+    p.add_argument("--to", type=float, nargs=3, action="append", default=[], metavar=("X", "Y", "Z"), help="a place to go to; several may be given")
+    p.add_argument("--name", action="append", default=[], help="placed entries of the archive whose name matches (fnmatch), as places to go to")
+    p.add_argument("--chunk", action="append", default=[], help="with --name: only entries of these chunks")
+    p.add_argument("--low", type=float, help="floors lower than this aren't walked (under water; Wind Waker: 1)")
+    p.add_argument("--up", type=float, default=30.0, help="the highest step walked up (default 30)")
+    p.add_argument("--down", type=float, default=60.0, help="the deepest step walked down (default 60)")
+    p.add_argument("--slope", type=float, default=50.0, help="the steepest ground walked, degrees (default 50)")
+    p.add_argument("--cell", type=float, default=25.0, help="the side of a cell of the ground (default 25)")
+    p.add_argument("--skip", action="append", default=[], help="collision groups to leave out (fnmatch)")
+    p.add_argument("--reach", type=float, default=600.0, help="how far from each end a floor is looked for (default 600)")
+    p.add_argument("--every", type=float, default=150.0, help="a waypoint at least this often along a long stretch (default 150; 0: corners only)")
+    p.add_argument("--margin", type=int, default=3, help="cells from an edge (a drop, a wall) that cost more to walk (default 3)")
+    p.add_argument("--avoid", action="append", default=[], help="placed entries of these chunks (ACTR, SCOB, …; fnmatch) are gone round: things on the ground that aren't in its collision")
+    p.add_argument("--avoid-radius", type=float, default=100.0, help="how far round each (default 100)")
+    p.add_argument("--through", action="append", default=[], help="with --avoid: placed names (fnmatch) walked through, not round (Wind Waker's grass: kusa*)")
     p = sub.add_parser("disc-text", help="the stretches of a disc image that read as text through a table of the game's codes (the game's text: write it to scratch)")
     p.add_argument("disc", type=Path)
     p.add_argument("--table", type=Path, action="append", required=True, help="a .tbl of the game's codes; several are read as one")
@@ -253,6 +343,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("record", type=Path, help="scratch's record/calls.jsonl, or the scratch folder")
     p.add_argument("--game", help="only games whose path has this in it")
     p.add_argument("--trend", action="store_true", help="instead, what each game's script cost up to the comparison that met its bar (calls, runs, minutes on the clock), as a Markdown table for a pull request: the games side by side, oldest first")
+    p = sub.add_parser("regress", help="the nightly regression check: every merged entry's bar screens read again with the current script, against a baseline (docs/regress.md); names and numbers only, never the text")
+    p.add_argument("--catalog", type=Path, default=Path("."), help="the catalog at main (default: here)")
+    p.add_argument("--games", type=Path, default=Path("/games"), help="the library (read)")
+    p.add_argument("--scratch", type=Path, default=Path("/scratch"), help="the harness's scratch: its snaps, and regress/ for what this keeps")
+    p.add_argument("--accept", action="append", default=[], metavar="ID", help="take this entry's fallen readings as its new baseline (after checking them)")
+    p.add_argument("--frames", type=int, default=40, help="ticks over each snap (as compare's)")
+    p.add_argument("--summary", type=Path, help="on a fall, write one line for a notifier here (counts and snap names)")
     p = sub.add_parser("serve", help="run the sample inbox (needs the server extra; settings from YOMIKATA_* env)")
     p.add_argument("--port", type=int, default=8080)
     args = ap.parse_args(argv)
@@ -261,7 +358,7 @@ def main(argv: list[str] | None = None) -> int:
         from .harness import mcp
         from .harness.machine import Machine
         from .harness.session import Roots, Session
-        session = Session(Roots(args.games, args.cores, args.inbox, args.scratch, args.system), Machine)
+        session = Session(Roots(args.games, args.cores, args.inbox, args.scratch, args.system, built_cores()), Machine)
         session.call_seconds = max(1.0, args.call_seconds)
         session.allow_poke = args.allow_poke
         mcp.serve(session)
@@ -275,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
         from .harness import play
         from .harness.machine import Machine
         from .harness.session import HarnessError, Roots, Session
-        session = Session(Roots(args.games, args.cores, args.inbox, args.scratch, args.system), Machine)
+        session = Session(Roots(args.games, args.cores, args.inbox, args.scratch, args.system, built_cores()), Machine)
         session.call_seconds = max(1.0, args.call_seconds)
         from .harness.mcp import finish
         try:
@@ -462,6 +559,47 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{len(rows)} glyphs: {counts['agree']} read the same two ways, {counts['differ']} that differ (read those in a "
               f"sentence), {counts['unread']} you haven't read", file=sys.stderr)
         return 0
+    if args.cmd == "font-read":
+        from . import fontread
+        from . import romfont as fonts
+        lead = int(args.lead, 16) if args.lead else None
+        glyphs = fonts.glyphs(fonts.cartridge(args.font), int(args.at, 16), int(args.first, 16), args.count, args.form,
+                              args.width, args.height, lead)
+        if args.ocr:
+            from .glyphread import second_reader
+            try:
+                reader = second_reader()
+            except RuntimeError as e:
+                print(e, file=sys.stderr)
+                return 2
+            readings = fontread.ocr(glyphs, reader)
+            fontread.write_readings(args.ocr, readings)
+            print(f"{len(readings)} glyphs read, written to {args.ocr}", file=sys.stderr)
+        else:
+            readings = fontread.load_readings(args.readings) if args.readings else {}
+        rows = fonts.readings(args.rows.read_text(encoding="utf-8"), lead=lead) if args.rows else {}
+        fixes = fontread.corrections(args.fix.read_text(encoding="utf-8")) if args.fix else {}
+        table = fontread.resolved({c: t for c, t in readings.items() if c in glyphs}, rows, fixes)
+        if args.pairs:
+            pages = fontread.sheets(glyphs, [c for c in sorted(glyphs) if glyphs[c].any()], table, args.draw, args.pairs, "pairs")
+            print(f"{len(pages)} sheets of glyphs beside their readings in {args.pairs}", file=sys.stderr)
+        twice = fontread.doubles(table)
+        if args.check:
+            fixed = [c for c in sorted(fixes) if fixes[c] and c in glyphs]
+            pages = fontread.sheets(glyphs, fixed, table, args.draw, args.check, "corrections")
+            both = [c for ch in twice for c in twice[ch]]
+            pages += fontread.sheets(glyphs, both, table, args.draw, args.check, "twice")
+            print(f"{len(fixed)} corrections and {len(both)} glyphs given a character another has, on {len(pages)} sheets "
+                  f"in {args.check}", file=sys.stderr)
+        if args.tbl:
+            order = "big" if args.big_endian or lead is not None else "little"
+            key = lambda code: code.to_bytes(1 if lead is not None and code < lead else args.unit, order).hex().upper()  # noqa: E731
+            args.tbl.write_text("".join(f"{key(c)}={table[c]}\n" for c in sorted(table)), encoding="utf-8")
+        inked = sum(1 for g in glyphs.values() if g.any())
+        print(json.dumps({"glyphs": len(glyphs), "inked": inked, "read": len(table), "by_the_second_reader": len(readings),
+                          "rows": len(rows), "corrections": len(fixes), "characters_given_twice": len(twice),
+                          "not_read": inked - len([c for c in table if c in glyphs])}))
+        return 0
     if args.cmd == "unread":
         from . import glyphs as gl
         from . import unread
@@ -537,6 +675,190 @@ def main(argv: list[str] | None = None) -> int:
         pinned = sum(1 for row in rows if "must_be" in row)
         print(f"{len(rows)} glyphs: {counts['ok']} in order, {counts['breaks']} that break it, {counts['unread']} unread; "
               f"{pinned} of those the order settles by itself", file=sys.stderr)
+        return 0
+    if args.cmd == "nitro":
+        from . import nitro
+        try:
+            card = nitro.card_bytes(args.card)
+            chosen = nitro.select(nitro.files(card), args.only)
+        except (OSError, zipfile.BadZipFile, nitro.NitroError) as e:
+            print(f"nitro: {e}", file=sys.stderr)
+            return 1
+        for f in chosen:
+            data = card[f.offset:f.offset + f.size]
+            packed = nitro.packing(data)
+            body = nitro.unpack(data) if packed else data
+            row = {"path": f.path, "id": f.id, "offset": f.offset, "size": f.size,
+                   **({"packed": packed, "unpacked": len(body)} if packed else {})}
+            found = nitro.streams(data) if args.streams and not packed else []
+            if args.streams:
+                row["streams"] = len(found)
+                row["streams_unpacked"] = sum(n for _, _, n in found)
+            print(json.dumps(row, ensure_ascii=False))
+            if args.extract:
+                out = args.extract / f.path
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_bytes(body if args.unpack else data)
+                if args.unpack:
+                    for at, _, _ in found:
+                        (args.extract / f"{f.path}@{at:X}.bin").write_bytes(nitro.unpack(data, at))
+        return 0
+    if args.cmd == "ctr":
+        from . import ctr
+        try:
+            with ctr.Card(args.card) as card:
+                print(json.dumps({"code": card.code}), file=sys.stderr)
+                for f in ctr.select(card.files(), args.only):
+                    print(json.dumps({"path": f.path, "offset": f.offset, "size": f.size}, ensure_ascii=False))
+                    if args.extract:
+                        out = args.extract / f.path
+                        out.parent.mkdir(parents=True, exist_ok=True)
+                        out.write_bytes(card.read(f))
+        except (OSError, ctr.CtrError) as e:
+            print(f"ctr: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if args.cmd == "l5":
+        from . import ctr, l5
+        try:
+            if args.card:
+                with ctr.Card(args.card) as card:
+                    found = [f for f in card.files() if f.path == args.file]
+                    if not found:
+                        raise l5.L5Error(f"no {args.file} in the card")
+                    data = card.read(found[0])
+            else:
+                data = Path(args.file).read_bytes()
+            if data[:4] in (b"XSEQ", b"XSCR"):
+                print("\n".join(l5.xseq(data).listing(args.functions or None)))
+                return 0
+            entries = l5.xfsa(lambda at, n: data[at: at + n])
+            if args.script:
+                found = [e for e in entries if e.path == args.script]
+                if not found:
+                    raise l5.L5Error(f"no {args.script} in the archive")
+                e = found[0]
+                print("\n".join(l5.xseq(data[e.offset: e.offset + e.size]).listing(args.functions or None)))
+                return 0
+            for e in entries:
+                if args.only and not any(fnmatch.fnmatchcase(e.path, pat) for pat in args.only):
+                    continue
+                print(json.dumps({"path": e.path, "offset": e.offset, "size": e.size}, ensure_ascii=False))
+                if args.extract:
+                    if ".." in Path(e.path).parts or Path(e.path).is_absolute():
+                        raise l5.L5Error(f"a path outside the folder: {e.path}")
+                    out = args.extract / e.path
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    out.write_bytes(data[e.offset: e.offset + e.size])
+        except (OSError, ctr.CtrError, l5.L5Error) as e:
+            print(f"l5: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if args.cmd == "garc":
+        from . import ctr, garc
+        try:
+            if args.card:
+                with ctr.Card(args.card) as card:
+                    found = [f for f in card.files() if f.path == args.file]
+                    if not found:
+                        raise garc.GarcError(f"no {args.file} in the card")
+                    data = card.read(found[0])
+            else:
+                data = Path(args.file).read_bytes()
+            for e in garc.entries(data):
+                if args.only and e.name not in args.only:
+                    continue
+                part = data[e.offset: e.offset + e.size]
+                if args.warps:
+                    for w in garc.zone_warps(e.index, garc.unpacked(part)):
+                        print(json.dumps({"zone": w.zone, "warp": w.index, "to_zone": w.to_zone, "to_warp": w.to_warp,
+                                          "x": w.x, "height": w.height, "z": w.z}))
+                    continue
+                packed = part[:1] == b"\x11" and garc.unpacked(part) is not part
+                print(json.dumps({"file": e.name, "offset": e.offset, "size": e.size, "lz11": packed}))
+                if args.extract:
+                    args.extract.mkdir(parents=True, exist_ok=True)
+                    (args.extract / f"{e.name}.bin").write_bytes(garc.unpacked(part) if args.unpack else part)
+        except (OSError, ctr.CtrError, garc.GarcError) as e:
+            print(f"garc: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if args.cmd == "rvz":
+        from . import rvz
+        try:
+            disc = rvz.open_disc(args.disc)
+            chosen = rvz.select(rvz.files(disc), args.only)
+            for f in chosen:
+                print(json.dumps({"path": f.path, "offset": f.offset, "size": f.size,
+                                  **({"partition": f.partition} if f.partition is not None else {})}, ensure_ascii=False))
+                if args.extract:
+                    out = args.extract / f.path
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    out.write_bytes(rvz.content(disc, f))
+        except (OSError, rvz.RvzError) as e:
+            print(f"rvz: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if args.cmd == "state-text":
+        from . import statetext
+
+        def as_bytes(v: str) -> bytes:
+            return bytes.fromhex(v[4:]) if v.startswith("hex:") else v.encode(args.encoding)
+        if len(args.state) != len(args.text):
+            print("state-text: give a --text for each --state", file=sys.stderr)
+            return 1
+        try:
+            pages = [(statetext.ram(statetext.blob(path.read_bytes()), as_bytes(args.anchor), args.address, args.size,
+                                    args.order), as_bytes(text)) for path, text in zip(args.state, args.text)]
+            out = statetext.follow(pages, args.back, args.ahead, args.reach)
+        except (OSError, ValueError, UnicodeEncodeError, statetext.StateTextError) as e:
+            print(f"state-text: {e}", file=sys.stderr)
+            return 1
+        print(json.dumps(out))
+        return 0
+    if args.cmd == "placements":
+        from . import placements, rvz
+        try:
+            disc = rvz.open_disc(args.disc)
+            found = {f.path: f for f in rvz.files(disc)}
+            if args.archive not in found:
+                print(f"placements: no file {args.archive} on the disc", file=sys.stderr)
+                return 1
+            entries = placements.from_archive(rvz.content(disc, found[args.archive]))
+        except (OSError, rvz.RvzError, placements.PlacementError) as e:
+            print(f"placements: {e}", file=sys.stderr)
+            return 1
+        for e in placements.select(entries, args.name, args.chunk):
+            print(json.dumps(e, ensure_ascii=False))
+        return 0
+    if args.cmd == "route":
+        from . import placements, route, rvz
+        try:
+            disc = rvz.open_disc(args.disc)
+            found = {f.path: f for f in rvz.files(disc)}
+            if args.archive not in found:
+                print(f"route: no file {args.archive} on the disc", file=sys.stderr)
+                return 1
+            data = rvz.content(disc, found[args.archive])
+            mesh = route.from_archive(data)
+            places = [{"name": "", "x": x, "y": y, "z": z} for x, y, z in args.to]
+            placed = placements.from_archive(data) if args.name or args.avoid else []
+            if args.name:
+                places += placements.select(placed, args.name, args.chunk)
+            chosen = {(p["x"], p["z"]) for p in places}
+            avoid = [(e["x"], e["z"], args.avoid_radius) for e in placements.select(placed, [], args.avoid)
+                     if (e["x"], e["z"]) not in chosen
+                     and not any(fnmatch.fnmatch(e["name"], t) for t in args.through)] if args.avoid else []
+        except (OSError, rvz.RvzError, placements.PlacementError, route.RouteError) as e:
+            print(f"route: {e}", file=sys.stderr)
+            return 1
+        if not places:
+            print("route: give --to or --name", file=sys.stderr)
+            return 1
+        for row in route.targets(mesh, tuple(args.frm), places, low=args.low, up=args.up, down=args.down,
+                                 slope=args.slope, cell=args.cell, skip=args.skip, reach=args.reach,
+                                 every=args.every, margin=args.margin, avoid=avoid):
+            print(json.dumps(row, ensure_ascii=False))
         return 0
     if args.cmd == "disc-text":
         from . import disctext
@@ -833,6 +1155,20 @@ def main(argv: list[str] | None = None) -> int:
                     for key in row.differing():
                         print(f"  layout {key}: {row.layout[key]!r}\n  script {key}: {row.script[key]!r}", file=sys.stderr)
         return 0 if result.agrees else 1
+    if args.cmd == "regress":
+        from . import reader as rd
+        from .regress import markdown, regress, summary
+        try:
+            report = regress(args.scratch, args.games, args.catalog, tuple(args.accept), args.frames)
+        except rd.ReaderUnavailable as e:
+            print(e, file=sys.stderr)
+            return 2
+        import datetime as dt
+        print(markdown(report, dt.date.today().isoformat()), end="")
+        if report.failed and args.summary:
+            args.summary.write_text(summary(report) + "\n", encoding="utf-8")
+        return 1 if report.failed else 0
+
     if args.cmd == "run":
         from . import reader as rd
         from .run import STORY_CHANNELS, run

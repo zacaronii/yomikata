@@ -28,6 +28,9 @@ JOINED = {"pce-cd": (0xD0000, 0x100000)}
 # same way: after its 16-byte iNES header (and a trainer), the program then the CHR. A Disk System's disk image
 # after its fwNES header, side after side. A Mega Drive's whole: genesis_plus_gx gives out no map of it.
 CARTRIDGE = {"gb": 0x01000000, "gbc": 0x01000000, "fc": 0x01000000, "fds": 0x01000000, "md": 0x01000000}
+# Consoles whose core gives the cartridge in play at the console's own address (so the harness needn't), which a
+# read over a snap must give there too: a Game Boy Advance's file, byte for byte, at 0x08000000.
+NATIVE_CARTRIDGE = {"gba": 0x08000000}
 
 
 def cartridge_image(platform: str, data: bytes) -> bytes:
@@ -46,13 +49,20 @@ def cartridge_image(platform: str, data: bytes) -> bytes:
 def rom_reader(platform: str, data: bytes):
     """The cartridge as a script reads it, for reading over snaps (which keep memory, not the cartridge): a
     function of a console address and a size giving the bytes there, b"" where the cartridge isn't. For the
-    consoles in CARTRIDGE, the image at that address. A Super Famicom's as docs/script-api.md promises a script:
+    consoles in CARTRIDGE, the image at that address; for those in NATIVE_CARTRIDGE, the file at the console's own
+    address, as the core gives it in play. A Super Famicom's as docs/script-api.md promises a script:
     a HiROM cartridge at 0xC00000 on, byte for byte, and no more (not its mirrors, which a host may not give
-    truly, nor a LoROM cartridge, which isn't dependable yet), so that what reads over a snap reads in play.
+    truly); a LoROM one in the upper halves of banks 0x00-0x3F, as every LoROM map gives it. A Game Boy's bank 0
+    at 0x0000 as well, as the console always shows it. So that what reads over a snap reads in play.
     None for a console it doesn't cover."""
     platform = PLATFORM_ALIASES.get(platform, platform)
+    fixed = None                                    # a bank the console itself always shows: (address, image)
     if platform in CARTRIDGE:
         image, start = cartridge_image(platform, data), CARTRIDGE[platform]
+        if platform in ("gb", "gbc"):
+            fixed = (0x0000, image[:0x4000])        # bank 0, at 0x0000-0x3FFF: its header at 0x0134
+    elif platform in NATIVE_CARTRIDGE:
+        image, start = data, NATIVE_CARTRIDGE[platform]
     elif platform == "sfc":
         from ..identify import DiscError, sfc_layout
         try:
@@ -60,14 +70,29 @@ def rom_reader(platform: str, data: bytes):
         except DiscError:
             return None
         if not hirom:
-            return None
+            return _lorom(image)
         image, start = image[:0x400000], 0xC00000
     else:
         return None
 
     def read(address: int, size: int) -> bytes:
+        if fixed is not None and fixed[0] <= address < fixed[0] + len(fixed[1]):
+            at = address - fixed[0]
+            return fixed[1][at:at + size]
         at = address - start
         return image[at:at + size] if 0 <= at < len(image) else b""
+    return read
+
+
+def _lorom(image: bytes):
+    """A LoROM cartridge as every LoROM map gives it: the upper half (0x8000-0xFFFF) of banks 0x00-0x3F is the
+    file's 32 KB at bank x 0x8000 (its header at 0x00FFC0). Not the other banks or mirrors, which maps differ in."""
+    def read(address: int, size: int) -> bytes:
+        bank, low = address >> 16, address & 0xFFFF
+        if bank > 0x3F or low < 0x8000:
+            return b""
+        at = bank * 0x8000 + (low - 0x8000)
+        return image[at:at + min(size, 0x10000 - low)] if at < len(image) else b""
     return read
 
 
@@ -108,6 +133,11 @@ WORDS = {"saturn": ((0x06000000, 0x100000, 0x100000, None), (0x00200000, 0, 0x10
          "n64": ((0x80000000, 0, 0x800000, None),),
          "md": ((0xFF0000, 0, 0x10000, None),)}       # genesis_plus_gx: the 64 KB of work RAM, no map
 WORD_SIZE = {"saturn": 2, "n64": 4, "md": 2}
+# Video memory a core keeps as words in the host's order: genesis_plus_gx (built with tools/cores'
+# genesis_plus_gx-video-ram.patch, which gives its VDP's 64 KB out) writes the VDP's VRAM a 16-bit word at a time
+# through a uint16 pointer, so on a little-endian host each word's two bytes are swapped against the console's.
+# They are put back, as the work RAM's are: a script reads a tile's bytes in the console's order.
+VIDEO_WORDS = {"md": 2}
 
 
 def _flip(raw: bytes, size: int) -> bytes:
@@ -128,6 +158,8 @@ def region_starts(platform: str) -> dict[str, int]:
         out["oam"] = SPRITE_TABLE[platform][0]
     if platform in VIDEO_AT:
         out["vram"] = VIDEO_AT[platform]
+    if platform in MAPPED_VIDEO:
+        out["vram"] = MAPPED_VIDEO[platform][0]     # a Famicom's nametables, where the core's map puts them
     out.update({name: start for name, (start, _) in PAGED.get(platform, {}).items()})
     return out
 
@@ -284,6 +316,8 @@ class Machine:
             video = self._ps1_video()
         if not video and self.platform in MAPPED_VIDEO:
             video = self._paged(*MAPPED_VIDEO[self.platform]) or None
+        if video and self.platform in VIDEO_WORDS:
+            video = _flip(video, VIDEO_WORDS[self.platform])
         out = {"vram": video} if video else {}
         for _, at, length, name in WORDS.get(self.platform, ())[1:]:
             out[name] = self._words(at, length)
