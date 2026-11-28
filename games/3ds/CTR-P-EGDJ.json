@@ -1,0 +1,24 @@
+{
+ "id": "CTR-P-EGDJ",
+ "platform": "3ds",
+ "title": "とびだせ どうぶつの森",
+ "title_romaji": "Tobidase Doubutsu no Mori",
+ "versions": [
+  {
+   "header_crc32": "6c975a16",
+   "note": "the Japanese card, decrypted (the build 6c975a16)"
+  }
+ ],
+ "encoding": "utf16le",
+ "status": "partial",
+ "sources": [
+  "The harness alone, from the decrypted card on azahar_fcram_libretro.so (docs/harness.md, 3DS) with the core's own settings: no reader's snapshots, no memory written, no play outside the harness. Snaps were studied outside it",
+  "The talk is Nintendo's message text (the RomFS's .umsbt files: MSBT, UTF-16); the page in the talk window is copied whole into a buffer of its own, with the tags inline (lib/lms.lua), found by searching snaps for what the pictures showed",
+  "Each talk's window is made anew, so the buffer moves: the script finds it by its header (two floats of 1.0, two pointers 0x264 apart, 0x200), the same in the train's talk and the arrival's",
+  "The build is a name from the game's own program, which the console loads at the same place each time",
+  "Played from power-on through the train's talk (a name and a town of one kana each, the first answer to each question, the town's first map) and the welcome at the station, a page advanced with A once the script had said the one before",
+  "What the script said agreed with the rows read off 33 of 33 pictures, over 3 scenes, compared live",
+  "35 harness calls in all (by the record), to the bar"
+ ],
+ "notes": "Read by the script games/3ds/CTR-P-EGDJ.lua: the talk window's page once it has stood; a page that stops for A partway is said as it stands, then whole. Not read: who speaks (the name tab), the furigana, the rows' breaks, choices, the keyboards and the menus, the station master's announcement (a window of another kind). A page that reads the console's clock back says the clock's date as the game wrote it."
+}
