@@ -975,7 +975,9 @@ harness shows at the linear heap's address, 0x14000000 (the linear heap is the F
 process's memory described again whenever its areas change (the heap at 0x08000000, at its own addresses). Its
 `retro_run` emulates until a frame is drawn, so frames count as on other consoles; the first frames after a load
 are black while it builds its shader cache. A game's files: `yomikata ctr` (its ExeFS and RomFS). Level-5's archives inside one (XFSA, .fa) and its compiled scripts (XSEQ, .xq/.xs), as the Layton
-games have them: `yomikata l5` (with `--card`, read from the card; `--script` lists a script instruction by instruction).
+games have them: `yomikata l5` (with `--card`, read from the card; `--script` lists a script instruction by instruction). Game Freak's GARC archives (Pokémon X and Y's
+numbered a/0/0/0 … files): `yomikata garc` (`--unpack` undoes LZ11; `--warps` over the zones' archive, a/0/1/2,
+lists each zone's warps: where each stands and the zone it leads to).
 
 The core's own settings are already its cheapest for reading (CPU JIT on, HLE audio, 1x resolution, no texture
 filtering, hardware shaders on): from the same state of Gyakuten Saiban 5, 1800 frames took 27.9 s with them,
