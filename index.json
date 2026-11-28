@@ -92,6 +92,13 @@
    "encoding": "table",
    "status": "partial"
   },
+  "CTR-P-AGKJ": {
+   "path": "games/3ds/CTR-P-AGKJ.json",
+   "sha256": "2be2f53c121efc005609badc19738cfcc9c7e59dad0b203aa4d5140e432b4551",
+   "platform": "3ds",
+   "encoding": "utf32le",
+   "status": "partial"
+  },
   "FC-20CC079D": {
    "path": "games/fc/FC-20CC079D.json",
    "sha256": "eaeec44b4af93659063fdd9d3f876f7e9696874deb7304f40466ca11f6302231",
@@ -1149,6 +1156,19 @@
      "sha256": "9f162f87e20e7181acc7a1889151b32df173dc61b0b2a7d2122f4de53032e8b6"
     }
    }
+  },
+  "CTR-P-AGKJ": {
+   "path": "scripts/3ds/CTR-P-AGKJ.lua",
+   "sha256": "40904cc17610350f9e6a581702d99c465719750bf65694848910dd077476e250",
+   "platform": "3ds",
+   "runtime": 1,
+   "title": "逆転裁判5 (Gyakuten Saiban 5)",
+   "reads": "the message window's page once it has typed out",
+   "builds": [
+    "947386f8"
+   ],
+   "needs": [],
+   "data": {}
   },
   "FC-20CC079D": {
    "path": "scripts/fc/FC-20CC079D.lua",

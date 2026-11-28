@@ -1,0 +1,23 @@
+{
+ "id": "CTR-P-AGKJ",
+ "platform": "3ds",
+ "title": "逆転裁判5",
+ "title_romaji": "Gyakuten Saiban 5",
+ "versions": [
+  {
+   "header_crc32": "947386f8",
+   "note": "the Japanese card, decrypted (the build 947386f8)"
+  }
+ ],
+ "encoding": "utf32le",
+ "status": "partial",
+ "sources": [
+  "The harness alone, from the decrypted card on azahar_fcram_libretro.so (docs/harness.md, 3DS) with the core's own settings: no reader's snapshots, no memory written, no play outside the harness. Snaps were studied outside it",
+  "The scene's script is in the application's heap as UTF-8 markup (the RomFS's GMD files); the page in the window is copied as it types into a buffer of UTF-32 code points",
+  "How many of the page's characters are shown is a word of its own; both were found by searching snaps for what the pictures showed, and snaps taken every few frames as a page typed",
+  "The build is the game's own name for itself, which it keeps in memory from the title on",
+  "Played from power-on through the opening film, the defendant's waiting room and the trial's opening, a page advanced with A once the script had said the one before: what the script said agreed with the rows read off 36 of 36 pictures, over 3 scenes, compared live",
+  "78 harness calls in all (by the record), to the bar"
+ ],
+ "notes": "Read by the script games/3ds/CTR-P-AGKJ.lua: the message window's page once it has typed out. Not read: who speaks (the window's name tab), the rows' breaks, choices and the court record's screens, the case select and other menus."
+}
