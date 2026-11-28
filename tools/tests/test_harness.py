@@ -2232,6 +2232,22 @@ def test_steps_that_answer_what_the_script_says(session):
         session.steps([{"wait": 1, "until_event": "menu"}])
 
 
+@needs_reader
+def test_steps_wait_until_the_script_says_something(session):
+    """A press, then a wait until the script says a line, not a fixed beat: the next press comes as soon as
+    the page is said, and the said snap is taken in the wait."""
+    session.script_try(SCRIPT)
+    session.run(1)                                                      # the line already up is said at once
+    out = session.steps([{"wait": 0, "until": {"event": "dialogue", "limit": 100}},
+                         {"until": {"event": "dialogue", "limit": 5}}], said={"after": 0}, prefix="ue")
+    first, second = out["steps"]
+    assert (first["stopped"], first["frames"], first["events"]) == ("event", 10, 2)     # the line and its window
+    assert second["stopped"] == "limit" and second["frames"] == 15
+    assert out["said"] == [{"snap": "ue-said-00", "frame": 10}]
+    with pytest.raises(HarnessError):
+        session.steps([{"until": {"event": "menu", "limit": 5}}])
+
+
 def test_find_relative_tries_the_other_ways_by_itself(session):
     """Codes of two bytes, high byte first, that count DOWN as JIS counts up, at an odd address, with a sign
     from another range in the line: the plain call finds nothing and says which way does."""
