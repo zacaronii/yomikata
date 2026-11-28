@@ -2842,6 +2842,49 @@ def test_explore_presses_through_the_fights_its_steps_bring(session):
         session.explore(step=1, fight={"address": "0x10"})
 
 
+def test_steps_with_fight_plays_a_fight_through_and_walks_on(session):
+    """Grass at x 104 starts a fight (a flag at 0x7F2) that holds the pad until a is pressed three times. Steps of
+    a push right each: without `fight` the pushes after the grass go into the fight and the walk ends at 104; with
+    it, the fight is pressed through after the step that brought it, on the record of the way, and the pushes
+    after it walk on."""
+    session.cursor_find()
+    machine, plain = session.machine, session.machine._step
+
+    def grassy(buttons, stick):
+        m = machine.memory
+        pressed = "a" in buttons and not m[0x7F4]
+        m[0x7F4] = 1 if "a" in buttons else 0
+        if m[0x7F2]:
+            if pressed:
+                m[0x7F3] += 1
+                if m[0x7F3] >= 3:
+                    m[0x7F2], m[0x7F3] = 0, 0
+            plain(set(), stick)
+            return
+        before = struct.unpack_from(">hh", m, 0x30)
+        plain(buttons, stick)
+        x, y = struct.unpack_from(">hh", m, 0x30)
+        if x == 104 and (x, y) != before:
+            m[0x7F2] = 1
+    machine._step = grassy
+    struct.pack_into(">hh", machine.memory, 0x30, 100, 80)
+    start = machine.save_state()
+    pushes = [{"buttons": ["right"], "hold": 1, "wait": 2} for _ in range(8)]
+    out = session.steps(pushes)
+    assert struct.unpack_from(">hh", machine.memory, 0x30)[0] == 104 and "fights" not in out, out
+    machine.load_state(start)
+    machine.memory[0x7F2] = 0
+    way = len(session.route["moves"])
+    mode = {"address": f"0x{BASE + 0x7F2:X}", "equals": "1", "wait": 4}
+    out = session.steps(pushes, fight=mode)
+    assert struct.unpack_from(">hh", machine.memory, 0x30)[0] > 104 and out["fights"] == 1, out
+    fought = [row for row in out["steps"] if "fight" in row]
+    assert len(fought) == 1 and fought[0]["fight"]["presses"] == 3, out
+    assert sum(1 for m in session.route["moves"][way:] if isinstance(m, list) and m[1] == ["a"]) == 3
+    with pytest.raises(HarnessError, match="fight"):
+        session.steps(pushes, fight={"address": "0x10"})
+
+
 def test_explore_counts_a_push_that_changes_the_room_as_a_door_however_little_the_place_moved(session):
     """A doorway at x 106: stepping through it changes the room (a byte at 0x7F0) and moves the place no more
     than any step, so at the default jump it is a place like any other and the next room is mapped as if it were
@@ -3065,6 +3108,15 @@ end
     assert walked != (30, 25)
     session.state_load("xp-k")
     assert struct.unpack_from(">hh", machine.memory, 0x30) == walked
+    # Without keep the same: the game stays where the walk got to (it used to go back to the start), and says where.
+    machine.load_state(start)
+    session.reader.state_loaded()
+    ticks[0] = 0
+    session._late = soon
+    cut = session.expedition(room=f"0x{BASE + 0x7F0:X}", step=1, rooms=3, events=True)
+    session._late = late
+    assert cut["stopped"] == "time" and "kept" not in cut, cut
+    assert struct.unpack_from(">hh", machine.memory, 0x30) == walked and cut["at"] == list(walked), cut
 
 
 @needs_reader
