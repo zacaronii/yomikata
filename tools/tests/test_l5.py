@@ -111,3 +111,50 @@ def test_the_command_lists_extracts_and_refuses_a_path_outside(tmp_path, capsys)
     bad.write_bytes(made_up_archive(folder=b"../"))
     assert main(["l5", str(bad), "--extract", str(tmp_path / "out2")]) == 1
     assert not (tmp_path / "a.bin").exists()
+
+
+def made_up_arc0(folder=b"dir/") -> bytes:
+    """An ARC0 archive of the root and one folder: a.bin at the root and b.txt and c.dat in the folder, its
+    tables stored (method 0) and padded to four bytes."""
+    names = b"\0" + b"a.bin\0" + folder + b"\0" + b"b.txt\0c.dat\0"
+    folder_at = len(b"\0a.bin\0")
+    folder_files = folder_at + len(folder) + 1
+    dirs = struct.pack("<IHHHHII", 0, 1, 1, 0, 1, 1, 0)                         # the root: a.bin, named ""
+    dirs += struct.pack("<IHHHHII", 0, 0, 0, 1, 2, folder_files, folder_at)    # the folder: b.txt, c.dat
+    datas = [b"one", b"two", b"three"]
+    files, at = b"", 0
+    for name_at, data in zip((0, 0, len(b"b.txt\0")), datas):
+        files += struct.pack("<IIII", 0, name_at, at, len(data))
+        at += 16
+    tables = [pad4(stored(dirs)), pad4(stored(b"")), pad4(stored(files)), pad4(stored(names))]
+    offsets, pos = [], 0x48
+    for t in tables:
+        offsets.append(pos)
+        pos += len(t)
+    data_at = (pos + 15) & ~15
+    head = b"ARC0" + struct.pack("<5I", *offsets, data_at) + struct.pack("<HHI", 2, 0, 3)
+    body = head + bytes(0x48 - len(head)) + b"".join(tables)
+    return body + bytes(data_at - len(body)) + b"".join(d + bytes(16 - len(d)) for d in datas)
+
+
+def test_an_arc0_archive_is_listed_with_its_folders_names_and_data():
+    arc = made_up_arc0()
+    found = l5.arc0(lambda at, n: arc[at: at + n])
+    assert [(e.path, e.size) for e in found] == [("a.bin", 3), ("dir/b.txt", 3), ("dir/c.dat", 5)]
+    assert [arc[e.offset: e.offset + e.size] for e in found] == [b"one", b"two", b"three"]
+    assert [e.path for e in l5.archive(lambda at, n: arc[at: at + n])] == ["a.bin", "dir/b.txt", "dir/c.dat"]
+    with pytest.raises(l5.L5Error, match="ARC0"):
+        l5.arc0(lambda at, n: made_up_archive()[at: at + n])
+    with pytest.raises(l5.L5Error, match="XFSA or ARC0"):
+        l5.archive(lambda at, n: (b"NOPE" + bytes(0x40))[at: at + n])
+
+
+def test_the_command_lists_an_arc0_archive_and_refuses_a_path_outside(tmp_path, capsys):
+    arc = tmp_path / "x.fa"
+    arc.write_bytes(made_up_arc0())
+    assert main(["l5", str(arc), "--only", "dir/*", "--extract", str(tmp_path / "out")]) == 0
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [r["path"] for r in rows] == ["dir/b.txt", "dir/c.dat"] and (tmp_path / "out/dir/c.dat").read_bytes() == b"three"
+    bad = tmp_path / "bad.fa"
+    bad.write_bytes(made_up_arc0(folder=b"../"))
+    assert main(["l5", str(bad), "--extract", str(tmp_path / "out2")]) == 1
