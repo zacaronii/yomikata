@@ -2437,3 +2437,40 @@ end)
         r.load(script, "t.lua")
         r.frame(1)
         assert [e["text"] for e in r.take("text")] == ["-あ?"]
+
+
+def layton_memory(page: str, typed: int, script: bytes, tags: int = 0):
+    """What lib/layton3ds.lua looks at, at made-up addresses: the window's array (each character's Shift-JIS code
+    as a 16-bit word, the reading straight after its word, `tags` tag numbers before the page), the typed count,
+    and the heap holding the scene's script."""
+    words = [3] * tags + [int.from_bytes(ch.encode("cp932"), "big") for ch in page]
+    array = struct.pack(f"<{len(words)}H", *words) + bytes(2 * (160 - len(words)))
+    return sparse({0x14000000: array, 0x14100000: struct.pack("<H", typed), 0x15000000: script})
+
+
+def layton_script(*entries: str) -> bytes:
+    """A scene's script as the heap keeps it: each entry a speaker, <T>, a motion tag and the page, ended by a
+    zero; a reading as [word/reading], a wait as <W>."""
+    return b"".join(b"NAME<T><M01>" + e.encode("cp932") + b"\0" for e in entries)
+
+
+def test_the_layton_window_is_looked_up_in_the_script_and_said_without_its_readings():
+    """The array holds a page with its reading inline (the word, then its reading): the entry it begins with is
+    found in the script and said without the reading, once the count has stood 90 frames. A wait within the page
+    (the count standing 40 frames) says nothing; a page with a wait tag inside it is matched up to the tag; the
+    same page standing on isn't said twice; an array that begins no entry in the script says nothing."""
+    first, second = "あいう[漢/かん]えお", "かきく<W>けこ"
+    script = layton_script(first, second)
+    lua = 'local l = require("lib.layton3ds")\nl.read(0x14000000, 0x14100000, 0x15000000, 0x15100000)\n'
+    with rd.Reader(layton_memory("", 0, script), platform="3ds") as r:
+        r.load(bundle_text(lua))
+        said, frame = [], 0
+        for page, typed, frames in (("あいう漢かんえお", 3, 40), ("あいう漢かんえお", 8, 100),
+                                    ("かきくけこ", 5, 200), ("たちつ", 3, 100)):
+            for _ in range(frames):
+                frame += 1
+                r.read = layton_memory(page, typed, script)
+                r.frame(frame)
+                said += [(frame, e["text"]) for e in r.take("text")]
+        assert [t for _, t in said] == ["あいう漢えお", "かきくけこ"]
+        assert said[0][0] == 40 + 91 and said[1][0] == 140 + 91          # 90 frames standing, after the change
