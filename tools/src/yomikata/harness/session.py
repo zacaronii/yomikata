@@ -818,7 +818,8 @@ class Session:
           columns=("integer", "pictures across the sheet (default 4)", False),
           scale=("number", "each picture's scale on the sheet (default 1: text stays readable)", False),
           said=("object", "a snap the moment the script says text, wherever in a step that falls: {\"after\": "
-                          "frames after the saying (default 2), \"shot\": true for a picture too}. Named "
+                          "frames after the saying (default 2; a step that waits until the script says something "
+                          "waits on for it, before the next step presses), \"shot\": true for a picture too}. Named "
                           "<prefix>-said-00, -01, …; for a page that gives way to the next within a step, which a "
                           "snap at the step's end (on) misses. \"before\": [frames, …] also snaps memory as it was "
                           "that many frames before each saying, <said snap>-seq-00, -01, … (the furthest first): "
@@ -914,6 +915,11 @@ class Session:
                     except TypeError:
                         raise HarnessError("until takes: limit, address, size, equals, event, still") from None
                     _, why = self._advance(limit, set(), (0.0, 0.0), events, watch)
+                    if why == "event" and said is not None and int(said.get("after", 2)):
+                        # The snap of what was said comes `after` frames on: wait for it here, before the next
+                        # step presses (a press clears a page, and the snap would hold none).
+                        _, late = self._advance(int(said.get("after", 2)), set(), (0.0, 0.0), events)
+                        why = late or why
                     row["stopped"], why = why or "limit", why if why == "time" else None
                 elif not why and "every" in step:
                     # A snap each few frames of the wait: for what memory holds only while a line types or a
