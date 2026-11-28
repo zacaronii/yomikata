@@ -30,14 +30,14 @@ confirm button types one more. Leave the grid by pressing up from its top row, w
 then move right to the end choice and press the confirm button. Take a picture after each press until you know
 the screen: a few blind presses there cost a call each and change the name.
 
-At the first line of story, `waypoint_save`. A waypoint keeps every move since power-on, so it survives a new
+At the first line of story, `state_save` with `waypoint`. A waypoint keeps every move since power-on, so it survives a new
 build of the core; `state_save` freely on top of it for the short way back.
 
 ## 3. Where the text is
 
 With a line on screen, in this order (docs/harness.md, "Finding where the text is"):
 
-- `text_runs`: a game in a standard encoding shows its text here, often twice: the script where it lies, and the
+- `find` with no needle: a game in a standard encoding shows its text here, often twice: the script where it lies, and the
   buffer it is typed into. The one to read is the one that changes with the screen.
 - `find` with the line, or with parts of it.
 - `page_buffer` when the script lies packed (no search finds a line, the cartridge or disc holds no readable
@@ -60,7 +60,7 @@ often part of something loaded later, and the script then refuses the game at it
 ## 5. Write it, try it
 
 Fill in the skeleton. `script_try` loads it on the running game (send what `yomikata bundle` prints, so `lib/`
-modules are inside it); `run_until` with `event: "text"` runs to the next thing it says. Read what it says
+modules are inside it); `steps` with `until` {`event`: "text"} runs to the next thing it says. Read what it says
 against the screen. Decide what one emitted text is: a line, a page, what a window gained. A text that types
 out is said when it is whole, not letter by letter. A choice's answers go out with `channel = "choice"` and the
 cursor with `reader.cursor`.
@@ -115,7 +115,7 @@ the fixed script for it. A re-read reads a still snap, so a script that says a l
 nothing there, and `scrolls` doesn't go with it.
 
 Also: `repeat` a few steps to see that the core repeats itself here; load a state and see that the script says
-the line that is up, once; and `script_try` it on the earliest snap's moment (`waypoint_go` with `replay`, or a
+the line that is up, once; and `script_try` it on the earliest snap's moment (`state_load` with `waypoint` and `replay`, or a
 fresh `load`) to see the build check hold from the start.
 
 How many calls it took is in scratch: the harness writes a line for every tool call to `record/calls.jsonl`
