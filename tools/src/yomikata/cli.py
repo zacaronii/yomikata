@@ -256,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("card", type=Path, help="the card image (.3ds or .cci, decrypted)")
     p.add_argument("--only", action="append", default=[], help="a pattern of paths (fnmatch: romfs/archive/msg_*); several may be given")
     p.add_argument("--extract", type=Path, help="a scratch folder to write the files into, by their paths")
-    p = sub.add_parser("l5", help="Level-5's 3DS files (the Layton games'): an XFSA archive's files (.fa) listed with their sizes (JSON lines) and taken out, or a compiled XSEQ script (.xq/.xs) listed instruction by instruction")
+    p = sub.add_parser("l5", help="Level-5's 3DS files (the Layton games'): an XFSA or ARC0 archive's files (.fa) listed with their sizes (JSON lines) and taken out, or a compiled XSEQ script (.xq/.xs) listed instruction by instruction")
     p.add_argument("file", help="an archive or a script on disk, or with --card the path of one in the card (romfs/lt5_a.fa)")
     p.add_argument("--card", type=Path, help="a decrypted 3DS card image to read the file from")
     p.add_argument("--only", action="append", default=[], help="a pattern of the archive's paths (fnmatch: res/plc/*); several may be given")
@@ -732,7 +732,7 @@ def main(argv: list[str] | None = None) -> int:
             if data[:4] in (b"XSEQ", b"XSCR"):
                 print("\n".join(l5.xseq(data).listing(args.functions or None)))
                 return 0
-            entries = l5.xfsa(lambda at, n: data[at: at + n])
+            entries = l5.archive(lambda at, n: data[at: at + n])
             if args.script:
                 found = [e for e in entries if e.path == args.script]
                 if not found:
