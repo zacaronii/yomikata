@@ -99,6 +99,13 @@
    "encoding": "utf32le",
    "status": "partial"
   },
+  "CTR-P-BDGJ": {
+   "path": "games/3ds/CTR-P-BDGJ.json",
+   "sha256": "f646af417584771c3866eaf029697939a5ea2dc2088c48300e932f8318bc99ac",
+   "platform": "3ds",
+   "encoding": "utf32le",
+   "status": "partial"
+  },
   "CTR-P-BG6J": {
    "path": "games/3ds/CTR-P-BG6J.json",
    "sha256": "41447f7df85825cce138fe823cc5bad443bff8a8c2d9ceedd8a1225b8d0dd210",
@@ -1173,6 +1180,19 @@
    "reads": "the message window's page once it has typed out",
    "builds": [
     "947386f8"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "CTR-P-BDGJ": {
+   "path": "scripts/3ds/CTR-P-BDGJ.lua",
+   "sha256": "5025a12e0709fec26d188de5399858452a33bf996345d876ea71ca5e952d3c6e",
+   "platform": "3ds",
+   "runtime": 1,
+   "title": "大逆転裁判 -成歩堂龍ノ介の冒險- (Dai Gyakuten Saiban: Naruhodou Ryuunosuke no Bouken)",
+   "reads": "the message window's page once it has typed out",
+   "builds": [
+    "8d8ae444"
    ],
    "needs": [],
    "data": {}
