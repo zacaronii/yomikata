@@ -94,7 +94,7 @@
   },
   "CTR-P-AGKJ": {
    "path": "games/3ds/CTR-P-AGKJ.json",
-   "sha256": "2be2f53c121efc005609badc19738cfcc9c7e59dad0b203aa4d5140e432b4551",
+   "sha256": "9f9fe36309138aa16402e393374ee2d4c316c0085288b1b340eb6b776ed657ae",
    "platform": "3ds",
    "encoding": "utf32le",
    "status": "partial"
