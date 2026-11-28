@@ -985,6 +985,13 @@ FCRAM is half the size, wasn't tried: its states and heap may not match). A page
 slowly is cheapest pressed through with a step that waits until the script says it (`until: {"event":
 "dialogue", "limit": …}`) rather than on a fixed beat.
 
+A window made anew for each talk moves in the heap, so no fixed address reads it (Tobidase Doubutsu no Mori's
+talk window, a new one at each talk). If no pointer reaches it at one level, its own header can: the words it
+always begins with (sizes, flags, floats of 1.0, pointers to itself or its buffer's end, a fixed distance apart)
+are distinctive enough to occur once. The script scans a stretch of the FCRAM for them in reads of under 1 MB,
+only when the header it found stops holding and at most every so many frames while there is none
+(games/3ds/CTR-P-EGDJ.lua). Find the header by comparing the bytes before the text in snaps of two scenes.
+
 ### Saturn
 
 mednafen_saturn describes no memory map, and of the libretro memories gives the work RAM (2 MB: the low 1 MB,
