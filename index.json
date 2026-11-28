@@ -99,6 +99,13 @@
    "encoding": "utf32le",
    "status": "partial"
   },
+  "CTR-P-BG6J": {
+   "path": "games/3ds/CTR-P-BG6J.json",
+   "sha256": "41447f7df85825cce138fe823cc5bad443bff8a8c2d9ceedd8a1225b8d0dd210",
+   "platform": "3ds",
+   "encoding": "utf32le",
+   "status": "partial"
+  },
   "FC-20CC079D": {
    "path": "games/fc/FC-20CC079D.json",
    "sha256": "eaeec44b4af93659063fdd9d3f876f7e9696874deb7304f40466ca11f6302231",
@@ -1159,13 +1166,26 @@
   },
   "CTR-P-AGKJ": {
    "path": "scripts/3ds/CTR-P-AGKJ.lua",
-   "sha256": "40904cc17610350f9e6a581702d99c465719750bf65694848910dd077476e250",
+   "sha256": "e72e8b09ebc2d56c980bffde8335d85d2ade61ad5b6d890a094f59b949ec8b9b",
    "platform": "3ds",
    "runtime": 1,
    "title": "逆転裁判5 (Gyakuten Saiban 5)",
    "reads": "the message window's page once it has typed out",
    "builds": [
     "947386f8"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "CTR-P-BG6J": {
+   "path": "scripts/3ds/CTR-P-BG6J.lua",
+   "sha256": "94f1e3526850ab8a13798c24520403a157690e04fa17fa521edc1372ba403f93",
+   "platform": "3ds",
+   "runtime": 1,
+   "title": "逆転裁判6 (Gyakuten Saiban 6)",
+   "reads": "the message window's page once it has typed out",
+   "builds": [
+    "95f88acd"
    ],
    "needs": [],
    "data": {}
