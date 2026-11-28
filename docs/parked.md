@@ -243,6 +243,48 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
+## Pocket Monsters X (3DS, CTR-P-EKJA)
+
+Short of the bar at 60 of 72 calls (12 kept): the reader works (lib/pokemon3ds.lua and the script on branch
+`pokemon-x`), but the opening gives about 16 pages before the game hands the bedroom over to free walking, and
+the way down the stairs to the next talk (mom's, then the neighbours') wasn't found.
+
+- **Look first, then press.** The card's first screen asks which language to play in (English first): a run
+  that pressed A there played in English (4 calls). Japanese is the list's sixth: `down` five times, A, A
+  (begin). The next question (kana or kanji) takes A for kana. The same lesson as Tobidase Doubutsu no
+  Mori's keyboard: measure or read the screen from a picture before pressing.
+- **Check a new reader on a fresh start's snap before a live run.** The header first used (0x5544, 0x220) is
+  every heap block's; the reader took the first one after a fresh start and said nothing for a whole run (4
+  calls). Snaps from the run the reader was found in can't show that.
+- **Cap the presses near a keyboard.** Paced A presses ran on into the name keyboard and typed into it; a stop
+  once the reader has said nothing for a while (a STILL-gated stop) would have saved the steps.
+- **The talk window**: UTF-16 in a heap block whose header begins 0x5544, 0x220 and has 0x10C 16 bytes in (every
+  heap block has the first two words; a few have the third; the window's is the one that holds a page). Codes:
+  0x10, a count, that many words (0x10 0x0001 0xBE01 ends a page); a line feed a row. Found where it was last, or
+  by a scan; said once it has stood 150 frames. The game writes a page before it types it.
+- **The build**: the card's `.code` is BLZ-compressed. Unpacked, X's and Y's programs load at FCRAM 0x1B7C4000
+  and differ at offset 0x8670: a key of 16 characters, 「h0VRqB2YEgq39zvO」 in X, 「Slv7vHlUOfqrKMpz」 in Y. Y's
+  script is X's with its key.
+- **The name keyboard** is the pad's: A types the key under the cursor, START goes to its done key; six characters
+  at most (a seventh A gives a can't-enter message).
+- **The bedroom** (zone 5 of a/0/1/2, `yomikata garc --warps`): one warp, to zone 4's warp 1, its numbers
+  x 63, height -9, z 279. The player's place: floats at 0x1AAE7EBC (x, height, z; a step is 18), with copies.
+  Walked with a snap after each leg (states `px-g` the landing at x 279, z 243; `px-k` the room's lower left):
+  from the landing, up stops at z 207 and down at 243; left goes back through the room to x 45 at z 243; down
+  from there stops at z 261, and right and down from (45, 261) don't move him (the desk and its chair). No warp
+  was crossed. So either the stairs stand past the desk where the warp's numbers say, or the warp's numbers
+  aren't the player's units (the landing's x 279 matching the warp's 279 misled once already). **Next**: snaps
+  at more of the room's corners against the warp's numbers, or the zone's map (collision) data for the room's
+  shape, before more walking. Calls: 51 of 56 (5 kept).
+- **Then** (budget raised to 72): every place logged is a tile's centre (9 plus a multiple of 18), and the warp's
+  (63, 279) is one; the side route (up, right, down, left from `px-k`) stood him exactly on it (state `px-l`),
+  and short pushes down, left, up and right from there (z 297; x 45; no move; x 63) changed no zone. So the warp
+  isn't taken by standing or stepping on its tile in the player's own units: either its numbers are another
+  grid's, or a warp is taken some other way (its record's other fields: 0x0503, a size 1 by 2). Stopped at 60 of
+  72 (12 kept). The opening still wants a run with the fixed reader.
+- **States**: `px-b` the professor's opening (Japanese, kana), `px-c` the bedroom after the name, `px-g` the
+  landing; `px-h` a fresh start's opening through the keyboard.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
