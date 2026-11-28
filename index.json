@@ -99,6 +99,13 @@
    "encoding": "utf32le",
    "status": "partial"
   },
+  "CTR-P-AJ2J": {
+   "path": "games/3ds/CTR-P-AJ2J.json",
+   "sha256": "543678931653bed507d07bfb1e093b7fa48326ce9f62ad27a8095a4eb114a37a",
+   "platform": "3ds",
+   "encoding": "utf32le",
+   "status": "partial"
+  },
   "CTR-P-BDGJ": {
    "path": "games/3ds/CTR-P-BDGJ.json",
    "sha256": "f646af417584771c3866eaf029697939a5ea2dc2088c48300e932f8318bc99ac",
@@ -1180,6 +1187,19 @@
    "reads": "the message window's page once it has typed out",
    "builds": [
     "947386f8"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "CTR-P-AJ2J": {
+   "path": "scripts/3ds/CTR-P-AJ2J.lua",
+   "sha256": "8cc067aa8990cfd6bc6d9b409b54eb519c1a29b22db19c2e897d90aa4bf0da51",
+   "platform": "3ds",
+   "runtime": 1,
+   "title": "大逆転裁判2 -成歩堂龍ノ介の覺悟- (Dai Gyakuten Saiban 2: Naruhodou Ryuunosuke no Kakugo)",
+   "reads": "the message window's page once it has typed out",
+   "builds": [
+    "3f8125b0"
    ],
    "needs": [],
    "data": {}
