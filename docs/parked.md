@@ -200,6 +200,32 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
+## Layton Kyouju to Choubunmei A no Isan (3DS, CTR-P-AL6J)
+
+Parked at 15 of 50 calls (35 kept): the game stalls on this core right after a new game is started, before any
+talk. Layton Kyouju vs Gyakuten Saiban, also Level-5's, stalled at the same moment.
+
+- **Load**: `azahar_fcram_libretro.so`, title id 00040000000C0200. Power-on reaches the title in about 35 waits of
+  90 frames. The title's one button ("from the beginning") takes a touch, not `a`: `touch` with the stick at
+  (0.05, 0.49), measured off the picture. States: `al-b` at the title, `al-c` after the touch (stalled).
+- **The stall**: after the touch the title fades out and the screen stays black. Over 72 seconds only about 220
+  bytes of the 256 MB of FCRAM change (the game idles); `a`, `b`, `start` and a touch change nothing; and in 1200
+  frames the core logs nothing at all (its log keeps FS errors: boot shows several).
+- **Not the save**: the core's sdmc and nand folders are writable, and the game formats its save and writes
+  `head.lt6` (38 KB) at the touch, after which it stalls. Lvs Gyakuten Saiban writes `head.vs1` and stalls the
+  same way; Kiseki no Kamen writes `head.lt5` and goes on to its first talk on the same core. No extdata is made
+  by any of the three.
+- **Open**: what the new-game path waits on (the opening film, .moflex with .bcstm audio, or a service the HLE
+  answers without a word). Genkan is to try a new game in the Azahar app: if it goes on there, compare that
+  app's settings with the core's (audio and DSP first); if not, the game is blocked on this emulator.
+- **Found offline, for when it runs**: the files are in ARC0 archives (`romfs/lt6/arc/lt6_jp.fa`, `lt6_b.fa`;
+  `yomikata l5` lists them). The talk text is `txt/jp/NN/<event>.xs`, XSCR scripts named by event id as
+  Kamen's events are; each one's text table is at its header's word at 0x10, times 4, packed as the archive's
+  tables are. All 1320 unpack, 15568 strings, all Shift-JIS, most with Kamen's `[base/reading]` furigana
+  markup: lib/layton3ds.lua's way of matching the window against the scene's script should carry over, with the
+  window's array, its typed count and the build check found in this game's own snaps (the strings of chapter
+  01's events, searched for in their 16-bit form, find the array without a live search).
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
