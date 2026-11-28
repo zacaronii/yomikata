@@ -827,6 +827,9 @@ class Session:
           prefix=("string", "names snaps taken with snap: true, as <prefix>-000, -001, … (default: step)", False),
           columns=("integer", "pictures across the sheet (default 4)", False),
           scale=("number", "each picture's scale on the sheet (default 1: text stays readable)", False),
+          fight=("object", "a fight's mode, as explore's fight (advance_through's address, and equals or differs, "
+                           "with its buttons, holds, begin, first, plan): after each step, a fight that has come is "
+                           "played through and the steps go on after it; each step's row says the fight", False),
           said=("object", "a snap the moment the script says text, wherever in a step that falls: {\"after\": "
                           "frames after the saying (default 2; a step that waits until the script says something "
                           "waits on for it, before the next step presses), \"shot\": true for a picture too}. Named "
@@ -835,7 +838,7 @@ class Session:
                           "that many frames before each saying, <said snap>-seq-00, -01, … (the furthest first): "
                           "the sequence the nightly check reads a typing page by (docs/regress.md)", False))
     def steps(self, steps: list, prefix: str = "step", columns: int = 4, scale: float = 1.0,
-              on: dict | None = None, said: dict | None = None):
+              on: dict | None = None, said: dict | None = None, fight: dict | None = None):
         machine, prefix = self._need(), self._name(prefix)
         if said is not None:
             if self.reader is None:
@@ -898,6 +901,11 @@ class Session:
         # takes the snap `after` frames on, mid-wait or mid-press as it falls.
         before_hook = self.each_frame
         taken_said = self._said_snaps(prefix, said, events, shots) if said is not None else []
+        # A fight between steps (a random one on a walk) is played through on the record, the script ticking,
+        # so that the presses after it walk on instead of going into the fight.
+        fighter = self._fight_through(fight, run=lambda n, held: self._advance(n, set(held), (0.0, 0.0), events),
+                                      events=events) if fight else None
+        fights = 0
         try:
             while queue:
                 step = queue.pop(0)
@@ -946,6 +954,12 @@ class Session:
                     row["snaps"] = taken
                 elif not why and int(step.get("wait", 0)) > 0:
                     _, why = self._advance(min(int(step["wait"]), MAX_FRAMES), set(), (0.0, 0.0), events)
+                if fighter is not None and not why:
+                    _, outcome = fighter()
+                    if outcome is not None:
+                        fights += 1
+                        row["fight"] = outcome
+                        why = "time" if self._late() else None
                 row["frames"] = machine.frames
                 if len(events) > before:
                     row["events"] = len(events) - before
@@ -974,6 +988,7 @@ class Session:
         finally:
             self.each_frame = before_hook
         out = {"frames": machine.frames, "steps": done, **({"stopped": "time", "left": left} if why == "time" else {}),
+               **({"fights": fights} if fight else {}),
                **({"said": taken_said} if said is not None else {}),
                **({"events": events} if self.reader is not None else {})}
         return ("both", out, self._png(self._sheet(shots, columns, scale))) if shots else out
@@ -3939,7 +3954,9 @@ class Session:
         if found:
             return {"stopped": "said", **found, "rooms": graph_out, "frames": machine.frames,
                     **({"kept": self._keep(keep)} if keep else {})}
-        if stopped == "time" and keep:
+        if stopped == "time":
+            # Out of time: the game stays as far as it got (the walk toward an event, or the room it was in), and
+            # says where, so that the next call goes on from there; `keep` also saves it as a state.
             if not walked_on:
                 state, there_route, there_frames, _ = entries[here]
                 machine.load_state(state)
@@ -3947,7 +3964,8 @@ class Session:
                 if self.reader is not None:
                     self.reader.state_loaded()
                     self.reader.take()
-            return {"stopped": "time", "kept": self._keep(keep), "room": room_now(), "rooms": graph_out,
+            return {"stopped": "time", **({"kept": self._keep(keep)} if keep else {}), "room": room_now(),
+                    "at": [self._cell(at_x, size), self._cell(at_y, size)], "rooms": graph_out,
                     "legs": {k: v[3] for k, v in entries.items()}, "frames": machine.frames}
         machine.load_state(start)
         machine.frames, self.route = frames, route
