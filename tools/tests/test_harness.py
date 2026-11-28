@@ -2248,6 +2248,20 @@ def test_steps_wait_until_the_script_says_something(session):
         session.steps([{"until": {"event": "menu", "limit": 5}}])
 
 
+@needs_reader
+def test_a_step_that_waits_for_a_saying_waits_for_its_snap_too(session):
+    """A said snap `after` frames on is taken before the next step presses: a press clears a page, and a snap
+    taken mid-press would hold none (Gyakuten Saiban 5's court scenes, first taken so)."""
+    session.script_try(SCRIPT)
+    session.run(1)
+    out = session.steps([{"until": {"event": "dialogue", "limit": 100}}, {"buttons": ["a"], "hold": 2}],
+                        said={"after": 3}, prefix="uw")
+    first, second = out["steps"]
+    assert (first["stopped"], first["frames"]) == ("event", 13)         # said at 10, its snap at 13
+    assert out["said"] == [{"snap": "uw-said-00", "frame": 13}]
+    assert second["frames"] == 15                                       # the press after the snap
+
+
 def test_find_relative_tries_the_other_ways_by_itself(session):
     """Codes of two bytes, high byte first, that count DOWN as JIS counts up, at an odd address, with a sign
     from another range in the line: the plain call finds nothing and says which way does."""
