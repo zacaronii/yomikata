@@ -256,6 +256,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("card", type=Path, help="the card image (.3ds or .cci, decrypted)")
     p.add_argument("--only", action="append", default=[], help="a pattern of paths (fnmatch: romfs/archive/msg_*); several may be given")
     p.add_argument("--extract", type=Path, help="a scratch folder to write the files into, by their paths")
+    p = sub.add_parser("l5", help="Level-5's 3DS files (the Layton games'): an XFSA archive's files (.fa) listed with their sizes (JSON lines) and taken out, or a compiled XSEQ script (.xq/.xs) listed instruction by instruction")
+    p.add_argument("file", help="an archive or a script on disk, or with --card the path of one in the card (romfs/lt5_a.fa)")
+    p.add_argument("--card", type=Path, help="a decrypted 3DS card image to read the file from")
+    p.add_argument("--only", action="append", default=[], help="a pattern of the archive's paths (fnmatch: res/plc/*); several may be given")
+    p.add_argument("--extract", type=Path, help="a scratch folder to write the archive's files into, by their paths")
+    p.add_argument("--script", help="the path of a script in the archive (or, for a script on disk, any) to list instruction by instruction")
+    p.add_argument("--functions", action="append", default=[], help="with --script: only the functions whose names match (fnmatch: plc_case_*)")
     p = sub.add_parser("rvz", help="a GameCube or Wii disc's files out of an RVZ or WIA image (or a plain .iso/.gcm): listed with their sizes (JSON lines, names only), taken out to a scratch folder")
     p.add_argument("disc", type=Path, help="the image: .rvz, .wia, .iso or .gcm")
     p.add_argument("--only", action="append", default=[], help="a pattern of paths (fnmatch: res/Msg/*); several may be given")
@@ -702,6 +709,42 @@ def main(argv: list[str] | None = None) -> int:
                         out.write_bytes(card.read(f))
         except (OSError, ctr.CtrError) as e:
             print(f"ctr: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if args.cmd == "l5":
+        from . import ctr, l5
+        try:
+            if args.card:
+                with ctr.Card(args.card) as card:
+                    found = [f for f in card.files() if f.path == args.file]
+                    if not found:
+                        raise l5.L5Error(f"no {args.file} in the card")
+                    data = card.read(found[0])
+            else:
+                data = Path(args.file).read_bytes()
+            if data[:4] in (b"XSEQ", b"XSCR"):
+                print("\n".join(l5.xseq(data).listing(args.functions or None)))
+                return 0
+            entries = l5.xfsa(lambda at, n: data[at: at + n])
+            if args.script:
+                found = [e for e in entries if e.path == args.script]
+                if not found:
+                    raise l5.L5Error(f"no {args.script} in the archive")
+                e = found[0]
+                print("\n".join(l5.xseq(data[e.offset: e.offset + e.size]).listing(args.functions or None)))
+                return 0
+            for e in entries:
+                if args.only and not any(fnmatch.fnmatchcase(e.path, pat) for pat in args.only):
+                    continue
+                print(json.dumps({"path": e.path, "offset": e.offset, "size": e.size}, ensure_ascii=False))
+                if args.extract:
+                    if ".." in Path(e.path).parts or Path(e.path).is_absolute():
+                        raise l5.L5Error(f"a path outside the folder: {e.path}")
+                    out = args.extract / e.path
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    out.write_bytes(data[e.offset: e.offset + e.size])
+        except (OSError, ctr.CtrError, l5.L5Error) as e:
+            print(f"l5: {e}", file=sys.stderr)
             return 1
         return 0
     if args.cmd == "rvz":
