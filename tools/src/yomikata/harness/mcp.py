@@ -13,7 +13,7 @@ import threading
 import time
 from typing import IO
 
-from .session import HarnessError, Session, tools
+from .session import HarnessError, Session, aliases, tools
 
 PROTOCOL = "2024-11-05"
 
@@ -31,9 +31,13 @@ def call(session: Session, name: str, arguments: dict) -> dict:
     """A tool's result as MCP content. What goes wrong comes back as an error result, for the agent to read.
     Every call of a tool the harness has goes into scratch's record of calls, and its answer ends with the
     count of the game's calls so far."""
-    known = tools(session)
+    known = tools(session, aliases=True)
     if name not in known:
         return {"content": [{"type": "text", "text": f"no such tool: {name}"}], "isError": True}
+    instead = aliases().get(name)
+    if instead:
+        # An old name, kept for recorded scripts and the nightly check: one line each time, to know when to drop it.
+        print(f"deprecated tool name: {name} (use {instead})", file=sys.stderr, flush=True)
     # A game with a budget takes no call past it (`budget` itself aside, which says the count and raises it).
     # A refused call ran nothing and isn't in the record.
     ahead = arguments.get("game") if name in ("load", "budget") and isinstance(arguments.get("game"), str) else None

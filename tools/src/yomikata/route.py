@@ -1,5 +1,5 @@
 """A way over a game's own ground (`yomikata route`): from where the character stands to a place (placements.py
-gives the places), as waypoints for walk_3d, worked out offline from the stage's collision, so that a walk goes
+gives the places), as waypoints for walk_to with mover 3d, worked out offline from the stage's collision, so that a walk goes
 round the cliffs, walls and drops a straight line runs into.
 
 Three parts, the first the only one that knows a game:
@@ -14,7 +14,7 @@ Three parts, the first the only one that knows a game:
    below it: steps and slopes are walked, a ledge is gone down only when it is low.
 3. A* over the floors, from the one nearest the character to the one nearest the place; then the cells are
    pulled straight (a waypoint is kept only where a straight walk from the last one would leave the floors), so
-   that walk_3d is given a few corners and not every cell.
+   that the 3D walk is given a few corners and not every cell.
 
 Nothing of the game's text is read: group names are the makers' names for the parts of the ground.
 """
