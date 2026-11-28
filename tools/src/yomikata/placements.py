@@ -1,5 +1,5 @@
 """Where a game puts its people, doors and things, read off its disc (`yomikata placements`): targets in the
-game's own world coordinates for walk_3d and meet, instead of guessing them.
+game's own world coordinates for walk_to (mover 3d) and interact (how 3d), instead of guessing them.
 
 The first reader is for the GameCube Zelda stages (Wind Waker; Twilight Princess keeps the same form): a stage
 archive (RARC, often packed with Yaz0) holds stage.dzs, a room archive room.dzr; each is a list of chunks (a

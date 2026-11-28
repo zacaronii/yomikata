@@ -154,7 +154,8 @@ def test_run_read_and_find(session):
     assert session.find(text="こんにちは")["found"] == {"shift_jis": ["0x80000100"]}
     assert session.find(hex="80000100")["found"] == {"hex": ["0x80000040"]}
     assert session.find(text="ない")["found"] == {}
-    for bad in (lambda: session.run(0), lambda: session.run(5, ["z"]), lambda: session.find(),
+    assert "runs" in session.find()                                       # no needle: the Japanese stretches
+    for bad in (lambda: session.run(0), lambda: session.run(5, ["z"]), lambda: session.find(where="tape"),
                 lambda: session.read("0x0", 4, region="oam")):
         with pytest.raises(HarnessError):
             bad()
@@ -389,7 +390,7 @@ def test_a_call_whose_process_dies_is_still_a_call_in_the_record(session, tmp_pa
 
     def dies(**_):
         raise SystemExit(137)                                           # as the process killed mid-call
-    mcp.tools = lambda s: {**original(s), "dies": ("dies", {}, dies)}
+    mcp.tools = lambda s, **kw: {**original(s, **kw), "dies": ("dies", {}, dies)}
     try:
         mcp.handle(session, {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "run", "arguments": {"frames": 1}}})
         with pytest.raises(SystemExit):
@@ -671,7 +672,7 @@ def test_a_call_that_never_comes_back_is_given_up(session):
     slow = lambda **_: time.sleep(0.6) or {"late": True}            # noqa: E731
     session.status.__func__.tool                                     # (the tools are looked up on the class)
     original = mcp.tools
-    mcp.tools = lambda s: {**original(s), "sleep": ("sleeps", {}, slow)}
+    mcp.tools = lambda s, **kw: {**original(s, **kw), "sleep": ("sleeps", {}, slow)}
     try:
         lines = [json.dumps({"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "sleep"}}),
                  json.dumps({"jsonrpc": "2.0", "id": 8, "method": "ping"})]
@@ -4876,3 +4877,69 @@ def test_a_memory_map_sent_again_replaces_the_one_before():
     assert core.read(0x08000020, 4) == b"HEAP" and core.read(0x0FFC0000, 2) == b"\x33\x33"
     send(core, [(0x08000000, heap)])                                    # one taken away: gone from the map
     assert [m[0] for m in core.maps] == [0x08000000] and core.read(0x0FFC0000, 2) == b""
+
+
+def test_old_tool_names_answer_but_are_not_listed_and_say_so_each_time(session, capsys):
+    """The tools merged into others keep their old names for recorded scripts and the nightly check: a call under
+    one is answered as before and logs a line naming the tool that took its place; the tool list never shows
+    them, nor names them in a description."""
+    from yomikata.harness.session import aliases
+    old = aliases()
+    assert {"run_until", "differs", "text_runs", "on_disc", "code_rule", "advancing", "steady", "follows",
+            "pointed", "vram_picture", "vram_tilemap", "core_options", "cursor_find", "cursor_to", "walk_3d",
+            "meet", "visit", "waypoint_save", "waypoints", "waypoint_go", "overlay"} == set(old)
+    listed = mcp.describe(session)
+    names = {t["name"] for t in listed}
+    assert not names & set(old) and {"trend", "vram"} <= names and all(new in names for new in old.values())
+    assert len(names) <= 45
+    seen = json.dumps(listed, ensure_ascii=False)
+    for name in ("run_until", "text_runs", "on_disc", "code_rule", "advancing", "vram_picture", "vram_tilemap",
+                 "core_options", "cursor_find", "cursor_to", "walk_3d", "waypoint_save", "waypoint_go", "overlay"):
+        assert name not in seen, name
+    answer = mcp.call(session, "run_until", {"limit": 3, "address": "0x80000000", "equals": "0x1FF", "size": 2})
+    assert not answer.get("isError") and json.loads(answer["content"][0]["text"])["ran"] == 3
+    assert "deprecated tool name: run_until (use steps)" in capsys.readouterr().err
+    assert mcp.call(session, "steps", {"steps": [{"wait": 1}]}).get("isError") is None
+    assert "deprecated" not in capsys.readouterr().err
+
+
+def test_the_merged_tools_hand_on_to_what_they_took_in(session, monkeypatch):
+    """Each tool that took in another passes the call on with its arguments: by kind, form, mover, how, or the
+    argument that marks the other use."""
+    took = []
+    for name in ("differs", "text_runs", "on_disc", "code_rule", "advancing", "steady", "follows", "pointed",
+                 "vram_picture", "vram_tilemap", "cursor_find", "cursor_to", "walk_3d", "meet", "visit",
+                 "waypoint_save", "waypoint_go"):
+        monkeypatch.setattr(session, name, lambda *a, _n=name, **k: took.append((_n, a, k)) or {"by": _n})
+    assert session.changed(against="s1") == {"by": "differs"} and took[-1][1] == ("s1",)
+    assert session.find()["by"] == "text_runs" and took[-1][1] == (8, None)
+    assert session.find(where="disc", address="0x80001000", size=64)["by"] == "on_disc"
+    assert took[-1][1] == ("0x80001000", 64)
+    with pytest.raises(HarnessError, match="where"):
+        session.find(where="disc")
+    assert session.find_relative(codes={"あ": 1})["by"] == "code_rule"
+    assert session.trend("up", ["a"] * 6, rest=["r"])["by"] == "advancing" and took[-1][1][2] == 2
+    assert session.trend("even", ["a"] * 3, number="u16")["by"] == "steady" and took[-1][1][1] == "u16"
+    assert session.trend("sequence", ["a"] * 4, pattern="abca")["by"] == "follows" and took[-1][1][2] == 1
+    with pytest.raises(HarnessError, match="kind"):
+        session.trend("down", ["a"])
+    assert session.refs("0x80000000", follow=True, count=8)["by"] == "pointed" and took[-1][1][:2] == ("0x80000000", 8)
+    assert session.vram("picture", w=64)["by"] == "vram_picture" and took[-1][1][2:4] == (64, 512)
+    assert session.vram("tilemap", offset="0x1000")["by"] == "vram_tilemap" and took[-1][1][3:] == (32, 28)
+    with pytest.raises(HarnessError, match="offset"):
+        session.vram("tilemap")
+    assert session.place_find(cursor=True)["by"] == "cursor_find" and took[-1][1][0] == 6
+    assert session.walk_to(3, 4, mover="cursor", more={"if_stuck": "b"})["by"] == "cursor_to"
+    assert took[-1][1][:2] == (3, 4) and took[-1][2] == {"if_stuck": "b"}
+    assert session.walk_to(3, 4, x_address="0x10", y_address="0x18", mover="3d", more={"lag": 2})["by"] == "walk_3d"
+    assert took[-1][1] == ("0x10", "0x18", 3, 4) and took[-1][2]["lag"] == 2
+    with pytest.raises(HarnessError, match="mover"):
+        session.walk_to(3, 4, mover="fly")
+    assert session.interact(x_address="0x10", y_address="0x18", how="3d", more={"reach": 9.0})["by"] == "meet"
+    assert took[-1][1] == ("0x10", "0x18") and took[-1][2]["reach"] == 9.0
+    assert session.interact(how="spots", more={"points": [[1, 2]]})["by"] == "visit"
+    assert took[-1][2]["points"] == [[1, 2]]
+    assert session.state_load("w1", waypoint=True, replay=True)["by"] == "waypoint_go" and took[-1][1] == ("w1", True)
+    session.run(2)
+    out = session.state_save("w2", note="here", waypoint=True)
+    assert out["by"] == "waypoint_save" and took[-1][1] == ("w2", "here") and out["state"] == "w2"

@@ -137,6 +137,15 @@ def tool(description: str, **properties):
     return mark
 
 
+def alias_of(new: str):
+    """Marks a tool as an old name of `new`: still answered (recorded scripts, the nightly check), never listed.
+    Each call under it logs a line saying so (mcp.py); after a release with none, the name goes."""
+    def mark(method):
+        method.alias_of = new
+        return method
+    return mark
+
+
 class Session:
     def __init__(self, roots: Roots, make_machine=None):
         self.roots = roots
@@ -384,7 +393,8 @@ class Session:
           "so that its debug lines don't push them out), the memory map it gave (each stretch's "
           "address and length), and why a drawing context was refused, if one was: for a new core or console, "
           "or a game that shows nothing",
-          core=("boolean", "also the core's log, memory map and drawing context (default false)", False))
+          core=("boolean", "also the core's log, memory map, drawing context and options: what each is, the "
+                            "values it takes, what was given at load (default false)", False))
     def status(self, core: bool = False) -> dict:
         states = sorted(p.name[:-len(".state.gz")] for p in (self.roots.scratch / "states").glob("*.state.gz"))
         out = {"game": self.game, "platform": getattr(self.machine, "platform", None),
@@ -397,6 +407,13 @@ class Session:
                            "memory_map": [[f"0x{start:X}", length] for start, length, *_ in getattr(lib, "maps", []) or []][:64],
                            **({"gl_error": lib.gl_error} if getattr(lib, "gl_error", None) else {}),
                            "drawing": "opengl" if getattr(lib, "gl", None) is not None else "software"}
+            try:
+                out["core"]["options"] = self.machine.core_options()
+            except Exception:                   # a core with no options to give, or a machine that keeps none
+                pass
+        waypoints = sorted(p.stem for p in (self.roots.scratch / "waypoints").glob("*.json"))
+        if waypoints:
+            out["waypoints"] = waypoints
         return out
 
     @tool("How many calls a game has had and how many it may have. The count is the record's own (what "
@@ -448,6 +465,7 @@ class Session:
         except (DiscError, OSError, ValueError) as e:
             raise HarnessError(f"it couldn't be identified: {e}") from None
 
+    @alias_of("find")
     @tool("Whether a stretch of memory lies on the game's disc as it is: where in the disc's data its bytes are "
           "found. Text or a font that is on the disc as it is in memory can be read for every place from the "
           "disc, without playing to each. A CHD is unpacked to scratch for the search and removed after: a "
@@ -483,6 +501,7 @@ class Session:
         return {"bytes": len(needle), "found": [f"0x{at:X}" for at in found], "sectors": sectors,
                 "note": "offsets into the disc's data, 2048 bytes a sector"}
 
+    @alias_of("status")
     @tool("The loaded core's options as it declares them: what each is, the values it takes (the first is the "
           "core's own choice), and what was given at load. Options are given to `load`.")
     def core_options(self) -> dict:
@@ -577,6 +596,7 @@ class Session:
         return {"frames": machine.frames, **({"ran": ran, "stopped": why} if why else {}),
                 **({"events": events} if self.reader is not None else {})}
 
+    @alias_of("steps")
     @tool("Runs until something happens, or for `limit` frames: a place in memory changes (or holds `equals`), "
           "the loaded script emits something, or the picture has stood still. Says how far it ran and why it "
           "stopped: changed, equals, event, still, limit, or time (the call's own time was up: call again).",
@@ -809,10 +829,11 @@ class Session:
         return taken
 
     @tool("Several moves in one call: each step holds buttons for a few frames, then waits (a number of frames, "
-          "or until something happens, as run_until), and may snap or take a picture. With pictures, they come "
+          "or until something happens: a place in memory changes, the script says something, the picture "
+          "stands still), and may snap or take a picture. With pictures, they come "
           "back as one sheet, numbered by step. Stops where the call's time is up and says at which step.",
           steps=("array", "steps, each an object: buttons (array), stick ([x, y]), hold (frames held, default 4), "
-                          "wait (frames after, default 0), until (object: run_until's address/size/equals/event/"
+                          "wait (frames after, default 0), until (object: address, size, equals, event or "
                           "still, with limit), times (repeat it, default 1), snap (true, or a name), shot (true), "
                           "every (with wait and snap: a snap each so many frames of the wait, to catch what "
                           "is there only while something happens), state (a saved state loaded before the step: "
@@ -1019,7 +1040,7 @@ class Session:
           size=("integer", f"how many bytes (at most {MAX_READ}: a larger size is cut, and said)", True),
           region=("string", "a named region to read by offset instead, e.g. vram", False),
           table=("string", "also read the bytes as text in the game's codes: a table's text (HEX=character lines)", False),
-          rules=("array", "and/or by rules, worded as code_rule gives them: \"code = 0xA420 - JIS\", "
+          rules=("array", "and/or by rules, worded as find_relative gives them from codes: \"code = 0xA420 - JIS\", "
                           "\"(code & 0x1FFF) = 0x100 - ASCII\", \"code = JIS + 0x5CE0\"; the first that gives a "
                           "character is taken, so the narrowest first", False),
           unit=("integer", "bytes a code, for text: 1 or 2 (default 2)", False),
@@ -1113,9 +1134,21 @@ class Session:
           encodings=("array", f"for a text: any of {', '.join(search.ENCODINGS)} (default: all)", False),
           table=("string", "a table's text (HEX=character lines), to look with the game's own codes", False),
           pieces=("integer", "also look for the text's stretches of this many characters, and say which are found", False),
-          snaps=("array", "look in these snaps instead of live memory", False))
+          snaps=("array", "look in these snaps instead of live memory", False),
+          least=("integer", "with no text or hex: the stretches that read as Japanese, longest first, at least so "
+                            "many characters (default 8)", False),
+          where=("string", "\"disc\": whether the memory at `address` lies on the game's disc as it is", False),
+          address=("string", "with where disc: the memory to look for, hex", False),
+          size=("integer", "with where disc: its bytes (default 32)", False))
     def find(self, text: str = "", hex: str = "", encodings: list | None = None, table: str = "",
-             pieces: int = 0, snaps: list | None = None) -> dict:
+             pieces: int = 0, snaps: list | None = None, least: int = 8, where: str = "", address: str = "",
+             size: int = 32) -> dict:
+        if where:
+            if where != "disc" or not address:
+                raise HarnessError("where is disc, with an address")
+            return self.on_disc(address, size)
+        if not text and not hex:
+            return self.text_runs(least, snaps)
         try:
             needles = {"hex": bytes.fromhex(hex)} if hex else {}
             if text:
@@ -1155,6 +1188,7 @@ class Session:
                                  "`advancing` for the pointer."}
         return {"found": out[""]} if not snaps else {"found": out}
 
+    @alias_of("find")
     @tool("The stretches of memory that read as Japanese, longest first, with where each is and in which "
           "encoding: what to hold against the screen when you have no line to look for yet. Only standard "
           "encodings; a game with codes of its own shows nothing here (see find_relative).",
@@ -1178,7 +1212,8 @@ class Session:
           text=("string", "the line on screen now; a line break stands for `gap` cells", False),
           lines=("object", "or several moments: a snap's name (or `now` for live memory) to the line on its screen", False),
           unit=("integer", "bytes a code: 1, 2 or 4 (default 1; try 2 as well)", False),
-          order=("string", "unicode (kana as in JIS, small and voiced ones between) or gojuon (the 46 plain kana in a row)", False),
+          order=("string", "unicode (kana as in JIS, small and voiced ones between) or gojuon (the 46 plain kana in "
+                           "a row)", False),
           stride=("integer", "codes are this many cells apart (default 1; 2 where each character has a second cell)", False),
           gap=("integer", "cells a line break in the line stands for (default 1: one code for the break)", False),
           big_endian=("boolean", "the byte order of 2- and 4-byte codes (default: the console's)", False),
@@ -1187,10 +1222,14 @@ class Session:
           apart=("array", "or several lines of one scene, each wherever it lies in memory (a script read where "
                           "it is): two of them must share three characters or more. Kana stretches are safest", False),
           snap=("string", "with apart: the snap to look in (default: live memory)", False),
-          window=("integer", "with apart: how far from the first line the others may lie, in bytes (default 65536)", False))
+          window=("integer", "with apart: how far from the first line the others may lie, in bytes (default 65536)", False),
+          codes=("object", "or: characters with their codes (from a line found, or a name entered), to find the "
+                           "arithmetic that ties the game's codes to its characters", False))
     def find_relative(self, text: str = "", lines: dict | None = None, unit: int = 1, order: str = "",
                       stride: int = 1, gap: int = 1, big_endian: bool | None = None, apart: list | None = None,
-                      snap: str = "", window: int = 0x10000, spaces: bool = False) -> dict:
+                      snap: str = "", window: int = 0x10000, spaces: bool = False, codes: dict | None = None) -> dict:
+        if codes is not None:
+            return self.code_rule(codes)
         if apart:
             _, base, ram = self._memories([snap] if snap else None)[0]
             if big_endian is None:
@@ -1497,6 +1536,7 @@ class Session:
             draw.text((x + 2, y), label[:width // 6], fill=(255, 255, 0))
         return sheet
 
+    @alias_of("changed")
     @tool("How this moment's memory differs from a snap's: one of this session, or one written to scratch by "
           "another. Says whether two harnesses that did the same thing ended up the same.",
           snap=("string", "the snap's name", True))
@@ -1528,9 +1568,14 @@ class Session:
           pattern=("string", "a character for each snap: the same small letter is the same value, another "
                              "letter another value, a capital anything but its small letter's value, a dot "
                              "anything", False),
-          within=("array", "only places from one address to another, hex: [\"0x80080000\", \"0x80090000\"]", False))
+          within=("array", "only places from one address to another, hex: [\"0x80080000\", \"0x80090000\"]", False),
+          against=("string", "or, alone: how this moment's memory differs from that snap (this session's or one in "
+                             "scratch): whether two runs that did the same ended the same", False))
     def changed(self, a: str = "", b: str = "", same_as_a: list | None = None, same_as_b: list | None = None,
-                unit: int = 1, snaps: list | None = None, pattern: str = "", within: list | None = None) -> dict:
+                unit: int = 1, snaps: list | None = None, pattern: str = "", within: list | None = None,
+                against: str = "") -> dict:
+        if against:
+            return self.differs(against)
         import numpy as np
         if unit not in (1, 2, 4):
             raise HarnessError("unit is 1, 2 or 4")
@@ -1798,6 +1843,7 @@ class Session:
                 found.append(row)
         return {"count": len(found), "names": found}
 
+    @alias_of("find_relative")
     @tool("What arithmetic ties the game's codes to their characters: give some characters with their codes "
           "(from a line found in memory, or a name entered) and each kind (hiragana, katakana, letters, kanji, "
           "signs) is tried against JIS, Shift-JIS, EUC-JP, Unicode, ASCII and the fifty sounds, counting up or "
@@ -1831,6 +1877,29 @@ class Session:
         return np.stack([(words >> (bits * i)) & ((1 << bits) - 1) for i in range(per)], axis=2).reshape(
             words.shape[0], -1)
 
+    @tool("Video memory, as a picture or as numbers. form picture: a rectangle of it (PlayStation: 1024 by 512 "
+          "words): the frames, and the textures the game draws from, a glyph cache among them. form tilemap: a "
+          "Super Famicom tilemap as numbers, which tile stands in each cell, a row a line: a window of text kept "
+          "as tiles shows as a run of tile numbers.",
+          form=("string", "picture or tilemap", True),
+          x=("integer", "the rectangle's left (picture: in words; tilemap: in cells)", False),
+          y=("integer", "its top", False),
+          w=("integer", "its width (default: picture 1024, tilemap 32)", False),
+          h=("integer", "its height (default: picture 512, tilemap 28)", False),
+          bits=("integer", "picture: bits a pixel, 4, 8 or 16 (default 16)", False),
+          scale=("number", "picture: enlarge or shrink it", False),
+          offset=("string", "tilemap: where the tilemap starts in video memory, hex", False))
+    def vram(self, form: str, x: int = 0, y: int = 0, w: int = 0, h: int = 0, bits: int = 16, scale: float = 1.0,
+             offset: str = ""):
+        if form == "picture":
+            return self.vram_picture(x, y, int(w or 1024), int(h or 512), bits, scale)
+        if form == "tilemap":
+            if not offset:
+                raise HarnessError("a tilemap's offset, hex")
+            return self.vram_tilemap(offset, x, y, int(w or 32), int(h or 28))
+        raise HarnessError("form is picture or tilemap")
+
+    @alias_of("vram")
     @tool("A rectangle of video memory as a picture (PlayStation: 1024 by 512 words): the frames, and the "
           "textures the game draws from, a glyph cache among them. As colours, or as a texture of 4 or 8 bits "
           "a pixel shown in greys. On a Super Famicom: all of video memory as tiles, 64 across, at 2 bits a "
@@ -1871,6 +1940,7 @@ class Session:
             image = Image.fromarray((pixels * (255 // top)).astype(np.uint8))
         return ("image", self._png(image, scale))
 
+    @alias_of("vram")
     @tool("A tilemap out of Super Famicom video memory, as numbers: which tile stands in each cell, a row a "
           "line. A window of text kept as tiles shows as a run of numbers that change with the text.",
           offset=("string", "where the map starts in video memory, hex bytes (maps start at multiples of 0x800)", True),
@@ -2002,6 +2072,7 @@ class Session:
             raise HarnessError("where the cursor is kept isn't known yet: call cursor_find, or give x_address and y_address")
         return self.cursor_at
 
+    @alias_of("place_find")
     @tool("Finds where the game keeps a cursor it moves with the pad: moves it right, left, down and up a few "
           "frames each and looks for a place that follows the sideways moves only, and one that follows the "
           "others only. The cursor ends where it began, give or take. The places are remembered for cursor_to.",
@@ -2155,6 +2226,33 @@ class Session:
             machine.frames, self.route, self.reader = frames, json.loads(way), reader
         return {"tried": len(rows), "rows": rows, "frames": machine.frames}
 
+    @tool("Numbers over snaps taken in order, by how they go. `kind` up: whole numbers that only ever go up, by a "
+          "little at a time, while a line types and stand still after (a pointer walking the script: give `rest`, "
+          "snaps after the typing). even: numbers that go up or down by the same amount from snap to snap (a "
+          "hand going round, a bar filling, a timer). sequence: places that take some values one after the other "
+          "(the codes of a line typed a character at a time: `values`, or a `pattern` of letters).",
+          kind=("string", "up, even or sequence", True),
+          snaps=("array", "the snaps' names, in order (up: six or more, every second or third frame of the typing)", True),
+          rest=("array", "up: snaps after the typing, where the number stands still", False),
+          unit=("integer", "the numbers' bytes: 1, 2 or 4 (default 2 for up, 1 for sequence)", False),
+          most=("integer", "up: how far a number may go at a time (default 4)", False),
+          within=("array", "only places from one address to another, hex", False),
+          least=("number", "up: the least it goes in all; even: the least a step (default: any)", False),
+          number=("string", "even: float, u8, u16 or u32 (default float)", False),
+          values=("array", "sequence: the values, in order", False),
+          pattern=("string", "sequence: or a pattern of letters, a letter a value (? any)", False))
+    def trend(self, kind: str, snaps: list, rest: list | None = None, unit: int = 0, most: int = 4,
+              within: list | None = None, least: float = 0, number: str = "float", values: list | None = None,
+              pattern: str = "") -> dict:
+        if kind == "up":
+            return self.advancing(snaps, rest, int(unit or 2), most, within, int(least or 0))
+        if kind == "even":
+            return self.steady(snaps, number, float(least or 0), within)
+        if kind == "sequence":
+            return self.follows(snaps, values, int(unit or 1), within, pattern)
+        raise HarnessError("kind is up, even or sequence")
+
+    @alias_of("trend")
     @tool("Whole numbers that only ever go up over snaps taken a frame apart while a line types, by a little at "
           "a time, and stand still in snaps taken after: a pointer walking through a script, a count of "
           "characters drawn. For a game whose text no search finds: it may draw from its cartridge, or from "
@@ -2272,6 +2370,7 @@ class Session:
         return [{"address": f"0x{base + (lo + int(i)) * unit:08X}", "from": f"0x{int(first[i]):0{2 * unit}X}",
                  "to": f"0x{int(final[i]):0{2 * unit}X}", "moved_in": int(rose[i])} for i in places]
 
+    @alias_of("trend")
     @tool("Numbers that go up or down by the same amount from each snap to the next, over snaps taken evenly "
           "apart: a hand going round, a bar filling, a timer. What press_at wants to watch. Read as 32-bit "
           "floats, or as whole numbers of 1, 2 or 4 bytes.",
@@ -2306,7 +2405,7 @@ class Session:
                            for i in places[:MAX_HITS]]}
 
     @tool("Finds where a game of three dimensions keeps the place of the character the pad moves: numbers with "
-          "a point (32-bit floats), where cursor_find looks for whole ones. It stands still twice, then pushes "
+          "a point (32-bit floats), where `cursor` looks for whole ones. It stands still twice, then pushes "
           "right, left, down and up, and gives the floats that stood while it stood, moved with a push and "
           "came back with the push the other way, grouped where they lie three on end (a place is kept as "
           "x, y, z; the one of the three that doesn't move is the height). The camera may be turned, so a push "
@@ -2316,8 +2415,15 @@ class Session:
           frames=("integer", "frames each way (default 20)", False),
           stick=("boolean", "move with the left stick instead of the pad's arrows", False),
           least=("number", "how far a push must move a number to count (default 1.0)", False),
-          kind=("string", "float, s16 or s32 (default: s16 on ps1 and sfc, float elsewhere)", False))
-    def place_find(self, frames: int = 20, stick: bool = False, least: float = 1.0, kind: str = "") -> dict:
+          kind=("string", "float, s16 or s32 (default: s16 on ps1 and sfc, float elsewhere)", False),
+          cursor=("boolean", "a cursor or a map's tile numbers instead (whole numbers that follow the pad), for 2D "
+                             "games: moves right, left, down and up a few frames each", False),
+          size=("integer", "with cursor: the numbers' bytes (default: found)", False))
+    def place_find(self, frames: int = 20, stick: bool = False, least: float = 1.0, kind: str = "",
+                   cursor: bool = False, size: int = 0) -> dict:
+        if cursor:
+            # cursor_find's own default is 6 frames a way, not place_find's 20
+            return self.cursor_find(6 if int(frames) == 20 else min(int(frames), 60), stick, size)
         import numpy as np
         machine = self._need()
         frames, events, least = max(2, min(int(frames), 120)), [], max(1e-6, float(least))
@@ -2371,6 +2477,7 @@ class Session:
                 "groups": [{"places": g["places"]} for g in groups[:12]],
                 "alone": [show(i) for i in moved[:12]] if not groups else [], "frame": machine.frames}
 
+    @alias_of("walk_to")
     @tool("Walks the character of a game of three dimensions to a place on the ground, with the left stick, "
           "correcting as it goes (walk_to is the same for a map of whole numbers and the arrows). Give the two of place_find's floats that the pushes move (its group's first and "
           "third, often: x and z; the height is the one that stood). It pushes the stick right, then down, to "
@@ -2685,12 +2792,13 @@ class Session:
                 "stopped": why or "limit", "at": [round(px, 3), round(pz, 3)], "frames": ran, "events": len(events),
                 **({"waypoints": leg} if points else {}), **({"refused": refused} if guarded else {})}
 
+    @alias_of("walk_to")
     @tool("Moves the cursor to a place, in the game's own numbers for it (cursor_find says where they are kept "
           "and how far a few frames move it; the picture says what the numbers mean): holds the pad a frame "
           "at a time until the cursor is there, or as near as it gets, letting go between pushes when it is "
           "close. Without x and y, only says where it is.",
           x=("integer", "where to, across", False), y=("integer", "where to, down", False),
-          x_address=("string", "where the game keeps the cursor's x, hex (default: as cursor_find found)", False),
+          x_address=("string", "where the game keeps the cursor's x, hex (default: as place_find found)", False),
           y_address=("string", "and its y", False), size=("integer", "bytes of each: 1, 2 or 4 (default 2)", False),
           near=("integer", "how near is near enough (default 1)", False),
           limit=("integer", "at most this many frames (default 600)", False),
@@ -2742,15 +2850,15 @@ class Session:
                 **({"reached": abs(cx - x) <= max(0, int(near)) and abs(cy - y) <= max(0, int(near))} if x is not None and y is not None else {}),
                 **({"events": events} if self.reader is not None and events else {})}
 
-    @tool("Walks a character on a map to a place, in the game's own numbers for where it stands (cursor_find "
-          "finds them as it does a cursor's: give it 20 frames or so each way, since a step takes time). One "
+    @tool("Walks a character on a map to a place, in the game's own numbers for where it stands (place_find "
+          "with cursor finds them as it does a cursor's: give it 20 frames or so each way, since a step takes time). One "
           "way at a time, as such games move: across first, then up or down, and the other way round when "
           "something is in the way. Stops at the place, or where it can get no nearer, and says which. Stops "
           "too when the map changes (a door, stairs): the numbers start anew on the next map, so a place asked "
           "for on this one means nothing there. It then waits for the new map's picture and says where the "
           "character stands on it.",
           x=("integer", "where to, across", True), y=("integer", "where to, down", True),
-          x_address=("string", "where the game keeps the place across, hex (default: as cursor_find found)", False),
+          x_address=("string", "where the game keeps the place across, hex (default: as place_find found)", False),
           y_address=("string", "and down", False), size=("integer", "bytes of each: 1, 2 or 4 (default 2)", False),
           limit=("integer", "at most this many frames (default 1200)", False),
           patience=("integer", "frames without getting nearer before the other way is tried (default 40)", False),
@@ -2760,9 +2868,21 @@ class Session:
           linger=("integer", "frames to stand at the place and see whether it is a door or stairs, which may "
                              "take a moment to act (default 45; 0: none)", False),
           near=("integer", "how near is near enough, each way (default 0: the very place). For numbers finer "
-                           "than a step, where a walk may never land on the place itself", False))
+                           "than a step, where a walk may never land on the place itself", False),
+          mover=("string", "tile (default: a character on a map), cursor (a menu's or a map's cursor), or 3d (a game "
+                           "of three dimensions: y is the place down the ground, z; y_address its address)", False),
+          more=("object", "the mover's own settings: for cursor if_stuck; for 3d height, fall, water, yaw, yaw_kind, "
+                          "floor, settle, way, way_near, lag, push", False))
     def walk_to(self, x: int, y: int, x_address: str = "", y_address: str = "", size: int = 2, limit: int = 1200,
-                patience: int = 40, jump: int = 8, map_address: str = "", linger: int = 45, near: int = 0) -> dict:
+                patience: int = 40, jump: int = 8, map_address: str = "", linger: int = 45, near: int = 0,
+                mover: str = "", more: dict | None = None) -> dict:
+        if mover not in ("", "tile", "cursor", "3d"):
+            raise HarnessError("mover is tile, cursor or 3d")
+        if mover == "cursor":
+            return self.cursor_to(x, y, x_address, y_address, size, max(1, int(near or 1)), limit, **(more or {}))
+        if mover == "3d":
+            return self.walk_3d(x_address, y_address, x, y, near=float(near), limit=limit, patience=patience,
+                                **(more or {}))
         machine = self._need()
         at_x, at_y, size = self._cursor_cells(x_address, y_address, size)
 
@@ -3116,7 +3236,7 @@ class Session:
           "far off; the map given is only what was tried till then. A place kept in pixels (a push moves it "
           "several) makes every pixel a place, and the call's time runs out: give `grid` and `whole` (a `hint` "
           "says so).",
-          x_address=("string", "where the game keeps the place across, hex (default: as cursor_find found)", False),
+          x_address=("string", "where the game keeps the place across, hex (default: as place_find found)", False),
           y_address=("string", "and down", False), size=("integer", "bytes of each: 1, 2 or 4 (default 2)", False),
           step=("integer", "frames a push is held (default 8): about one of the game's numbers a push is best", False),
           most=("integer", "places at most (default 400, 1500 at most)", False),
@@ -3378,7 +3498,7 @@ class Session:
           "looks through memory for places near the party's at a steady distance apart, and gives the "
           "likeliest list: each thing's place, nearest first, and where it is kept. For interact, or to walk to "
           "by hand. A list that holds the party itself gives it too, marked.",
-          x_address=("string", "where the game keeps the party's place across, hex (default: as cursor_find found)", False),
+          x_address=("string", "where the game keeps the party's place across, hex (default: as place_find found)", False),
           y_address=("string", "and down", False), size=("integer", "bytes of each: 1, 2 or 4 (default 2)", False),
           near=("number", "how far from the party a thing may be, in the place's numbers (default 4096; in cells "
                           "with grid)", False),
@@ -3517,6 +3637,7 @@ class Session:
         things.sort(key=lambda t: t["distance"])
         return {"player": {"x": round(float(px), 3), "z": round(float(pz), 3)}, "stride": 4 * each, "things": things}
 
+    @alias_of("interact")
     @tool("Goes to the people near the player in a game of three dimensions and talks to them, the nearest first, "
           "until one says something: finds the actors' list by the player's place (two floats, x and z, as "
           "place_find gives them: the records that hold places near it a steady distance apart, the player's own "
@@ -3656,8 +3777,9 @@ class Session:
           "there at the end, so the calls cost no way; `keep` leaves it after one try instead, its moves in "
           "the record of the way. For finding who or what moves the story on without a save from where it "
           "is: things_find's list, or places given.",
-          things=("array", "places [[x, y], …] to try, in the place's numbers (cells with grid); default: things_find's", False),
-          x_address=("string", "where the game keeps the party's place across, hex (default: as cursor_find found)", False),
+          things=("array", "places [[x, y], …] to try, in the place's numbers (cells with grid); default: "
+                           "things_find's", False),
+          x_address=("string", "where the game keeps the party's place across, hex (default: as place_find found)", False),
           y_address=("string", "and down", False), size=("integer", "bytes of each: 1, 2 or 4 (default 2)", False),
           step=("integer", "frames a push is held, as explore's (default 8)", False),
           grid=("number", "as explore's", False), whole=("boolean", "as explore's", False),
@@ -3669,11 +3791,22 @@ class Session:
           room=("string", "as explore's: where the room is kept, hex", False),
           room_size=("integer", "bytes of room (default 1)", False),
           keep=("integer", "leave the game after this try (its index in the answer), not where it began", False),
-          shot=("boolean", "a picture of what each press brought, on a sheet", False))
+          shot=("boolean", "a picture of what each press brought, on a sheet", False),
+          how=("string", "room (default: things near the party on a map), 3d (the people near the player in a game "
+                         "of three dimensions, nearest first: x_address and y_address are its x and z), or spots (a "
+                         "picture's spots, with the cursor)", False),
+          more=("object", "for 3d: its own settings (reach, stride, look, targets, walk, ...); for spots: points (a "
+                          "list of [x, y]), first, after, if_stuck", False))
     def interact(self, things: list | None = None, x_address: str = "", y_address: str = "", size: int = 2,
                  step: int = 8, grid: float = 0.0, whole: bool = False, diagonals: bool = False, button: str = "a",
                  wait: int = 90, most: int = 8, near: float = 4096, room: str = "", room_size: int = 1,
-                 keep: int | None = None, shot: bool = False):
+                 keep: int | None = None, shot: bool = False, how: str = "", more: dict | None = None):
+        if how not in ("", "room", "3d", "spots"):
+            raise HarnessError("how is room, 3d or spots")
+        if how == "3d":
+            return self.meet(x_address, y_address, button=button, wait=wait, most=most, **(more or {}))
+        if how == "spots":
+            return self.visit(button=button, wait=wait, most=most, **(more or {}))
         import numpy as np
         machine = self._need()
         at_x, at_y, size = self._cursor_cells(x_address, y_address, size)
@@ -3776,7 +3909,7 @@ class Session:
           "place cheaply in a later call.",
           room=("string", "where the game keeps which room it is in, hex (required)", True),
           room_size=("integer", "bytes of room (default 1)", False),
-          x_address=("string", "where the game keeps the party's place across, hex (default: as cursor_find found)", False),
+          x_address=("string", "where the game keeps the party's place across, hex (default: as place_find found)", False),
           y_address=("string", "and down", False), size=("integer", "bytes of each: 1, 2 or 4 (default 2)", False),
           step=("integer", "frames a push is held, as explore's (default 8)", False),
           grid=("number", "as explore's", False), whole=("boolean", "as explore's", False),
@@ -3979,7 +4112,7 @@ class Session:
           "the numbers along the top and the left, and the character's own tile marked: so that a door, a "
           "person or stairs seen in the picture can be given to walk_to as a place. For a map the game keeps "
           "the character in the middle of (most do); say where it draws the character otherwise.",
-          x_address=("string", "where the game keeps the place across, hex (default: as cursor_find found)", False),
+          x_address=("string", "where the game keeps the place across, hex (default: as place_find found)", False),
           y_address=("string", "and down", False), size=("integer", "bytes of each: 1, 2 or 4 (default 2)", False),
           tile=("integer", "a tile's width and height on screen, in pixels (default 16)", False),
           per=("integer", "how much the numbers go up from a tile to the next (default 1)", False),
@@ -4035,6 +4168,7 @@ class Session:
         return ("both", {"x": cx, "y": cy, "columns": [columns[0], columns[-1]], "rows": [rows[0], rows[-1]],
                          "per_tile": per, "frame": self.machine.frames}, self._png(sheet))
 
+    @alias_of("interact")
     @tool("Goes round a picture's spots with the cursor and says what the loaded script read at each: moves "
           "the cursor there (cursor_to), presses the button, then presses on until the script has said "
           "nothing for a press, and does the steps of `after` if any (to leave a close-up, say). For a "
@@ -4087,6 +4221,7 @@ class Session:
                 break
         return {"frames": machine.frames, "spots": rows, **({"stopped": why, "left": len(points) - len(rows)} if why else {})}
 
+    @alias_of("trend")
     @tool("Places in memory that take some values one after the other over snaps taken in order (a snap every "
           "frame while a line types): for a game that keeps no line of text but must hold each character's "
           "code for a moment as it draws it. Give the codes of the characters in the order they appear, as far "
@@ -4218,9 +4353,14 @@ class Session:
           snaps=("array", "look in these snaps instead of live memory", False),
           moving=("boolean", "with snaps: only the words that point there in every one of them and at "
                              "another place in some: what goes along a script as the game reads it, when "
-                             "nothing else says which line is on screen", False))
+                             "nothing else says which line is on screen", False),
+          follow=("boolean", "the other way: the words from `address` on, and where each that points into memory "
+                             "leads (the text there): for a stack or a record of pointers", False),
+          count=("integer", "with follow: how many words (default 32)", False))
     def refs(self, address: str, span: int = 0, big_endian: bool | None = None, snaps: list | None = None,
-             moving: bool = False) -> dict:
+             moving: bool = False, follow: bool = False, count: int = 32) -> dict:
+        if follow:
+            return self.pointed(address, count, big_endian)
         import numpy as np
         if big_endian is None:
             big_endian = self._need().platform in BIG_ENDIAN
@@ -4255,6 +4395,7 @@ class Session:
         return {"count": len(rows), "snaps": len(each),
                 "refs": [{"at": f"0x{at:08X}", "in": len(rows[at]), "points_at": rows[at]} for at in order[:MAX_HITS]]}
 
+    @alias_of("refs")
     @tool("The words from an address on, and where each that points into memory leads: the text that stands "
           "there, when it reads as text. For a stack or a record whose pointers are to strings.",
           address=("string", "where the words start, hex", True),
@@ -4382,8 +4523,13 @@ class Session:
 
     # ---- states
 
-    @tool("Saves the game's state under a name, in scratch.", name=("string", "a name for it", True))
-    def state_save(self, name: str) -> dict:
+    @tool("Saves the game's state under a name, in scratch.", name=("string", "a name for it", True),
+          note=("string", "with waypoint: what it is", False),
+          waypoint=("boolean", "also keep it as a waypoint: the game, the core and every move since power-on, so "
+                               "that it can be played again where a state can't be loaded (another core build)", False))
+    def state_save(self, name: str, note: str = "", waypoint: bool = False) -> dict:
+        if waypoint:
+            return {**self.waypoint_save(name, note), **self.state_save(name)}
         path = self._state_file(name)
         state = self._need().save_state()
         path.write_bytes(gzip.compress(state, 1))
@@ -4403,8 +4549,13 @@ class Session:
         return {"state": name, "bytes": len(state), **({"memory_writes": self.pokes} if self.pokes else {})}
 
     @tool("Goes back to a saved state: one saved here, or a reader's from the inbox. A loaded script is told.",
-          name=("string", "a state's name, or a path under the inbox's snapshots ending in .state.gz", True))
-    def state_load(self, name: str) -> dict:
+          name=("string", "a state's name, or a path under the inbox's snapshots ending in .state.gz", True),
+          waypoint=("boolean", "a waypoint (state_save with waypoint): by its state when the core is the build that "
+                               "made it, else by playing its moves again (also with replay)", False),
+          replay=("boolean", "with waypoint: play its moves again even when its state would load", False))
+    def state_load(self, name: str, waypoint: bool = False, replay: bool = False) -> dict:
+        if waypoint:
+            return self.waypoint_go(name, replay)
         machine = self._need()
         path = self.roots.inside("inbox", name) if name.endswith(".state.gz") else self._state_file(name)
         if not path.is_file():
@@ -4528,6 +4679,7 @@ class Session:
         """The picture now as an array, or None."""
         return self.machine.picture()
 
+    @alias_of("state_save")
     @tool("Keeps this moment as a waypoint: the game and core, every move since power-on (or since the state "
           "the way started from), a state to come back by, and the picture, by which a replay is checked. A "
           "waypoint from power-on outlives a new build of the core, which a state doesn't.",
@@ -4549,6 +4701,7 @@ class Session:
         return {"waypoint": name, "from": point["base"], "moves": len(point["moves"]), "frames": machine.frames,
                 **({"memory_writes": self.pokes} if self.pokes else {})}
 
+    @alias_of("state_save")
     @tool("The waypoints kept in scratch: the game, where each starts, its length, its note.")
     def waypoints(self) -> dict:
         out = {}
@@ -4559,6 +4712,7 @@ class Session:
                               **({"memory_writes": point["memory_writes"]} if point.get("memory_writes") else {})}
         return {"waypoints": out}
 
+    @alias_of("state_load")
     @tool("Goes to a waypoint, loading its game if need be: by its state when the core is the build that made "
           "it, else by playing its moves again from where its way starts. Then says whether the picture is the "
           "one kept with it. A replay that reaches it keeps a state of the new build.",
@@ -4847,6 +5001,7 @@ class Session:
             if own:
                 reader.close()
 
+    @alias_of("compare")
     @tool("The picture with the script's layouts drawn over it: a box round each character's cell. Shows at a "
           "glance whether a layout sits on the text.", scale=("number", "enlarge or shrink it", False))
     def overlay(self, scale: float = 1.0):
@@ -4899,10 +5054,17 @@ class _Regions:
         return self.machine.regions().get(name)
 
 
-def tools(session: Session) -> dict:
-    """name -> (description, properties, bound method), in the order they are written above."""
+def tools(session: Session, aliases: bool = False) -> dict:
+    """name -> (description, properties, bound method), in the order they are written above: the tools the
+    harness lists, or with `aliases` also the old names it still answers (ALIASES)."""
     out = {}
     for name, member in vars(Session).items():
-        if hasattr(member, "tool") and (name != "poke" or session.allow_poke):
+        if hasattr(member, "tool") and (name != "poke" or session.allow_poke) and (
+                aliases or not hasattr(member, "alias_of")):
             out[name] = (*member.tool, getattr(session, name))
     return out
+
+
+def aliases() -> dict[str, str]:
+    """Old tool name -> the tool that took its place."""
+    return {name: member.alias_of for name, member in vars(Session).items() if hasattr(member, "alias_of")}
