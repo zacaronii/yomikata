@@ -4563,6 +4563,31 @@ def test_mupen64plus_is_loaded_with_its_renderer_on_the_processor_unless_told_ot
     assert CORE_OPTIONS["mupen64plus_next_libretro.so"] == both
 
 
+def test_load_sets_how_much_of_the_cores_log_is_kept(tmp_path):
+    """load(log=...) gives the core the lowest level of its log to keep, as an option of the harness's own (the
+    wrapper takes it out before the core sees its options); a level it doesn't know is refused."""
+    from yomikata.replay.libretro import LOG_OPTION
+    for name in ("games/3ds", "cores", "inbox", "scratch"):
+        (tmp_path / name).mkdir(parents=True)
+    (tmp_path / "games/3ds/Made Up (Japan).3ds").write_bytes(b"not a game")
+    (tmp_path / "cores/fake_libretro.so").write_bytes(b"not a core")
+    seen = []
+
+    def make(core_path, game, platform, system_dir, options):
+        seen.append(dict(options))
+        return FakeMachine(core_path, game, platform, system_dir, options)
+    s = Session(Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch"), make)
+    s.load("3ds/Made Up (Japan).3ds", "fake_libretro.so", "3ds", log="warn")
+    assert seen[-1] == {LOG_OPTION: "warn"}
+    s.close()
+    s = Session(Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch"), make)
+    with pytest.raises(HarnessError):
+        s.load("3ds/Made Up (Japan).3ds", "fake_libretro.so", "3ds", log="loud")
+    s.load("3ds/Made Up (Japan).3ds", "fake_libretro.so", "3ds")
+    assert seen[-1] == {}
+    s.close()
+
+
 class Walker(FakeMachine):
     """A character on the ground at x, z (big-endian floats at 0x1000 and 0x1008 past BASE): the stick moves it
     through a camera turned by `angle`, which turns a little each frame the character walks; x stops at `wall`."""
@@ -4721,7 +4746,9 @@ def test_status_with_core_tells_what_the_core_says(session):
     plain = session.status()
     assert "core" not in plain
     told = session.status(core=True)["core"]
-    assert told["log"] == [f"line {k}" for k in range(10, 50)]
+    assert told["log"] == [f"line {k}" for k in range(10, 50)] and told["warnings"] == []
+    Lib.warnings = [f"warn: w{k}" for k in range(45)]
+    assert session.status(core=True)["core"]["warnings"] == [f"warn: w{k}" for k in range(5, 45)]
     assert told["memory_map"] == [["0x1F000000", 0x600000], ["0x8000000", 0x2000000]]
     assert told["gl_error"] == "no OpenGL 4.3 driver" and told["drawing"] == "software"
     del session.machine.core
