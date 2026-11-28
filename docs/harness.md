@@ -976,6 +976,14 @@ process's memory described again whenever its areas change (the heap at 0x080000
 `retro_run` emulates until a frame is drawn, so frames count as on other consoles; the first frames after a load
 are black while it builds its shader cache. A game's files: `yomikata ctr` (its ExeFS and RomFS).
 
+The core's own settings are already its cheapest for reading (CPU JIT on, HLE audio, 1x resolution, no texture
+filtering, hardware shaders on): from the same state of Gyakuten Saiban 5, 1800 frames took 27.9 s with them,
+35.0 s with hardware shaders and accurate multiplication off, and 35.7 s with the CPU clock at 50% as well. The
+New 3DS model is the default, and Gyakuten Saiban 5's addresses were found on it (the Old 3DS model, whose
+FCRAM is half the size, wasn't tried: its states and heap may not match). A page that types
+slowly is cheapest pressed through with a step that waits until the script says it (`until: {"event":
+"dialogue", "limit": …}`) rather than on a fixed beat.
+
 ### Saturn
 
 mednafen_saturn describes no memory map, and of the libretro memories gives the work RAM (2 MB: the low 1 MB,

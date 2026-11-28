@@ -32,7 +32,7 @@
         "anyOf": [{"required": ["exe_sha1"]}, {"required": ["header_crc32"]}]
       }
     },
-    "encoding": {"enum": ["shift_jis", "utf16le", "utf8", "table", "compressed", "unknown"]},
+    "encoding": {"enum": ["shift_jis", "utf16le", "utf32le", "utf8", "table", "compressed", "unknown"]},
     "tables": {
       "description": "Thingy .tbl files applied in order (later ones win). Keys are hex in memory byte order.",
       "type": "array", "items": {"type": "string", "pattern": "^tables/[A-Za-z0-9._/-]+\\.tbl$"}
