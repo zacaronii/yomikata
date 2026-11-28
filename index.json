@@ -120,6 +120,13 @@
    "encoding": "utf32le",
    "status": "partial"
   },
+  "CTR-P-EGDJ": {
+   "path": "games/3ds/CTR-P-EGDJ.json",
+   "sha256": "108d09004a2aa09b6384c4f95599580ebc3d3a77046efc9c0c8ee48d5b556aca",
+   "platform": "3ds",
+   "encoding": "utf16le",
+   "status": "partial"
+  },
   "FC-20CC079D": {
    "path": "games/fc/FC-20CC079D.json",
    "sha256": "eaeec44b4af93659063fdd9d3f876f7e9696874deb7304f40466ca11f6302231",
@@ -1226,6 +1233,19 @@
    "reads": "the message window's page once it has typed out",
    "builds": [
     "95f88acd"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "CTR-P-EGDJ": {
+   "path": "scripts/3ds/CTR-P-EGDJ.lua",
+   "sha256": "a03ef784df60ca270b56e7e08f91781ab78a468fdbd17ef2f10fa7da01ae3089",
+   "platform": "3ds",
+   "runtime": 1,
+   "title": "とびだせ どうぶつの森 (Tobidase Doubutsu no Mori)",
+   "reads": "the talk window's page once it has stood",
+   "builds": [
+    "6c975a16"
    ],
    "needs": [],
    "data": {}
