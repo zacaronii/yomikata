@@ -243,6 +243,54 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
+## Layton Kyouju to Kiseki no Kamen (3DS, CTR-P-AKKJ)
+
+Short of the bar at 45 of 60 calls (15 kept): the reader reads the talk window (lib/layton3ds.lua, the script
+on this branch), but after the opening's tutorial talk the game goes on only by touch investigation, and the
+next talk wasn't reached.
+
+- **The talk window**: an array of 16-bit Shift-JIS codes at 0x14D62888 (little-endian, the furigana inline and
+  unmarked, tags as small numbers, a stray slot before a tag inside a page, no row breaks, no end) and a 16-bit
+  count of what has typed at 0x1B32DCFA. The reader finds the page's entry in the scene's script (Shift-JIS markup
+  in the heap, `[base/reading]`) by what the array begins with, and says it without the readings. Read offline on
+  4 pages, all as their pictures show them. Build check: the English title at 0x1B153270.
+- **Touch**: `touch` with the stick's place works on the 3DS (the title, the name keyboard, menus). In search mode
+  (the magnifier, lower screen's top right) a slide on the lower screen moves a small cursor on the upper one,
+  about 1.35 px a px; the view turns once the cursor nears an edge; the cursor turns orange over a hotspot, and
+  the end of every slide is a tap that checks what is under it (scenery gives a comment in a bubble, not in the
+  talk window). The lower screen outside search mode is the town's map.
+- **What starts what**: each place's compiled script (lt5_a.fa, res/plc/pNNNN.xq; `yomikata l5 --script`) lists
+  its objects (`Place_ActObjAfter`: a name, a kind, a position in the street, a radius, and what it starts). For
+  the opening's street, p1010:
+
+| Object | Position (x, y, z) | Starts |
+|---|---|---|
+| person: the ringmaster's assistant (the script's first such object) | 35.6, -13.1, -236.6 | the zoom tutorial, part one (events 01_010200-010230, talk window) |
+| the move tutorial's area | 93.4, 183.0, -636.6 | the move tutorial |
+| the tutorial's hint coin | -92.3, -30.0, -689.1 | the hint coins' tutorial |
+| zoom point one | -72.6, -38.7, -489.0 | a zoom toward the south street |
+| person: the first policeman | -56.1, -13.4, -289.8 | two talks of his (the hoofprints; a later day's) |
+| person: the second policeman | -122.4, -15.3, -595.3 | the riding minigame, at night only |
+| four more people by the fountain | about 28-41, -13, -232 to -254 | later days' and nights' talks |
+| Tobj1-6 (scenery) | e.g. the neon -134, -13.6, -350.6; the fountain 14, -15.4, -284.1 | check comments 10-60 |
+| coin1-3 | the left building's top, above the fountain, the right blue roof | hint coins 1-3 |
+
+- **Next**: aim at the ringmaster's assistant. Either project his position through the camera (no 4x4 in the snaps fitted two objects
+  to their pictures: the view and projection may be kept apart), or sweep only the people's height right of the
+  fountain in small steps from state `lk-h`. 20 taps there (`lk-i`) glowed at 8 places and said no talk.
+- **States**: `lk-d` the street before the tutorial's last pages, `lk-e` the street in normal mode, `lk-f` search
+  mode, `lk-h` search mode with the fountain centred, `lk-i` after the 20 taps.
+
+## Layton Kyouju vs Gyakuten Saiban (3DS, CTR-P-AVSJ)
+
+Parked at 13 of 40 calls (27 kept), before any text: after the title's new-game item the screen goes
+black and stays black (15,000 frames watched, A and touch pressed). The core runs fast through it (9,000 frames
+in 34 s): the game waits on something. With the core's log (`load` with `log: "warn"`, status(core)) the core
+says only what it says at any 3DS game's start (stubbed services, no network, no BOSS database, no ClCertA file),
+nothing while it waits, and names no missing system file. Next, offline: what the game's code calls on a new
+game (its opening film: Mobiclip, the MVD service?); that would be the core's to fix, and worth reporting to
+Azahar. States: `lv-a` the title, `lv-b` the black screen.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
