@@ -22,10 +22,11 @@
   "The table: the kana and signs Final Fantasy VI hasn't got, and every kanji, read in play, each page's codes in snaps beside its picture",
   "Found in play: the page is in the buffer before its window opens and stays after it closes (and through a state's load); a byte (0x7E0BB5) is 5 while the window shows its page, and a page is said only then",
   "Played from power-on through the opening at the castle and the wind's stopping, and from a state through the meteor's fall and the rescue after it, with the script loaded",
+  "Found offline in the cartridge's map trigger and event tables: the tile by the crater rim that sets off the scene after the rescue, then played through it from a state",
   "The opening was played twice, the second time snapped 2 frames after each page the first said: a window that closes by itself is gone by a later snap",
-  "What the script said agreed with the rows read off 22 of 22 pictures, over 3 scenes (5, 4 and 13). The bar's 30 weren't reached: the scene after the rescue wasn't set off. Its figure was reached on the field and gave no page",
-  "Calls: 178 in all. The first budget was 150; it was extended to 180 for the bar alone, and 28 calls over 150 were spent",
-  "The kanji and signs were read off the same pictures the comparison holds the script to"
+  "The kanji and signs were read off the same pictures the comparison holds the script to",
+  "What the script said agreed with the rows read off 37 of 37 pictures, over 4 scenes (5, 4, 13 and 15), compared live",
+  "Calls: 207 of a budget of 238 (by the record). The first budget was 150, extended to 180 for the bar, then by 58 to finish it; the scene after the rescue was found offline before its last 18 calls"
  ],
  "notes": "Read by the script games/sfc/SFC-9EA60A02.lua: the message window's page, from the game's page buffer once it stands. Not read: menus, the name entry, fights' messages, the screens before the story. Kanji not met in play come out as U+FFFD."
 }
