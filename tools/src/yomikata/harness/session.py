@@ -380,7 +380,8 @@ class Session:
     # ---- the game
 
     @tool("What is loaded and where things are: the game, the frame count, saved states and snaps, the script. "
-          "With `core`, what the core itself says: its last log lines, the memory map it gave (each stretch's "
+          "With `core`, what the core itself says: its last log lines, its last warnings and errors (kept apart, "
+          "so that its debug lines don't push them out), the memory map it gave (each stretch's "
           "address and length), and why a drawing context was refused, if one was: for a new core or console, "
           "or a game that shows nothing",
           core=("boolean", "also the core's log, memory map and drawing context (default false)", False))
@@ -392,6 +393,7 @@ class Session:
         lib = getattr(self.machine, "core", None) if core else None
         if lib is not None:
             out["core"] = {"log": list(getattr(lib, "log", []) or [])[-40:],
+                           "warnings": list(getattr(lib, "warnings", []) or [])[-40:],
                            "memory_map": [[f"0x{start:X}", length] for start, length, *_ in getattr(lib, "maps", []) or []][:64],
                            **({"gl_error": lib.gl_error} if getattr(lib, "gl_error", None) else {}),
                            "drawing": "opengl" if getattr(lib, "gl", None) is not None else "software"}
@@ -505,9 +507,12 @@ class Session:
                            "memory as the state has it) in this one call. No run or state_load is wanted after", False),
           options=("object", "core options, name to value", False),
           settle=("integer", "with state: frames run after it, so that there is a picture and memory is the "
-                             "core's own again (default 2; 0 to stand exactly on the state)", False))
+                             "core's own again (default 2; 0 to stand exactly on the state)", False),
+          log=("string", "the lowest level of the core's own log kept in status(core)'s `log`: debug (the "
+                         "default), info, warn or error; its warnings and errors are kept apart whatever this is",
+               False))
     def load(self, game: str, core: str, platform: str, state: str = "", options: dict | None = None,
-             settle: int = 2) -> dict:
+             settle: int = 2, log: str = "") -> dict:
         if self.make_machine is None:
             raise HarnessError("this harness has no cores")
         game_path, core_path = self.roots.inside("games", game), self.roots.core(core)
@@ -520,6 +525,11 @@ class Session:
         self.machine, self.snaps, self.pokes, self.first_snap = None, {}, 0, None
         platform = PLATFORM_ALIASES.get(platform, platform)         # ngc is the catalog's gc
         options = {**CORE_OPTIONS.get(Path(core).name, {}), **(options or {})}
+        if log:
+            from ..replay.libretro import LOG_LEVELS, LOG_OPTION
+            if log not in LOG_LEVELS:
+                raise HarnessError(f"log is one of: {', '.join(LOG_LEVELS)}")
+            options[LOG_OPTION] = log
         self.machine = self.make_machine(core_path, self._unpacked(game_path), platform,
                                          self.roots.system or self.roots.scratch / "system",
                                          {str(k): str(v) for k, v in (options or {}).items()})

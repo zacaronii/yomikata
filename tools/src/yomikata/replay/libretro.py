@@ -21,6 +21,10 @@ ENV_GET_LOG_INTERFACE = 27
 # A core's log function: printf-like, (level, format, ...). The arguments after the format aren't read: the
 # format alone is kept, which says what the core was doing.
 LOG_CB = C.CFUNCTYPE(None, C.c_int, C.c_char_p)
+# libretro's log levels, and the option (taken out before the core sees its options) that sets the lowest kept in
+# `log`: a core that logs much at debug level would push a warning out of the last 200 lines.
+LOG_LEVELS = {"debug": 0, "info": 1, "warn": 2, "error": 3}
+LOG_OPTION = "yomikata_log"
 ENV_SET_HW_RENDER, ENV_SET_MEMORY_MAPS, ENV_GET_PREFERRED_HW_RENDER = 14, 36, 56
 HW_OPENGL, HW_OPENGL_CORE = 1, 3
 HW_FRAME = C.c_void_p(-1).value                 # the frame is in the framebuffer, not in memory
@@ -119,7 +123,9 @@ class Core:
     def __init__(self, core_path: Path, system_dir: Path | None = None, options: dict[str, str] | None = None):
         self.lib = C.CDLL(str(core_path))
         self.system_dir = str(system_dir or tempfile.mkdtemp(prefix="yomikata-system-")).encode()
-        self.options = {k.encode(): v.encode() for k, v in (options or {}).items()}
+        options = dict(options or {})
+        self.log_level = LOG_LEVELS[options.pop(LOG_OPTION, "debug")]
+        self.options = {k.encode(): v.encode() for k, v in options.items()}
         self.held: set[str] = set()
         self.stick: tuple[float, float] = (0.0, 0.0)        # the left stick, each way from -1 to 1 (up is -1)
         self.asked: set[tuple[int, int, int, int]] = set()  # what the core has asked of the pad, for finding out
@@ -133,6 +139,7 @@ class Core:
         self.fps = 60.0
         self.base: tuple[int, int] | None = None            # the game's own picture's size, as the core says it
         self.log: list[str] = []                             # what the core has logged (formats only), the last 200
+        self.warnings: list[str] = []                        # its warnings and errors alone, the last 200
         self._defaults: dict[bytes, bytes] = {}             # each option's default, as the core declared it
         self._cbs = [ENV_CB(self._env), VIDEO_CB(self._video), AUDIO_CB(lambda l, r: None),
                      AUDIO_BATCH_CB(lambda d, n: n), POLL_CB(lambda: None), STATE_CB(self._input),
@@ -211,7 +218,11 @@ class Core:
         return False
 
     def _log(self, level, fmt):
-        self.log = (self.log + [(fmt or b"").decode(errors="replace").strip()])[-200:]
+        text = (fmt or b"").decode(errors="replace").strip()
+        if level >= LOG_LEVELS["warn"]:
+            self.warnings = (getattr(self, "warnings", []) + [("error: " if level >= LOG_LEVELS["error"] else "warn: ") + text])[-200:]
+        if level >= getattr(self, "log_level", 0):
+            self.log = (self.log + [text])[-200:]
 
     def _hw_render(self, asked) -> bool:
         """A core asks for a context to draw with: OpenGL is given where there is a driver, nothing else."""

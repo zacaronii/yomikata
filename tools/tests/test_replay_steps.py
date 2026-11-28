@@ -178,6 +178,25 @@ def test_a_core_gets_its_options_defaults_and_a_log():
     assert core.log == ["Loading %s..."]
 
 
+def test_a_cores_warnings_are_kept_apart_and_its_log_kept_from_a_level():
+    """A core's warnings and errors are kept in a list of their own, so that its debug lines can't push them out
+    of the last 200; the log keeps the lines at its level or above (debug, all of them, unless told)."""
+    from yomikata.replay import libretro
+    core = libretro.Core.__new__(libretro.Core)
+    core.log = []
+    log = libretro.LOG_CB(core._log)
+    for k in range(250):
+        log(0, b"busy\n")
+    log(2, b"a service isn't there\n")
+    log(3, b"stopped\n")
+    assert core.warnings == ["warn: a service isn't there", "error: stopped"] and core.log[-1] == "stopped"
+    core.log, core.warnings, core.log_level = [], [], libretro.LOG_LEVELS["warn"]
+    log(0, b"busy\n")
+    log(1, b"said\n")
+    log(2, b"careful\n")
+    assert core.log == ["careful"] and core.warnings == ["warn: careful"]
+
+
 def test_touch_answers_the_pointer_at_the_sticks_place():
     """A DS's touch screen is libretro's pointer: while "touch" is held, it is pressed at the stick's place, -1 to 1
     across the picture as -0x7FFF to 0x7FFF; the pad's buttons are unchanged by it."""
