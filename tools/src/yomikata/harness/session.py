@@ -83,9 +83,11 @@ WARM_FRAMES = 30                # frames a core runs from power-on before `load`
 # Cores that load the game on a thread of their own, in the host's time, not the game's: until they have, a frame
 # passes without the game in it, as fast as the host runs it, so a number of frames from power-on would mean
 # something else on every run. `load` runs such a core a frame at a time until the game has started (the core's
-# log saying so, or the game's code where it is loaded, whichever comes first) and counts frames from there.
+# log saying so; or, if the log hasn't said so within BOOT_FALLBACK seconds, the game's code where it is loaded,
+# which is there a little before the game starts and so a less repeatable point) and counts frames from there.
 BOOT = {"psp": {"log": "Starting modules", "address": 0x08804000}}   # PPSSPP: its log; the program's first words
 BOOT_SECONDS = 60.0             # how long `load` waits for that before it gives up
+BOOT_FALLBACK = 5.0             # seconds of the log's silence before the game's code is taken instead
 BOOT_PAUSE = 0.002              # seconds between two frames while it waits: the core's loader has the CPU
 CHUNK = 30                      # frames run between two looks at the clock, when nothing is watched
 CALL_SECONDS = 120.0            # how long one call may run the game before it stops and says so
@@ -582,8 +584,9 @@ class Session:
 
     def _boot(self, platform: str) -> str | None:
         """For a core in BOOT: runs it a frame at a time until the game has started, and counts frames from there.
-        Gives what told (the core's "log", or the game's code in "memory"); None for other cores. Fails after
-        BOOT_SECONDS rather than leave a core that hasn't started the game."""
+        Gives what told: the core's "log", or, when the log has said nothing of it for BOOT_FALLBACK seconds, the
+        game's code ("memory, the log silent"); None for other cores. Fails after BOOT_SECONDS rather than leave a
+        core that hasn't started the game."""
         sign = BOOT.get(platform)
         if not sign:
             return None
@@ -592,8 +595,8 @@ class Session:
             log = getattr(getattr(self.machine, "core", None), "log", None) or []
             if any(sign["log"] in line for line in log):
                 told = "log"
-            elif any(self.machine.read(sign["address"], 4) or b""):
-                told = "memory"
+            elif time.monotonic() - began > BOOT_FALLBACK and any(self.machine.read(sign["address"], 4) or b""):
+                told = f"memory, the log silent for {BOOT_FALLBACK:.0f} s"
             else:
                 told = None
             if told:

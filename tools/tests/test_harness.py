@@ -5041,21 +5041,28 @@ def psp_session(tmp_path, machine):
     return Session(Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch"), machine)
 
 
-def test_a_psp_load_waits_for_the_game_to_start_and_counts_frames_from_there(tmp_path):
-    """PPSSPP loads the game in the host's time: `load` runs it until the game has started, by the core's log or
-    by the game's code in memory, says which, and counts frames from there; so the frames a route counts are the
-    game's, not the host's."""
-    s = psp_session(tmp_path, SlowStart)
+def test_a_psp_load_waits_for_the_game_to_start_and_counts_frames_from_there(tmp_path, monkeypatch):
+    """PPSSPP loads the game in the host's time: `load` runs it until the core's log says the game has started,
+    even when the game's code is in memory before then, and counts frames from there; so the frames a route counts
+    are the game's, not the host's. Only when the log stays silent for BOOT_FALLBACK seconds is the game's code
+    taken instead, and the answer says so."""
+    import yomikata.harness.session as sess
+
+    class Early(SlowStart):                         # the game's code is there before the log says anything
+        def read(self, address, size):
+            return b"\x01\x00\x00\x00" if address == 0x08804000 else FakeMachine.read(self, address, size)
+    s = psp_session(tmp_path, Early)
     out = s.load("psp/Made Up (Japan).iso", "ppsspp_libretro.so", "psp")
     assert out["booted"] == "log" and s.machine.frames == 0 and s.machine.log
     s.close()
 
     class Quiet(SlowStart):
         says = False
+    monkeypatch.setattr(sess, "BOOT_FALLBACK", 0.1)
     s = psp_session(tmp_path, Quiet)
-    s.machine = None
-    s.once = False
-    assert s.load("psp/Made Up (Japan).iso", "ppsspp_libretro.so", "psp")["booted"] == "memory"
+    began = time.monotonic()
+    assert s.load("psp/Made Up (Japan).iso", "ppsspp_libretro.so", "psp")["booted"].startswith("memory, the log silent")
+    assert time.monotonic() - began >= 0.1
     s.close()
 
 
