@@ -213,3 +213,25 @@ def test_touch_answers_the_pointer_at_the_sticks_place():
     assert core._input(0, libretro.DEVICE_JOYPAD, 0, libretro.JOYPAD_MASK) == 1 << libretro.JOYPAD["a"]
     core.held = {"a"}
     assert core._input(0, P, 0, 2) == 0 and core._input(0, P, 0, 0) == 0
+
+
+def test_pace_realtime_sleeps_to_the_cores_rate_and_does_not_burst_to_catch_up():
+    """With pace realtime each frame waits until it is due at the core's fps; a frame far behind (more than
+    PACE_SLACK frames) starts the clock again instead of running the missed frames at once."""
+    from yomikata.replay import libretro
+    core = libretro.Core.__new__(libretro.Core)
+    core.fps, core._due = 50.0, None
+    now, slept = [10.0], []
+    clock = lambda: now[0]
+
+    def sleep(seconds):
+        slept.append(round(seconds, 6))
+        now[0] += seconds
+    core._wait_for_frame(clock, sleep)                  # the first frame: no wait, the next due 0.02 on
+    now[0] += 0.005
+    core._wait_for_frame(clock, sleep)                  # 0.005 in: waits the 0.015 left
+    core._wait_for_frame(clock, sleep)                  # straight after: waits a whole period
+    now[0] += 1.0                                       # far behind: no wait, and no burst after it
+    core._wait_for_frame(clock, sleep)
+    core._wait_for_frame(clock, sleep)
+    assert slept == [0.015, 0.02, 0.02]
