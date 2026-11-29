@@ -1023,11 +1023,13 @@ into `/opt/yomikata/lib`, and the harness loads it just before this core alone: 
 questions and looks every function up through EGL (replay/libretro.py, `GLX_SHIM`).
 
 Main memory is the PSP's 32 MB at 0x08000000 (to 0x0A000000; the game's own from 0x08800000), the core's system
-RAM. A game starts slowly: for Kamaitachi no Yoru 2 Tokubetsu-hen from power-on, the system RAM is there by frame
-600 (all zero), the game's program is loaded by frame 1500, and its first picture comes at about frame 1800.
-Before that the picture is black and a read finds nothing, which isn't a fault: look again later before deciding
-it doesn't run. The core's log says how far it has got (its lines come filled in: `status` with `core`). A script's build check reads words of the
-game's program (EBOOT.BIN) where the game has loaded it, so it holds once the game is running, not at power-on.
+RAM. PPSSPP loads the game on a thread of its own, in the host's time, not the game's: until it has, a frame passes
+with nothing in it, as fast as the host runs it (7,200 frames in a tenth of a second), and the picture stays
+black, memory empty, and a state can't be made. So `load` runs it a frame at a time until the game has started
+(its log says "Starting modules"), counts frames from there, and says so (`booted`). If the log says nothing of it
+for 5 s, the game's code at 0x08804000 is taken instead, a less repeatable point (it is there a little before the
+game starts), and `booted` says that; after 60 s `load` fails rather than give a core that isn't running. A
+script's build check reads words of the game's program, which are there from that moment.
 
 ### Saturn
 

@@ -4,6 +4,7 @@ import io
 import json
 import os
 import struct
+import time
 
 import numpy as np
 import pytest
@@ -5007,3 +5008,71 @@ def test_the_merged_tools_hand_on_to_what_they_took_in(session, monkeypatch):
     session.run(2)
     out = session.state_save("w2", note="here", waypoint=True)
     assert out["by"] == "waypoint_save" and took[-1][1] == ("w2", "here") and out["state"] == "w2"
+
+
+class SlowStart(FakeMachine):
+    """A core that loads the game on a thread of its own: it starts `after` seconds of the host's time from its
+    load, whatever the frames, saying so in its log (`says`) or only by the game's code appearing."""
+    after, says = 0.05, True
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.began, self.log, self.started = time.monotonic(), [], False
+        self.core = self
+
+    def run(self, frames, buttons, stick):
+        super().run(frames, buttons, stick)
+        if time.monotonic() - self.began >= self.after and not self.started:
+            self.started = True
+            if self.says:
+                self.log.append("[System] Starting modules...")
+
+    def read(self, address, size):
+        if address == 0x08804000:
+            return b"\x01\x00\x00\x00" if (self.started and not self.says) else b"\x00\x00\x00\x00"
+        return super().read(address, size)
+
+
+def psp_session(tmp_path, machine):
+    for name in ("games/psp", "cores", "inbox", "scratch"):
+        (tmp_path / name).mkdir(parents=True, exist_ok=True)
+    (tmp_path / "games/psp/Made Up (Japan).iso").write_bytes(b"not a game")
+    (tmp_path / "cores/ppsspp_libretro.so").write_bytes(b"not a core")
+    return Session(Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch"), machine)
+
+
+def test_a_psp_load_waits_for_the_game_to_start_and_counts_frames_from_there(tmp_path, monkeypatch):
+    """PPSSPP loads the game in the host's time: `load` runs it until the core's log says the game has started,
+    even when the game's code is in memory before then, and counts frames from there; so the frames a route counts
+    are the game's, not the host's. Only when the log stays silent for BOOT_FALLBACK seconds is the game's code
+    taken instead, and the answer says so."""
+    import yomikata.harness.session as sess
+
+    class Early(SlowStart):                         # the game's code is there before the log says anything
+        def read(self, address, size):
+            return b"\x01\x00\x00\x00" if address == 0x08804000 else FakeMachine.read(self, address, size)
+    s = psp_session(tmp_path, Early)
+    out = s.load("psp/Made Up (Japan).iso", "ppsspp_libretro.so", "psp")
+    assert out["booted"] == "log" and s.machine.frames == 0 and s.machine.log
+    s.close()
+
+    class Quiet(SlowStart):
+        says = False
+    monkeypatch.setattr(sess, "BOOT_FALLBACK", 0.1)
+    s = psp_session(tmp_path, Quiet)
+    began = time.monotonic()
+    assert s.load("psp/Made Up (Japan).iso", "ppsspp_libretro.so", "psp")["booted"].startswith("memory, the log silent")
+    assert time.monotonic() - began >= 0.1
+    s.close()
+
+
+def test_a_psp_game_that_never_starts_fails_the_load(tmp_path, monkeypatch):
+    """A game that hasn't started within BOOT_SECONDS fails `load`, rather than leave a core that isn't running."""
+    import yomikata.harness.session as sess
+    monkeypatch.setattr(sess, "BOOT_SECONDS", 0.05)
+
+    class Never(SlowStart):
+        after = 3600
+    s = psp_session(tmp_path, Never)
+    with pytest.raises(HarnessError, match="didn't start"):
+        s.load("psp/Made Up (Japan).iso", "ppsspp_libretro.so", "psp")

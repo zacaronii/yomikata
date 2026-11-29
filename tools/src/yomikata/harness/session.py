@@ -80,6 +80,15 @@ CORE_OPTIONS = {"mupen64plus_next_libretro.so": {"mupen64plus-rdp-plugin": "angr
                                        "ppsspp_button_preference": "Circle", "ppsspp_io_timing_method": "Fast"}}
 MAX_POKE = 256                  # bytes in one write
 WARM_FRAMES = 30                # frames a core runs from power-on before `load` takes it to a state
+# Cores that load the game on a thread of their own, in the host's time, not the game's: until they have, a frame
+# passes without the game in it, as fast as the host runs it, so a number of frames from power-on would mean
+# something else on every run. `load` runs such a core a frame at a time until the game has started (the core's
+# log saying so; or, if the log hasn't said so within BOOT_FALLBACK seconds, the game's code where it is loaded,
+# which is there a little before the game starts and so a less repeatable point) and counts frames from there.
+BOOT = {"psp": {"log": "Starting modules", "address": 0x08804000}}   # PPSSPP: its log; the program's first words
+BOOT_SECONDS = 60.0             # how long `load` waits for that before it gives up
+BOOT_FALLBACK = 5.0             # seconds of the log's silence before the game's code is taken instead
+BOOT_PAUSE = 0.002              # seconds between two frames while it waits: the core's loader has the CPU
 CHUNK = 30                      # frames run between two looks at the clock, when nothing is watched
 CALL_SECONDS = 120.0            # how long one call may run the game before it stops and says so
 STORY = ("dialogue", "choice")
@@ -557,6 +566,7 @@ class Session:
         self.machine = self.make_machine(core_path, self._unpacked(game_path), platform,
                                          self.roots.system or self.roots.scratch / "system",
                                          {str(k): str(v) for k, v in (options or {}).items()})
+        booted = self._boot(platform)
         self.game, self.loaded = game, (game, core, platform, dict(options or {}))
         self.route = {"base": "power-on", "moves": []}
         self.core_hash = hashlib.sha256(core_path.read_bytes()).hexdigest()
@@ -569,8 +579,34 @@ class Session:
             settle = max(0, min(int(settle), 600))
             if settle:
                 self.machine.run(settle, set(), (0.0, 0.0))
-            return {**self.status(), "state": state}
-        return self.status()
+            return {**self.status(), "state": state, **({"booted": booted} if booted else {})}
+        return {**self.status(), **({"booted": booted} if booted else {})}
+
+    def _boot(self, platform: str) -> str | None:
+        """For a core in BOOT: runs it a frame at a time until the game has started, and counts frames from there.
+        Gives what told: the core's "log", or, when the log has said nothing of it for BOOT_FALLBACK seconds, the
+        game's code ("memory, the log silent"); None for other cores. Fails after BOOT_SECONDS rather than leave a
+        core that hasn't started the game."""
+        sign = BOOT.get(platform)
+        if not sign:
+            return None
+        began = time.monotonic()
+        while True:
+            log = getattr(getattr(self.machine, "core", None), "log", None) or []
+            if any(sign["log"] in line for line in log):
+                told = "log"
+            elif time.monotonic() - began > BOOT_FALLBACK and any(self.machine.read(sign["address"], 4) or b""):
+                told = f"memory, the log silent for {BOOT_FALLBACK:.0f} s"
+            else:
+                told = None
+            if told:
+                self.machine.frames = 0
+                return told
+            if time.monotonic() - began > BOOT_SECONDS:
+                raise HarnessError(f"the game didn't start within {BOOT_SECONDS:.0f} s of the load (no \"{sign['log']}\" in "
+                                   f"the core's log, nothing at {sign['address']:#x}): see `status` with `core`")
+            self.machine.run(1, set(), (0.0, 0.0))
+            time.sleep(BOOT_PAUSE)
 
     def _unpacked(self, game_path: Path) -> Path:
         """A game kept as a .zip of one file, unpacked into scratch: not every core opens a zip, and one that
