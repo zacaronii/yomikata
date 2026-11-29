@@ -31,6 +31,7 @@ local kamaitachi2 = {}
 
 local AT, LOW, HIGH -- the word where the story's program has got to, and where the program may lie (the game's)
 local STX, ETX, ROW, READINGS, READ = 0x02, 0x03, 0x04, 0x06, 0x07
+local FAST, PAUSE, WAIT = 0x46, 0x14, 0x09 -- "F" and a byte; a pause's last byte; a wait for the button
 local NAMES = { [0x0D] = 0x0C, [0x0E] = 0x19 } -- a name's command -> where the name is, from AT
 local MOST = 600 -- bytes of a piece
 local NEAR = 8 -- bytes from a piece's end to where AT stands after it
@@ -234,10 +235,18 @@ function kamaitachi2.read(at, low, high)
             return
         end
         local built, key, readings, previous, first_reading = reader.builder(), {}, {}, nil, nil
-        -- A name the text begins with: its command stands alone before the first piece.
-        local lead = mem.read(gathered[1].first - 3, 2)
-        if lead and #lead == 2 and NAMES[lead:byte(2)] and (lead:byte(1) == 0 or lead:byte(1) == ETX) then
-            built:add(name(lead:byte(2)))
+        -- A name the text begins with: its command stands alone before the first piece, or with "F" and a byte
+        -- (a command of the typing's own) between them; before it, the end of a piece, of a pause (0x14), or a
+        -- wait (0x09).
+        local lead = mem.read(gathered[1].first - 5, 4) -- the four bytes before the piece's 0x02
+        if lead and #lead == 4 then
+            local before, command = lead:byte(3), lead:byte(4) -- [before] [name] 0x02
+            if lead:byte(3) == FAST then
+                before, command = lead:byte(1), lead:byte(2) -- [before] [name] "F" [byte] 0x02
+            end
+            if NAMES[command] and (before == 0 or before == ETX or before == PAUSE or before == WAIT) then
+                built:add(name(command))
+            end
         end
         for _, part in ipairs(gathered) do
             key[#key + 1] = part.first
