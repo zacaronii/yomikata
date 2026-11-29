@@ -363,8 +363,9 @@ class Session:
         return int.from_bytes(data, "big" if self.machine.platform in BIG_ENDIAN else "little")
 
     def _watch(self, events: list, address: str = "", size: int = 1, equals: str = "", event: str = "",
-               still: int = 0):
-        """What run_until and a step's `until` wait for, as a function to call after each frame."""
+               still: int = 0, since: int | None = None):
+        """What run_until and a step's `until` wait for, as a function to call after each frame. An event counts
+        from `since` in `events` (default: from now)."""
         machine = self._need()
         if size not in (1, 2, 4):
             raise HarnessError("size is 1, 2 or 4")
@@ -377,7 +378,7 @@ class Session:
         at = int(address, 16) if address else None
         want = int(str(equals), 0) if str(equals) != "" else None
         first = self._cell(at, size) if at is not None else None
-        seen = len(events)
+        seen = len(events) if since is None else since
         state = {"picture": None, "same": 0}
 
         def watch():
@@ -1112,7 +1113,9 @@ class Session:
                     quiet_stop = "event" in until and until.pop("on_limit", "stop") == "stop"
                     until.pop("on_limit", None)
                     try:
-                        watch = self._watch(events, **until)
+                        # A saying that came while the step's buttons were held is the step's own (a game may
+                        # turn its page within the press): it counts as much as one in the wait.
+                        watch = self._watch(events, since=before, **until)
                     except TypeError:
                         raise HarnessError("until takes: limit, address, size, equals, event, still") from None
                     _, why = self._advance(limit, set(), (0.0, 0.0), events, watch)

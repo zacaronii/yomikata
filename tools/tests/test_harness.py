@@ -2323,6 +2323,19 @@ def test_a_step_that_waits_for_a_saying_waits_for_its_snap_too(session):
 
 
 @needs_reader
+def test_a_saying_during_the_press_ends_the_wait(session):
+    """A game that turns its page within the press (Nocturne: the page's number turns three frames into it) says
+    the page while the buttons are still held: the step's wait for a saying counts it, and doesn't run out."""
+    session.script_try(SCRIPT)
+    session.run(1)
+    out = session.steps([{"buttons": ["a"], "hold": 20, "until": {"event": "dialogue", "limit": 5}}], prefix="up")
+    out = out[1] if isinstance(out, tuple) else out
+    (row,) = out["steps"]
+    assert row["stopped"] == "event" and "stopped" not in out
+    assert row["frames"] == 22                                          # the press, and one frame of the wait
+
+
+@needs_reader
 def test_a_wait_for_a_saying_that_runs_out_ends_the_call(session):
     """Paced presses that wait for the script to say something stop at the first wait that runs out: the game has
     gone where the script doesn't read (a save prompt), and the presses after it would answer it blind (My Merry
