@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import ctypes as C
 import os
+import re
 import tempfile
 from pathlib import Path
 
@@ -19,9 +20,58 @@ ENV_GET_SAVE_DIRECTORY = 31
 ENV_SET_GEOMETRY = 37
 ENV_SET_VARIABLES = 16
 ENV_GET_LOG_INTERFACE = 27
-# A core's log function: printf-like, (level, format, ...). The arguments after the format aren't read: the
-# format alone is kept, which says what the core was doing.
-LOG_CB = C.CFUNCTYPE(None, C.c_int, C.c_char_p)
+# A core's log function: printf-like, (level, format, ...). ctypes can't take a variable number of arguments, but on
+# the 64-bit hosts the harness runs on (x86-64 and AArch64, System V) the first ones after the format come in the
+# same places as fixed ones would: so the callback takes LOG_ARGS words more, and the format's integers, pointers
+# and strings are filled in from them (printf_like). Floating-point ones come elsewhere and are shown as "?"; a
+# word the format doesn't ask for is never read as a pointer.
+LOG_ARGS = 8
+LOG_CB = C.CFUNCTYPE(None, C.c_int, C.c_char_p, *([C.c_uint64] * LOG_ARGS))
+_SPEC = re.compile(rb"%([-+ #0]*)(\d+|\*)?(?:\.(\d+|\*))?(hh|h|ll|l|z|j|t|L)?([diouxXcspfFeEgGaA%])")
+
+
+def printf_like(fmt: bytes, words) -> str:
+    """A printf format filled in from `words` (the arguments as 64-bit words, in order): integers, characters,
+    pointers and strings (read up to 256 bytes, to their zero); a floating-point one as "?", without taking a word,
+    since it comes elsewhere. A format that asks for more than there are words leaves the rest as they are."""
+    words, out, at = list(words), [], 0
+
+    def take():
+        return words.pop(0) if words else None
+
+    for m in _SPEC.finditer(fmt):
+        out.append(fmt[at:m.start()].decode(errors="replace"))
+        at = m.end()
+        flags, width, precision, size, kind = m.groups()
+        if kind == b"%":
+            out.append("%")
+            continue
+        if width == b"*":
+            take()
+        if precision == b"*":
+            take()
+        if kind in b"fFeEgGaA":
+            out.append("?")
+            continue
+        word = take()
+        if word is None:
+            out.append(m.group(0).decode(errors="replace"))
+            continue
+        if kind == b"s":
+            text = C.string_at(word, 256).split(b"\0", 1)[0] if word else b"(null)"
+            out.append(text.decode(errors="replace"))
+        elif kind == b"c":
+            out.append(chr(word & 0xFF))
+        elif kind == b"p":
+            out.append(hex(word))
+        else:
+            bits = 64 if size in (b"l", b"ll", b"z", b"j", b"t") else 16 if size == b"h" else 8 if size == b"hh" else 32
+            value = word & ((1 << bits) - 1)
+            if kind in b"di" and value >> (bits - 1):
+                value -= 1 << bits
+            out.append(format(value, {b"x": "x", b"X": "X", b"o": "o"}.get(kind, "d")))
+    out.append(fmt[at:].decode(errors="replace"))
+    return "".join(out)
 # libretro's log levels, and the option (taken out before the core sees its options) that sets the lowest kept in
 # `log`: a core that logs much at debug level would push a warning out of the last 200 lines.
 LOG_LEVELS = {"debug": 0, "info": 1, "warn": 2, "error": 3}
@@ -157,7 +207,7 @@ class Core:
         self.pixel_format = 0
         self.fps = 60.0
         self.base: tuple[int, int] | None = None            # the game's own picture's size, as the core says it
-        self.log: list[str] = []                             # what the core has logged (formats only), the last 200
+        self.log: list[str] = []                             # what the core has logged (printf_like), the last 200
         self.warnings: list[str] = []                        # its warnings and errors alone, the last 200
         self._defaults: dict[bytes, bytes] = {}             # each option's default, as the core declared it
         self._cbs = [ENV_CB(self._env), VIDEO_CB(self._video), AUDIO_CB(lambda l, r: None),
@@ -236,8 +286,11 @@ class Core:
             return True
         return False
 
-    def _log(self, level, fmt):
-        text = (fmt or b"").decode(errors="replace").strip()
+    def _log(self, level, fmt, *words):
+        try:
+            text = printf_like(fmt or b"", words).strip()
+        except (ValueError, OSError):                   # a word that wasn't what the format said: the format alone
+            text = (fmt or b"").decode(errors="replace").strip()
         if level >= LOG_LEVELS["warn"]:
             self.warnings = (getattr(self, "warnings", []) + [("error: " if level >= LOG_LEVELS["error"] else "warn: ") + text])[-200:]
         if level >= getattr(self, "log_level", 0):
