@@ -109,7 +109,9 @@ Before asking for calls, check:
 - **Free names.** Snaps and states are shared by every game: give a run's snaps a prefix of the game's own,
   and check that no snap or state already starts with it.
 - **Capped presses.** Before a screen you haven't seen, take pictures without pressing, or cap the presses.
-  Stop at any screen you didn't predict.
+  Stop at any screen you didn't predict. `steps` does this for presses paced on the script: a wait for a saying
+  (`until` with `event`) that runs out ends the call there (`stopped: quiet`, with that step's picture), unless
+  it says `on_limit: continue`. A chapter's end may ask to save, and a blind press would answer it.
 
 During the bar run, at the pause before `snap_lines`: compare a sample of `said` snaps' pictures with what was
 said. If a line is said before it is drawn, or after the next one has begun, fix the timing (`said`'s `after`,

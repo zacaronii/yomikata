@@ -2292,6 +2292,30 @@ def test_a_step_that_waits_for_a_saying_waits_for_its_snap_too(session):
     assert second["frames"] == 15                                       # the press after the snap
 
 
+@needs_reader
+def test_a_wait_for_a_saying_that_runs_out_ends_the_call(session):
+    """Paced presses that wait for the script to say something stop at the first wait that runs out: the game has
+    gone where the script doesn't read (a save prompt), and the presses after it would answer it blind (My Merry
+    May with be's prologue end). on_limit: continue keeps on."""
+    session.script_try(SCRIPT)
+    session.run(1)
+    out = session.steps([{"until": {"event": "dialogue", "limit": 100}},
+                         {"buttons": ["a"], "hold": 2, "until": {"event": "dialogue", "limit": 5}, "shot": True},
+                         {"buttons": ["a"], "hold": 2}, {"wait": 3}], prefix="uq")
+    out = out[1] if isinstance(out, tuple) else out                     # with its picture, where the game went
+    assert [r["stopped"] for r in out["steps"]] == ["event", "limit"]
+    assert (out["stopped"], out["left"]) == ("quiet", 2)
+    assert len(out["steps"]) == 2 and out["frames"] == out["steps"][-1]["frames"]
+    go = session.steps([{"until": {"event": "choice", "limit": 5, "on_limit": "continue"}}, {"wait": 3}],
+                       prefix="uc")
+    assert [r.get("stopped") for r in go["steps"]] == ["limit", None] and "stopped" not in go
+    assert go["steps"][1]["frames"] == go["steps"][0]["frames"] + 3
+    plain = session.steps([{"until": {"still": 1000, "limit": 5}}, {"wait": 2}], prefix="us")
+    assert len(plain["steps"]) == 2 and "stopped" not in plain          # a wait for anything else goes on
+    with pytest.raises(HarnessError):
+        session.steps([{"until": {"event": "dialogue", "limit": 5, "on_limit": "later"}}])
+
+
 def test_find_relative_tries_the_other_ways_by_itself(session):
     """Codes of two bytes, high byte first, that count DOWN as JIS counts up, at an odd address, with a sign
     from another range in the line: the plain call finds nothing and says which way does."""

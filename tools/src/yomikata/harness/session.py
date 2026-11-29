@@ -872,10 +872,12 @@ class Session:
     @tool("Several moves in one call: each step holds buttons for a few frames, then waits (a number of frames, "
           "or until something happens: a place in memory changes, the script says something, the picture "
           "stands still), and may snap or take a picture. With pictures, they come "
-          "back as one sheet, numbered by step. Stops where the call's time is up and says at which step.",
+          "back as one sheet, numbered by step. Stops where the call's time is up and says at which step, and "
+          "where a wait for the script to say something runs out (stopped: quiet), unless that wait says "
+          "on_limit: continue.",
           steps=("array", "steps, each an object: buttons (array), stick ([x, y]), hold (frames held, default 4), "
                           "wait (frames after, default 0), until (object: address, size, equals, event or "
-                          "still, with limit), times (repeat it, default 1), snap (true, or a name), shot (true), "
+                          "still, with limit; with event, on_limit: stop, the default, or continue), times (repeat it, default 1), snap (true, or a name), shot (true), "
                           "every (with wait and snap: a snap each so many frames of the wait, to catch what "
                           "is there only while something happens), state (a saved state loaded before the step: "
                           "segments of a run, each from its own state, in one call; the script starts over as "
@@ -948,6 +950,9 @@ class Session:
                     raise HarnessError(f"no such state: {name}")
             if "until" in step and not (isinstance(step["until"], dict) and "limit" in step["until"]):
                 raise HarnessError("until is an object with a limit, as run_until takes")
+            if "until" in step and step["until"].get("on_limit", "stop") not in ("stop", "continue"):
+                raise HarnessError("until's on_limit is stop (the default: a wait for a saying that runs out ends "
+                                   "the call) or continue")
         for step in steps:
             plan += [step] * max(1, min(int(step.get("times", 1)), MAX_STEPS))
         if len(plan) > MAX_STEPS:
@@ -1002,6 +1007,11 @@ class Session:
                 if not why and "until" in step:
                     until = dict(step["until"])
                     limit = max(1, min(int(until.pop("limit")), MAX_FRAMES))
+                    # A wait for the script to say something that runs out stops the call: the game has gone
+                    # somewhere the script doesn't read (a menu, a save prompt), and presses after it would go
+                    # there blind. "on_limit": "continue" keeps on with the steps instead.
+                    quiet_stop = "event" in until and until.pop("on_limit", "stop") == "stop"
+                    until.pop("on_limit", None)
                     try:
                         watch = self._watch(events, **until)
                     except TypeError:
@@ -1012,7 +1022,9 @@ class Session:
                         # step presses (a press clears a page, and the snap would hold none).
                         _, late = self._advance(int(said.get("after", 2)), set(), (0.0, 0.0), events)
                         why = late or why
-                    row["stopped"], why = why or "limit", why if why == "time" else None
+                    if not why and quiet_stop:
+                        why = "quiet"
+                    row["stopped"], why = why or "limit", why if why in ("time", "quiet") else None
                 elif not why and "every" in step:
                     # A snap each few frames of the wait: for what memory holds only while a line types or a
                     # window opens, which a snap after the wait never sees.
@@ -1041,6 +1053,15 @@ class Session:
                     done.append({**row, "stopped": "time"})
                     left = len(queue) + 1               # this step and those after it
                     break
+                if why == "quiet":
+                    # Nothing said in the wait: the step's picture is taken (to see where the game has gone), and
+                    # no step after it is played.
+                    row["stopped"] = "limit"
+                    if step.get("shot") and len(shots) < MAX_SHOTS and machine.picture() is not None:
+                        shots.append((str(number), self._picture()))
+                    done.append(row)
+                    left = len(queue)                   # the steps after this one
+                    break
                 if step.get("snap") and "every" not in step:
                     name = step["snap"] if isinstance(step["snap"], str) else label
                     row["snap"] = self.snap(name)["snap"]
@@ -1061,7 +1082,8 @@ class Session:
                         queue[:0] = [{**x, "_answer": kind} for x in on[kind]]
         finally:
             self.each_frame = before_hook
-        out = {"frames": machine.frames, "steps": done, **({"stopped": "time", "left": left} if why == "time" else {}),
+        out = {"frames": machine.frames, "steps": done,
+               **({"stopped": why, "left": left} if why in ("time", "quiet") else {}),
                **({"fights": fights} if fight else {}),
                **({"said": taken_said} if said is not None else {}),
                **({"events": events} if self.reader is not None else {})}
