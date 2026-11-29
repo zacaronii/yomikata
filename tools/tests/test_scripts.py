@@ -2845,3 +2845,49 @@ def test_double_cast_a_choice_is_said_once_from_any_of_the_modes_records():
             r.frame(frame)
             said += [(frame, e.get("channel"), e["text"]) for e in r.take("text")]
         assert said == [(3, "choice", "[choice]"), (6, "choice", "[choice]")]
+
+
+def bskj_memory(at: int | None, shown: int, segments: dict[int, bytes]):
+    """What 999's script looks at: the card header's copy, the segment pointer, the count of its pieces shown, and the
+    segments themselves."""
+    chunks = {0x023FFE00: b"KYOKUGEN999\0BSKJ", 0x02209790: struct.pack("<I", at or 0),
+              0x022097F0: struct.pack("<I", shown)}
+    for start, data in segments.items():
+        chunks[start] = data + b"\0" + bytes(16)
+    return sparse(chunks)
+
+
+def test_999_says_a_segment_a_piece_at_a_time():
+    """A segment is split at 0x8752 (a wait inside it): each piece is said as the count of pieces shown reaches it, the
+    wait 0x81A5 left out; a new segment waits for the count to start over before its pieces are said."""
+    one, two = 0x021E8F79, 0x021E9605
+    seg_one = "ベッド".encode("cp932") + b"\x87\x52" + "三段".encode("cp932") + b"\x87\x52" + "最上段".encode("cp932") + b"\x81\xa5"
+    seg_two = "　肩".encode("cp932") + b"\x81\xa5"
+    segs = {one: seg_one, two: seg_two}
+    moments = [(one, 0), (one, 1), (one, 1), (one, 2), (one, 3), (two, 3), (two, 1), (two, 1)]
+    with rd.Reader(bskj_memory(None, 0, segs), platform="nds", game_id="BSKJ") as r:
+        r.load(bundle(ROOT / "games/nds/BSKJ.lua"), "BSKJ.lua")
+        said = []
+        for frame, (at, shown) in enumerate(moments, 1):
+            r.read = bskj_memory(at, shown, segs)
+            r.frame(frame)
+            said += [(frame, e["text"]) for e in r.take("text")]
+    assert said == [(2, "ベッド"), (4, "三段"), (5, "最上段"), (7, "肩")]
+
+
+def test_999_says_the_talk_windows_pieces_too():
+    """The talk window has its own segment word (0x0227B670) and count of pieces shown (0x60 on): its pieces are said
+    as they are shown, beside the narration's."""
+    talk = 0x021E9CF9
+    seg = "おい！".encode("cp932") + b"\x87\x52" + "誰か！".encode("cp932") + b"\x81\xa5"
+    def memory(shown):
+        return sparse({0x023FFE00: b"KYOKUGEN999\0BSKJ", 0x02209790: struct.pack("<I", 0),
+                       0x0227B670: struct.pack("<I", talk), 0x0227B6D0: struct.pack("<I", shown), talk: seg + bytes(16)})
+    with rd.Reader(memory(0), platform="nds", game_id="BSKJ") as r:
+        r.load(bundle(ROOT / "games/nds/BSKJ.lua"), "BSKJ.lua")
+        said = []
+        for frame, shown in enumerate([0, 1, 1, 2, 2], 1):
+            r.read = memory(shown)
+            r.frame(frame)
+            said += [(frame, e["text"]) for e in r.take("text")]
+    assert said == [(2, "おい！"), (4, "誰か！")]

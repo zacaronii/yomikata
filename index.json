@@ -71,6 +71,13 @@
    "encoding": "table",
    "status": "partial"
   },
+  "BSKJ": {
+   "path": "games/nds/BSKJ.json",
+   "sha256": "8d6073046557eac4496a522ebeb1f48b18e3b9e671fde62ce7182350775d9cf8",
+   "platform": "nds",
+   "encoding": "shift_jis",
+   "status": "partial"
+  },
   "BXOJ": {
    "path": "games/nds/BXOJ.json",
    "sha256": "1c5488d991f97804fc63db8cbc7690634493d055d43af95086b90ac9feea631f",
@@ -1168,6 +1175,19 @@
      "sha256": "1a5620f8fba999c37f84c21b7951a01d0911e2596c0b2f39bea5a351a5cc0b7d"
     }
    }
+  },
+  "BSKJ": {
+   "path": "scripts/nds/BSKJ.lua",
+   "sha256": "109a4689e292d1cf743b6b72a470c055c09d90526b5fc5b604b3ab5006d4239e",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "極限脱出 9時間9人9の扉 (Kyokugen Dasshutsu: 9-jikan, 9-nin, 9 no Tobira)",
+   "reads": "each segment of text as it is shown",
+   "builds": [
+    "dfdaa191"
+   ],
+   "needs": [],
+   "data": {}
   },
   "BXOJ": {
    "path": "scripts/nds/BXOJ.lua",
