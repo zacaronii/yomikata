@@ -218,6 +218,13 @@
    "encoding": "utf16le",
    "status": "partial"
   },
+  "IRBJ": {
+   "path": "games/nds/IRBJ.json",
+   "sha256": "9852933bc20acb454dcf0d412d4fe68b30c323656353feb928cc8cec44421014",
+   "platform": "nds",
+   "encoding": "utf16le",
+   "status": "partial"
+  },
   "NPJH50127": {
    "path": "games/psp/NPJH50127.json",
    "sha256": "ff7013c8bf55a06aa5839dd104c81428aa594fab5ef722bd2ec1bae2761e07d0",
@@ -1483,13 +1490,26 @@
   },
   "IRAJ": {
    "path": "scripts/nds/IRAJ.lua",
-   "sha256": "52ff91beb1b27b52009b3ffb8d428ace06cf7e5e10cef7303672bdf52c49764a",
+   "sha256": "65d1d621509d9183f23af3d27aeccd989c2982ec5a13f6a982d81961ed98d4c1",
    "platform": "nds",
    "runtime": 1,
    "title": "ポケットモンスター ホワイト (Pocket Monsters White)",
    "reads": "the message window's rows once a page has typed out",
    "builds": [
     "1b1a44c9"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "IRBJ": {
+   "path": "scripts/nds/IRBJ.lua",
+   "sha256": "e9c7f8f6c5080f2628f81039172c4bb092360727920485b0bbfee4e4277b2968",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "ポケットモンスター ブラック (Pocket Monsters Black)",
+   "reads": "the message window's rows once a page has typed out",
+   "builds": [
+    "7749dd46"
    ],
    "needs": [],
    "data": {}
