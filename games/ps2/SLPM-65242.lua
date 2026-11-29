@@ -1,5 +1,5 @@
 -- reader: title 真・女神転生III-NOCTURNE (Shin Megami Tensei III: Nocturne)
--- reader: reads the message window's page, its speaker, and a choice's answers
+-- reader: reads the message window's page and its speaker
 -- reader: version SLPM-65242
 -- reader: build SLPM-65242
 -- reader: no hooks
@@ -7,34 +7,92 @@
 
 -- How the game keeps what it shows. An event's script (a FLW0 file, packed in DDS3.IMG) is loaded whole, its
 -- messages (an MSG1 section) with it: a table of messages, each a dialogue (a name, a count of pages, a speaker's
--- number, a pointer to each page) or a choice (its answers), with the pointers made absolute once loaded. The
+-- number, a pointer to each page) or a choice (its answers; not read here: the window doesn't point to one while
+-- it is up), with the pointers made absolute once loaded. The
 -- message window keeps the section it reads from at WINDOW + 4 and the message it shows at WINDOW + 0x2C (0
 -- until the first is shown), found in snaps of the opening: the one word that turned from 0 to the first
 -- message as its page came up. The page is taken from WINDOW + 0x3C (a halfword; the count of pages is the
 -- halfword after it): it turned from 0 to 1 at a press in play, the second page then shown.
 --
 -- Text is the game's own code: two bytes a character, the glyph's number in its font (games/ps2/SLPM-65242.tbl),
--- 0x0A a new row, and a byte 0xF0-0xFF a function with (low four bits) * 2 - 1 bytes after it. Function 0xF2
--- 0x0C <n> 0xFF puts a name in (the player's, a classmate's): those are left out until where the names are kept
--- is found.
+-- 0x0A a new row, and a byte 0xF0-0xFF a function with (low four bits) * 2 - 1 bytes after it. Functions 0xF2
+-- 0x0A-0x0D <n> 0xFF put person n's name in: 0x0B the family name and 0x0C the given name (read off a picture of
+-- the opening, "0B 0C" drawn as the player's family name and given name entered as 4 and 1 kana), 0x0A the whole
+-- name with a space between (a picture of "0A 02", the default name kept), 0x0D taken as the whole name, not seen.
 
 local tbl = require("lib.tbl")
 
 local WINDOW = 0x0119EE00
 local MOST = 600 -- bytes of a page
+-- The people's names as entered (the player's, and those the opening asks for): two bytes of length a person
+-- (family, given) at LENGTHS, the names 16 bytes a person from NAMES, family and given run together. Found in a
+-- snap after the first name entry (the player's nickname, asked for too, is kept apart at 0x0127DC40).
+local LENGTHS, NAMES = 0x0127DBF8, 0x0127DC00
 local codes = tbl.parse(reader.data("tbl") or "")
 
 if mem.u32(0x00101000) ~= 0x240F0001 or mem.u32(0x00120000) ~= 0x2465E078 then
     error("this script is for another build of the game", 0)
 end
 
---- A page's bytes as text: characters by the table, rows by 0x0A, functions left out.
+--- Person `n`'s name (1 the player) as the game keeps it, two bytes a character: `part` "family", "given" or
+--- "full" (the two run together).
+local function name(n, part)
+    if n < 1 or n > 4 then
+        return ""
+    end
+    local family, given = mem.u8(LENGTHS + 2 * (n - 1)), mem.u8(LENGTHS + 2 * (n - 1) + 1)
+    local from, length = 0, family + given
+    if part == "family" then
+        length = family
+    elseif part == "given" then
+        from, length = family, given
+    end
+    return mem.read(NAMES + 16 * (n - 1) + 2 * from, 2 * math.min(8, length))
+end
+
+local PARTS = { [0x0A] = "full", [0x0B] = "family", [0x0C] = "given", [0x0D] = "full" }
+
+--- A name's character: names are drawn from the naming screen's font (font/name_ent.fnt), whose glyphs are
+--- font0's up to 454 and from 469 on the first level of JIS X 0208's kanji in order (2965 of them: the font's
+--- whole count), so a kanji is made from its number. A glyph between is U+FFFD.
+local function name_char(code)
+    local glyph = (code:byte(1) - 0x80) * 128 + (code:byte(2) - 0x80)
+    if glyph < 454 then
+        return codes.chars[code] or "\u{FFFD}"
+    end
+    if glyph < 469 then
+        return "\u{FFFD}"
+    end
+    local row, cell = 0x30 + (glyph - 469) // 94, 0x21 + (glyph - 469) % 94
+    local first = (row + 1) // 2 + (row <= 0x5E and 0x70 or 0xB0)
+    local second = row % 2 == 1 and cell + (cell >= 0x60 and 0x20 or 0x1F) or cell + 0x7E
+    return text.sjis(string.char(first, second))
+end
+
+--- Person `n`'s name as text: the whole name has a space between its two parts, as the game draws it.
+local function name_text(n, part)
+    if part == "full" then
+        return name_text(n, "family") .. "\u{3000}" .. name_text(n, "given")
+    end
+    local bytes, out = name(n, part), {}
+    for i = 1, #bytes - 1, 2 do
+        out[#out + 1] = name_char(bytes:sub(i, i + 1))
+    end
+    return table.concat(out)
+end
+
+--- A page's bytes as text: characters by the table, rows by 0x0A, names put in, other functions left out.
 local function decode(bytes)
     local out, i = {}, 1
     while i <= #bytes do
         local c = bytes:byte(i)
         if c >= 0xF0 then
-            i = i + 1 + math.max(0, 2 * (c & 0x0F) - 1)
+            local after = math.max(0, 2 * (c & 0x0F) - 1)
+            local fn, arg = bytes:byte(i + 1), bytes:byte(i + 2)
+            if c == 0xF2 and arg and PARTS[fn] then
+                out[#out + 1] = name_text(arg, PARTS[fn])
+            end
+            i = i + 1 + after
         elseif c >= 0x80 and i < #bytes then
             out[#out + 1] = codes.chars[bytes:sub(i, i + 1)] or "\u{FFFD}"
             i = i + 2

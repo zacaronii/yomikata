@@ -1825,11 +1825,11 @@
   },
   "SLPM-65242": {
    "path": "scripts/ps2/SLPM-65242.lua",
-   "sha256": "87dbf87a2d435975f199ec58007a4e913b7b91ebc52c37c06a5f39b740f78858",
+   "sha256": "587915fe3adb8791dbc98c69757ee64ef78dbad4b3a34941b9525ae27cb63ebc",
    "platform": "ps2",
    "runtime": 1,
    "title": "真・女神転生III-NOCTURNE (Shin Megami Tensei III: Nocturne)",
-   "reads": "the message window's page, its speaker, and a choice's answers",
+   "reads": "the message window's page and its speaker",
    "builds": [
     "SLPM-65242"
    ],

@@ -200,6 +200,38 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
+## Shin Megami Tensei III: Nocturne (PlayStation 2, SLPM-65242)
+
+Parked at the call ceiling (40), the bar not met. The script reads the opening's event pages; field messages and
+choices are still to read, and the walk to the hospital's first scene is unproven. Waypoints: n3-first-line
+(the first page), n3-named-1 and n3-named-2 (after the opening's two name entries), n3-station-1 (the field
+message after the opening, where it stopped).
+
+- **Boot.** A memory-card check comes first with the cursor on "no"; "yes" starts the game without saving
+  (nothing is written). The main menu ignores a press while it is still appearing: wait for it to settle.
+- **The disc.** DDS3.DDT is a tree of 12-byte records over DDS3.IMG. Field packs (.LB) are entries of a
+  16-byte header (kind, packed flag, index, size, a tag such as INF/BF/F1/F2, the unpacked size), packed by a
+  scheme of six kinds of token on the top three bits of a byte: a literal run, a run of zeros, a run of one
+  byte, a copy from a byte's distance back, a copy from two bytes' distance, and bytes each followed by a zero
+  (low five bits a count; zero for a two-byte count after). Checked byte for byte against the loose copies.
+- **Where scenes start.** A room's F2 (FLD2) is a tree of named nodes with a place, a turn and a scale:
+  "01eve_NN" an event's place, run by the field script's procedure "RRR_01eve_NN" (RRR the room); "01d_NN"
+  doors, "01pos_NN" places to stand. The hospital is field f014; in its lobby (room 001) the start is
+  (0, 0, -450) and the first scene's place (event 603) is (-600, -100, 1548).
+- **Text.** Two bytes a character, glyph = (first - 0x80) * 128 + (second - 0x80), in font/font0.fnt (Huffman-
+  packed 24x24 glyphs: nodes of value, left, right; bits from the low end of 16-bit words; the pixel byte is a
+  leaf's third field). The table is games/ps2/SLPM-65242.tbl. Names are in font/name_ent.fnt: the same up to
+  glyph 454, and from 469 the first level of JIS X 0208's kanji in order.
+- **Event pages.** The window at 0x0119EE00 keeps the message section (+4), the message (+0x2C) and the page
+  (+0x3C); its page number turns within the press, so a page is said once it has stood 20 frames. Names: the
+  lengths at 0x0127DBF8 and the names at 0x0127DC00, 16 bytes a person.
+- **Not read yet.** A choice (the window doesn't point to it while it is up), and a field's messages: the
+  field script's pointers stay relative, and nothing in memory points to the record shown (snap
+  n3-station-1: the station's first message, number 0 of field f011's script, loaded at 0x012CCA80).
+- **Next.** One more field snap, at a message other than number 0, to find the field window. Then from
+  n3-station-1: the park scene (event 602, two choices and a name entry), the hospital lobby, place_find, and
+  walk_to the event-603 place. That is about 15 calls.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
