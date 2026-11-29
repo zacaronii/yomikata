@@ -1823,6 +1823,24 @@
     }
    }
   },
+  "SLPM-65242": {
+   "path": "scripts/ps2/SLPM-65242.lua",
+   "sha256": "87dbf87a2d435975f199ec58007a4e913b7b91ebc52c37c06a5f39b740f78858",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "真・女神転生III-NOCTURNE (Shin Megami Tensei III: Nocturne)",
+   "reads": "the message window's page, its speaker, and a choice's answers",
+   "builds": [
+    "SLPM-65242"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/ps2/SLPM-65242.tbl",
+     "sha256": "a296fba910dce01c4b7e7dba12f10fb70ea8545464578736ac7a629b7e110b80"
+    }
+   }
+  },
   "SLPM-65550": {
    "path": "scripts/ps2/SLPM-65550.lua",
    "sha256": "9c4a73bca4258b443163804a9de8bb91ca995ed0e70f03a9bae7a930421b484e",
