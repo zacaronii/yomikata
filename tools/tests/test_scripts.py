@@ -2726,6 +2726,31 @@ def test_clannad_says_a_line_once_it_has_stood_still():
             r.load(bundle(ROOT / "games/psp/ULJM05338.lua"))
 
 
+def remember11_memory(line: str = "", shown: int = 1, words=(0x0C0774AA, 0x0C06DB54)):
+    """What Remember11's script looks at: the build's two words, the line and the word 16 bytes before it."""
+    return sparse({0x001001E8: struct.pack("<I", words[0]), 0x001391FC: struct.pack("<I", words[1]),
+                   0x00AFCF70: struct.pack("<I", shown) + bytes(12) + line.encode("cp932") + bytes(64)})
+
+
+def test_remember11_says_a_line_once_it_is_all_drawn():
+    """The line is whole from its first frame but is said only once the word before it says it is drawn, once,
+    with a speaker's name taken from before its opening bracket and marks dropped; another build refuses."""
+    moments = [("\u305d\u3089\u3002", 0), ("\u305d\u3089\u3002", 0), ("\u305d\u3089\u3002", 1), ("\u305d\u3089\u3002", 1),
+               ("\u305f\u308d\u300c\u3046\u307f%N\u3060\u300d", 0), ("\u305f\u308d\u300c\u3046\u307f%N\u3060\u300d", 1),
+               ("\u305f\u308d\u300c\u3046\u307f%N\u3060\u300d", 1)]
+    with rd.Reader(remember11_memory(), platform="ps2", game_id="SLPM-65550") as r:
+        r.load(bundle(ROOT / "games/ps2/SLPM-65550.lua"), "SLPM-65550.lua")
+        said = []
+        for frame, (line, shown) in enumerate(moments, 1):
+            r.read = remember11_memory(line, shown)
+            r.frame(frame)
+            said += [(e.get("speaker"), e["text"]) for e in r.take("text")]
+        assert said == [("", "\u305d\u3089\u3002"), ("\u305f\u308d", "\u300c\u3046\u307f\n\u3060\u300d")]
+    with rd.Reader(remember11_memory(words=(0, 0)), platform="ps2", game_id="SLPM-65550") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/ps2/SLPM-65550.lua"))
+
+
 def yarudora2_memory(mode: int, words=(0x0C0049DD, 0x0C00CE59)):
     """What Yarudora Vol. 2's script looks at here: the build's two words and the game's mode word (no line typing)."""
     return sparse({0x80013124: struct.pack("<I", words[0]), 0x80038250: struct.pack("<I", words[1]),

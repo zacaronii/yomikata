@@ -1,18 +1,23 @@
 {
-  "id": "SLPM-65550",
-  "platform": "ps2",
-  "title": "Remember11 -the age of infinity-",
-  "title_romaji": "Remember11: The Age of Infinity",
-  "versions": [
-    {
-      "exe": "SLPM_655.50",
-      "exe_sha1": "611a44e1df5450a29ea3e311034748ea3d2c9dec"
-    }
-  ],
-  "encoding": "unknown",
-  "status": "auto",
-  "sources": [
-    "yomikata scan 0.2.0 of the disc files: shift_jis 2,700, utf16le 252 characters of prose-like text"
-  ],
-  "notes": "Only a little prose reads on disc, far less than the game's script, so the script is likely packed. A memory sample from play will settle the encoding."
+ "id": "SLPM-65550",
+ "platform": "ps2",
+ "title": "Remember11 -the age of infinity-",
+ "title_romaji": "Remember11: The Age of Infinity",
+ "versions": [
+  {
+   "exe": "SLPM_655.50",
+   "exe_sha1": "611a44e1df5450a29ea3e311034748ea3d2c9dec"
+  }
+ ],
+ "encoding": "shift_jis",
+ "status": "partial",
+ "sources": [
+  "yomikata scan 0.2.0 of the disc files: shift_jis 2,700, utf16le 252 characters of prose-like text",
+  "The harness, from the game's file (PCSX2): no reader's snapshots, no memory written",
+  "Found by structure in snaps of the prologue: the line shown copied whole to a fixed buffer as it starts to type, as Ever17's is on the same engine; the word 16 bytes before it 1 once the line is all drawn",
+  "Played from power-on: no to the memory card check, the title, New Game; the prologue to its first choice (its first answer) and the scene after",
+  "What the script said in play agreed with the rows read off 60 of 60 pictures, over 3 scenes (11, 9 and 40), compared live; each line said once drawn, its snap 10 frames on",
+  "Calls: 31 of a budget of 31 (by the record, budget calls not counted), over five sessions: the text speed set in the options didn't change the prologue's typing"
+ ],
+ "notes": "Read by the script games/ps2/SLPM-65550.lua: the line shown, Shift-JIS at a fixed address, said once it is all drawn (the word before it), with the speaker's name taken from before the opening bracket. The prologue types slowly whatever the text speed; the script waits for each line to be drawn. Not read: choices, the menus, the backlog."
 }
