@@ -202,7 +202,7 @@ opening's dialogue).
 
 ## Gakkou de Atta Kowai Hanashi S (PlayStation, SLPS-00404)
 
-Parked at 18 of 22 calls (4 kept), at the name entry before the first story. The reader (games/ps1/SLPS-00404.lua, #80) is
+Parked at 28 of 30 calls (2 kept), past the name entry, no line read yet. The reader (games/ps1/SLPS-00404.lua, #80) is
 merged and unchanged; what was missing is the way into the story.
 
 - **The waypoint `gakkou-first-page` is not in the story.** Its state loads into the title's attract loop
@@ -217,9 +217,14 @@ merged and unchanged; what was missing is the way into the story.
   right, ○); then "go on without a memory card?" (yes is the default: ○); then the player's sex (male is the
   default: ○); then the name entry. State `gks2-name` is there. No save was made (card 2 in scratch's system
   folder is formatted and empty). The old waypoint's note now says what it is.
-- **Next**: from `gks2-name`, look at the name entry (its keyboard isn't up yet) and confirm the default name,
-  one press and a look each, into the first story. Keep a waypoint once its picture shows text. Then
-  script_try and the bar as Memories Off 2nd's: about 8 calls.
+- **After the name** (2026-11-29): Start at the name prompt opens the keyboard with a default name filled in;
+  Start again keeps it. Then the memory card questions come again: slot 1 (○), create the file (no: right, ○),
+  go on without a card (○). Then films: a dark corridor, a face, photos of a school building, the girl by the
+  tree. The script loaded there said nothing in the 3,000 frames after (no press made): either the opening runs
+  longer, or text comes only after a press there. The girl-by-the-tree picture also appears in the attract demo.
+- **Next**: from `gks2-name` (the route above is 5 presses), watch longer with pictures every few hundred frames
+  and no presses until the first text shows; save a state and a waypoint there. Then script_try and the bar
+  (about 4 calls).
 
 ## Tools to build when needed
 
