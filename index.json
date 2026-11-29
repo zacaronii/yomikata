@@ -234,10 +234,10 @@
   },
   "NPJH50372": {
    "path": "games/psp/NPJH50372.json",
-   "sha256": "d4fdf8aa94eeb3886d46977e102f4c78f74ee3a6f738abb1318cd0bf9aad97f7",
+   "sha256": "9b2a393b09c9492fe98f09168d0df3406073e4e9841dd5cde460ea3b89aa7336",
    "platform": "psp",
    "encoding": "utf16le",
-   "status": "auto"
+   "status": "partial"
   },
   "NPJH50515": {
    "path": "games/psp/NPJH50515.json",

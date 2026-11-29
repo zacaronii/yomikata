@@ -1,47 +1,52 @@
 {
-  "id": "NPJH50372",
-  "platform": "psp",
-  "title": "ダンガンロンパ　希望の学園と絶望の高校生",
-  "title_romaji": "Danganronpa: Kibou no Gakuen to Zetsubou no Koukousei",
-  "versions": [
+ "id": "NPJH50372",
+ "platform": "psp",
+ "title": "ダンガンロンパ　希望の学園と絶望の高校生",
+ "title_romaji": "Danganronpa: Kibou no Gakuen to Zetsubou no Koukousei",
+ "versions": [
+  {
+   "exe_sha1": "e259164dd103d5d0306b8cd7e9dc2be0cb282804",
+   "note": "disc version 1.03"
+  }
+ ],
+ "encoding": "utf16le",
+ "hooks": [
+  {
+   "address": "0x0885AF64",
+   "register": "a0",
+   "charset": "utf16le",
+   "cleanup": [
     {
-      "exe_sha1": "e259164dd103d5d0306b8cd7e9dc2be0cb282804",
-      "note": "disc version 1.03"
-    }
-  ],
-  "encoding": "utf16le",
-  "hooks": [
+     "regex": "<CLT[^<>\\n]*>",
+     "replace": ""
+    },
     {
-      "address": "0x0885AF64",
-      "register": "a0",
-      "charset": "utf16le",
-      "cleanup": [
-        {
-          "regex": "<CLT[^<>\\n]*>",
-          "replace": ""
-        },
-        {
-          "regex": "\\n",
-          "replace": ""
-        },
-        {
-          "regex": "^\\s+|\\s+$",
-          "replace": ""
-        }
-      ],
-      "versions": [
-        "e259164dd103d5d0306b8cd7e9dc2be0cb282804"
-      ]
+     "regex": "\\n",
+     "replace": ""
+    },
+    {
+     "regex": "^\\s+|\\s+$",
+     "replace": ""
     }
-  ],
-  "status": "auto",
-  "sources": [
-    "Genkan memory search during play (PR #5): the line on screen was UTF-16LE at three addresses in user RAM (the loaded script and two buffers); nothing in Shift-JIS or UTF-8",
-    "Hook 0x0885AF64 (a0) found in play by Genkan 0.0.1 in PPSSPP v1.20.4, disc version 1.03: 8/8 lines matched OCR",
-    "Layout from five Genkan snapshots (PPSSPP, disc version 1.03): the message buffer read back the line on screen in the three taken during dialogue, half-typed and complete, and read empty in the two taken at a system prompt",
-    "Genkan read the layout at frame rate during play on the Thor: 21 of 21 lines in the game's backlog, none twice, none missing, none stale",
-    "Five more Genkan snapshots (two lines half-typed, then complete; one more complete line): with the first five, the state byte read 3 in all three half-typed, 2 in all five complete and 0 at both system prompts",
-    "Genkan on the Thor, frame and memory captured together 3, 6, 10 and 15 frames after the state byte went to 3, in four lines of a character's speech: each line was already whole on screen and the byte was back at 2"
-  ],
-  "notes": "The original release. The PSP the Best reissue (NPJH50515) uses a different hook address; its 0x088540B0 runs constantly on this release without pointing at text."
+   ],
+   "versions": [
+    "e259164dd103d5d0306b8cd7e9dc2be0cb282804"
+   ]
+  }
+ ],
+ "status": "partial",
+ "sources": [
+  "Genkan memory search during play (PR #5): the line on screen was UTF-16LE at three addresses in user RAM (the loaded script and two buffers); nothing in Shift-JIS or UTF-8",
+  "Hook 0x0885AF64 (a0) found in play by Genkan 0.0.1 in PPSSPP v1.20.4, disc version 1.03: 8/8 lines matched OCR",
+  "Layout from five Genkan snapshots (PPSSPP, disc version 1.03): the message buffer read back the line on screen in the three taken during dialogue, half-typed and complete, and read empty in the two taken at a system prompt",
+  "Genkan read the layout at frame rate during play on the Thor: 21 of 21 lines in the game's backlog, none twice, none missing, none stale",
+  "Five more Genkan snapshots (two lines half-typed, then complete; one more complete line): with the first five, the state byte read 3 in all three half-typed, 2 in all five complete and 0 at both system prompts",
+  "Genkan on the Thor, frame and memory captured together 3, 6, 10 and 15 frames after the state byte went to 3, in four lines of a character's speech: each line was already whole on screen and the byte was back at 2",
+  "The harness, from the game's file: no reader's snapshots, no memory written; the PSP core is PPSSPP (docs/harness.md, PSP), which the harness waits for to start the game",
+  "Played from power-on: the title, NEW GAME, no to loading the trial version's save data, the default difficulty (down twice to OK), and the prologue",
+  "What the script said in play agreed with the rows read off 54 of 54 pictures, over 3 scenes (20, 10 and 24), compared live",
+  "The script says a line as the game puts it in the buffer, a moment before it is drawn: the bar's snaps were taken 45 frames after each saying. Once, a line the game shows unchanged was said a second time, its first row alone",
+  "Calls: 20 of a budget of 22 (by the record; 12 approved, then raised twice for the menus), 4 of them before the harness waited for PPSSPP to start the game"
+ ],
+ "notes": "The original release. The PSP the Best reissue (NPJH50515) uses a different hook address; its 0x088540B0 runs constantly on this release without pointing at text. Read by the script games/psp/NPJH50372.lua: the message window's five rows of UTF-16, at a fixed address. In the harness it was checked from the title to the end of the prologue. The speaker, menus and the trial's screens aren't read."
 }
