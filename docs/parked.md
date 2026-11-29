@@ -224,8 +224,8 @@ Parked at 14 of 22 calls (8 kept), with the reader nearly done: games/psp/ULJM05
 - **Next**: `watch` 0x08A492F2 with 0x08A492EA beside it through a narration stretch with an %O pause, then say a
   queued sentence only if it was added before the typing it completes began.
 - **Careful**: the prologue ends in a prompt to write the system save data, and the paced ○ presses accepted it
-  (`SAVEDATA/ULJM05603SYSTEM_DATA` in scratch's system folder). Stop a paced run at the first `until` that runs
-  out instead of pressing on.
+  (`SAVEDATA/ULJM05603SYSTEM_DATA` in scratch's system folder; deleted afterwards, so power-on is as before). Stop
+  a paced run at the first `until` that runs out instead of pressing on.
 
 ## Tools to build when needed
 
