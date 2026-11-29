@@ -211,6 +211,13 @@
    "encoding": "shift_jis",
    "status": "partial"
   },
+  "IRAJ": {
+   "path": "games/nds/IRAJ.json",
+   "sha256": "e4e177bda98e95bb1c3732c8ff332671ee938aa53e59d09b56df621728b9f3d2",
+   "platform": "nds",
+   "encoding": "utf16le",
+   "status": "partial"
+  },
   "NPJH50127": {
    "path": "games/psp/NPJH50127.json",
    "sha256": "ff7013c8bf55a06aa5839dd104c81428aa594fab5ef722bd2ec1bae2761e07d0",
@@ -1470,6 +1477,19 @@
    "reads": "the message window's page once it has typed out",
    "builds": [
     "HDR-0152-D1-V1.003"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "IRAJ": {
+   "path": "scripts/nds/IRAJ.lua",
+   "sha256": "52ff91beb1b27b52009b3ffb8d428ace06cf7e5e10cef7303672bdf52c49764a",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "ポケットモンスター ホワイト (Pocket Monsters White)",
+   "reads": "the message window's rows once a page has typed out",
+   "builds": [
+    "1b1a44c9"
    ],
    "needs": [],
    "data": {}
