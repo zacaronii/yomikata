@@ -1,0 +1,21 @@
+{
+  "id": "BSKJ",
+  "platform": "nds",
+  "title": "極限脱出 9時間9人9の扉",
+  "title_romaji": "Kyokugen Dasshutsu: 9-jikan, 9-nin, 9 no Tobira",
+  "versions": [
+    {
+      "header_crc32": "dfdaa191"
+    }
+  ],
+  "encoding": "shift_jis",
+  "status": "partial",
+  "sources": [
+    "The harness, from the game's file (melonDS DS): the script games/nds/BSKJ.lua, reading the scene's segments of text in main memory, each window's (the narration's and the talk window's) segment word and its count of pieces shown",
+    "The count of pieces shown found offline, in snaps of every press of an earlier run of the opening, then the talk window's in this run's snaps; the script said each piece as it was shown",
+    "Played from a state in the opening (nn-e, saved earlier in the harness) on the script, a press each 150 frames or a saying; a run stops at the first press with nothing said, and every stop was looked at: no choice came up",
+    "What the script said in play agreed with the rows read off 33 of 33 pictures, over 4 scenes (10, 6, 13 and 4), compared live",
+    "Calls: 31 of a budget of 33 (by the record, budget calls not counted), over three sessions; 8 of them on the narration alone before the talk window was found"
+  ],
+  "notes": "Hiragana are single bytes, the half-width kana's codes in the game's own order (signs first), a voicing mark after its kana; kanji, katakana and signs are Shift-JIS. 0x8752 is a wait inside a segment: the script says a segment a piece at a time. When a state is loaded, the talk window's earlier pieces can be said at once. Not covered: who speaks (the name tab), choices, the puzzles' screens and menus."
+}
