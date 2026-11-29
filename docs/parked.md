@@ -228,6 +228,20 @@ talk. Layton Kyouju vs Gyakuten Saiban, also Level-5's, stalled at the same mome
 - **Open**: what differs on the libretro path itself: the OpenGL renderer (the opening film, .moflex with
   .bcstm audio, is drawn through it), libretro's file layer and save location, or the frontend's applets. Next,
   offline: what the game's code calls between the touch and the stall.
+- **Ruled out next (2026-11-29, 6 calls, 28 of a budget of 30 in the record)**:
+  - the system applets: Azahar's libretro build (commit c5177f30) registers the core's default software keyboard
+    and Mii selector, which finish at once (the console's user name, the standard Mii) without asking the frontend;
+  - the frontend's answers: `status` with `core` now lists what the harness refuses (#336); during the stall that
+    is input descriptors, controller info, serialization quirks, the core-options version and the motion sensor.
+    Of what Genkan's frontend gives and ours doesn't, Azahar's libretro code doesn't ask for six (perf, language,
+    system AV info, rumble, disk control, rotation) and ignores or falls back on the rest;
+  - the shared game-coin extdata: its "CreateFile" error at boot is for a file already there (written each run);
+    the core's NAND and sdmc are the harness's own and writable;
+  - pacing: with `load` `pace` realtime (#338) the title fades and freezes mid-fade just the same (600 frames).
+- **Still open**: the drawing context (our surfaceless EGL/OpenGL on Mesa, against a real GPU in Genkan's). Azahar's
+  software renderer (`citra_graphics_api` Software) would split it, but the core crashes (SIGSEGV) as soon as frames
+  run under it from `al-b`, twice; a state saved under OpenGL may not load into it. Next, if wanted: power-on with
+  the software renderer (slow, many frames to the title), or Mesa/EGL in the image looked at offline.
 - **Found offline, for when it runs**: the files are in ARC0 archives (`romfs/lt6/arc/lt6_jp.fa`, `lt6_b.fa`;
   `yomikata l5` lists them). The talk text is `txt/jp/NN/<event>.xs`, XSCR scripts named by event id as
   Kamen's events are; each one's text table is at its header's word at 0x10, times 4, packed as the archive's
