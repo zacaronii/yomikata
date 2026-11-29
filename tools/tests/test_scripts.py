@@ -2629,3 +2629,21 @@ def test_pocket_monsters_white_says_the_window_rows_once_a_page_has_typed():
     with rd.Reader(white_memory(first, {}, header=b"POKEMON W\0\0\0IRAE"), platform="nds", game_id="IRAJ") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/nds/IRAJ.lua"))
+
+
+def test_pocket_monsters_black_shares_whites_reader_with_its_own_build():
+    """Black's script is White's reader (lib/pokemon5.lua) behind Black's own build check: it says a page with
+    Black's card, and refuses White's."""
+    message = white_message(["あい", 0xF000, 0xBE01, 0, "うえ"])
+    printers = {0x02100000: 0x02200006 + 2 * 5}
+    black = b"POKEMON B\0\0\0IRBJ"
+    with rd.Reader(white_memory(message, printers, header=black), platform="nds", game_id="IRBJ") as r:
+        r.load(bundle(ROOT / "games/nds/IRBJ.lua"), "IRBJ.lua")
+        said = []
+        for frame in range(1, 41):
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+        assert said == ["あい"]
+    with rd.Reader(white_memory(message, printers), platform="nds", game_id="IRBJ") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/nds/IRBJ.lua"))

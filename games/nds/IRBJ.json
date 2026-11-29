@@ -1,0 +1,22 @@
+{
+ "id": "IRBJ",
+ "platform": "nds",
+ "title": "ポケットモンスター ブラック",
+ "title_romaji": "Pocket Monsters Black",
+ "versions": [
+  {
+   "header_crc32": "7749dd46"
+  }
+ ],
+ "encoding": "utf16le",
+ "unit": 2,
+ "status": "partial",
+ "sources": [
+  "The harness alone, from the game's file (docs/first-script.md): no reader's snapshots, no memory written; the DS core is melonDS DS",
+  "Pocket Monsters White's reader (lib/pokemon5.lua) behind Black's own build check. Shown to be the same engine offline first: both cards' main programs unpacked are 32 bytes apart in size, with the heap's mark the reader looks for 32 bytes apart too",
+  "Played from power-on along White's route: the choice of characters and the professor's welcome, the name (one kana typed on the game's keyboard), the friends introduced, and the bedroom up to the gift box",
+  "What the script said in play agreed with the rows read off 62 of 62 pictures, over 3 scenes (24, 22 and 16), compared live",
+  "Calls: 6 of a budget of 10 (by the record), in one harness session paused for the rows to be read off its pictures"
+ ],
+ "notes": "Read by the script games/nds/IRBJ.lua, which is lib/pokemon5.lua (shared with Pocket Monsters White) behind Black's build check. Once a page has typed (the printer's word stands just past a wait, or on the message's end), the window's last two rows since it was cleared are said. Commands inside a message are left out: the copy the printer reads already has the name in it. Not looked at: choices and menus, the fights. The id IRBJ is the card's game code."
+}
