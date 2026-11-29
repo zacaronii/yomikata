@@ -288,7 +288,8 @@ next talk wasn't reached.
   No talk came: only one slide end in twenty gave a check (a scenery comment in a bubble). So a slide's end is not
   a reliable tap. The person objects' heights (y about -13) put the assistant at the people's height by the
   fountain, below the balloons, not on the balloon man.
-- **Next, with a tool**: aim by the cursor's address rather than by picture. Slide until the floats at
+- **The tool that would unblock this** (held back by the rule of two until a second game needs to aim by an
+  address): aim by the cursor's address rather than by picture. Slide until the floats at
   0x1B32F6E0 lie within a box (a `steps` `until` that takes a range, where today it takes one value), then a
   separate short tap with no slide. Aim first at the people's height in front of the fountain, from `lk-f`.
 
