@@ -4802,7 +4802,8 @@ class Session:
     @alias_of("state_load")
     @tool("Goes to a waypoint, loading its game if need be: by its state when the core is the build that made "
           "it, else by playing its moves again from where its way starts. Then says whether the picture is the "
-          "one kept with it. A replay that reaches it keeps a state of the new build.",
+          "one kept with it. A replay that reaches it keeps a state of the new build. A replay from power-on loads "
+          "the game again, which closes a script loaded before: the answer then says so (script).",
           name=("string", "the waypoint's name", True),
           replay=("boolean", "play the moves again even if the state would load: the check that the way still holds", False))
     def waypoint_go(self, name: str, replay: bool = False) -> dict:
@@ -4814,6 +4815,7 @@ class Session:
         wanted = (point["game"], point["core"], point["platform"], point["options"])
         state = path.with_suffix(".state.gz")
         loaded_now = self.machine is not None and self.loaded == wanted
+        scripted = self.reader is not None                  # a load on the way closes it: say so after
         core_file = self.roots.core(point["core"])
         same_build = core_file.is_file() and hashlib.sha256(core_file.read_bytes()).hexdigest() == point["core_sha256"]
         via = "state" if same_build and state.is_file() and not replay else "replay"
@@ -4855,6 +4857,9 @@ class Session:
         same = picture is not None and hashlib.sha1(picture.tobytes()).hexdigest() == point["picture_sha1"]
         out = {"waypoint": name, "via": via, "frames": self.machine.frames, "picture_same": bool(same),
                "note": point.get("note", "")}
+        if scripted and self.reader is None:
+            out["script"] = ("unloaded: getting here loaded the game again, which closes the script; call "
+                             "script_try again before anything that waits on what it says")
         if not same and picture is not None:
             from PIL import Image
             kept = np.asarray(Image.open(path.with_suffix(".png")).convert("RGB"))
