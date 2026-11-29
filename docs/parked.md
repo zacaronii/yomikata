@@ -202,7 +202,7 @@ opening's dialogue).
 
 ## Yarudora Series Vol. 4: Yukiwari no Hana (PlayStation, SCPS-10069)
 
-Parked at 26 of its 26 calls: what the script said agreed with the rows read off 12 of 12 pictures, over 3 scenes
+Parked at 26 of its 26 calls, and again at 35 of 35: what the script said agreed with the rows read off 12 of 12 pictures, over 3 scenes
 (6, 3 and 3), compared live; the bar wants 30. Branch `parked-yd4`, script `games/ps1/SCPS-10069.lua` with its test
 (not for merging until the bar is met).
 
@@ -222,8 +222,16 @@ Parked at 26 of its 26 calls: what the script said agreed with the rows read off
   title and date cards end runs at K 2 with nothing said: 5 of 9 runs said nothing.
 - **Calls**: 26: load and route looks 8, the waypoint, `script_try` twice (the second after the fix), nine paced
   runs at K 2 (one before the fix), the choice's state, one run past it at K 5, `snap_lines`, `compare`.
-- **Next**: with the same script, from `yd4-choice-1`: the top answer, paced at K 5 (quiet stops are rarer),
-  about 5 runs for 18 more lines, a state at each choice, `snap_lines`, `compare`: about 9 calls.
+- **Finishing session (calls 27-35, ceiling 35)**: from `yd4-choice-1`, the top answer, the five presses seen
+  before as a step of their own, then paced at K 5; choice 2 came at the next press and stopped the run (waypoint
+  `yd4-choice-2`, top answer highlighted). Then the top answer and four runs at K 5: 4 more lines (snaps
+  `yd4-u-said-00`, `yd4-v-said-00..02`), the rest only spoken or film. Waypoint `yd4-park-2` where it ended.
+  These 4 aren't compared yet: 16 lines on the final script in all, 12 of them compared.
+- **A steps call can't hold two paced steps**: a stop (quiet or an event) skips only the rest of its own step, and
+  any step after it goes on pressing, so a choice could be answered blind. One paced step, last, in each call.
+- **Next**: with the same script, from `yd4-park-2`, paced at K 5 (about 14 more lines: this stretch is long and
+  mostly spoken, so perhaps 5-6 runs), a state at each choice; `snap_lines` for the new screens and the 4 above,
+  `compare` over all: about 10 calls.
 
 ## Tools to build when needed
 
