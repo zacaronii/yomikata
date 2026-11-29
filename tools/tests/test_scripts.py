@@ -2826,25 +2826,33 @@ def test_yarudora3_says_a_line_as_it_types_and_a_choice_once():
             r.load(bundle(ROOT / "games/ps1/SCPS-10067.lua"))
 
 
-def test_double_cast_a_choice_is_said_once_from_any_of_the_modes_records():
-    """The mode is kept in 64 records 0x60 apart: a choice is said once when any of them holds the choice value,
-    and again only after none has; a line's strings typed one after another are said joined."""
+def test_double_cast_a_choice_is_said_when_more_of_the_modes_records_hold_it():
+    """The mode is kept in 64 records 0x60 apart (lib/yarudora_choice.lua). A choice is said when the count holding
+    the choice value goes up: once as they turn to it, not again while they all still do just after an answer, and
+    again when a menu comes back after some have turned (63, 59, then 64, as in play)."""
     ring = 0x80091DE8
+    choice, line, film = 0x00010010, 0x000C0003, 0x00A00010
 
-    def memory(records: dict[int, int], token=None, typed=0):
-        base = dc_memory(token, typed)
-        modes = {ring + i * 0x60: struct.pack("<I", records.get(i, 0x00A00010)) for i in range(64)}
+    def memory(records: dict[int, int], default: int = film):
+        base = dc_memory()
+        modes = {ring + i * 0x60: struct.pack("<I", records.get(i, default)) for i in range(64)}
         return lambda a, n: modes[a][:n] if a in modes else base(a, n)
 
+    moments = [({}, film), ({27: line}, film), ({40: choice, 3: choice}, film),  # turning to it: said
+               ({}, choice),                                                    # all of them: the same choice
+               ({}, choice),                                                    # the answer, still all: not again
+               ({0: 0x00300042}, choice),                                       # 63: turning over
+               ({0: line, 1: line, 2: line, 3: line, 4: 0x00300042}, choice),   # a line typing
+               ({}, choice),                                                    # the menu again: said
+               ({}, film)]
     with rd.Reader(memory({}), platform="ps1", game_id="SCPS-10053") as r:
         r.load(bundle(ROOT / "games/ps1/SCPS-10053.lua"), "SCPS-10053.lua")
         said = []
-        for frame, records in enumerate([{}, {27: 0x000C0003}, {40: 0x00010010}, {40: 0x00010010, 3: 0x00010010},
-                                          {}, {63: 0x00010010}], 1):
-            r.read = memory(records)
+        for frame, (records, default) in enumerate(moments, 1):
+            r.read = memory(records, default)
             r.frame(frame)
             said += [(frame, e.get("channel"), e["text"]) for e in r.take("text")]
-        assert said == [(3, "choice", "[choice]"), (6, "choice", "[choice]")]
+        assert said == [(3, "choice", "[choice]"), (8, "choice", "[choice]")]
 
 
 def test_yarudora_choice_says_a_choice_when_the_count_of_its_records_goes_up():

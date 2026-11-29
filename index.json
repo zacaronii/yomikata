@@ -290,14 +290,14 @@
   },
   "SCPS-10053": {
    "path": "games/ps1/SCPS-10053.json",
-   "sha256": "55056500e426ad50669cfb125ae7f4d43005feeed6173f14e8f2975a0e769e8f",
+   "sha256": "2d4b87ab1e49d406a4d395e9e3b87a198493bf2edb096301b1fb1c9f6745e8b1",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial"
   },
   "SCPS-10054": {
    "path": "games/ps1/SCPS-10053.json",
-   "sha256": "55056500e426ad50669cfb125ae7f4d43005feeed6173f14e8f2975a0e769e8f",
+   "sha256": "2d4b87ab1e49d406a4d395e9e3b87a198493bf2edb096301b1fb1c9f6745e8b1",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial",
@@ -1606,7 +1606,7 @@
   },
   "SCPS-10053": {
    "path": "scripts/ps1/SCPS-10053.lua",
-   "sha256": "4402c191e3bdac1ef642df483a10ab7d0cbe4bda10ed94b543d47b51ffaf3eff",
+   "sha256": "037cd19609e869eec80e77c44ccd4691bd37077dd7865bf2e47181622be8bb3f",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.1 ダブルキャスト (Yarudora Series Vol. 1: Double Cast)",
