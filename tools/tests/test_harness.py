@@ -1533,6 +1533,20 @@ def test_steps_keep_the_last_picture_when_there_are_too_many(session):
     assert seen == ["0", "1", "2"]
 
 
+@needs_reader
+def test_a_waypoint_says_when_getting_there_closed_the_script(session, tmp_path):
+    """A replay from power-on loads the game again, which closes a script loaded before: waypoint_go says so,
+    so the call after it doesn't wait on a script that is gone (Gakkou de Atta Kowai Hanashi S: one call lost)."""
+    session.run(5)
+    session.waypoint_save("here")
+    session.script_try(SCRIPT)
+    out = session.waypoint_go("here")                                   # by its state: the script stays
+    assert "script" not in out and session.reader is not None
+    out = session.waypoint_go("here", replay=True)                      # by its moves, from power-on
+    assert out["script"].startswith("unloaded") and session.reader is None
+    assert "script" not in session.waypoint_go("here", replay=True)    # nothing was loaded to lose
+
+
 def test_a_waypoint_whose_picture_is_no_longer_reached(session, tmp_path):
     session.run(5)
     session.waypoint_save("there")
