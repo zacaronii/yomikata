@@ -1,17 +1,23 @@
 {
-  "id": "ULJM05887",
-  "platform": "psp",
-  "title": "STEINS;GATE",
-  "title_romaji": "Steins;Gate",
-  "versions": [
-    {
-      "exe": "EBOOT.BIN",
-      "exe_sha1": "9daa9b5253adbcb3fce7bcd738c22a4384f97e64"
-    }
-  ],
-  "encoding": "shift_jis",
-  "status": "auto",
-  "sources": [
-    "yomikata scan 0.2.0 of the disc files: shift_jis 852,681 characters of prose-like text"
-  ]
+ "id": "ULJM05887",
+ "platform": "psp",
+ "title": "STEINS;GATE",
+ "title_romaji": "Steins;Gate",
+ "versions": [
+  {
+   "exe": "EBOOT.BIN",
+   "exe_sha1": "9daa9b5253adbcb3fce7bcd738c22a4384f97e64"
+  }
+ ],
+ "encoding": "shift_jis",
+ "status": "partial",
+ "sources": [
+  "yomikata scan 0.2.0 of the disc files: shift_jis 852,681 characters of prose-like text",
+  "The harness, from the game's file: no reader's snapshots, no memory written; the PSP core is PPSSPP, which the harness waits for to start the game (docs/harness.md, PSP)",
+  "Found by structure in snaps of the first scene: the page on screen copied, as it begins, into a buffer at a fixed address, the word before it counting the scene's pages",
+  "Played from power-on: the title, START, the prologue (its lines aren't in memory as text, and aren't read), the street, the event hall and the rooftop",
+  "What the script said in play agreed with the rows read off 53 of 53 pictures, over 3 scenes (21, 13 and 19), compared live; the snaps were taken 250 frames after each saying, as the game types a page slowly",
+  "Calls: 26 of a budget of 28 (by the record; 20, raised once for a long look), 3 of them on a run whose reader said each page twice and was fixed"
+ ],
+ "notes": "Read by the script games/psp/ULJM05887.lua: the page buffer at 0x08C9747C (the script's Shift-JIS, to its %K%P), said when the page count before it moves on. A speaker's name is the script's own (a character not yet introduced may show as another name on screen). Not read: the prologue before the first scene, choices, the phone's mails, menus."
 }
