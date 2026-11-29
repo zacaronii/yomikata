@@ -11,19 +11,21 @@
 -- line of the story once it was typed: the one word pointing at the string after the line (the wait for a
 -- press), with TYPING inside that string, as in Vol. 3 after a line.
 --
--- A choice is known by the game's mode word (MODE), as in Vol. 2 and Vol. 3, among the same words: found at the
--- first line, where it held Vol. 3's value for a line, against snaps of films and the opening's other screens,
--- where it held Vol. 3's value for a film. Several copies of it, 0x60 apart, changed with it.
+-- A choice is said, once, on the choice channel as "[choice]" (its answers are not read), so that a run paced on
+-- the script can stop before a press answers it: from the game's mode, kept in a ring of 64 records from RING, as in
+-- Vol. 1-3 (lib/yarudora_choice.lua says how). The ring was found at the first line, in Vol. 3's layout, holding
+-- Vol. 3's values for a line and for films. The system's prompt to rename the hero turns one record: it is said too.
 --
 -- Disc 1 only.
 
 local halfkana = require("lib.halfkana")
+local yarudora_choice = require("lib.yarudora_choice")
 
 local TOKEN = 0x8013224C  -- word: the string the scene is at
 local TYPING = 0x801FFE00 -- word: how far into a line the typing has got, while it types
 local RAM, RAM_END = 0x80010000, 0x80200000
 local LONGEST = 400 -- bytes of a line
-local MODE, CHOOSING = 0x800A5BE8, 0x00010010 -- word: the game's mode; this value while a choice is up
+local RING = 0x800A4FE8 -- the first of the mode's 64 records
 
 -- Two calls of the program that is there from power-on.
 if mem.u32(0x80013808) ~= 0x0C004B96 or mem.u32(0x800395C4) ~= 0x0C00D396 then
@@ -34,7 +36,7 @@ local said -- the string last taken, by where it is
 local pending = {} -- the strings of a line typed so far, one after another
 local quiet = 0 -- frames since the last of them began to type
 local QUIET = 20 -- frames with no new string before the line is said (its strings began 5 or 6 frames apart)
-local choosing = false -- a choice is up, and has been said
+local choice = yarudora_choice.watch(RING)
 local choices = 0
 
 -- A line on screen can be typed from several strings, one after another, with no wait between: the game's own
@@ -53,23 +55,20 @@ end
 
 reader.on_state_loaded(function()
     reader.forget()
-    said, pending, quiet, choosing = nil, {}, 0, false
+    said, pending, quiet = nil, {}, 0
+    choice.loaded()
 end)
 
 reader.on_frame(function()
     -- A choice: said once as it comes up, so that a run paced on the script can stop before a press answers it.
     -- Its answers aren't read (they turn round on screen, and nothing found yet points at them).
-    -- The lines are looked at all the same: the mode word still says choice for a moment after one is answered,
+    -- The lines are looked at all the same: the mode still says choice for a moment after one is answered,
     -- while the next line may type (and while a choice is up, no line is being typed). In Vol. 2 a line typed
     -- after one answer was on screen and not said, TOKEN and TYPING being elsewhere for it.
-    if mem.u32(MODE) == CHOOSING then
-        if not choosing then
-            say_pending()
-            choosing, choices = true, choices + 1
-            reader.emit{ text = "[choice]", channel = "choice", id = "choice-" .. choices }
-        end
-    else
-        choosing = false
+    if choice.frame() then
+        say_pending()
+        choices = choices + 1
+        reader.emit{ text = "[choice]", channel = "choice", id = "choice-" .. choices }
     end
     quiet = quiet + 1
     if quiet >= QUIET then

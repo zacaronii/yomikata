@@ -2776,6 +2776,84 @@ def test_yarudora2_says_a_choice_once_as_it_comes_up():
             r.load(bundle(ROOT / "games/ps1/SCPS-10056.lua"))
 
 
+def yarudora2_line_memory(line: bytes, typed_into: int, mode: int = 0x00A00010):
+    """Memory with a line being typed: the scene's string at 0x8018E848 (TOKEN on it, TYPING `typed_into` bytes in)."""
+    at = 0x8018E848
+    return sparse({0x80013124: struct.pack("<I", 0x0C0049DD), 0x80038250: struct.pack("<I", 0x0C00CE59),
+                   0x80095170: struct.pack("<I", mode), 0x80121DE4: struct.pack("<I", at),
+                   0x801FFE00: struct.pack("<I", at + typed_into), at: line + b"\0" + bytes(32)})
+
+
+def test_yarudora2_says_a_line_typed_just_after_a_choice_and_draws_its_signs():
+    """A line typing while the mode word still says choice (just after one is answered) is said all the same; the
+    game's note and heart (codes 0x81CB and 0x81B8, an arrow and "is in" in Shift-JIS) are given as it draws them."""
+    line = "\u300c\u30a2\u30cf\u2192".encode("cp932").replace("\u2192".encode("cp932"), b"\x81\xcb") + b"\x81\xb8\x81\x76"
+    with rd.Reader(yarudora2_line_memory(line, 2, 0x00010010), platform="ps1", game_id="SCPS-10056") as r:
+        r.load(bundle(ROOT / "games/ps1/SCPS-10056.lua"), "SCPS-10056.lua")
+        r.frame(1)
+        said = [(e.get("channel"), e["text"]) for e in r.take("text")]
+    assert said == [("choice", "[choice]"), ("dialogue", "\u300c\u30a2\u30cf\u266a\u2661\u300d")]
+
+
+def yarudora3_memory(mode: int, line: bytes = b"", typed_into: int = 0, words=(0x0C004C02, 0x0C00D571)):
+    """What Yarudora Vol. 3's script looks at: the build's two words, the mode word, and (with a line) the scene's
+    string at 0x8019B561 with TOKEN on it and TYPING `typed_into` bytes in."""
+    at = 0x8019B561
+    return sparse({0x800139B8: struct.pack("<I", words[0]), 0x80039BCC: struct.pack("<I", words[1]),
+                   0x8009C350: struct.pack("<I", mode),
+                   0x80128E18: struct.pack("<I", at if line else 0),
+                   0x801FFE00: struct.pack("<I", at + typed_into if line else 0), at: line + b"\0" + bytes(32)})
+
+
+def test_yarudora3_says_a_line_as_it_types_and_a_choice_once():
+    """A line is said once from its first character typed, not before (TYPING not in it) or again; the mode word's
+    choice value is said once on the choice channel; film and typing modes say nothing; another build refuses."""
+    line = "『あい』".encode("cp932")
+    moments = [(0x00A00010, line, 0), (0x000C0003, line, 2), (0x000C0003, line, 4), (0x00A00010, b"", 0),
+               (0x00010010, b"", 0), (0x00010010, b"", 0), (0x00A00010, b"", 0)]
+    with rd.Reader(yarudora3_memory(*moments[0]), platform="ps1", game_id="SCPS-10067") as r:
+        r.load(bundle(ROOT / "games/ps1/SCPS-10067.lua"), "SCPS-10067.lua")
+        said = []
+        for frame, m in enumerate(moments, 1):
+            r.read = yarudora3_memory(*m)
+            r.frame(frame)
+            said += [(frame, e.get("channel"), e["text"]) for e in r.take("text")]
+        assert said == [(2, "dialogue", "『あい』"), (5, "choice", "[choice]")]
+    with rd.Reader(yarudora3_memory(0, words=(0, 0)), platform="ps1", game_id="SCPS-10067") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/ps1/SCPS-10067.lua"))
+
+
+def test_yarudora_choice_says_a_choice_when_the_count_of_its_records_goes_up():
+    """lib/yarudora_choice.lua on count series seen in play (how many of the 64 mode records hold the choice, frame
+    by frame): Vol. 2's first choice with 13 records turned when its answers were up, Vol. 3's filling 6, 9, 64,
+    Double Cast's menu shown again after an answer (64, 63, 59, 64), and savestates loaded with a choice up or not."""
+    ring = 0x80094BD0
+    lua = ('local yc = require("lib.yarudora_choice")\nlocal w = yc.watch(%d)\n'
+           'function frame() return w.frame() and 1 or 0 end\nfunction loaded() w.loaded() end' % ring)
+
+    def memory(n: int):
+        records = {ring + i * 0x60: struct.pack("<I", 0x00010010 if i < n else 0x00A00010) for i in range(64)}
+        return lambda a, size: records.get(a, b"")[:size]
+
+    def run(series, load_first=False):
+        with rd.Reader(memory(0), platform="ps1") as r:
+            r.load(bundle_text(lua))
+            if load_first:
+                r.eval("loaded()")
+            said = []
+            for i, n in enumerate(series):
+                r.read = memory(n)
+                if r.eval("frame()") == "1":
+                    said.append(i)
+            return said
+
+    assert run([0, 0, 13, 0, 0, 64, 64, 0]) == [2, 5]                  # Vol. 2: 13 turned, then answered; the next
+    assert run([0, 6, 9, 64, 64, 47, 0, 9]) == [1, 7]                  # Vol. 3: filling, answered, the next
+    assert run([0, 64, 64, 63, 59, 59, 64, 64, 0]) == [1, 6]           # Double Cast: the menu shown again
+    assert run([64, 64, 0], load_first=True) == [0]                    # loaded with a choice up
+    assert run([59, 59, 64, 0], load_first=True) == [2]                # loaded just after an answer
+
 
 def yarudora4_memory(mode: int, strings: list[bytes] = (), at: int = -1, typed_into: int = 1,
                      words=(0x0C004B96, 0x0C00D396)):

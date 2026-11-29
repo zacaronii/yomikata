@@ -227,6 +227,10 @@ Parked at 26 of its 26 calls, and again at 35 of 35: what the script said agreed
   `yd4-choice-2`, top answer highlighted). Then the top answer and four runs at K 5: 4 more lines (snaps
   `yd4-u-said-00`, `yd4-v-said-00..02`), the rest only spoken or film. Waypoint `yd4-park-2` where it ended.
   These 4 aren't compared yet: 16 lines on the final script in all, 12 of them compared.
+- **The choice, changed after these runs (choice only)**: the script now says a choice from lib/yarudora_choice.lua
+  (the count of the ring's 64 records holding it going up; ring from `0x800A4FE8`), not the one record
+  `0x800A5BE8`. The 16 lines so far were said by the script before it (commit 2f64f5e and on, up to d44c3cb), which
+  differs only in the choice; the entry's sources must say so. The shared rule says the rename prompt too (one record).
 - **A steps call can't hold two paced steps**: a stop (quiet or an event) skips only the rest of its own step, and
   any step after it goes on pressing, so a choice could be answered blind. One paced step, last, in each call.
 - **Next**: with the same script, from `yd4-park-2`, paced at K 5 (about 14 more lines: this stretch is long and

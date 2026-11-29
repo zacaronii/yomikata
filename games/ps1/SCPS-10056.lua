@@ -25,22 +25,23 @@
 --
 -- Read: the narration and the protagonist's lines, which the game types under the film. Not read: the other
 -- characters' lines, which are in the list too but were only ever spoken in what was played, whatever the
--- game's lines setting (各種設定, 表示, 台詞設定); and choices, of which none came up.
+-- game's lines setting (各種設定, 表示, 台詞設定); and the answers of choices.
 --
--- A choice is known by the game's mode word (MODE), which holds one value (CHOOSING) exactly while the answers
--- are up: found in snaps a few frames apart around two choices of the first scene, and held in none of the
--- snaps of lines typed, lines only spoken or films. It is said, once, on the choice channel as "[choice]": its
--- answers are not read.
+-- A choice is said, once, on the choice channel as "[choice]" (its answers are not read), so that a run paced on
+-- the script can stop before a press answers it: from the game's mode, kept in a ring of 64 records from
+-- RING (lib/yarudora_choice.lua says how). One record alone was watched before; it can not yet hold the choice when
+-- the answers are up, or still hold it when a menu is shown again after an answer.
 --
 -- Disc 1 only.
 
 local halfkana = require("lib.halfkana")
+local yarudora_choice = require("lib.yarudora_choice")
 
 local TOKEN = 0x80121DE4  -- word: the string the scene is at
 local TYPING = 0x801FFE00 -- word: how far into a line the typing has got, while it types
 local RAM, RAM_END = 0x80010000, 0x80200000
 local LONGEST = 400 -- bytes of a line
-local MODE, CHOOSING = 0x80095170, 0x00010010 -- word: the game's mode; this value while a choice is up
+local RING = 0x80094BD0 -- the first of the mode's 64 records
 
 -- Two calls of the program that is there from power-on.
 if mem.u32(0x80013124) ~= 0x0C0049DD or mem.u32(0x80038250) ~= 0x0C00CE59 then
@@ -48,25 +49,26 @@ if mem.u32(0x80013124) ~= 0x0C0049DD or mem.u32(0x80038250) ~= 0x0C00CE59 then
 end
 
 local said -- the line last said, by where it is
-local choosing = false -- a choice is up, and has been said
+local choice = yarudora_choice.watch(RING)
 local choices = 0
 
 reader.on_state_loaded(function()
     reader.forget()
-    said, choosing = nil, false
+    said = nil
+    choice.loaded()
 end)
 
 reader.on_frame(function()
     -- A choice: said once as it comes up, so that a run paced on the script can stop before a press answers it.
     -- Its answers aren't read (they turn round on screen, and nothing found yet points at them).
-    if mem.u32(MODE) == CHOOSING then
-        if not choosing then
-            choosing, choices = true, choices + 1
-            reader.emit{ text = "[choice]", channel = "choice", id = "choice-" .. choices }
-        end
-        return
+    -- The lines are looked at all the same: the mode still says choice for a moment after one is answered,
+    -- while the next line may type (and while a choice is up, no line is being typed). That catches some lines
+    -- typed straight after an answer, not all: after one choice of the first scene the line typed is on screen and
+    -- not said, TOKEN and TYPING being elsewhere for it (a deeper call, as Double Cast's notes have it).
+    if choice.frame() then
+        choices = choices + 1
+        reader.emit{ text = "[choice]", channel = "choice", id = "choice-" .. choices }
     end
-    choosing = false
     local at = mem.u32(TOKEN)
     if not at or at < RAM or at >= RAM_END then
         said = nil
@@ -86,7 +88,9 @@ reader.on_frame(function()
         return
     end
     said = at
-    local line = halfkana.fold(text.sjis(bytes)):gsub("^\u{3000}+", "")
+    -- The game draws a note and a heart where its codes are 0x81CB and 0x81B8 (in Shift-JIS an arrow and the
+    -- sign for "is in"): they are given as it draws them.
+    local line = halfkana.fold(text.sjis(bytes)):gsub("^\u{3000}+", ""):gsub("\u{21D2}", "\u{266A}"):gsub("\u{2208}", "\u{2661}")
     if line ~= "" then
         reader.emit{ text = line, id = text.hash(line) }
     end
