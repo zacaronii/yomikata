@@ -1,17 +1,24 @@
 {
-  "id": "ULJM05110",
-  "platform": "psp",
-  "title": "かまいたちの夜2 特別篇",
-  "title_romaji": "Kamaitachi no Yoru 2: Tokubetsu-hen",
-  "versions": [
-    {
-      "exe": "EBOOT.BIN",
-      "exe_sha1": "7501692ee178670fea72a80406e397622611dd47"
-    }
-  ],
-  "encoding": "shift_jis",
-  "status": "auto",
-  "sources": [
-    "yomikata scan 0.2.0 of the disc files: shift_jis 446,208, utf16le 1,148 characters of prose-like text"
-  ]
+ "id": "ULJM05110",
+ "platform": "psp",
+ "title": "かまいたちの夜2 特別篇",
+ "title_romaji": "Kamaitachi no Yoru 2: Tokubetsu-hen",
+ "versions": [
+  {
+   "exe": "EBOOT.BIN",
+   "exe_sha1": "7501692ee178670fea72a80406e397622611dd47"
+  }
+ ],
+ "encoding": "shift_jis",
+ "status": "partial",
+ "sources": [
+  "yomikata scan 0.2.0 of the disc files: shift_jis 446,208, utf16le 1,148 characters of prose-like text",
+  "The harness alone, from the game's file (docs/first-script.md): no reader's snapshots, no memory written; the PSP core is PPSSPP (docs/harness.md, PSP)",
+  "The same story program as the PS2 game (SLPS-25135): PSP_GAME/USRDIR/SCENARIO/scenario.sn4 holds 35,491 Shift-JIS pieces between 0x02 and 0x03, as the PS2 game has them loaded. Its reader (lib/kamaitachi2.lua) at this game's words, each found by structure in snaps of the opening taken with no script",
+  "Played from power-on with the names the game offers (the hero's and the heroine's keyboards come filled with them): the opening's narration, the letter and the telephone call, and the boat",
+  "What the script said in play agreed with what 49 of 50 pictures had gained, over 3 scenes (12, 12 of 13, and 25), compared live. The one not: the reader left out the heroine's name inside a line of the telephone call",
+  "Five screens of the letter, fading in or out, weren't read, and one of its rows the reader didn't say. Runs of dots are read as the text's middle dots (・): the picture can't tell them from an ellipsis",
+  "Calls: 25 of a budget of 26 (by the record; 15 approved, then raised for a look past each name), 2 of them loads that crashed before the PSP core's options were set"
+ ],
+ "notes": "Read by the script games/psp/ULJM05110.lua, which is lib/kamaitachi2.lua (shared with the PS2 game) at this game's addresses. The story program is loaded whole into user memory; a word walks through each piece as it types, and the pieces gathered are said when it stands. PPSSPP starts slowly: the script's build check holds once the game has loaded (about frame 1500 from power-on), not at power-on. A name put inside a line as it is typed may be missed. Choices and menus aren't read."
 }
