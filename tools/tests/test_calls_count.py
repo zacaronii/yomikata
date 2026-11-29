@@ -23,6 +23,8 @@ def test_the_budget_and_yomikata_calls_count_a_game_alike(tmp_path):
     lines.append(_line(at="2026-01-01T00:00:03Z", tool="load", game=b, session="t", ok=True))                 # older form
     lines += [_line(at="2026-01-01T00:00:04Z", tool="run", game=b, session="t", call="b1", begun=True),
               _line(at="2026-01-01T00:00:05Z", tool="run", session="t", call="b1", ok=True)]   # the game on its first line only
+    lines += [_line(at="2026-01-01T00:00:06Z", tool="budget", game=a, session="s", call="a6", begun=True),
+              _line(at="2026-01-01T00:00:06Z", tool="budget", game=a, session="s", call="a6", ok=True)]   # not counted
     (tmp_path / "record").mkdir()
     path = tmp_path / "record" / "calls.jsonl"
     path.write_text("".join(lines), encoding="utf-8")
@@ -30,5 +32,6 @@ def test_the_budget_and_yomikata_calls_count_a_game_alike(tmp_path):
     told = {row["game"]: row["calls"] for row in summary(path)}
     assert budget == told == {a: 6, b: 2}, (budget, told)
     raw = sum(1 for line in path.read_text(encoding="utf-8").splitlines() if json.loads(line).get("game") == a)
-    assert raw == 11                                         # lines, not calls
+    assert raw == 13
+    assert next(r for r in summary(path) if r["game"] == a)["tools"]["budget"] == 1   # in the record, not counted                                         # lines, not calls
     assert next(r for r in summary(path) if r["game"] == a)["failed"] == 1    # the one that died

@@ -429,9 +429,10 @@ def test_a_budget_is_counted_from_the_record_and_stops_calls_past_it(session, tm
         f.write(json.dumps({"at": "2026-01-01T00:00:00Z", "session": "earlier", "game": "sfc/Other.sfc", "tool": "run",
                             "arguments": {}, "ok": True, "seconds": 0.1}) + "\n")
     _, texts = ask("budget", {"calls": 8})
-    # Asking is a call too, and in the record from its start: its own answer counts it.
-    assert json.loads(texts[0]) == {"game": game, "calls_so_far": 6, "budget": 8, "left": 2}
-    assert json.loads(texts[-1]) == {"calls_so_far": 6, "budget": 8, "left": 2}          # asking is a call too
+    # Setting a budget is bookkeeping, not play: it is in the record but never counted.
+    assert json.loads(texts[0]) == {"game": game, "calls_so_far": 5, "budget": 8, "left": 3}
+    assert json.loads(texts[-1]) == {"calls_so_far": 5, "budget": 8, "left": 3}
+    assert json.loads(ask("run", {"frames": 1})[1][-1])["left"] == 2
     assert json.loads(ask("run", {"frames": 1})[1][-1])["left"] == 1
     assert json.loads(ask("status")[1][-1]) == {"calls_so_far": 8, "budget": 8, "left": 0}
     frames = session.machine.frames
@@ -441,17 +442,17 @@ def test_a_budget_is_counted_from_the_record_and_stops_calls_past_it(session, tm
     assert ask("load", {"game": game, "core": "c.so", "platform": "gc"})[0]              # nor is the game loaded anew
     rows = {row["game"]: row["calls"] for row in calls.summary(record)}
     assert rows == {game: 8, "sfc/Other.sfc": 1}                                         # a refused call isn't in the record
-    # Raised, calls go on; the count is still what `yomikata calls` sums.
-    assert json.loads(ask("budget", {"calls": 11})[1][0])["left"] == 2              # itself counted
+    # Raised, calls go on; the count is still what `yomikata calls` sums, and the raise costs nothing.
+    assert json.loads(ask("budget", {"calls": 10})[1][0])["left"] == 2
     assert not ask("run", {"frames": 1})[0]
-    assert {row["game"]: row["calls"] for row in calls.summary(record)}[game] == 10
-    assert json.loads(ask("budget", {"calls": 0})[1][0]) == {"game": game, "calls_so_far": 11, "budget": None}
+    assert {row["game"]: row["calls"] for row in calls.summary(record)}[game] == 9
+    assert json.loads(ask("budget", {"calls": 0})[1][0]) == {"game": game, "calls_so_far": 9, "budget": None}
     assert session.budget_of("sfc/Other.sfc") is None
 
 
 def test_every_counted_call_ends_in_the_record_under_its_own_game(tmp_path):
-    """Each call the record counts has two lines, its start and its end, both under the same game: `budget` and
-    `load` before any game is up too (the end line once named no game), and an errored call. A refused call ran
+    """Each call has two lines in the record, its start and its end, both under the same game: `budget` (in the
+    record, though never counted) and `load` before any game is up too (the end line once named no game), and an errored call. A refused call ran
     nothing and has neither."""
     for name in ("games/ngc", "cores", "inbox", "scratch"):
         (tmp_path / name).mkdir(parents=True)
@@ -463,7 +464,7 @@ def test_every_counted_call_ends_in_the_record_under_its_own_game(tmp_path):
     def ask(name, arguments=None):
         return mcp.handle(s, {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                               "params": {"name": name, "arguments": arguments or {}}})["result"].get("isError", False)
-    assert not ask("budget", {"calls": 4, "game": game})                               # before any game is up
+    assert not ask("budget", {"calls": 3, "game": game})                               # before any game is up
     assert not ask("load", {"game": game, "core": "fake_libretro.so", "platform": "ngc"})
     assert ask("run", {"frames": 0})                                                   # an error: still a call
     assert not ask("run", {"frames": 1})
@@ -474,7 +475,7 @@ def test_every_counted_call_ends_in_the_record_under_its_own_game(tmp_path):
     assert begun.keys() == ended.keys() and len(begun) == 4 and len(lines) == 8
     assert all(begun[c]["game"] == ended[c]["game"] == game for c in begun)
     assert [ended[c]["tool"] for c in begun] == ["budget", "load", "run", "run"]
-    assert s.calls_so_far(game) == 4
+    assert s.calls_so_far(game) == 3                                                   # the budget call isn't counted
     s.close()
 
 
@@ -1515,6 +1516,21 @@ def test_a_waypoint_is_reached_by_its_state_or_by_its_moves(session, tmp_path):
     newer.close()
     with pytest.raises(HarnessError):
         session.waypoint_go("nowhere")
+
+
+def test_steps_keep_the_last_picture_when_there_are_too_many(session):
+    """Past MAX_SHOTS pictures the sheet keeps its first ones and the last: the picture where the call stopped
+    is the look at what came, and a full sheet once lost it (Gakkou de Atta Kowai Hanashi S, a choice)."""
+    from yomikata.harness.session import MAX_SHOTS
+    seen = []
+    real = session._sheet
+    session._sheet = lambda shots, columns, scale: (seen.extend(label for label, _ in shots), real(shots, columns, scale))[1]
+    out = session.steps([{"wait": 1, "shot": True, "times": MAX_SHOTS + 5}])[1]
+    assert len(seen) == MAX_SHOTS and seen[-1] == str(MAX_SHOTS + 4) and seen[:2] == ["0", "1"]
+    assert out["pictures_left_out"] == 5
+    seen.clear()
+    assert "pictures_left_out" not in session.steps([{"wait": 1, "shot": True, "times": 3}])[1]
+    assert seen == ["0", "1", "2"]
 
 
 def test_a_waypoint_whose_picture_is_no_longer_reached(session, tmp_path):
