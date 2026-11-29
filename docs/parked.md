@@ -200,6 +200,39 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
+## Ryuu ga Gotoku (PS2, SLPM-66168)
+
+Parked at 11 of 20 calls (9 kept). The reader's structures are all found, but the text to reach 30 screens is
+in play, behind walking and talks, and every glyph is still to be read. Script (Ryuu ga Gotoku 2's reader at
+this game's words) and an empty glyph file on branch `ryuu-ga-gotoku`, not for merging.
+
+- **Same engine as Ryuu ga Gotoku 2** (shown offline from both discs, nothing played): the same layout (MAIN.BIN,
+  OGRE*.CVM archives with DIR indexes, IRX.DAT). Here the boot program is a loader, and MAIN.BIN (header
+  "MWo3", as Ryuu ga Gotoku 2's) is the game's code, at 0x00167E80 in memory. The two codes share 1,968 long
+  strings, the message drawing classes among them (the name row, the choice, the event message, the place's
+  name). Build: SLPM-66168-b7b3800a. The script's build check reads two words of MAIN.BIN (its offsets 0x1000
+  and 0x100000), so it loads only once MAIN.BIN is in, not at power-on: run it from a state.
+- **How each word was found** (in snaps taken with no script, by the structures games/ps2/SLPM-66602.lua
+  describes; a third game of the series could do the same):
+  - ROWS 0x00803764: among the words that are zero in a snap with no text and point into main memory in three
+    snaps with a subtitle, the one whose record has at +0x0C a row of the right shape (a length, a row number of
+    0-3, a pointer to that many 16-bit codes). The codes' counts were the subtitles' lengths, with 0xFFFE and
+    0xFFFD for the spaces. 0x01FFE840 holds a copy.
+  - SCENE 0x006288B4: in the same three snaps, the one word whose block (a font at +0x10, a cell count at
+    +0x14, text at +0x20) holds the shown row's codes.
+  - PLACE 0x006288B0: in a snap with a talk in play (a name row and its page), the word whose block holds those
+    rows' codes. Both pairs stand 4 apart, as in Ryuu ga Gotoku 2.
+- **Glyphs**: none of Ryuu ga Gotoku 2's 602 glyph hashes match: the font is drawn anew. The offline reader logs
+  each unknown glyph in `yomikata unread`'s form, so they can be read from snaps with no calls. A scene's
+  block holds only what that scene says: the prologue's are 2 and 18 cells. The first place in play has 260
+  (520 glyphs). Reading one place's whole font from a single snap would cover its talks.
+- **The way**: power-on; the memory card warning: left, then circle; start in the opening film skips to the
+  title; start (only once the title stands); circle for NEW GAME and for the difficulty. The prologue's scenes
+  then play with few subtitles, up to a mission's title (said, drawn twice, as a caption) and a talk in play
+  that waits for circle. States: `rg1-b` in the prologue, `rg1-c` at that talk.
+- **Next**: read the place's font from `rg1c-said-01`'s block offline, then press through the talks from
+  `rg1-c`. The walking between them needs a route.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
