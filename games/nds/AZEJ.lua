@@ -200,6 +200,9 @@ local function follow(word)
     if not built or from == said[word] then
         return
     end
+    if word == TALK and at <= from then
+        return -- the talk's word goes to a page's start as soon as the page before has typed: wait for its typing
+    end
     said[word] = from
     local shown = built:text()
     if shown:gsub("[%s\u{3000}]", "") ~= "" then

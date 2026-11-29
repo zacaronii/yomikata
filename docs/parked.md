@@ -202,35 +202,40 @@ opening's dialogue).
 
 ## Zelda no Densetsu: Mugen no Sunadokei (DS, AZEJ)
 
-Parked at 35 of 37 calls (2 kept; 30, then raised for the resume). The reader (games/nds/AZEJ.lua, on this branch,
-not for merging) says the opening's narration, 20 pages with their furigana, as drawn. The talk after it is
-typed by another word, not yet found. 20 screens fall short of the bar's 30.
+Parked for good at 49 of 51 calls (2 kept; 30, raised three times, the last a final top-up). The reader
+(games/nds/AZEJ.lua, on this branch, not for merging) reads the opening's narration and talk. The last run's
+compare would have been 26 of 30: four talk pages were said while the page before was still on screen. The fix
+for that is in the script, checked on that run's snaps, but not yet played.
 
 - **Text, offline**: Japanese/Message/*.bmg on the card, unpacked, UTF-16 (the encoding byte is 2). 32 files,
   4,048 messages; the readings are inline as 0x1A tags (the word 0x001A, a byte of the tag's length, a byte of its
-  group; group 0xFF of kind 2 is a reading: a byte of how many characters it stands over, then the reading). Pages
-  are parted by an empty row. The scene's file is loaded whole (the file screens' at 0x021AEE60, the opening's at
-  0x021CAF70).
-- **The narration's word**, found by structure in snaps of the opening: 0x021D5B24 points into the opening's file
-  at the reading the typing has come to (the one word pointing into the file that moved on with every page). The
-  reader finds the message by the file's own table (INF1), reads it forward into pages, and says the page the word
-  is in. A page with no reading in it isn't said.
-- **The talk**: in the window on the lower screen it advances by touching the window (about 128, 356 on the 256 by
-  384 picture). 0x021D5B24 doesn't move for it, and nothing was said. Its word is still to be found, in a snap
-  taken while a talk page types.
-- **The way**, from power-on, touch only (A does nothing on the file screens):
+  group; group 0xFF of kind 2 is a reading: a byte of how many characters it stands over, then the reading; group
+  0xFE is the player's name, which the game keeps at 0x020EBDD8). The scene's file is loaded whole (the file
+  screens' at 0x021AEE60, the opening's at 0x021CAF70). A window shows two rows: a page is two rows, and the
+  narration also parts its pages with an empty row.
+- **Two words**, each found by structure, as the one word pointing into the opening's file that moved with the
+  text:
+  - 0x021D5B24, the narration: at the reading the typing has come to (it stops only at readings).
+  - 0x021D524C, the talk: at the character typed to; zero while no talk is up. It moves to the next page's start
+    as soon as a page has typed, before the touch that shows it. So a talk page is said only once the word is
+    past its start.
+  The reader finds the message through the file's own table (INF1), reads it forward into pages, and follows
+  each word on its own, so a stale one isn't said again.
+- **The way**, from power-on, touch only:
   1. Start makes the save.
-  2. Touch the lower screen's middle (128, 300) to close the "file made" message.
+  2. Close the "file made" message with a touch at (128, 300).
   3. File 1 (128, 254).
   4. The name keyboard comes filled with the console's user name: けってい (190, 368) keeps it.
   5. The first choice (205, 304) three times: yes to the name, the right hand, yes.
   6. File 1 (128, 254), then start (205, 360).
-  7. The play style: Adventure (128, 270), the upper of two.
-  8. The opening's narration runs by itself (about 10,000 frames). Then the talk.
-- **States**: `zp-h` at file 1's menu, `zp-i` at the play style. Earlier: `zp-d` file select, `zp-e` the keyboard,
-  `zp-g` file 1 made.
-- **Next**: from `zp-i`, Adventure, the narration, then a touch or two into the talk with a snap every few frames
-  while a page types. Find the talk's word as the narration's was found. The reader then needs a second word.
+  7. Adventure (128, 270).
+  8. The narration runs by itself (about 10,000 frames, 20 pages).
+  9. The talk advances by touching its window (128, 356), about 10 pages. Then it stands at a page the touches
+     don't move.
+- **States**: `zp-i` at the play style (the bar's start), `zp-m` two pages into the talk. Earlier: `zp-h`, `zp-g`,
+  `zp-e`, `zp-d`.
+- **Next**, if resumed: the same run from `zp-i` with this script. Then 30 screens (20 narration, 10 talk) should
+  agree. It sits on the line, so more talk past the standing page would be needed for a margin.
 
 ## Tools to build when needed
 
