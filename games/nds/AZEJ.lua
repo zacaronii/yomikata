@@ -8,22 +8,26 @@
 -- How the game keeps what it shows.
 --
 -- The scene's message file (a BMG from Japanese/Message on the card, UTF-16, the low byte first) is loaded whole
--- into main memory. A message's pages are parted by an empty row (0x000A twice), its rows by 0x000A, and it
--- ends with 0x0000. A tag is the word 0x001A, then a byte of its length in bytes (the 0x001A included) and a byte
+-- into main memory. Rows are parted by 0x000A and a message ends with 0x0000; the window shows two rows, so a page
+-- is two rows (the narration also parts its pages by an empty row). A tag is the word 0x001A, then a byte of its length in bytes (the 0x001A included) and a byte
 -- of its group: group 0xFF, kind 2, is a reading (a byte of how many characters of the text after it it stands
--- over, then the reading in UTF-16); any other tag (a timed wait, the player's name, a colour) is left out.
--- A word (AT) points into the message being shown as it types: at the reading it has come to (found by
--- structure in snaps of the opening: the one word pointing into the scene's file that moved on with the story).
+-- over, then the reading in UTF-16); group 0xFE is the player's name, which the game keeps at NAME (UTF-16, filled
+-- out with spaces); any other tag (a timed wait, a colour) is left out.
+-- Two words point into the message being shown as it types, each found by structure in snaps of the opening:
+-- TALK, at the character a talk window's page has typed to (zero while no talk is up), and STORY, at the reading
+-- the narration has come to (it doesn't move for a talk). Each is followed on its own: a page is said when the
+-- word moves into it, so the narration's last page isn't said again while no talk is up.
 -- The message it is in is found by the file's own table of messages (its INF1, beside the header "MESGbmg1"),
 -- read forward from its start into pages, and the page AT is in is said when AT first comes into it.
 --
--- Not covered: the player's name (a tag; the name isn't put in), who speaks, choices, menus, the map and the
--- touch screen's own messages.
+-- Not covered: who speaks, choices, menus, the map and the touch screen's own messages.
 
-local AT = 0x021D5B24
+local TALK, STORY = 0x021D524C, 0x021D5B24
+local NAME = 0x020EBDD8 -- the player's name
 local LOW, HIGH = 0x02000000, 0x02400000
 local MOST = 0x400 -- bytes of a page, at most
 local TAG, ROW = 0x001A, 0x000A
+local PAGE_ROWS = 2 -- rows of the window
 
 -- The build: the card's header, which the console keeps a copy of at the top of main memory.
 if mem.read(0x023FFE00, 16) ~= "ZELDA_DS:PH\0AZEJ" then
@@ -103,7 +107,7 @@ local function page(at)
     if not raw then
         return nil
     end
-    local built, page_from, i, last_row = reader.builder(), begin, 1, false
+    local built, page_from, i, last_row, rows, fresh = reader.builder(), begin, 1, false, 0, true
     local reading, over, held = nil, 0, {}
     local function put(s)
         if reading and over > 0 then
@@ -126,7 +130,12 @@ local function page(at)
             if length < 4 then
                 break
             end
-            if group == 0xFF and i + 6 <= #raw and raw:byte(i + 4) == 2 then
+            if group == 0xFE then
+                local name = text.utf16le(mem.wstr(NAME, 32) or ""):gsub("[ \u{3000}]+$", "")
+                for _, c in utf8.codes(name) do
+                    put(utf8.char(c))
+                end
+            elseif group == 0xFF and i + 6 <= #raw and raw:byte(i + 4) == 2 then
                 over = raw:byte(i + 6)
                 local r = {}
                 for k = 0, (length - 7) // 2 - 1 do
@@ -139,14 +148,20 @@ local function page(at)
             end
             i = i + length
         elseif w == ROW then
-            if last_row then -- an empty row: a page ends here; the next begins after it
-                if begin + i + 1 > at then
-                    break
-                end
-                built, page_from, reading, over, held = reader.builder(), begin + i + 1, nil, 0, {}
-                last_row = false
+            -- A page is two rows (the window's): it ends after its second row, or at an empty row.
+            if fresh then -- an empty row just after a page's end belongs to that end
+                page_from = begin + i + 1
             else
-                last_row = true
+                rows = rows + 1
+                if last_row or rows >= PAGE_ROWS then
+                    if begin + i + 1 > at then
+                        break
+                    end
+                    built, page_from, reading, over, held = reader.builder(), begin + i + 1, nil, 0, {}
+                    last_row, rows, fresh = false, 0, true
+                else
+                    last_row = true
+                end
             end
             i = i + 2
         else
@@ -157,6 +172,7 @@ local function page(at)
                 put("\n")
                 last_row = false
             end
+            fresh = false
             put(utf8.char(w))
             i = i + 2
         end
@@ -167,25 +183,31 @@ local function page(at)
     return built, page_from
 end
 
-local said_at = nil -- where the page last said begins
+local said = {} -- for each word, where the page it last said begins
 
 reader.on_state_loaded(function()
     reader.forget()
-    said_at, file = nil, nil
+    said, file = {}, nil
 end)
 
-reader.on_frame(function()
-    local at = mem.u32(AT)
+--- Says the page the word at `word` has moved into, if it has.
+local function follow(word)
+    local at = mem.u32(word)
     if not at or at < LOW + 2 or at >= HIGH or at % 2 ~= 0 then
         return
     end
     local built, from = page(at)
-    if not built or from == said_at then
+    if not built or from == said[word] then
         return
     end
-    said_at = from
+    said[word] = from
     local shown = built:text()
-    if shown:find("%S") then
+    if shown:gsub("[%s\u{3000}]", "") ~= "" then
         reader.emit{ text = shown, ruby = built:ruby(), channel = "dialogue", id = text.hash(shown) }
     end
+end
+
+reader.on_frame(function()
+    follow(STORY)
+    follow(TALK)
 end)
