@@ -212,6 +212,19 @@ _DISC_FIELDS = [("set_eject_state", _BOOL_BOOL), ("get_eject_state", _BOOL_VOID)
                 ("replace_image_index", _BOOL_UINT_INFO), ("add_image_index", _BOOL_VOID)]
 
 
+def playlist_entries(playlist: Path) -> list[str]:
+    """A playlist's discs as a core that reads it names them: each line that isn't empty or a comment, after the
+    playlist's folder and a slash unless it is a whole path itself (as pcsx_rearmed's read_m3u builds them)."""
+    folder = str(playlist.parent)
+    out = []
+    for line in playlist.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        out.append(line if line.startswith("/") else f"{folder}/{line}")
+    return out
+
+
 class DiskControl(C.Structure):
     _fields_ = _DISC_FIELDS
 
@@ -440,7 +453,11 @@ class Core:
             info.data, info.size = C.cast(self._game, C.c_void_p), len(self._game) - 1
         first, discs = getattr(self, "first_disc", None), getattr(self, "discs", None)
         if first is not None and isinstance(discs, DiskControlExt) and discs.set_initial_image:
-            discs.set_initial_image(first, str(path).encode())
+            # The core matches the disc it is told to start on by that disc's own path in the playlist, not the
+            # playlist's: pcsx_rearmed compares it with the entry it builds, and starts on the first disc if they differ.
+            entries = playlist_entries(Path(path)) if str(path).lower().endswith(".m3u") else []
+            if first < len(entries):
+                discs.set_initial_image(first, entries[first].encode())
         if not self.lib.retro_load_game(C.byref(info)):
             why = getattr(self, "gl_error", None)       # a core that draws with the card and was given no context
             raise RuntimeError(f"the core couldn't load {path}" + (f": it asked for OpenGL, and {why}" if why else ""))
@@ -450,8 +467,11 @@ class Core:
         if av.base_width and av.base_height:
             self.base = (av.base_width, av.base_height)
         self.lib.retro_set_controller_port_device(0, DEVICE_JOYPAD)
-        if first is not None and getattr(self, "discs", None) is not None and self.disc_index() != first:
-            self.set_disc(first)                            # a core with no way to start on it: the tray, before a frame
+        if first is not None and self.disc_index() != first:
+            # Not changed here by opening the tray: before the first frame that leaves a console with its lid open as
+            # it starts (pcsx_rearmed then shows nothing). Start on the first disc and change it with `disc` instead.
+            raise RuntimeError(f"the core didn't start on disc {first} (it is on disc {self.disc_index()}): start on "
+                               "the first and change discs when the game asks")
         if getattr(self, "hw", None) is not None:
             self.gl.make_framebuffer(max(av.max_width, av.base_width, 640), max(av.max_height, av.base_height, 480))
             self.hw.context_reset()

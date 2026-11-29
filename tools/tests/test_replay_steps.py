@@ -286,3 +286,15 @@ def test_a_core_s_discs_are_taken_and_changed_through_its_disk_control():
     with pytest.raises(RuntimeError):
         core.set_disc(2)
     assert core.refusals() == []
+
+
+def test_a_playlists_discs_are_named_as_the_core_names_them(tmp_path):
+    """The path given to start on a disc is the disc's own, as pcsx_rearmed builds it from the playlist (its folder, a
+    slash, the line; a whole path as it is): the playlist's own path would not match and the core starts on disc 1."""
+    from yomikata.replay import libretro
+    folder = tmp_path / "Made Up (Japan)"
+    folder.mkdir()
+    playlist = folder / "Made Up (Japan).m3u"
+    playlist.write_text("Made Up (Japan) (Disc 1).chd\r\n\n# a note\n/elsewhere/Made Up (Disc 2).chd\nMade Up (Disc 3).chd")
+    assert libretro.playlist_entries(playlist) == [f"{folder}/Made Up (Japan) (Disc 1).chd", "/elsewhere/Made Up (Disc 2).chd",
+                                                  f"{folder}/Made Up (Disc 3).chd"]
