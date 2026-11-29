@@ -225,12 +225,14 @@ message after the opening, where it stopped).
 - **Event pages.** The window at 0x0119EE00 keeps the message section (+4), the message (+0x2C) and the page
   (+0x3C); its page number turns within the press, so a page is said once it has stood 20 frames. Names: the
   lengths at 0x0127DBF8 and the names at 0x0127DC00, 16 bytes a person.
-- **Not read yet.** A choice (the window doesn't point to it while it is up), and a field's messages: the
-  field script's pointers stay relative, and nothing in memory points to the record shown (snap
-  n3-station-1: the station's first message, number 0 of field f011's script, loaded at 0x012CCA80).
-- **Next.** One more field snap, at a message other than number 0, to find the field window. Then from
-  n3-station-1: the park scene (event 602, two choices and a name entry), the hospital lobby, place_find, and
-  walk_to the event-603 place. That is about 15 calls.
+- **Field messages.** A field makes a message window of its own, with the event window's layout and its own
+  copy of the field script's messages (pointers made absolute): an object in the game's list of objects at
+  0x0054AC48 (nodes 0x14 bytes apart, a number then the object; at the station, node 9's object, 0x01448700).
+  The script looks at every object there with the window's words. Found offline in snap n3-station-1; read
+  there right, not yet in play.
+- **Not read yet.** A choice (the window doesn't point to it while it is up).
+- **Next.** From n3-station-1: the park scene (event 602, two choices and a name entry), the hospital lobby,
+  place_find, and walk_to the event-603 place: about 15 calls, then the bar's runs from n3-first-line.
 
 ## Tools to build when needed
 

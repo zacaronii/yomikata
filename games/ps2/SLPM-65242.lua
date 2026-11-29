@@ -22,7 +22,11 @@
 
 local tbl = require("lib.tbl")
 
-local WINDOW = 0x0119EE00
+local WINDOW = 0x0119EE00 -- the event window
+-- The game's list of objects: nodes 0x14 bytes apart (a number, then the object). A field's message window is
+-- one of them, made where memory is free (0x01448700 at the station after the opening, node 9), with a copy of
+-- the field script's messages of its own (pointers made absolute) and the event window's layout.
+local NODE_LIST, NODES = 0x0054AC48, 64
 local MOST = 600 -- bytes of a page
 -- The people's names as entered (the player's, and those the opening asks for): two bytes of length a person
 -- (family, given) at LENGTHS, the names 16 bytes a person from NAMES, family and given run together. Found in a
@@ -152,39 +156,65 @@ reader.on_state_loaded(function()
     last, waiting, stood = nil, nil, 0
 end)
 
-reader.on_frame(function()
-    local section, message = mem.u32(WINDOW + 4), mem.u32(WINDOW + 0x2C)
+--- Whether `at` holds a message window: the words every one was seen to keep (both the event window and a field's).
+local function is_window(at)
+    return at >= 0x00100000 and at < 0x02000000 and mem.u32(at + 0x0C) == 0x00FFFFF0 and mem.u32(at + 0x14) == 0x430
+        and mem.u32(at + 0x18) == 0xA20 and mem.u32(at + 0x24) == 0x4B0 and mem.u32(at + 0x28) == 0xAF8
+end
+
+--- The page a window shows, as (key, text, speaker), or nil.
+local function page_of(window)
+    local section, message = mem.u32(window + 4), mem.u32(window + 0x2C)
     if section == 0 or message == 0 then
-        return
+        return nil
     end
     local what, count = kind(section, message)
-    if what == nil then
-        return
+    if what ~= 0 then
+        return nil
     end
-    if what == 0 then
-        local pages, page = mem.u16(message + 24), mem.u16(WINDOW + 0x3C)
-        if pages == 0 or pages > 64 or page >= pages then
+    local pages, page = mem.u16(message + 24), mem.u16(window + 0x3C)
+    if pages == 0 or pages > 64 or page >= pages then
+        return nil
+    end
+    local from = mem.u32(message + 28 + 4 * page)
+    local to = page + 1 < pages and mem.u32(message + 28 + 4 * (page + 1)) or from + MOST
+    return string.format("%x:%d", message, page), mem.read(from, math.min(MOST, math.max(0, to - from))), section,
+        count, mem.u16(message + 26)
+end
+
+reader.on_frame(function()
+    -- The event window first, then the windows the game's list of objects holds (a field's is made there).
+    local found = {}
+    if is_window(WINDOW) then
+        found[1] = WINDOW
+    end
+    for k = 0, NODES - 1 do
+        local object = mem.u32(NODE_LIST + 0x14 * k + 4)
+        if object and object ~= WINDOW and is_window(object) then
+            found[#found + 1] = object
+        end
+    end
+    for _, window in ipairs(found) do
+        local key, bytes, section, count, who = page_of(window)
+        if key then
+            if key == last then
+                return
+            end
+            -- The page's number turns at the press, and its text fades in over the next frames: it is said once
+            -- the same page has stood STAND frames.
+            if key ~= waiting then
+                waiting, stood = key, 0
+            end
+            stood = stood + 1
+            if stood < STAND then
+                return
+            end
+            last = key
+            local text = decode(bytes)
+            if text ~= "" then
+                reader.emit({ text = text, speaker = speaker(section, count, who) })
+            end
             return
-        end
-        local key = string.format("%x:%d", message, page)
-        if key == last then
-            return
-        end
-        -- The page's number turns at the press, and its text fades in over the next frames: it is said once the
-        -- same page has stood STAND frames.
-        if key ~= waiting then
-            waiting, stood = key, 0
-        end
-        stood = stood + 1
-        if stood < STAND then
-            return
-        end
-        last = key
-        local from = mem.u32(message + 28 + 4 * page)
-        local to = page + 1 < pages and mem.u32(message + 28 + 4 * (page + 1)) or from + MOST
-        local text = decode(mem.read(from, math.min(MOST, math.max(0, to - from))))
-        if text ~= "" then
-            reader.emit({ text = text, speaker = speaker(section, count, mem.u16(message + 26)) })
         end
     end
 end)
