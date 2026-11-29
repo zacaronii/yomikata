@@ -202,29 +202,35 @@ opening's dialogue).
 
 ## Zelda no Densetsu: Mugen no Sunadokei (DS, AZEJ)
 
-Parked at 25 of 30 calls (5 kept). The text's structure is found, but the calls went on the file screens. Touch
-alone works there: A does nothing on them. No page of the game itself was seen. No script yet.
+Parked at 35 of 37 calls (2 kept; 30, then raised for the resume). The reader (games/nds/AZEJ.lua, on this branch,
+not for merging) says the opening's narration, 20 pages with their furigana, as drawn. The talk after it is
+typed by another word, not yet found. 20 screens fall short of the bar's 30.
 
 - **Text, offline**: Japanese/Message/*.bmg on the card, unpacked, UTF-16 (the encoding byte is 2). 32 files,
-  4,048 messages; the readings are inline as 0x1A tags (a length, FF 02 00, how many characters of base,
-  then the reading). demo.bmg (the scenes) has 341 messages. Spirit Tracks (BMG the same way) has 4,650 in 31
-  files and may share a reader later.
-- **In memory**: the file screens' BMG (mainselect.bmg) is loaded whole (its header at 0x021AEE60 in the snaps).
-  A word at 0x021B4C78 pointed at the shown message's end, its zero, once it had typed. A choice's question
-  (the name's and the hand's) had no such pointer. The words from 0x021B4F74 on point at the readings, each
-  with two 16-bit numbers. So the page is in memory whole as UTF-16; which word follows it in the game proper
-  isn't known yet.
-- **The way**: power-on; start at the title (it makes the save). Then touch, with the stick at x/128-1,
-  y/192-1 on the 256 by 384 picture:
-  1. the lower screen's middle (128, 300) closes the "file made" message;
-  2. file 1 (128, 254);
-  3. the name keyboard comes filled with the console's user name ("melonDS"): けってい (190, 368) keeps it;
-  4. the first choice (205, 304) three times: yes to the name, the right hand, yes;
-  5. file 1 (128, 254) again shows copy, delete and start.
-  The start button is at the lower screen's right (about 232, 374), not yet touched. State `zp-h` waits there.
-  Earlier states: `zp-d` file select, `zp-e` the keyboard, `zp-g` file 1 made.
-- **Next**: touch start from `zp-h`, snap the opening's pages, and find the word that follows the page there
-  (the way 0x021B4C78 did on the file screens) before a bar run.
+  4,048 messages; the readings are inline as 0x1A tags (the word 0x001A, a byte of the tag's length, a byte of its
+  group; group 0xFF of kind 2 is a reading: a byte of how many characters it stands over, then the reading). Pages
+  are parted by an empty row. The scene's file is loaded whole (the file screens' at 0x021AEE60, the opening's at
+  0x021CAF70).
+- **The narration's word**, found by structure in snaps of the opening: 0x021D5B24 points into the opening's file
+  at the reading the typing has come to (the one word pointing into the file that moved on with every page). The
+  reader finds the message by the file's own table (INF1), reads it forward into pages, and says the page the word
+  is in. A page with no reading in it isn't said.
+- **The talk**: in the window on the lower screen it advances by touching the window (about 128, 356 on the 256 by
+  384 picture). 0x021D5B24 doesn't move for it, and nothing was said. Its word is still to be found, in a snap
+  taken while a talk page types.
+- **The way**, from power-on, touch only (A does nothing on the file screens):
+  1. Start makes the save.
+  2. Touch the lower screen's middle (128, 300) to close the "file made" message.
+  3. File 1 (128, 254).
+  4. The name keyboard comes filled with the console's user name: けってい (190, 368) keeps it.
+  5. The first choice (205, 304) three times: yes to the name, the right hand, yes.
+  6. File 1 (128, 254), then start (205, 360).
+  7. The play style: Adventure (128, 270), the upper of two.
+  8. The opening's narration runs by itself (about 10,000 frames). Then the talk.
+- **States**: `zp-h` at file 1's menu, `zp-i` at the play style. Earlier: `zp-d` file select, `zp-e` the keyboard,
+  `zp-g` file 1 made.
+- **Next**: from `zp-i`, Adventure, the narration, then a touch or two into the talk with a snap every few frames
+  while a page types. Find the talk's word as the narration's was found. The reader then needs a second word.
 
 ## Tools to build when needed
 
