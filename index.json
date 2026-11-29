@@ -298,17 +298,17 @@
   },
   "SCPS-10056": {
    "path": "games/ps1/SCPS-10056.json",
-   "sha256": "87f2d734d15d577d95af838b6ba66f5368ce8221aeed73afec67226688ecbcf1",
+   "sha256": "cd2eaa4e6ba09ad1e4d7ae21b34e528f7bf95650a4c036eda8bb43a06226d23c",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto"
+   "status": "partial"
   },
   "SCPS-10057": {
    "path": "games/ps1/SCPS-10056.json",
-   "sha256": "87f2d734d15d577d95af838b6ba66f5368ce8221aeed73afec67226688ecbcf1",
+   "sha256": "cd2eaa4e6ba09ad1e4d7ae21b34e528f7bf95650a4c036eda8bb43a06226d23c",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto",
+   "status": "partial",
    "alias_of": "SCPS-10056"
   },
   "SCPS-10067": {
@@ -1593,6 +1593,19 @@
    "reads": "each line under the film as the game starts to type it",
    "builds": [
     "9a0ac19e2456f8caa981a151b3c6010ff0886f69"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "SCPS-10056": {
+   "path": "scripts/ps1/SCPS-10056.lua",
+   "sha256": "583a6216d56942deb7eb731c6f5f395f1ce7b461b8fcc267b2f35110ebea26fd",
+   "platform": "ps1",
+   "runtime": 1,
+   "title": "やるドラシリーズVol.2 季節を抱きしめて (Yarudora Series Vol. 2: Kisetsu o Dakishimete)",
+   "reads": "each line under the film as the game starts to type it",
+   "builds": [
+    "SCPS-10056"
    ],
    "needs": [],
    "data": {}
