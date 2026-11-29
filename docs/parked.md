@@ -218,8 +218,12 @@ screens with one page each, short of the bar's 30. Script and a partial entry on
 - **The bar's snaps**: `thx-c02`..`c27` (the opening, 16 pages) and `thx-*-t2`/`thx-shelf1`/`thx-shelf3` (the
   room), taken live with the final script.
 - **States**: `th-b` the room's first talk, `th-c` free in the room, `th-e` after the exit's answer.
-- **Next**: find what lets the room be left (the script files are `script/*.arc`, plain Shift-JIS: the room's
-  events can be read offline), then one run to the next scene and the bar over all three.
+- **Parked for good** (offline read, no calls): the room's lines aren't plain or LZ-packed on the card (the
+  `script/*.arc` files hold only some scenes' text in plain Shift-JIS). In play the room's script is loaded at
+  about 0x0219C000; what shows there is its string table, each text under a label (`T00_000_0`, `T00_000_1` for
+  the exit's two answers, `B01_02_10_nn` for the room's things). What lets the room be left is in the script's
+  code, in the game's own bytecode, which isn't decoded: the condition can't be named from it. Resuming would
+  start with decoding that bytecode (which flag the exit's second answer tests, and what sets it).
 
 ## Tools to build when needed
 
