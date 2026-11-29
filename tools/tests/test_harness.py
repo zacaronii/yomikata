@@ -5204,3 +5204,29 @@ def test_disc_changes_the_disc_and_keeps_it_in_the_way(tmp_path):
         s.disc(1)
     assert "discs" not in s.status()
     s.close()
+
+
+def test_a_recipe_keeps_the_paced_steps_of_a_session_whose_bar_was_met(tmp_path):
+    """The step shapes of a session's paced calls (those waiting on the script, or with `said`) are kept when its
+    compare meets the bar, snap names left out; `recipe` gives them for the game, and for another file in its folder."""
+    for name in ("games/ps1/Made Up (Japan)", "cores", "inbox", "scratch"):
+        (tmp_path / name).mkdir(parents=True)
+    (tmp_path / "games/ps1/Made Up (Japan)/Made Up (Japan) (Disc 1).chd").write_bytes(b"not a game")
+    (tmp_path / "cores/fake_libretro.so").write_bytes(b"not a core")
+    roots = Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch")
+    s = Session(roots, lambda *a: FakeMachine(*a))
+    disc1 = "ps1/Made Up (Japan)/Made Up (Japan) (Disc 1).chd"
+    s.load(disc1, "fake_libretro.so", "ps1")
+    assert s.recipe() == {"game": disc1, "recipe": None}
+    paced = {"buttons": ["a"], "hold": 6, "until": {"event": "text", "limit": 600}, "snap": "mine", "times": 60}
+    s._keep_recipe([{"wait": 300, "shot": True}], None, None)                 # a look: not paced
+    s._keep_recipe([paced], {"after": 320, "shot": True}, None)
+    s._keep_recipe([paced], {"after": 320, "shot": True}, None)               # the same again: kept once
+    s._save_recipe("SLPS-00000.lua")
+    got = s.recipe()
+    assert got["script"] == "SLPS-00000.lua" and got["calls"] == [
+        {"steps": [{**paced, "snap": True}], "said": {"after": 320, "shot": True}}]
+    sibling = s.recipe("ps1/Made Up (Japan)/Made Up (Japan).m3u")
+    assert sibling["game"] == disc1 and sibling["for"].endswith(".m3u") and sibling["calls"] == got["calls"]
+    assert s.recipe("ps1/Other (Japan)/Other.chd")["recipe"] is None
+    s.close()
