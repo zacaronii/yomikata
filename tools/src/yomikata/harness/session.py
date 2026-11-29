@@ -437,6 +437,68 @@ class Session:
             out["waypoints"] = waypoints
         return out
 
+    # ---- recipes: how a game was played when its bar was met
+
+    def _keep_recipe(self, steps, said, on) -> None:
+        """Keeps this call's step shapes (snap names and states left out) for the session's recipe."""
+        try:
+            shapes = [{k: (True if k == "snap" else v) for k, v in step.items() if k != "state"}
+                      for step in steps if isinstance(step, dict)]
+            kept = {"steps": shapes, **({"said": said} if said else {}), **({"on": on} if on else {})}
+            json.dumps(kept)
+        except (TypeError, ValueError):
+            return
+        self._recipe_calls = (getattr(self, "_recipe_calls", []) + [kept])[-40:]
+
+    def _save_recipe(self, script: str) -> None:
+        """A compare met the bar: the session's paced steps (those that wait on the script) go into scratch's
+        record/recipes.json under the game, so that a later run of it can take the same shape."""
+        if not self.game:
+            return
+        paced, seen = [], set()
+        for call in getattr(self, "_recipe_calls", []):
+            if not call.get("said") and not any("until" in st or "until_event" in st or "until_quiet" in st
+                                                for st in call["steps"]):
+                continue
+            key = json.dumps(call, sort_keys=True)
+            if key not in seen:
+                seen.add(key)
+                paced.append(call)
+        if not paced:
+            return
+        folder = self.roots.scratch / "record"
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            recipes = json.loads((folder / "recipes.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            recipes = {}
+        recipes = recipes if isinstance(recipes, dict) else {}
+        recipes[self.game] = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "session": self.session_id,
+                              "script": script, "calls": paced}
+        (folder / "recipes.json").write_text(json.dumps(recipes, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    @tool("How a game was played when its bar was met: the paced steps (each step's buttons, waits, until and the "
+          "like) and `said` of that session, kept when its compare met the bar. Take the same shape when going "
+          "back to the game (a second disc, a finish), so that pictures are taken as they were then. A game file "
+          "in the same folder (another disc, its playlist) is answered with its sibling's",
+          game=("string", "path of the game under the library (default: the loaded game)", False))
+    def recipe(self, game: str = "") -> dict:
+        game = game or self.game
+        if not game:
+            raise HarnessError("no game is loaded: name one")
+        try:
+            recipes = json.loads((self.roots.scratch / "record" / "recipes.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            recipes = {}
+        if game in recipes:
+            return {"game": game, **recipes[game]}
+        folder = str(Path(game).parent)
+        near = {g: r for g, r in recipes.items() if str(Path(g).parent) == folder and folder not in ("", ".")}
+        if near:
+            g = max(near, key=lambda k: near[k].get("at", ""))
+            return {"game": g, "for": game, **near[g]}
+        return {"game": game, "recipe": None}
+
     @tool("How many calls a game has had and how many it may have. The count is the record's own (what "
           "`yomikata calls` sums), over every run of the harness; every answer of every tool carries it as "
           "`calls_so_far`. Given `calls`, sets the most the game may have in all: at that many the harness "
@@ -940,6 +1002,7 @@ class Session:
               on: dict | None = None, said: dict | None = None, fight: dict | None = None):
         machine, prefix = self._need(), self._name(prefix)
         self._shots_dropped = 0
+        self._keep_recipe(steps, said, on)
         if said is not None:
             if self.reader is None:
                 raise HarnessError("no script is loaded to say anything: call script_try first")
@@ -5116,6 +5179,8 @@ class Session:
                                              "agreeing": sum(1 for n in group if by[n]["seen"] and by[n]["agreement"] >= 0.8)
                                              + sum(1 for n in group if by[n]["seen"] == [] and not by[n]["read"])}
                                      for scene, group in scenes.items()}}
+            if out["bar"]["met"]:
+                self._save_recipe(name)
         if show:
             out["rows"] = rows[:MAX_ROWS]
         if entry is not None:
