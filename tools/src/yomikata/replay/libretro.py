@@ -8,6 +8,7 @@ window (glcontext.py). Run it in an isolated container: the core is native code 
 from __future__ import annotations
 
 import ctypes as C
+import os
 import tempfile
 from pathlib import Path
 
@@ -119,8 +120,26 @@ POLL_CB = C.CFUNCTYPE(None)
 STATE_CB = C.CFUNCTYPE(C.c_int16, C.c_uint, C.c_uint, C.c_uint, C.c_uint)
 
 
+# Cores whose GLEW was built to find OpenGL through GLX, which the harness's EGL context (no display) hasn't got:
+# tools/cores/glx-egl-shim.c answers GLEW's GLX questions and looks functions up through EGL. It is loaded
+# globally just before such a core, so that the core's GLX names find it first; no other core sees it.
+GLX_SHIM = {"ppsspp_libretro.so"}
+SHIM_PATH = "glx-egl-shim.so"
+
+
+def glx_shim(core_path: Path) -> Path | None:
+    """The GLX shim to load before this core, where the core needs it and the shim is there: beside the image's
+    built cores (YOMIKATA_SHIM_DIR, else /opt/yomikata/lib)."""
+    if Path(core_path).name not in GLX_SHIM:
+        return None
+    shim = Path(os.environ.get("YOMIKATA_SHIM_DIR", "/opt/yomikata/lib")) / SHIM_PATH
+    return shim if shim.is_file() else None
+
+
 class Core:
     def __init__(self, core_path: Path, system_dir: Path | None = None, options: dict[str, str] | None = None):
+        shim = glx_shim(core_path)
+        self.shim = C.CDLL(str(shim), mode=C.RTLD_GLOBAL) if shim else None   # kept loaded with the core
         self.lib = C.CDLL(str(core_path))
         self.system_dir = str(system_dir or tempfile.mkdtemp(prefix="yomikata-system-")).encode()
         options = dict(options or {})

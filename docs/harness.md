@@ -1008,6 +1008,25 @@ are distinctive enough to occur once. The script scans a stretch of the FCRAM fo
 only when the header it found stops holding and at most every so many frames while there is none
 (games/3ds/CTR-P-EGDJ.lua). Find the header by comparing the bytes before the text in snaps of two scenes.
 
+### PSP
+
+PPSSPP (`ppsspp_libretro.so`, the libretro buildbot's build) runs a UMD image (`.iso`, `.cso` or `.chd`; `yomikata
+identify` names it by UMD_DATA.BIN) with its own system files (fonts, flash0) in `system/PPSSPP` under scratch.
+The harness gives it (CORE_OPTIONS): the OpenGL backend, a Japanese console's language and confirm button
+(Circle), and UMD reads timed the same way on every run ("Fast", not "Host", which follows the host's clock). Its
+own backend choice ("auto") crashes inside the game's load here, and with no backend at all the game never starts:
+the picture stays black and there is no memory to read.
+
+Its GLEW looks for OpenGL through GLX, which the harness's EGL context (no display) hasn't got: without help it
+says "Failed to initialize glew!" and the game runs undrawn. The harness image builds `tools/cores/glx-egl-shim.c`
+into `/opt/yomikata/lib`, and the harness loads it just before this core alone: it answers GLEW's few GLX
+questions and looks every function up through EGL (replay/libretro.py, `GLX_SHIM`).
+
+Main memory is the PSP's 32 MB at 0x08000000 (to 0x0A000000; the game's own from 0x08800000), the core's system
+RAM. It is there only once the game has started, some hundreds of frames after the load (by frame 600 for
+Kamaitachi no Yoru 2 Tokubetsu-hen); before then a read finds nothing. A script's build check reads words of the
+game's program (EBOOT.BIN) where the game has loaded it, so it holds once the game is running, not at power-on.
+
 ### Saturn
 
 mednafen_saturn describes no memory map, and of the libretro memories gives the work RAM (2 MB: the low 1 MB,
