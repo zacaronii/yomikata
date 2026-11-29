@@ -1483,7 +1483,7 @@
   },
   "IRAJ": {
    "path": "scripts/nds/IRAJ.lua",
-   "sha256": "52ff91beb1b27b52009b3ffb8d428ace06cf7e5e10cef7303672bdf52c49764a",
+   "sha256": "65d1d621509d9183f23af3d27aeccd989c2982ec5a13f6a982d81961ed98d4c1",
    "platform": "nds",
    "runtime": 1,
    "title": "ポケットモンスター ホワイト (Pocket Monsters White)",
