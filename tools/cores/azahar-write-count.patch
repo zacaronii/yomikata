@@ -1,0 +1,14 @@
+diff --git a/src/common/file_util.cpp b/src/common/file_util.cpp
+index 652631d..8a0f0f6 100644
+--- a/src/common/file_util.cpp
++++ b/src/common/file_util.cpp
+@@ -1539,7 +1539,8 @@ std::size_t IOFile::WriteImpl(const void* data, std::size_t length, std::size_t
+ 
+     std::size_t written;
+ #if defined(HAVE_LIBRETRO_VFS)
+-    written = rfwrite(data, elem_size, length, m_file) / elem_size;
++    // rfwrite already gives elements written, not bytes.
++    written = static_cast<std::size_t>(rfwrite(data, elem_size, length, m_file));
+ #else
+     written = std::fwrite(data, elem_size, length, m_file);
+ #endif
