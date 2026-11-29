@@ -200,6 +200,31 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
+## Yarudora Series Vol. 4: Yukiwari no Hana (PlayStation, SCPS-10069)
+
+Parked at 26 of its 26 calls: what the script said agreed with the rows read off 12 of 12 pictures, over 3 scenes
+(6, 3 and 3), compared live; the bar wants 30. Branch `parked-yd4`, script `games/ps1/SCPS-10069.lua` with its test
+(not for merging until the bar is met).
+
+- **The engine** is Vol. 3's (8314 of its 9343 code windows are in this program): the two calls checked at
+  `0x80013808` and `0x800395C4`; TYPING `0x801FFE00` (Vol. 3's place); TOKEN `0x8013224C`, found once the first
+  line was typed (the one word on the press-wait string, with TYPING inside it).
+- **The mode word** `0x800A5BE8`, among Vol. 2/3's words (a return address, a pointer to the word before it); copies
+  `0x60` apart move with it. Found at the first line: `0x00A00010` in film, `0x000C0003` with the line up. It
+  stopped a run live at the first choice (`0x00010010`), before any press. The top answer is highlighted (orange).
+- **Lines typed from several strings**: a wrapped line is typed as strings one after another (5 or 6 frames
+  apart); the script says them joined, at the closing bracket or after 20 frames with nothing new. The bar counts
+  only runs after that fix.
+- **The route**: power-on, Start (landed on a logo: no skip), Start in the film (to the title), Start, the top menu
+  button, ○ past the controls, ○ on No at the renaming prompt, an epigraph; waypoint `yd4-first-line` there.
+  Waypoint `yd4-choice-1` at the first choice, unanswered.
+- **Paced** at K 2 until the choice stopped a run, then 5. Long stretches only spoken (other characters) and
+  title and date cards end runs at K 2 with nothing said: 5 of 9 runs said nothing.
+- **Calls**: 26: load and route looks 8, the waypoint, `script_try` twice (the second after the fix), nine paced
+  runs at K 2 (one before the fix), the choice's state, one run past it at K 5, `snap_lines`, `compare`.
+- **Next**: with the same script, from `yd4-choice-1`: the top answer, paced at K 5 (quiet stops are rarer),
+  about 5 runs for 18 more lines, a state at each choice, `snap_lines`, `compare`: about 9 calls.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
