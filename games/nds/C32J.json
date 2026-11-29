@@ -1,0 +1,26 @@
+{
+ "id": "C32J",
+ "platform": "nds",
+ "title": "逆転検事",
+ "title_romaji": "Gyakuten Kenji",
+ "versions": [
+  {
+   "header_crc32": "dc12e9e0"
+  }
+ ],
+ "encoding": "table",
+ "tables": [
+  "tables/nds/C32J.tbl"
+ ],
+ "unit": 1,
+ "status": "partial",
+ "sources": [
+  "The harness alone, from the game's file (docs/first-script.md): no reader's snapshots, no memory written; the DS core is melonDS DS",
+  "Found offline in snaps: the shown pages' kanji in Shift-JIS with kana and signs in one-byte codes of the game's own, a word that pointed into the page as it typed, and the commands' lengths from the pages around it",
+  "The table: 87 kana and signs, each page's bytes in a snap aligned with its picture (the kanji need none)",
+  "Played from power-on through the first case's opening: the prologue, the corridor and the office, the stranger in the dark, the narration, and the crime scene with the detective",
+  "What the script said in play agreed with the rows read off 35 of 37 pictures, over 4 scenes (6 of 8, 7, 4 and 18), compared live; the 2 others were snaps chosen for the wrong page (a page that is its own, and one said before its snap)",
+  "Calls: 24 of a budget of 40 (by the record), 5 of them lost to a snap name another game's bar already held"
+ ],
+ "notes": "Read by the script games/nds/C32J.lua. A message's pages lie in main memory, kanji in Shift-JIS and kana in the game's one-byte codes; a word points into the page as it types, and the page around it is said as it begins. Not looked at: who speaks, choices, the investigation's menus, the court record. The id C32J is the card's game code."
+}

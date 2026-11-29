@@ -2515,3 +2515,35 @@ def test_ghost_trick_says_the_page_its_word_has_passed():
                    data={"tbl": tbl}) as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/nds/BGTJ.lua"))
+
+
+def kenji_memory(chunk: bytes, at: int, header: bytes = b"GYAKUKEN\0\0\0\0C32J"):
+    """What Gyakuten Kenji's script looks at: a message's pages in main memory, the word that points into the
+    page as it types, and the card's header the console keeps at the top of main memory."""
+    return sparse({0x02247F00: bytes(0x100) + chunk, 0x021E6144: struct.pack("<I", at), 0x023FFE00: header})
+
+
+def test_gyakuten_kenji_says_the_page_its_word_points_into():
+    """Pages one after another (parted by 0xFF 0x04 n) and a page in a block of its own (zeros before it): the
+    word pointing anywhere into a page says that page once, its kanji in Shift-JIS and its kana by the table, a
+    pause stepped over and 0xFE a new row; the word at 0 says nothing; another build's card refuses the script."""
+    tbl = b"0E=\xe3\x81\x84\n12=\xe3\x81\x8b\n29=\xe3\x81\xaa\n02=\xe3\x80\x82\n"        # い か な 。
+    kanji = "検事".encode("cp932")
+    first = b"\x12\x0e\xff\x05\x10\x29\x02\xff\x04\x00"                                 # かい[pause]な。
+    second = kanji + b"\xfe\x29\x12\x02\xff\x03\x00"                                    # 検事 / なか。
+    block = bytes(8) + b"\x29\x29\x02\xff\x03\x00"                                      # なな。
+    chunk = b"\0" * 4 + first + second + block
+    base = 0x02248004
+    at_first, at_second, at_block = base + 1, base + len(first) + 3, base + len(first) + len(second) + 9
+    with rd.Reader(kenji_memory(chunk, 0), platform="nds", game_id="C32J", data={"tbl": tbl}) as r:
+        r.load(bundle(ROOT / "games/nds/C32J.lua"), "C32J.lua")
+        said = []
+        for frame, at in enumerate([0, at_first, at_first + 2, 0, at_second, at_second + 1, at_block], 1):
+            r.read = kenji_memory(chunk, at)
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+        assert said == ["かいな。", "検事\nなか。", "なな。"]
+    with rd.Reader(kenji_memory(chunk, at_first, header=b"GYAKUKEN\0\0\0\0C32E"), platform="nds", game_id="C32J",
+                   data={"tbl": tbl}) as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/nds/C32J.lua"))
