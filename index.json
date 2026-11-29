@@ -313,17 +313,17 @@
   },
   "SCPS-10067": {
    "path": "games/ps1/SCPS-10067.json",
-   "sha256": "6ef9879f55ce1d06f745dda8334f051fa60dab14c44168ef96da01b3ed4fef79",
+   "sha256": "91582dbdc06c846edc29bfca32d0fc3812144e1cb221de9dda8b8f1df3525f28",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto"
+   "status": "partial"
   },
   "SCPS-10068": {
    "path": "games/ps1/SCPS-10067.json",
-   "sha256": "6ef9879f55ce1d06f745dda8334f051fa60dab14c44168ef96da01b3ed4fef79",
+   "sha256": "91582dbdc06c846edc29bfca32d0fc3812144e1cb221de9dda8b8f1df3525f28",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto",
+   "status": "partial",
    "alias_of": "SCPS-10067"
   },
   "SCPS-10069": {
@@ -1606,6 +1606,19 @@
    "reads": "each line under the film as the game starts to type it",
    "builds": [
     "SCPS-10056"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "SCPS-10067": {
+   "path": "scripts/ps1/SCPS-10067.lua",
+   "sha256": "1da9d3297842fce7833b36a25f7e0b6d9828d3f5494a4d15f3898c24b9bdb552",
+   "platform": "ps1",
+   "runtime": 1,
+   "title": "やるドラシリーズVol.3 サンパギータ (Yarudora Series Vol. 3: Sampaguita)",
+   "reads": "each line under the film as the game starts to type it",
+   "builds": [
+    "SCPS-10067"
    ],
    "needs": [],
    "data": {}

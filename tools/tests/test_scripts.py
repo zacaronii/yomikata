@@ -2794,3 +2794,31 @@ def test_yarudora2_says_a_line_typed_just_after_a_choice_and_draws_its_signs():
         said = [(e.get("channel"), e["text"]) for e in r.take("text")]
     assert said == [("choice", "[choice]"), ("dialogue", "\u300c\u30a2\u30cf\u266a\u2661\u300d")]
 
+
+def yarudora3_memory(mode: int, line: bytes = b"", typed_into: int = 0, words=(0x0C004C02, 0x0C00D571)):
+    """What Yarudora Vol. 3's script looks at: the build's two words, the mode word, and (with a line) the scene's
+    string at 0x8019B561 with TOKEN on it and TYPING `typed_into` bytes in."""
+    at = 0x8019B561
+    return sparse({0x800139B8: struct.pack("<I", words[0]), 0x80039BCC: struct.pack("<I", words[1]),
+                   0x8009C350: struct.pack("<I", mode),
+                   0x80128E18: struct.pack("<I", at if line else 0),
+                   0x801FFE00: struct.pack("<I", at + typed_into if line else 0), at: line + b"\0" + bytes(32)})
+
+
+def test_yarudora3_says_a_line_as_it_types_and_a_choice_once():
+    """A line is said once from its first character typed, not before (TYPING not in it) or again; the mode word's
+    choice value is said once on the choice channel; film and typing modes say nothing; another build refuses."""
+    line = "『あい』".encode("cp932")
+    moments = [(0x00A00010, line, 0), (0x000C0003, line, 2), (0x000C0003, line, 4), (0x00A00010, b"", 0),
+               (0x00010010, b"", 0), (0x00010010, b"", 0), (0x00A00010, b"", 0)]
+    with rd.Reader(yarudora3_memory(*moments[0]), platform="ps1", game_id="SCPS-10067") as r:
+        r.load(bundle(ROOT / "games/ps1/SCPS-10067.lua"), "SCPS-10067.lua")
+        said = []
+        for frame, m in enumerate(moments, 1):
+            r.read = yarudora3_memory(*m)
+            r.frame(frame)
+            said += [(frame, e.get("channel"), e["text"]) for e in r.take("text")]
+        assert said == [(2, "dialogue", "『あい』"), (5, "choice", "[choice]")]
+    with rd.Reader(yarudora3_memory(0, words=(0, 0)), platform="ps1", game_id="SCPS-10067") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/ps1/SCPS-10067.lua"))
