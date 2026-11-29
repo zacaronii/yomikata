@@ -968,10 +968,10 @@
   },
   "ULJM05887": {
    "path": "games/psp/ULJM05887.json",
-   "sha256": "42cfd0528eb2d63e2bdc00d7976a7f54ff158ccd9310e30c77e3d9f29397d5ea",
+   "sha256": "1217108a0010142edd1501c91eb0b4d0a62dad3b6870ef63c2800b72cce1b2dd",
    "platform": "psp",
    "encoding": "shift_jis",
-   "status": "auto"
+   "status": "partial"
   },
   "ULJM06119": {
    "path": "games/psp/ULJM06119.json",
@@ -2297,6 +2297,19 @@
    "reads": "the message window's line once it is up",
    "builds": [
     "ULJM05338"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "ULJM05887": {
+   "path": "scripts/psp/ULJM05887.lua",
+   "sha256": "3ac3aed99d3726f4f8f93cf91c4afd7dd4b4f255a60ab9491c56729642dc8718",
+   "platform": "psp",
+   "runtime": 1,
+   "title": "STEINS;GATE (Steins;Gate)",
+   "reads": "the message window's page as it begins, with the speaker's name and the script's furigana",
+   "builds": [
+    "ULJM05887"
    ],
    "needs": [],
    "data": {}

@@ -2672,6 +2672,35 @@ def test_pocket_monsters_black_shares_whites_reader_with_its_own_build():
             r.load(bundle(ROOT / "games/nds/IRBJ.lua"))
 
 
+def steins_gate_memory(page: bytes, count: int, words=(0x8FB10004, 0xAFB20108)):
+    """What Steins;Gate's script looks at: the build's two words, the page buffer (its count before it) and
+    what is in it."""
+    return sparse({0x08804100: struct.pack("<I", words[0]), 0x08900000: struct.pack("<I", words[1]),
+                   0x08C9747A: struct.pack("<H", count) + page + bytes(64)})
+
+
+def test_steins_gate_says_each_page_once_as_its_count_moves_on():
+    """A page is said when the count moves on to a number other than 0: its header left out, the speaker's name in
+    【】 taken apart, {base}[reading] made furigana and %B…S/E marks dropped. A page whose first byte the game has
+    cleared, a count of 0 and the same count again say nothing; another build refuses."""
+    sj = lambda s: s.encode("cp932")                                         # noqa: E731
+    spoken = b"\x74\x06" + b"\xff" * 14 + sj("【たろ】「{空}[そら]がきれい」") + b"%K%P" + sj("まえの")
+    told = b"\xff" * 16 + sj("%B1Sうみ%B1Eはひろい。") + b"%K%P"
+    cleared = b"\xff" * 16 + b"\x00" + sj("みはひろい。") + b"%K%P"
+    moments = [(spoken, 0), (spoken, 7), (spoken, 7), (told, 8), (cleared, 8), (cleared, 9)]
+    with rd.Reader(steins_gate_memory(spoken, 0), platform="psp", game_id="ULJM05887") as r:
+        r.load(bundle(ROOT / "games/psp/ULJM05887.lua"), "ULJM05887.lua")
+        said = []
+        for frame, (page, count) in enumerate(moments, 1):
+            r.read = steins_gate_memory(page, count)
+            r.frame(frame)
+            said += [(e.get("speaker"), e["text"], e.get("ruby") or []) for e in r.take("text")]
+        assert said == [("たろ", "「空がきれい」", [[1, 1, "そら"]]), ("", "うみはひろい。", [])]
+    with rd.Reader(steins_gate_memory(spoken, 0, words=(0, 0)), platform="psp", game_id="ULJM05887") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/psp/ULJM05887.lua"))
+
+
 def clannad_memory(line: str, words=(0x2484111C, 0xAC620208)):
     """What Clannad's script looks at: the build's two words and the window's line, its length before it."""
     raw = line.encode("utf-16-le")
