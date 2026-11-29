@@ -95,6 +95,8 @@ catalog's rule stands, nothing of a game goes into the repository.
   - A font in video memory: `vram`, `glyph_pairs`, `find_picture`.
 - **The script:** `script_try`, then `steps` with `said` through a stretch, `snap_lines` on the snaps' pictures,
   and `compare` with `live` for the bar. `suggest_build_words` for its build check.
+  A live `compare` counts only what the script said in play, so every snap in it must come from a run with
+  that same script loaded: a snap taken with none is refused, and `reread` (a check of a fix) never meets the bar.
 
 Older names of some of these (from before the tools were merged) are still answered for recorded scripts and the
 nightly check, each with a line on the harness's standard error saying which tool to use. They aren't listed
