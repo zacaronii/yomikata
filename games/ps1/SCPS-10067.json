@@ -192,9 +192,14 @@
       }
     }
   ],
-  "status": "auto",
+  "status": "partial",
   "sources": [
-    "yomikata scan 0.2.0 of the disc files: shift_jis 29,596 characters of prose-like text, 18,216 of them hiragana stored as single bytes"
+    "yomikata scan 0.2.0 of the disc files: shift_jis 29,596 characters of prose-like text, 18,216 of them hiragana stored as single bytes",
+    "The harness, from the game's file (PCSX ReARMed): the script games/ps1/SCPS-10067.lua, Vol. 2's with this game's TOKEN, build words and mode word, found in snaps of the first line and the first choice",
+    "Played from power-on (disc 1): Start past the opening film, Start, the first item, the controls, No to changing the hero's name; then paced on the script from the first line, pressing again where nothing is said",
+    "Each choice stopped the run before any press, looked at, and answered with its top answer (highlighted); two choices on the way, and a third where the runs ended",
+    "What the script said in play agreed with the rows read off 33 of 33 pictures, over 4 scenes (8, 11, 8 and 6), compared live, from two sessions with the same script",
+    "Calls: 30 of a budget of 32 (by the record, budget calls not counted), over two sessions; 6 of them on a first guess at the mode word, one state_save lost to a missing argument"
   ],
-  "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are ordinary two-byte Shift-JIS. `cleanup` turns it back."
+  "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are ordinary two-byte Shift-JIS. `cleanup` turns it back. In the harness: a choice is said (channel choice, as \"[choice]\", its answers unread) from the game's mode word, so a run can stop before answering it. Only the narration and the hero's lines are typed and read; the others are only spoken."
 }
