@@ -235,6 +235,8 @@ Parked at 26 of its 26 calls, again at 35 of 35, and at 45 of 45: what the scrip
   any step after it goes on pressing, so a choice could be answered blind. One paced step, last, in each call.
 - **Third session (calls 36-45, ceiling 45, the shared choice rule)**: from `yd4-park-2`, seven paced runs at K 5
   and not a line typed: the hospital, then a long talk with a doctor, all spoken. Waypoint `yd4-park-3` there.
+- **An idea, not a plan**: with the choice said from the rising count, the quiet stop (K) mostly guards prompts that
+  aren't choices. In a stretch already seen to be spoken only, a larger K might be safe and cost fewer calls.
 - **Next**: from `yd4-park-3`, paced at K 5 until lines are typed again (this stretch is long); 14 more lines are
   wanted, then `snap_lines` for the new ones and the 4 not yet compared, and `compare` over all. Vol. 4 costs far
   more calls per line than Vol. 1-3: weigh it against other games before going on.
