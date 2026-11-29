@@ -200,6 +200,27 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
+## Time Hollow (DS, YHLJ)
+
+Parked at 27 of 30 calls (3 kept): the reader works for every window seen, but the stretch played gave 22
+screens with one page each, short of the bar's 30. Script and a partial entry on branch `time-hollow`.
+
+- **Load**: melonDS DS. The title's one button (NEW GAME) takes a touch at (0.0, 0.44), before the attract film
+  starts (about 2,400 frames in). No naming: the story opens in the hero's room with a talk.
+- **The page**: whatever window shows it (the story's, an investigation's, a tutorial note), the page is copied
+  whole to 0x0207DBC0 as the window opens, before it has typed, as the script writes it: Shift-JIS with tags in
+  angle brackets (a colour, a wait for the button), rows ended by 0x0A, the page by 0x00. Each window also has a
+  plain copy of its own (the story's at 0x0207B90C, an investigation's 0x1C0 bytes after), which the reader
+  doesn't follow. Build check: the card header's copy at 0x023FFE00.
+- **The way**: after the first talk, a touch tutorial, then the room is free (touch a thing once for its icon,
+  again to look). The bed, window, shelf and desk give pages; the exit (top right of the lower screen, (0.88,
+  0.06)) answers that the room is to be left later: something not found yet must come first.
+- **The bar's snaps**: `thx-c02`..`c27` (the opening, 16 pages) and `thx-*-t2`/`thx-shelf1`/`thx-shelf3` (the
+  room), taken live with the final script.
+- **States**: `th-b` the room's first talk, `th-c` free in the room, `th-e` after the exit's answer.
+- **Next**: find what lets the room be left (the script files are `script/*.arc`, plain Shift-JIS: the room's
+  events can be read offline), then one run to the next scene and the bar over all three.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into

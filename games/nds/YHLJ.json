@@ -1,0 +1,22 @@
+{
+ "id": "YHLJ",
+ "platform": "nds",
+ "title": "タイムホロウ 奪われた過去を求めて",
+ "title_romaji": "Time Hollow: Ubawareta Kako o Motomete",
+ "versions": [
+  {
+   "header_crc32": "d5f4b8c9"
+  }
+ ],
+ "encoding": "shift_jis",
+ "unit": 1,
+ "status": "partial",
+ "sources": [
+  "The harness alone, from the game's file (docs/first-script.md): no reader's snapshots, no memory written; the DS core is melonDS DS",
+  "Found offline in snaps: the shown page, whole as its window opens, in Shift-JIS with the game's tags, at one place in main memory for every window",
+  "Played from power-on through the first scene's talk, the touch tutorial and looking round the first room; the room can't be left until something not yet found is done",
+  "The bar was not run: 22 screens with one page each over the stretch played, short of 30, when 3 calls of the budget were left",
+  "Calls: 27 of a budget of 30 (by the record)"
+ ],
+ "notes": "Read by the script games/nds/YHLJ.lua. The page a window shows is copied whole, as the script writes it, to one place in main memory; the tags are left out and a page is said once it has stood a few frames. Not looked at: who speaks, choices, the menus. The id YHLJ is the card's game code."
+}
