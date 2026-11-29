@@ -1354,8 +1354,10 @@ def test_double_cast_a_line_is_said_while_it_is_typed():
             r.read = dc_memory(token, typed)
             r.frame(frame)
             said.append([e["text"] for e in r.take("text")])
-        assert said == [[], [], [], [], ["「え、あ……ここはどこ？」"], [], [], ["仕事をするため……"], [], [], [],
-                        ["「え、あ……ここはどこ？」"]]
+        # A line with no closing bracket may go on in the next string typed (lines typed from several strings are
+        # said joined): it is said when a line opening with a bracket begins, or 20 frames on.
+        assert said == [[], [], [], [], ["「え、あ……ここはどこ？」"], [], [], [], [], [], [],
+                        ["仕事をするため……", "「え、あ……ここはどこ？」"]]
         # After a savestate the line being typed is said, once.
         r.state_loaded()
         r.frame(20)
@@ -2822,3 +2824,24 @@ def test_yarudora3_says_a_line_as_it_types_and_a_choice_once():
     with rd.Reader(yarudora3_memory(0, words=(0, 0)), platform="ps1", game_id="SCPS-10067") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps1/SCPS-10067.lua"))
+
+
+def test_double_cast_a_choice_is_said_once_from_any_of_the_modes_records():
+    """The mode is kept in 64 records 0x60 apart: a choice is said once when any of them holds the choice value,
+    and again only after none has; a line's strings typed one after another are said joined."""
+    ring = 0x80091DE8
+
+    def memory(records: dict[int, int], token=None, typed=0):
+        base = dc_memory(token, typed)
+        modes = {ring + i * 0x60: struct.pack("<I", records.get(i, 0x00A00010)) for i in range(64)}
+        return lambda a, n: modes[a][:n] if a in modes else base(a, n)
+
+    with rd.Reader(memory({}), platform="ps1", game_id="SCPS-10053") as r:
+        r.load(bundle(ROOT / "games/ps1/SCPS-10053.lua"), "SCPS-10053.lua")
+        said = []
+        for frame, records in enumerate([{}, {27: 0x000C0003}, {40: 0x00010010}, {40: 0x00010010, 3: 0x00010010},
+                                          {}, {63: 0x00010010}], 1):
+            r.read = memory(records)
+            r.frame(frame)
+            said += [(frame, e.get("channel"), e["text"]) for e in r.take("text")]
+        assert said == [(3, "choice", "[choice]"), (6, "choice", "[choice]")]
