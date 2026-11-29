@@ -24,5 +24,5 @@
     "Furoshiki's reader profile for this game (GPL-3.0; github.com/sommepo/furoshiki, station/reader/profiles/SCPS-10131.lua at 209f31d): each message window holds its page in memory as Shift-JIS",
     "yomikata scan 0.1.0 of the disc files: shift_jis 1,128, utf16le 9 characters of prose-like text"
   ],
-  "notes": "Little script reads on disc, so the scan doesn't settle the encoding. It comes from Furoshiki's profile, which reads each message window's page from memory as Shift-JIS; not yet confirmed from a memory sample of our own."
+  "notes": "Little script reads on disc, so the scan doesn't settle the encoding. It comes from Furoshiki's profile, which reads each message window's page from memory as Shift-JIS; not yet confirmed from a memory sample of our own. Not the Yarudora engine (Vol. 1-3; games/ps1/SCPS-10053.lua and SCPS-10056.lua), though from the same publisher: its disc is laid out in ST0x_01 folders (47 files) and its program is about 84 KB, against about 440 KB for Vol. 3's. So their reader doesn't carry over: the engine is unproven here, and a reader has to be found from snaps first."
 }
