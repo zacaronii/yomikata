@@ -305,14 +305,14 @@
   },
   "SCPS-10056": {
    "path": "games/ps1/SCPS-10056.json",
-   "sha256": "d200701dd0e90daa9ccacccdd9b357113f187085b958752dfef3e8a747586360",
+   "sha256": "9c41744d61e7149eda2be0c56017e818fe070c66b91f11f00d1fcf829093e884",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial"
   },
   "SCPS-10057": {
    "path": "games/ps1/SCPS-10056.json",
-   "sha256": "d200701dd0e90daa9ccacccdd9b357113f187085b958752dfef3e8a747586360",
+   "sha256": "9c41744d61e7149eda2be0c56017e818fe070c66b91f11f00d1fcf829093e884",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial",
@@ -320,14 +320,14 @@
   },
   "SCPS-10067": {
    "path": "games/ps1/SCPS-10067.json",
-   "sha256": "91582dbdc06c846edc29bfca32d0fc3812144e1cb221de9dda8b8f1df3525f28",
+   "sha256": "08884daff8ad4b3cbd153c9df07eaa5fe25ed151922581486402ba87bf10e061",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial"
   },
   "SCPS-10068": {
    "path": "games/ps1/SCPS-10067.json",
-   "sha256": "91582dbdc06c846edc29bfca32d0fc3812144e1cb221de9dda8b8f1df3525f28",
+   "sha256": "08884daff8ad4b3cbd153c9df07eaa5fe25ed151922581486402ba87bf10e061",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial",
@@ -1619,7 +1619,7 @@
   },
   "SCPS-10056": {
    "path": "scripts/ps1/SCPS-10056.lua",
-   "sha256": "bcc320cf77f4c7340240d1934549c977a492b0ed98def217b1310ab3ff4cd145",
+   "sha256": "e086e7ac73bf0719e677732b26fb063ebc572b4511c14bb8a62c27a299e5dd8a",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.2 季節を抱きしめて (Yarudora Series Vol. 2: Kisetsu o Dakishimete)",
@@ -1632,7 +1632,7 @@
   },
   "SCPS-10067": {
    "path": "scripts/ps1/SCPS-10067.lua",
-   "sha256": "1da9d3297842fce7833b36a25f7e0b6d9828d3f5494a4d15f3898c24b9bdb552",
+   "sha256": "c1e6e2e60b8d6e83d2f06929bf1b038d76dd40f20618080f78b283e59ff7f115",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.3 サンパギータ (Yarudora Series Vol. 3: Sampaguita)",
