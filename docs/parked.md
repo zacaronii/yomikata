@@ -200,6 +200,32 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
+## Zelda no Densetsu: Mugen no Sunadokei (DS, AZEJ)
+
+Parked at 25 of 30 calls (5 kept). The text's structure is found, but the calls went on the file screens. Touch
+alone works there: A does nothing on them. No page of the game itself was seen. No script yet.
+
+- **Text, offline**: Japanese/Message/*.bmg on the card, unpacked, UTF-16 (the encoding byte is 2). 32 files,
+  4,048 messages; the readings are inline as 0x1A tags (a length, FF 02 00, how many characters of base,
+  then the reading). demo.bmg (the scenes) has 341 messages. Spirit Tracks (BMG the same way) has 4,650 in 31
+  files and may share a reader later.
+- **In memory**: the file screens' BMG (mainselect.bmg) is loaded whole (its header at 0x021AEE60 in the snaps).
+  A word at 0x021B4C78 pointed at the shown message's end, its zero, once it had typed. A choice's question
+  (the name's and the hand's) had no such pointer. The words from 0x021B4F74 on point at the readings, each
+  with two 16-bit numbers. So the page is in memory whole as UTF-16; which word follows it in the game proper
+  isn't known yet.
+- **The way**: power-on; start at the title (it makes the save). Then touch, with the stick at x/128-1,
+  y/192-1 on the 256 by 384 picture:
+  1. the lower screen's middle (128, 300) closes the "file made" message;
+  2. file 1 (128, 254);
+  3. the name keyboard comes filled with the console's user name ("melonDS"): けってい (190, 368) keeps it;
+  4. the first choice (205, 304) three times: yes to the name, the right hand, yes;
+  5. file 1 (128, 254) again shows copy, delete and start.
+  The start button is at the lower screen's right (about 232, 374), not yet touched. State `zp-h` waits there.
+  Earlier states: `zp-d` file select, `zp-e` the keyboard, `zp-g` file 1 made.
+- **Next**: touch start from `zp-h`, snap the opening's pages, and find the word that follows the page there
+  (the way 0x021B4C78 did on the file screens) before a bar run.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
