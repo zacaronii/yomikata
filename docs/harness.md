@@ -30,7 +30,7 @@ catalog's rule stands, nothing of a game goes into the repository.
 
 | | |
 |---|---|
-| `status`, `games` | What is loaded, the states and waypoints kept; the library's folders and files. `status` with `core`: the core's last log lines, its warnings and errors kept apart, its memory map, how it draws, and its options (what each is, the values it takes, what was given at load; `load` with `log`: the lowest level kept in the log, so that a core's debug lines don't fill it) |
+| `status`, `games` | What is loaded, the states and waypoints kept; the library's folders and files. `status` with `core`: the core's last log lines, its warnings and errors kept apart, its memory map, how it draws, the requests it made that the harness refused (each by name, and how often: for a core that waits on something), and its options (what each is, the values it takes, what was given at load; `load` with `log`: the lowest level kept in the log, so that a core's debug lines don't fill it) |
 | `budget` | How many calls a game has had, by the record, and how many it may have; sets the most. Past it the harness takes no further call for the game |
 | `load` | A game in a core, from power-on or from a savestate (one saved here, or a reader's in the inbox). With `state` the one call leaves the game ready at that state: nothing need be run or loaded after |
 | `run` | N frames with buttons and the left stick held. With a script loaded, what it emitted on the way |
