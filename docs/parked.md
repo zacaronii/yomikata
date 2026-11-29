@@ -242,6 +242,10 @@ talk. Layton Kyouju vs Gyakuten Saiban, also Level-5's, stalled at the same mome
   software renderer (`citra_graphics_api` Software) would split it, but the core crashes (SIGSEGV) as soon as frames
   run under it from `al-b`, twice; a state saved under OpenGL may not load into it. Next, if wanted: power-on with
   the software renderer (slow, many frames to the title), or Mesa/EGL in the image looked at offline.
+- **The image's GL, looked at offline (no calls)**: llvmpipe (Mesa 25.0.7, LLVM 19), OpenGL 4.5 core, GLSL 4.50, with
+  sync objects, buffer storage, texture barrier, image load/store, separate shader objects, program binaries, clip
+  control and shadow LOD; only fragment shader interlock is missing, which Azahar uses where there is one and works
+  without. Kiseki no Kamen runs on the same context. Nothing in it points at the stall, so it stays parked.
 - **Found offline, for when it runs**: the files are in ARC0 archives (`romfs/lt6/arc/lt6_jp.fa`, `lt6_b.fa`;
   `yomikata l5` lists them). The talk text is `txt/jp/NN/<event>.xs`, XSCR scripts named by event id as
   Kamen's events are; each one's text table is at its header's word at 0x10, times 4, packed as the archive's
