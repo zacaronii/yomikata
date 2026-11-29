@@ -4881,6 +4881,21 @@ def test_a_3ds_machine_reads_the_fcram_at_the_linear_heap_and_the_heap_where_the
     assert machine.read(0x14010000, 4) == b""                              # past the FCRAM
 
 
+def test_a_core_log_line_is_filled_in_from_its_arguments():
+    """A core's printf-like log line is filled in from the words after its format: strings, integers (signed or
+    not, by their size), characters, pointers and %%; a floating-point argument shows as "?" without taking a word;
+    a format asking for more than was given keeps the rest as it is."""
+    import ctypes as C
+    from yomikata.replay.libretro import printf_like
+    name = C.create_string_buffer(b"GLES")
+    words = [C.addressof(name), 3, (1 << 32) - 2, ord("x"), 0x1234, 255]
+    assert printf_like(b"[%s] %d.%u %c %p %02X%%", words) == "[GLES] 3.4294967294 x 0x1234 FF%"
+    assert printf_like(b"%d %ld", [(1 << 32) - 1, (1 << 64) - 1]) == "-1 -1"
+    assert printf_like(b"%f then %d", [7]) == "? then 7"
+    assert printf_like(b"%d and %s", [1]) == "1 and %s"
+    assert printf_like(b"%s", [0]) == "(null)"
+
+
 def test_the_glx_shim_is_loaded_only_for_the_cores_that_need_it(tmp_path, monkeypatch):
     """PPSSPP's GLEW looks for OpenGL through GLX, which the harness's EGL context hasn't got: the shim is found
     beside the built cores for it (YOMIKATA_SHIM_DIR), for no other core, and not at all where it isn't built."""

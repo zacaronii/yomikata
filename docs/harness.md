@@ -1023,8 +1023,10 @@ into `/opt/yomikata/lib`, and the harness loads it just before this core alone: 
 questions and looks every function up through EGL (replay/libretro.py, `GLX_SHIM`).
 
 Main memory is the PSP's 32 MB at 0x08000000 (to 0x0A000000; the game's own from 0x08800000), the core's system
-RAM. It is there only once the game has started, some hundreds of frames after the load (by frame 600 for
-Kamaitachi no Yoru 2 Tokubetsu-hen); before then a read finds nothing. A script's build check reads words of the
+RAM. A game starts slowly: for Kamaitachi no Yoru 2 Tokubetsu-hen from power-on, the system RAM is there by frame
+600 (all zero), the game's program is loaded by frame 1500, and its first picture comes at about frame 1800.
+Before that the picture is black and a read finds nothing, which isn't a fault: look again later before deciding
+it doesn't run. The core's log says how far it has got (its lines come filled in: `status` with `core`). A script's build check reads words of the
 game's program (EBOOT.BIN) where the game has loaded it, so it holds once the game is running, not at power-on.
 
 ### Saturn

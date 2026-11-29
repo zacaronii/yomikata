@@ -174,8 +174,9 @@ def test_a_core_gets_its_options_defaults_and_a_log():
     assert not core._env(libretro.ENV_GET_VARIABLE, C.cast(C.pointer(asked), C.c_void_p))
     where = C.c_void_p()
     assert core._env(libretro.ENV_GET_LOG_INTERFACE, C.cast(C.pointer(where), C.c_void_p)) and where.value
-    libretro.LOG_CB(where.value)(1, b"Loading %s...\n")
-    assert core.log == ["Loading %s..."]
+    name = C.create_string_buffer(b"disc.iso")              # a core passes its arguments after the format
+    libretro.LOG_CB(where.value)(1, b"Loading %s...\n", C.addressof(name), *[0] * (libretro.LOG_ARGS - 1))
+    assert core.log == ["Loading disc.iso..."]
 
 
 def test_a_cores_warnings_are_kept_apart_and_its_log_kept_from_a_level():
@@ -184,7 +185,10 @@ def test_a_cores_warnings_are_kept_apart_and_its_log_kept_from_a_level():
     from yomikata.replay import libretro
     core = libretro.Core.__new__(libretro.Core)
     core.log = []
-    log = libretro.LOG_CB(core._log)
+    callback = libretro.LOG_CB(core._log)
+
+    def log(level, fmt):                                    # a line with nothing to fill in
+        callback(level, fmt, *[0] * libretro.LOG_ARGS)
     for k in range(250):
         log(0, b"busy\n")
     log(2, b"a service isn't there\n")
