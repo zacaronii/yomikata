@@ -619,6 +619,34 @@ def test_a_snap_name_another_games_snap_holds_is_refused(session, tmp_path):
     other.close()
 
 
+def test_steps_refuses_a_snap_name_another_game_holds_before_playing_anything(session, tmp_path):
+    """A steps call whose snaps would take a name another game's snap holds (a name given, a numbered one, one a
+    saying would get) is refused before its first frame, so that no call is spent half-way; this game's own
+    names, and names no game holds, go as before."""
+    folder = tmp_path / "scratch/snaps"
+    session.snap("bar-002")
+    session.snap("bar-said-00")
+    (tmp_path / "games/ngc/Another Made Up (Japan).iso").write_bytes(b"not a game either")
+    other = Session(session.roots, FakeMachine)
+    other.load("ngc/Another Made Up (Japan).iso", "fake_libretro.so", "ngc")
+    before = other.machine.frames
+    plan = [{"buttons": ["a"], "hold": 3, "wait": 2, "snap": True} for _ in range(4)]
+    with pytest.raises(HarnessError, match="snap named bar-002 is .*Made Up"):
+        other.steps(plan, prefix="bar")
+    assert other.machine.frames == before and not (folder / "bar-000.json").exists()
+    with pytest.raises(HarnessError, match="snap named bar-002"):
+        other.steps([{"wait": 2, "snap": "bar-002"}])
+    other.reader = object()                                     # a loaded script: sayings would be snapped
+    with pytest.raises(HarnessError, match="bar-said-00"):
+        other.steps([{"wait": 2}], prefix="bar", said={"after": 0})
+    other.reader = None
+    assert other.machine.frames == before
+    out = other.steps(plan, prefix="theirs")
+    assert [row.get("snap") for row in out["steps"]] == [f"theirs-{k:03d}" for k in range(4)]
+    assert "steps" in session.steps(plan, prefix="bar")         # the game that holds the names: as before
+    other.close()
+
+
 def test_steps_in_one_call_with_snaps_and_a_sheet(session, tmp_path):
     kind, out, png = session.steps([{"buttons": ["a"], "hold": 3, "wait": 2, "snap": True, "shot": True},
                                     {"until": {"limit": 100, "address": "0x80000100", "size": 2}, "shot": True},
