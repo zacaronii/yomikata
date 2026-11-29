@@ -2670,3 +2670,28 @@ def test_pocket_monsters_black_shares_whites_reader_with_its_own_build():
     with rd.Reader(white_memory(message, printers), platform="nds", game_id="IRBJ") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/nds/IRBJ.lua"))
+
+
+def clannad_memory(line: str, words=(0x2484111C, 0xAC620208)):
+    """What Clannad's script looks at: the build's two words and the window's line, its length before it."""
+    raw = line.encode("utf-16-le")
+    return sparse({0x08804100: struct.pack("<I", words[0]), 0x08810000: struct.pack("<I", words[1]),
+                   0x08900210: struct.pack("<I", len(line)) + raw + bytes(64)})
+
+
+def test_clannad_says_a_line_once_it_has_stood_still():
+    """The line grows as it types: nothing is said until it has stood unchanged for 30 frames, then it is said once,
+    however long it stands; a line said again later is said again only after another line came between. Another
+    build refuses."""
+    moments = ["\u3042"] * 3 + ["\u3042\u3044"] * 3 + ["\u3042\u3044\u3046"] * 40 + ["\u304b"] * 35 + ["\u3042\u3044\u3046"] * 31
+    with rd.Reader(clannad_memory(""), platform="psp", game_id="ULJM05338") as r:
+        r.load(bundle(ROOT / "games/psp/ULJM05338.lua"), "ULJM05338.lua")
+        said = []
+        for frame, line in enumerate(moments, 1):
+            r.read = clannad_memory(line)
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+        assert said == ["\u3042\u3044\u3046", "\u304b", "\u3042\u3044\u3046"]
+    with rd.Reader(clannad_memory("", words=(0, 0)), platform="psp", game_id="ULJM05338") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/psp/ULJM05338.lua"))
