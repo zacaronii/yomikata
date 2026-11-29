@@ -71,6 +71,13 @@
    "encoding": "table",
    "status": "partial"
   },
+  "BXOJ": {
+   "path": "games/nds/BXOJ.json",
+   "sha256": "1c5488d991f97804fc63db8cbc7690634493d055d43af95086b90ac9feea631f",
+   "platform": "nds",
+   "encoding": "utf16le",
+   "status": "partial"
+  },
   "CGB-AAUJ": {
    "path": "games/gbc/CGB-AAUJ.json",
    "sha256": "e3d1b85c887f110fd743bc59e65bc960a735ef3e37c51d764c2d19c717d022ab",
@@ -1140,6 +1147,19 @@
      "sha256": "1a5620f8fba999c37f84c21b7951a01d0911e2596c0b2f39bea5a351a5cc0b7d"
     }
    }
+  },
+  "BXOJ": {
+   "path": "scripts/nds/BXOJ.lua",
+   "sha256": "aab6ef1bdda71e900e5ddb99c6cfb787701654b49d0b7ea0688c681ae7669e3c",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "逆転検事2 (Gyakuten Kenji 2)",
+   "reads": "the message window's page once it has typed out",
+   "builds": [
+    "fe9319e7"
+   ],
+   "needs": [],
+   "data": {}
   },
   "CGB-AAUJ": {
    "path": "scripts/gbc/CGB-AAUJ.lua",

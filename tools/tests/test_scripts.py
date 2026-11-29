@@ -2515,3 +2515,34 @@ def test_ghost_trick_says_the_page_its_word_has_passed():
                    data={"tbl": tbl}) as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/nds/BGTJ.lua"))
+
+
+def kenji2_memory(pages: dict, header: bytes = b"GYAKUKEN2\0\0\0BXOJ"):
+    """What Gyakuten Kenji 2's script looks at: the message windows' pages (window number to text, UTF-16, each
+    window 0x31C bytes after the one before) and the card's header the console keeps at the top of main memory."""
+    chunks = {0x023FFE00: header}
+    for k in range(3):
+        text = pages.get(k, "")
+        chunks[0x020D928C + k * 0x31C] = text.encode("utf-16-le") + bytes(0x31C - 2 * len(text))
+    return sparse(chunks)
+
+
+def test_gyakuten_kenji_2_says_a_window_page_once_it_has_stood():
+    """A window's page is said once it has stood 45 frames, in whichever window it is, its rows kept, the game's
+    wide space given as an ideographic one and its own marks left out; a page still typing, or a pause shorter
+    than 45 frames, says nothing; the same page standing on isn't said twice; another build's card refuses."""
+    moments = ([({0: "あい"}, 10), ({0: "あいう\nかき"}, 50), ({0: "あいう\nかき"}, 50), ({}, 5),
+                ({1: "さし＿す"}, 30), ({1: "さし＿すせ"}, 46)])
+    with rd.Reader(kenji2_memory({}), platform="nds", game_id="BXOJ") as r:
+        r.load(bundle(ROOT / "games/nds/BXOJ.lua"), "BXOJ.lua")
+        said, frame = [], 0
+        for pages, frames in moments:
+            for _ in range(frames):
+                frame += 1
+                r.read = kenji2_memory(pages)
+                r.frame(frame)
+                said += [e["text"] for e in r.take("text")]
+        assert said == ["あいう\nかき", "さし　すせ"]
+    with rd.Reader(kenji2_memory({}, header=b"GYAKUKEN2\0\0\0BXOE"), platform="nds", game_id="BXOJ") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/nds/BXOJ.lua"))

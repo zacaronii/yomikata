@@ -1,0 +1,22 @@
+{
+ "id": "BXOJ",
+ "platform": "nds",
+ "title": "逆転検事2",
+ "title_romaji": "Gyakuten Kenji 2",
+ "versions": [
+  {
+   "header_crc32": "fe9319e7"
+  }
+ ],
+ "encoding": "utf16le",
+ "unit": 2,
+ "status": "partial",
+ "sources": [
+  "The harness alone, from the game's file (docs/first-script.md): no reader's snapshots, no memory written; the DS core is melonDS DS",
+  "Found offline in snaps: the text in UTF-16 (a line's kana found as UTF-16 where Shift-JIS and the first game's codes found nothing), each message window an object in main memory keeping its page as it types",
+  "Played from power-on through the first case's opening: the arrival and the speech, the park with the detective, a woman in the crowd, and the case's briefing",
+  "What the script said in play agreed with the rows read off 33 of 33 pictures, over 3 scenes (14, 6 and 13), compared live. The opening's quick pages were left out: each was said once it had stood, when the next was already on screen",
+  "Calls: 24 of a budget of 30 (by the record), 10 of them on two runs whose readings the final script changed (a second window, then its place)"
+ ],
+ "notes": "Read by the script games/nds/BXOJ.lua. Each message window keeps its page in UTF-16 as it types; a page is said once it has stood 45 frames. The game's wide space (U+FF3F) is given as U+3000, its own marks (U+E000-U+F8FF) left out. Not looked at: who speaks, choices, the investigation's menus, the court record. The id BXOJ is the card's game code."
+}
