@@ -200,6 +200,30 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
+## Kamaitachi no Yoru 2 Tokubetsu-hen (PSP, ULJM05110)
+
+Parked at 14 of 17 calls (3 kept; 15 approved, then 2 more for one look past the name). The reader works
+(games/psp/ULJM05110.lua over lib/kamaitachi2.lua, the PS2 game's reader). But the bar needs story past the
+heroine's naming keyboard, which comes a few screens after the hero's and wasn't seen.
+
+- **Same program as the PS2 game**: PSP_GAME/USRDIR/SCENARIO/scenario.sn4 (header "Scen") holds 35,491 Shift-JIS
+  pieces between 0x02 and 0x03. In play it is loaded whole into user memory (from 0x08400000; 35,504 pieces in
+  all).
+- **Found by structure** in snaps of the opening's narration, taken with no script:
+  - AT 0x091C6600: of the words pointing into the program, the one that stood inside the piece being typed, then
+    just past the pieces on screen, then further on.
+  - The names at AT+0x0C and AT+0x19, as on the PS2.
+  - Build check: 0x08804100 = 0x244466AC and 0x08910000 = 0x8FA30010 (the game's code), which hold once the game
+    has loaded, not at power-on.
+- **Start**: PPSSPP starts slowly (docs/harness.md, PSP): the first picture comes about 1800 frames after the load.
+  Then start, and circle through the title and the opening's narration.
+- **The hero's name**: the keyboard comes filled with the hero's default name. State `kp-b` waits there with five
+  kana typed after it (a slip): cross five times deletes them, triangle finishes, and the confirmation needs up,
+  then circle (its cursor starts on no). The story goes on from there.
+- **Next**: the heroine's keyboard. The program uses her name (0x0E) six pieces after that point, after a long
+  stretch of commands, most likely her keyboard: expect it a few screens on. Her default is stored (AT+0x19), so
+  triangle should keep it, as for the hero; look at it before pressing. Then the story, for the bar.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
