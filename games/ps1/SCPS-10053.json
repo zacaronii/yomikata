@@ -196,7 +196,11 @@
   "sources": [
     "yomikata scan 0.2.0 of the disc files: shift_jis 30,538 characters of prose-like text, 18,724 of them hiragana stored as single bytes",
     "Furoshiki's reader profile for this game (GPL-3.0; github.com/sommepo/furoshiki, station/reader/profiles/SCPS-10053.lua at 209f31d): the script keeps its hiragana as single bytes; the lines under the film are off until the game's own setting turns them on",
-    "The harness alone, from the game's file (docs/first-script.md): the script games/ps1/SCPS-10053.lua, its 20 lines of the opening and the first scene each compared with the picture taken just after"
+    "The harness alone, from the game's file (docs/first-script.md): the script games/ps1/SCPS-10053.lua, its 20 lines of the opening and the first scene each compared with the picture taken just after",
+    "The harness, again from the game's file: the script with a choice said (channel choice, \"[choice]\") from the game's mode, watched in all 64 of its records, and the strings of a line typed one after another said joined",
+    "Played from the state dc-line1 (the opening's first line, saved earlier in the harness), paced on the script, pressing again where nothing is said; each choice stopped the run before any press, looked at, and answered with its top answer (highlighted)",
+    "What the script said in play agreed with the rows read off 29 of 30 pictures, over 3 scenes (4, 10 and 16), compared live; the one that doesn't is a quote that goes on, after a press, on the same screen: the script says only its new part",
+    "Calls: 14 of a budget of 20 (by the record, budget calls not counted), one session"
   ],
-  "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are two-byte Shift-JIS. `cleanup` turns it back. Read by the script SCPS-10053.lua: a scene is a list of strings and the script reads a line while the game types it. The narration and the protagonist's lines are read; the other characters' lines, only spoken in what was played, and choices are not. The lines setting (各種設定, 表示, 台詞設定) made no difference to those in play."
+  "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are two-byte Shift-JIS. `cleanup` turns it back. The script reads the narration and the protagonist's lines as the game types them; the other characters' lines are only spoken. A choice is said as \"[choice]\" (its answers unread); a menu shown again just after an answer is not said again. A quote continued after a press on the same screen is said in its new part only."
 }
