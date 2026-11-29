@@ -31,10 +31,12 @@
   "Choices: a second replay through 19 choices of two to five answers; the count read right at all 19, and question, answers and cursor were compared with the screenshot at six",
   "Choices: the cells traced frame by frame through three choices; the count is 0 except from a choice's first answer until one is picked",
   "The harness from power-on (pcsx_rearmed, no memory card): the title, a card slot, no to making the game's file, on without a card, the default sex and name; the script unchanged",
-  "What the script said in play agreed with the rows read off 46 of 46 pictures, compared live, before the first story's first choice",
-  "The 46 are the club room's opening in three stretches (10, 24 and 12) told apart by their pictures: one place, not three",
   "Rows follow the script's lines: a column the game wraps by itself is joined, and every character was read off the picture",
-  "Calls: 36 of a budget of 37 (by the record), over four sessions; the first went to a waypoint that turned out to be in the attract demo"
+  "What the script said in play agreed with the rows read off 63 of 63 pictures, compared live, a choice's answers among them",
+  "Scenes: arriving in the club room (34), the stories beginning over shots of the school building (12, the same room's narration), and the first story, Iwashita's (17, to its first choice)",
+  "Two sessions with the same script, unchanged: the first to the choice of whose story to hear, the second from a waypoint there through that story's first lines",
+  "A choice's rows are its answers without the number before each, which isn't in memory",
+  "Calls: 46 of a budget of 46 (by the record), over five sessions; the first went to a waypoint that turned out to be in the attract demo"
  ],
  "notes": "In memory the script is plain Shift-JIS with CRLF line ends, a full-width yen sign and p at each page end, and a choice's answers as bare strings among its instructions. The stretch being shown is laid out into a buffer of 16-bit cells at 0x80061858 (the Shift-JIS code as a little-endian number, 0x0D0A for a line break, 0x0000 at the end), which the layout reads. u32 at 0x80060D00: 0 while text appears, 2 waiting at a line end, 3 waiting at a page end. Text is vertical, 13 characters to a column. A choice has a layout of its own: the answers are read where they lie in the script."
 }
