@@ -122,14 +122,16 @@ end)
 reader.on_frame(function()
     -- A choice: said once as it comes up, so that a run paced on the script can stop before a press answers it.
     -- Its answers aren't read (they turn round on screen, and nothing found yet points at them).
+    -- The lines are looked at all the same: the mode word still says choice for a moment after one is answered,
+    -- while the next line types (and while a choice is up, no line is being typed).
     if mem.u32(MODE) == CHOOSING then
         if not choosing then
             choosing, choices = true, choices + 1
             reader.emit{ text = "[choice]", channel = "choice", id = "choice-" .. choices }
         end
-        return
+    else
+        choosing = false
     end
-    choosing = false
     local at = mem.u32(TOKEN)
     if not at or at < RAM or at >= RAM_END then
         said = nil
@@ -149,7 +151,9 @@ reader.on_frame(function()
         return
     end
     said = at
-    local line = halfkana.fold(text.sjis(bytes)):gsub("^\u{3000}+", "")
+    -- The game draws a note and a heart where its codes are 0x81CB and 0x81B8 (in Shift-JIS an arrow and the
+    -- sign for "is in"): they are given as it draws them.
+    local line = halfkana.fold(text.sjis(bytes)):gsub("^\u{3000}+", ""):gsub("\u{21D2}", "\u{266A}"):gsub("\u{2208}", "\u{2661}")
     if line ~= "" then
         reader.emit{ text = line, id = text.hash(line) }
     end
