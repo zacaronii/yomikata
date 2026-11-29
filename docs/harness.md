@@ -864,7 +864,8 @@ script's cost is known: the number of calls from the first to the comparison tha
 A call is written as it begins (`ok` still null) and again with its answer, the two lines sharing a `call` id,
 and read as one. So a call whose process dies in it (out of memory, or a core the harness gives up on) is in
 the record all the same, as a call that failed (`died`), and counts against the budget. A call counts itself
-from its start: `budget`'s own answer includes it.
+from its start. `budget` itself is bookkeeping, not play: it is in the record but never counted, so setting or
+raising a budget costs nothing.
 
 A comparison by scenes leaves its outcome with its call (whether the bar was met, on how many screens and
 scenes: counts only), and `yomikata calls <scratch> --trend` prints, for each game in the order they were

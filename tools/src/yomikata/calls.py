@@ -8,7 +8,8 @@ from .harness.record import entries as _entries
 
 
 def summary(path: Path) -> list[dict]:
-    """A row for each game, in the order first met: calls, the runs of the harness they came in, how many
+    """A row for each game, in the order first met: calls (`budget` calls left out: setting a budget isn't
+    play, though they stay under tools), the runs of the harness they came in, how many
     failed, when the first and the last were made, the seconds the tools ran, and the calls by tool. Calls made
     with no game loaded go under no game (None)."""
     games: dict = {}
@@ -16,7 +17,7 @@ def summary(path: Path) -> list[dict]:
         row = games.setdefault(entry.get("game"), {"game": entry.get("game"), "calls": 0, "sessions": set(), "failed": 0,
                                                    "first": entry.get("at"), "last": entry.get("at"), "seconds": 0.0,
                                                    "tools": {}})
-        row["calls"] += 1
+        row["calls"] += 0 if entry["tool"] == "budget" else 1    # bookkeeping, not play: never counted
         row["sessions"].add(entry.get("session"))
         row["failed"] += 0 if entry.get("ok", True) else 1
         row["last"] = entry.get("at") or row["last"]
@@ -42,7 +43,7 @@ def trend(path: Path) -> list[dict]:
     game never compared by scenes has no bar yet, and its row counts everything so far."""
     games: dict = {}
     for entry in _entries(path.read_text(encoding="utf-8")):
-        if entry.get("game"):
+        if entry.get("game") and entry.get("tool") != "budget":
             games.setdefault(entry["game"], []).append(entry)
     rows = []
     for game, entries in games.items():

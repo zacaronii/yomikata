@@ -434,7 +434,8 @@ class Session:
           "`yomikata calls` sums), over every run of the harness; every answer of every tool carries it as "
           "`calls_so_far`. Given `calls`, sets the most the game may have in all: at that many the harness "
           "takes no further call for the game (this one aside) until the number is raised. Set it when a "
-          "game is begun, to what was agreed; raise it only when whoever set it has said so.",
+          "game is begun, to what was agreed; raise it only when whoever set it has said so. This call is "
+          "bookkeeping: it is in the record but never counted against the budget.",
           calls=("integer", "the most calls the game may have in the record, in all (0 or less: no budget)", False),
           game=("string", "path of the game under the library (default: the loaded game)", False))
     def budget(self, calls: int | None = None, game: str = "") -> dict:
@@ -864,10 +865,21 @@ class Session:
                 due.pop(0)
                 name = self.snap(f"{prefix}-said-{len(taken):02d}")["snap"]
                 taken.append({"snap": name, "frame": machine.frames})
-                if said_shot and len(shots) < MAX_SHOTS and machine.picture() is not None:
-                    shots.append((f"s{len(taken) - 1}", self._picture()))
+                if said_shot and machine.picture() is not None:
+                    self._keep_shot(shots, (f"s{len(taken) - 1}", self._picture()))
         self.each_frame = on_frame
         return taken
+
+    _shots_dropped = 0
+
+    def _keep_shot(self, shots: list, shot: tuple) -> None:
+        """A picture for the sheet. Past MAX_SHOTS the newest takes the last place, so the sheet always ends on
+        the picture where the call stopped (the look at an unseen screen); the ones between are left out."""
+        if len(shots) < MAX_SHOTS:
+            shots.append(shot)
+        else:
+            shots[-1] = shot
+            self._shots_dropped += 1
 
     @tool("Several moves in one call: each step holds buttons for a few frames, then waits (a number of frames, "
           "or until something happens: a place in memory changes, the script says something, the picture "
@@ -904,6 +916,7 @@ class Session:
     def steps(self, steps: list, prefix: str = "step", columns: int = 4, scale: float = 1.0,
               on: dict | None = None, said: dict | None = None, fight: dict | None = None):
         machine, prefix = self._need(), self._name(prefix)
+        self._shots_dropped = 0
         if said is not None:
             if self.reader is None:
                 raise HarnessError("no script is loaded to say anything: call script_try first")
@@ -1057,16 +1070,16 @@ class Session:
                     # Nothing said in the wait: the step's picture is taken (to see where the game has gone), and
                     # no step after it is played.
                     row["stopped"] = "limit"
-                    if step.get("shot") and len(shots) < MAX_SHOTS and machine.picture() is not None:
-                        shots.append((str(number), self._picture()))
+                    if step.get("shot") and machine.picture() is not None:
+                        self._keep_shot(shots, (str(number), self._picture()))
                     done.append(row)
                     left = len(queue)                   # the steps after this one
                     break
                 if step.get("snap") and "every" not in step:
                     name = step["snap"] if isinstance(step["snap"], str) else label
                     row["snap"] = self.snap(name)["snap"]
-                if step.get("shot") and len(shots) < MAX_SHOTS and machine.picture() is not None:
-                    shots.append((str(number), self._picture()))
+                if step.get("shot") and machine.picture() is not None:
+                    self._keep_shot(shots, (str(number), self._picture()))
                 done.append(row)
                 if not answer:
                     if "until_event" in step and came(step["until_event"], before):
@@ -1086,7 +1099,8 @@ class Session:
                **({"stopped": why, "left": left} if why in ("time", "quiet") else {}),
                **({"fights": fights} if fight else {}),
                **({"said": taken_said} if said is not None else {}),
-               **({"events": events} if self.reader is not None else {})}
+               **({"events": events} if self.reader is not None else {}),
+               **({"pictures_left_out": self._shots_dropped} if self._shots_dropped else {})}
         return ("both", out, self._png(self._sheet(shots, columns, scale))) if shots else out
 
     @tool("The picture on screen now, as a PNG.", scale=("number", "enlarge or shrink it, e.g. 0.5", False))
