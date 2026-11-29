@@ -449,10 +449,10 @@
   },
   "SLPM-65550": {
    "path": "games/ps2/SLPM-65550.json",
-   "sha256": "93a7e755bcb1ca5300b3abc99d17a880742e12320a1d6996d306b68651b61fe8",
+   "sha256": "5388783717107b9b5f874d6250aec06f5d982f5c31205b7e8a1ad4b3a7a9396f",
    "platform": "ps2",
-   "encoding": "unknown",
-   "status": "auto"
+   "encoding": "shift_jis",
+   "status": "partial"
   },
   "SLPM-65597": {
    "path": "games/ps2/SLPM-65597.json",
@@ -1776,6 +1776,19 @@
      "sha256": "f9644d025790fa363fd959bda7797f71c1cb93873754917fbef9cf005e623103"
     }
    }
+  },
+  "SLPM-65550": {
+   "path": "scripts/ps2/SLPM-65550.lua",
+   "sha256": "9c4a73bca4258b443163804a9de8bb91ca995ed0e70f03a9bae7a930421b484e",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "Remember11 -the age of infinity- (Remember11: The Age of Infinity)",
+   "reads": "the message window's line and its speaker",
+   "builds": [
+    "SLPM-65550"
+   ],
+   "needs": [],
+   "data": {}
   },
   "SLPM-66513": {
    "path": "scripts/ps2/SLPM-66513.lua",
