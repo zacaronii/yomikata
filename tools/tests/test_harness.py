@@ -5156,3 +5156,51 @@ def test_load_with_pace_realtime_gives_the_core_its_pace(tmp_path):
     s.load("3ds/Made Up (Japan).3ds", "fake_libretro.so", "3ds")
     assert seen[-1] == {}
     s.close()
+
+
+class DiscMachine(FakeMachine):
+    """FakeMachine with two discs, as a core that gives its disk control does."""
+
+    def __init__(self, *a):
+        super().__init__(*a)
+        from yomikata.replay.libretro import DISC_OPTION
+        self.index, self.changes = int(self.options.get(DISC_OPTION, 0)), []
+
+    def disc_info(self):
+        return {"count": 2, "index": self.index, "labels": ["Disc 1", "Disc 2"]}
+
+    def disc(self, index, frames):
+        if not 0 <= index < 2:
+            raise RuntimeError(f"no disc {index}: the core has 2")
+        self.run(frames, set(), (0.0, 0.0))
+        self.index = index
+        self.run(frames, set(), (0.0, 0.0))
+        self.changes.append(index)
+
+
+def test_disc_changes_the_disc_and_keeps_it_in_the_way(tmp_path):
+    """load(disc=…) passes the disc to start on as a harness option; `disc` changes it, runs the tray's frames, and is
+    kept in the way (route) as a move; status shows the discs; a machine without discs refuses it."""
+    from yomikata.harness.session import DISC_FRAMES
+    from yomikata.replay.libretro import DISC_OPTION
+    for name in ("games/ps1", "cores", "inbox", "scratch"):
+        (tmp_path / name).mkdir(parents=True)
+    (tmp_path / "games/ps1/Made Up (Japan).m3u").write_text("Made Up (Disc 1).chd\nMade Up (Disc 2).chd\n")
+    (tmp_path / "cores/fake_libretro.so").write_bytes(b"not a core")
+    roots = Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch")
+    s = Session(roots, lambda *a: DiscMachine(*a))
+    s.load("ps1/Made Up (Japan).m3u", "fake_libretro.so", "ps1", disc=1)
+    assert s.loaded[3] == {DISC_OPTION: "1"} and s.status()["discs"]["index"] == 1
+    before = s.machine.frames
+    out = s.disc(0)
+    assert out["discs"]["index"] == 0 and s.machine.frames == before + 2 * DISC_FRAMES
+    assert s.route["moves"][-1] == {"disc": 0, "frames": DISC_FRAMES}
+    with pytest.raises(HarnessError):
+        s.disc(5)
+    s.close()
+    s = Session(roots, lambda *a: FakeMachine(*a))
+    s.load("ps1/Made Up (Japan).m3u", "fake_libretro.so", "ps1")
+    with pytest.raises(HarnessError):
+        s.disc(1)
+    assert "discs" not in s.status()
+    s.close()
