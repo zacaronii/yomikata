@@ -71,6 +71,13 @@
    "encoding": "table",
    "status": "partial"
   },
+  "C32J": {
+   "path": "games/nds/C32J.json",
+   "sha256": "108fad3ca3e44a0b92e6455a2ef414c049adceecdd0a49a188ed45e37e346f6b",
+   "platform": "nds",
+   "encoding": "table",
+   "status": "partial"
+  },
   "CGB-AAUJ": {
    "path": "games/gbc/CGB-AAUJ.json",
    "sha256": "e3d1b85c887f110fd743bc59e65bc960a735ef3e37c51d764c2d19c717d022ab",
@@ -1138,6 +1145,24 @@
     "tbl": {
      "path": "games/nds/BGTJ.tbl",
      "sha256": "1a5620f8fba999c37f84c21b7951a01d0911e2596c0b2f39bea5a351a5cc0b7d"
+    }
+   }
+  },
+  "C32J": {
+   "path": "scripts/nds/C32J.lua",
+   "sha256": "413026b4281a55854d39c577e106890b0ea518d44b683e693764f2cd0e5636d7",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "逆転検事 (Gyakuten Kenji)",
+   "reads": "the message window's page as it begins",
+   "builds": [
+    "dc12e9e0"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/nds/C32J.tbl",
+     "sha256": "4c6dd00bcada37466dbb10efabbf542d70ded516ceff440620a4afa28b4a7a54"
     }
    }
   },
