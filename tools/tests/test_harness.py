@@ -4881,6 +4881,27 @@ def test_a_3ds_machine_reads_the_fcram_at_the_linear_heap_and_the_heap_where_the
     assert machine.read(0x14010000, 4) == b""                              # past the FCRAM
 
 
+def test_the_glx_shim_is_loaded_only_for_the_cores_that_need_it(tmp_path, monkeypatch):
+    """PPSSPP's GLEW looks for OpenGL through GLX, which the harness's EGL context hasn't got: the shim is found
+    beside the built cores for it (YOMIKATA_SHIM_DIR), for no other core, and not at all where it isn't built."""
+    from yomikata.replay.libretro import SHIM_PATH, glx_shim
+    monkeypatch.setenv("YOMIKATA_SHIM_DIR", str(tmp_path))
+    assert glx_shim(Path("/cores/ppsspp_libretro.so")) is None                   # not built: no shim
+    (tmp_path / SHIM_PATH).write_bytes(b"")
+    assert glx_shim(Path("/cores/ppsspp_libretro.so")) == tmp_path / SHIM_PATH
+    assert glx_shim(Path("/cores/azahar_fcram_libretro.so")) is None
+    assert glx_shim(Path("/cores/melondsds_libretro.so")) is None
+
+
+def test_ppsspp_is_loaded_with_the_options_that_let_it_run_here():
+    """The harness gives PPSSPP the OpenGL backend (its own choice crashes here, and none never starts the game), a
+    Japanese console's language and confirm button, and UMD timing that doesn't follow the host's clock."""
+    from yomikata.harness.session import CORE_OPTIONS
+    options = CORE_OPTIONS["ppsspp_libretro.so"]
+    assert options["ppsspp_backend"] == "opengl" and options["ppsspp_io_timing_method"] != "Host"
+    assert options["ppsspp_language"] == "Japanese" and options["ppsspp_button_preference"] == "Circle"
+
+
 def test_a_memory_map_sent_again_replaces_the_one_before():
     """A core may describe its memory again while running (Azahar patched: when the game makes its heaps): the
     host's environment callback replaces the stored map each time, not only at load, and reads follow the new one."""

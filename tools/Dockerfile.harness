@@ -41,6 +41,15 @@ RUN git clone --filter=blob:none https://github.com/azahar-emu/azahar /src/azaha
     && mkdir -p /out && cp "$(find build -name 'azahar_libretro.so' | head -1)" /out/azahar_fcram_libretro.so \
     && sha256sum /out/*.so
 
+# The GLX shim (tools/cores/glx-egl-shim.c) for cores whose GLEW looks for OpenGL through GLX (PPSSPP's), which the
+# EGL context here hasn't got: answers GLEW's GLX questions and looks functions up through EGL. The harness loads it
+# only before such a core (replay/libretro.py, GLX_SHIM).
+FROM python:3.12-slim AS shim
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev && rm -rf /var/lib/apt/lists/*
+COPY tools/cores/glx-egl-shim.c /src/glx-egl-shim.c
+RUN mkdir -p /out && cc -shared -fPIC -O2 -Wall -Werror -o /out/glx-egl-shim.so /src/glx-egl-shim.c -ldl \
+    && sha256sum /out/*.so
+
 FROM ${BASE}
 USER 0
 # Mesa's software OpenGL through EGL, for cores that draw with the graphics card (the CPU does the drawing);
@@ -52,7 +61,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=cores /out/ /opt/yomikata/cores/
 COPY --from=azahar /out/ /opt/yomikata/cores/
-ENV YOMIKATA_BUILT_CORES=/opt/yomikata/cores
+COPY --from=shim /out/ /opt/yomikata/lib/
+ENV YOMIKATA_BUILT_CORES=/opt/yomikata/cores YOMIKATA_SHIM_DIR=/opt/yomikata/lib
 ENV EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe HOME=/scratch/home
 USER 99:100
 WORKDIR /scratch

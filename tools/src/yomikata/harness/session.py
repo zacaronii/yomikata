@@ -72,7 +72,12 @@ WHOLE_ONLY = ("fc", "fds", "gb", "gbc", "sfc", "pce", "pce-cd")
 # thread sync left Low, the picture falls some frames behind memory (a page snapped as it stands shows half
 # typed); High keeps it with the frame.
 CORE_OPTIONS = {"mupen64plus_next_libretro.so": {"mupen64plus-rdp-plugin": "angrylion",
-                                                 "mupen64plus-angrylion-sync": "High"}}
+                                                 "mupen64plus-angrylion-sync": "High"},
+                # PPSSPP: OpenGL (its "auto" crashes in load_game here, and with no backend the game never
+                # starts); the console's language Japanese and its confirm button Circle, as a Japanese PSP has
+                # them; UMD reads timed the same way each run, not by the host's clock ("Host").
+                "ppsspp_libretro.so": {"ppsspp_backend": "opengl", "ppsspp_language": "Japanese",
+                                       "ppsspp_button_preference": "Circle", "ppsspp_io_timing_method": "Fast"}}
 MAX_POKE = 256                  # bytes in one write
 WARM_FRAMES = 30                # frames a core runs from power-on before `load` takes it to a state
 CHUNK = 30                      # frames run between two looks at the clock, when nothing is watched
