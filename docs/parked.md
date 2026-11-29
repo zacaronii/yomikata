@@ -202,7 +202,7 @@ opening's dialogue).
 
 ## Layton Kyouju to Choubunmei A no Isan (3DS, CTR-P-AL6J)
 
-Parked at 15 of 50 calls (35 kept): the game stalls on this core right after a new game is started, before any
+Parked at 15 of 50 calls (35 kept); 7 more on 2026-11-29 (22 in the record): the game stalls on this core right after a new game is started, before any
 talk. Layton Kyouju vs Gyakuten Saiban, also Level-5's, stalled at the same moment.
 
 - **Load**: `azahar_fcram_libretro.so`, title id 00040000000C0200. Power-on reaches the title in about 35 waits of
@@ -215,9 +215,15 @@ talk. Layton Kyouju vs Gyakuten Saiban, also Level-5's, stalled at the same mome
   `head.lt6` (38 KB) at the touch, after which it stalls. Lvs Gyakuten Saiban writes `head.vs1` and stalls the
   same way; Kiseki no Kamen writes `head.lt5` and goes on to its first talk on the same core. No extdata is made
   by any of the three.
-- **Open**: what the new-game path waits on (the opening film, .moflex with .bcstm audio, or a service the HLE
-  answers without a word). Genkan is to try a new game in the Azahar app: if it goes on there, compare that
-  app's settings with the core's (audio and DSP first); if not, the game is blocked on this emulator.
+- **Not the game, and not two of the core's settings** (2026-11-29, 7 calls, 22 in all): in the standalone Azahar
+  app Isan and Lvs Gyakuten Saiban both reach their name entry within 10 s of a new game (Genkan, on the Thor).
+  The core's options match the app's defaults except the renderer (OpenGL here, by need), the system language
+  (English) and the save location (libretro's). The core rebuilt with Azahar's libretro write count fixed
+  (`tools/cores/azahar-write-count.patch`) still stalls, and so does the same core with the system language
+  Japanese: black from the first picture after the touch, 1,800 frames each.
+- **Open**: what differs on the libretro path itself: the OpenGL renderer (the opening film, .moflex with
+  .bcstm audio, is drawn through it), libretro's file layer and save location, or the frontend's applets. Next,
+  offline: what the game's code calls between the touch and the stall.
 - **Found offline, for when it runs**: the files are in ARC0 archives (`romfs/lt6/arc/lt6_jp.fa`, `lt6_b.fa`;
   `yomikata l5` lists them). The talk text is `txt/jp/NN/<event>.xs`, XSCR scripts named by event id as
   Kamen's events are; each one's text table is at its header's word at 0x10, times 4, packed as the archive's
