@@ -1,22 +1,27 @@
 {
-  "id": "ULJM05338",
-  "aliases": [
-    "ULJM05339"
-  ],
-  "platform": "psp",
-  "title": "CLANNAD",
-  "title_romaji": "Clannad",
-  "encoding": "utf16le",
-  "hooks": [
-    {
-      "address": "0x0880F240",
-      "register": "a0",
-      "charset": "utf16le"
-    }
-  ],
-  "status": "partial",
-  "sources": [
-    "Hook adapted from LunaHook's PPSSPP table (GPL-3.0), LunaTranslator src/NativeImpl/LunaHook/LunaHook/emulators/ppsspp_1.cpp"
-  ],
-  "notes": "Both discs. Ported into Genkan from a published hook; not yet confirmed in play with Genkan."
+ "id": "ULJM05338",
+ "aliases": [
+  "ULJM05339"
+ ],
+ "platform": "psp",
+ "title": "CLANNAD",
+ "title_romaji": "Clannad",
+ "encoding": "utf16le",
+ "hooks": [
+  {
+   "address": "0x0880F240",
+   "register": "a0",
+   "charset": "utf16le"
+  }
+ ],
+ "status": "partial",
+ "sources": [
+  "Hook adapted from LunaHook's PPSSPP table (GPL-3.0), LunaTranslator src/NativeImpl/LunaHook/LunaHook/emulators/ppsspp_1.cpp",
+  "The harness, from the game's file (disc 1): no reader's snapshots, no memory written; the PSP core is PPSSPP, which the harness waits for to start the game (docs/harness.md, PSP)",
+  "Found by structure in snaps of the opening: the line in the window copied, as it types, into a buffer at a fixed address, its length in characters the word before it",
+  "Played from power-on: the title, NEW GAME (no save is made), the dream, the walk to school, the hill below the gate and the first lines in the classroom",
+  "What the script said in play agreed with the rows read off 84 of 84 pictures, over 4 scenes (13, 24, 43 and 4), compared live; the snaps were taken 20 frames after each saying. One more saying, a blank, came at the date card between the hill and the classroom, which has no window",
+  "Calls: 18 of a budget of 20 (by the record), 3 of them on a run whose reader said each line as it typed and was fixed"
+ ],
+ "notes": "Both discs. Ported into Genkan from a published hook; not yet confirmed in play with Genkan. Read in the harness by the script games/psp/ULJM05338.lua (disc 1 only): the window's line, UTF-16 at 0x08900214, said once it has stood unchanged for 30 frames. A speaker's name is part of the line, as on screen; a line the window wraps keeps its break and the indent of the second row. Not read: choices, menus."
 }

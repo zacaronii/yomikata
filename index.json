@@ -932,14 +932,14 @@
   },
   "ULJM05338": {
    "path": "games/psp/ULJM05338.json",
-   "sha256": "f8bed0baab4b8fa99767a714598435713a1ab5edf065e6075691e40c34aa3387",
+   "sha256": "764ee9e9c423d5fd1a465927497beccacab95ef69bb3b656fbfa2cc59dae3057",
    "platform": "psp",
    "encoding": "utf16le",
    "status": "partial"
   },
   "ULJM05339": {
    "path": "games/psp/ULJM05338.json",
-   "sha256": "f8bed0baab4b8fa99767a714598435713a1ab5edf065e6075691e40c34aa3387",
+   "sha256": "764ee9e9c423d5fd1a465927497beccacab95ef69bb3b656fbfa2cc59dae3057",
    "platform": "psp",
    "encoding": "utf16le",
    "status": "partial",
@@ -2284,6 +2284,19 @@
    "reads": "the story's text as it is typed, a sentence at a time, with its furigana",
    "builds": [
     "ULJM05110"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "ULJM05338": {
+   "path": "scripts/psp/ULJM05338.lua",
+   "sha256": "b01d8ccc949d9e76d871cce4420fec1fda63b4052f4bedff3d6725ed31c1c922",
+   "platform": "psp",
+   "runtime": 1,
+   "title": "CLANNAD (Clannad, disc 1)",
+   "reads": "the message window's line once it is up",
+   "builds": [
+    "ULJM05338"
    ],
    "needs": [],
    "data": {}
