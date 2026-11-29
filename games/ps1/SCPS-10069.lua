@@ -30,29 +30,50 @@ if mem.u32(0x80013808) ~= 0x0C004B96 or mem.u32(0x800395C4) ~= 0x0C00D396 then
     error("this script is for another build of the game", 0)
 end
 
-local said -- the line last said, by where it is
+local said -- the string last taken, by where it is
+local pending = {} -- the strings of a line typed so far, one after another
+local quiet = 0 -- frames since the last of them began to type
+local QUIET = 20 -- frames with no new string before the line is said (its strings began 5 or 6 frames apart)
 local choosing = false -- a choice is up, and has been said
 local choices = 0
 
+-- A line on screen can be typed from several strings, one after another, with no wait between: the game's own
+-- line breaks, the text running on across them. They are said as one line: once one ends with a closing bracket,
+-- once no new one has begun for QUIET frames, or before a choice or a line that opens with a bracket.
+local OPENS = { ["『"] = true, ["「"] = true }
+local CLOSES = { ["』"] = true, ["」"] = true }
+
+local function say_pending()
+    if #pending > 0 then
+        local line = table.concat(pending)
+        pending = {}
+        reader.emit{ text = line, id = text.hash(line) }
+    end
+end
+
 reader.on_state_loaded(function()
     reader.forget()
-    said, choosing = nil, false
+    said, pending, quiet, choosing = nil, {}, 0, false
 end)
 
 reader.on_frame(function()
     -- A choice: said once as it comes up, so that a run paced on the script can stop before a press answers it.
     -- Its answers aren't read (they turn round on screen, and nothing found yet points at them).
     -- The lines are looked at all the same: the mode word still says choice for a moment after one is answered,
-    -- while the next line may type (and while a choice is up, no line is being typed). That catches some lines
-    -- typed straight after an answer, not all (in Vol. 2 a line typed after one answer was on screen and not said,
-    -- TOKEN and TYPING being elsewhere for it).
+    -- while the next line may type (and while a choice is up, no line is being typed). In Vol. 2 a line typed
+    -- after one answer was on screen and not said, TOKEN and TYPING being elsewhere for it.
     if mem.u32(MODE) == CHOOSING then
         if not choosing then
+            say_pending()
             choosing, choices = true, choices + 1
             reader.emit{ text = "[choice]", channel = "choice", id = "choice-" .. choices }
         end
     else
         choosing = false
+    end
+    quiet = quiet + 1
+    if quiet >= QUIET then
+        say_pending()
     end
     local at = mem.u32(TOKEN)
     if not at or at < RAM or at >= RAM_END then
@@ -73,8 +94,16 @@ reader.on_frame(function()
         return
     end
     said = at
-    local line = halfkana.fold(text.sjis(bytes)):gsub("^\u{3000}+", "")
-    if line ~= "" then
-        reader.emit{ text = line, id = text.hash(line) }
+    local piece = halfkana.fold(text.sjis(bytes)):gsub("^\u{3000}+", "")
+    if piece == "" then
+        return
+    end
+    if OPENS[piece:sub(1, 3)] then
+        say_pending()
+    end
+    pending[#pending + 1] = piece
+    quiet = 0
+    if CLOSES[piece:sub(-3)] then
+        say_pending()
     end
 end)

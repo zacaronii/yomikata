@@ -2775,3 +2775,40 @@ def test_yarudora2_says_a_choice_once_as_it_comes_up():
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps1/SCPS-10056.lua"))
 
+
+
+def yarudora4_memory(mode: int, strings: list[bytes] = (), at: int = -1, typed_into: int = 1,
+                     words=(0x0C004B96, 0x0C00D396)):
+    """What Yarudora Vol. 4's script looks at: the build's two words, the mode word, and a scene's strings laid one
+    after another from 0x80188A00 with TOKEN on string `at` (none if -1) and TYPING `typed_into` bytes into it."""
+    base, blob, starts = 0x80188A00, b"", []
+    for s in strings:
+        starts.append(base + len(blob))
+        blob += s + b"\0"
+    token = starts[at] if at >= 0 else 0
+    return sparse({0x80013808: struct.pack("<I", words[0]), 0x800395C4: struct.pack("<I", words[1]),
+                   0x800A5BE8: struct.pack("<I", mode), 0x8013224C: struct.pack("<I", token),
+                   0x801FFE00: struct.pack("<I", token + typed_into if at >= 0 else 0), base: blob + bytes(32)})
+
+
+def test_yarudora4_says_a_line_typed_from_several_strings_as_one():
+    """A line typed from three strings one after another is said once, joined, when its closing bracket is typed;
+    a line whose strings stop without a closing bracket is said once nothing new has begun for 20 frames; a choice
+    says what is pending first, then itself once; another build refuses."""
+    enc = lambda t: t.encode("cp932")
+    strings = [enc("『あ"), enc("い"), enc("う』"), enc("『か"), b"#!"]
+    line, film, choice = 0x000C0003, 0x00A00010, 0x00010010
+    moments = ([(film, -1)] + [(line, 0)] * 5 + [(line, 1)] * 5 + [(line, 2)] * 3 + [(line, 4)] * 3
+               + [(line, 3)] * 3 + [(line, 4)] * 25 + [(choice, -1)] * 3 + [(film, -1)])
+    with rd.Reader(yarudora4_memory(film, strings), platform="ps1", game_id="SCPS-10069") as r:
+        r.load(bundle(ROOT / "games/ps1/SCPS-10069.lua"), "SCPS-10069.lua")
+        said = []
+        for frame, (mode, at) in enumerate(moments, 1):
+            r.read = yarudora4_memory(mode, strings, at)
+            r.frame(frame)
+            said += [(frame, e.get("channel"), e["text"]) for e in r.take("text")]
+    assert said == [(12, "dialogue", "『あいう』"), (38, "dialogue", "『か"),
+                    (46, "choice", "[choice]")]
+    with rd.Reader(yarudora4_memory(0, words=(0, 0)), platform="ps1", game_id="SCPS-10069") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/ps1/SCPS-10069.lua"))
