@@ -202,7 +202,7 @@ opening's dialogue).
 
 ## Yarudora Series Vol. 4: Yukiwari no Hana (PlayStation, SCPS-10069)
 
-Parked at 26 of its 26 calls, and again at 35 of 35: what the script said agreed with the rows read off 12 of 12 pictures, over 3 scenes
+Parked at 26 of its 26 calls, again at 35 of 35, and at 45 of 45: what the script said agreed with the rows read off 12 of 12 pictures, over 3 scenes
 (6, 3 and 3), compared live; the bar wants 30. Branch `parked-yd4`, script `games/ps1/SCPS-10069.lua` with its test
 (not for merging until the bar is met).
 
@@ -233,9 +233,11 @@ Parked at 26 of its 26 calls, and again at 35 of 35: what the script said agreed
   differs only in the choice; the entry's sources must say so. The shared rule says the rename prompt too (one record).
 - **A steps call can't hold two paced steps**: a stop (quiet or an event) skips only the rest of its own step, and
   any step after it goes on pressing, so a choice could be answered blind. One paced step, last, in each call.
-- **Next**: with the same script, from `yd4-park-2`, paced at K 5 (about 14 more lines: this stretch is long and
-  mostly spoken, so perhaps 5-6 runs), a state at each choice; `snap_lines` for the new screens and the 4 above,
-  `compare` over all: about 10 calls.
+- **Third session (calls 36-45, ceiling 45, the shared choice rule)**: from `yd4-park-2`, seven paced runs at K 5
+  and not a line typed: the hospital, then a long talk with a doctor, all spoken. Waypoint `yd4-park-3` there.
+- **Next**: from `yd4-park-3`, paced at K 5 until lines are typed again (this stretch is long); 14 more lines are
+  wanted, then `snap_lines` for the new ones and the 4 not yet compared, and `compare` over all. Vol. 4 costs far
+  more calls per line than Vol. 1-3: weigh it against other games before going on.
 
 ## Tools to build when needed
 
