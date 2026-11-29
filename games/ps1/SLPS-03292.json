@@ -31,5 +31,5 @@
   "Two choices on the way, each answered with its first answer (the second on the script's own choice event): a route that can be played again",
   "Calls: 13 of a budget of 14 (by the record), in one session"
  ],
- "notes": "The script doesn't read on disc in a standard encoding; in memory it is Shift-JIS. Both discs boot the same executable. later movies, the load and options screens and the second disc are unchecked. In play the game sometimes lets a press on a finished line go by: a step that presses again when nothing is said moves it on."
+ "notes": "The script doesn't read on disc in a standard encoding; in memory it is Shift-JIS. Both discs boot the same executable. Later movies and the load and options screens are unchecked. Disc 2 boots from the playlist and starts its own story; there the script said 28 whole lines of one scene, its first choice among them, each matching the picture (not bar-confirmed). In play the game sometimes lets a press on a finished line go by: a step that presses again when nothing is said moves it on."
 }
