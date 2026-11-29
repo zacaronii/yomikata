@@ -198,9 +198,9 @@
   "The harness, from the game's file (PCSX ReARMed): the script games/ps1/SCPS-10056.lua, Double Cast's with this game's TOKEN, build words and a choice said from the game's mode word",
   "Played from power-on (disc 1): Start, the title, the first item, the controls, the opening film; then paced on the script, pressing again where nothing is said (lines only spoken wait for a press too)",
   "Each choice stopped the run before any press, looked at, and answered with its top answer (highlighted); six choices on the way",
-  "What the script said in play agreed with the rows read off 31 of 31 pictures, over 3 scenes (7, 10 and 14), compared live",
-  "Rows were read off the pictures: two marks the game draws as a note and a heart the script gives as other signs, on 5 lines, each still agreeing",
-  "Calls: 35 of a budget of 35 (by the record, budget calls not counted), over six sessions"
+  "Checked again with the script as it is now (the line after an answer looked at, the note and heart as drawn): the same way from the first line, the same six choices each looked at and answered with its top answer",
+  "What the script said in play agreed with the rows read off 32 of 32 pictures, over 3 scenes (7, 10 and 15), compared live; one line more than the first check (after the sixth choice)",
+  "Calls: 46 of a budget of 46 (by the record, budget calls not counted), over eight sessions, 11 of them the check again"
  ],
- "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are ordinary two-byte Shift-JIS. `cleanup` turns it back. In the harness: a choice is said (channel choice, as \"[choice]\", its answers unread) from the game's mode word, so a run can stop before answering it. A line typed in the moment after a choice is answered can go unsaid, while the mode word still says choice."
+ "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are ordinary two-byte Shift-JIS. `cleanup` turns it back. In the harness: a choice is said (channel choice, as \"[choice]\", its answers unread) from the game's mode word, so a run can stop before answering it. Some lines typed straight after a choice is answered aren't said (one in the first scene, after the third choice): the words the script follows are elsewhere for them."
 }

@@ -60,7 +60,9 @@ reader.on_frame(function()
     -- A choice: said once as it comes up, so that a run paced on the script can stop before a press answers it.
     -- Its answers aren't read (they turn round on screen, and nothing found yet points at them).
     -- The lines are looked at all the same: the mode word still says choice for a moment after one is answered,
-    -- while the next line types (and while a choice is up, no line is being typed).
+    -- while the next line may type (and while a choice is up, no line is being typed). That catches some lines
+    -- typed straight after an answer, not all: after one choice of the first scene the line typed is on screen and
+    -- not said, TOKEN and TYPING being elsewhere for it (a deeper call, as Double Cast's notes have it).
     if mem.u32(MODE) == CHOOSING then
         if not choosing then
             choosing, choices = true, choices + 1
