@@ -405,8 +405,9 @@ class Session:
     @tool("What is loaded and where things are: the game, the frame count, saved states and snaps, the script. "
           "With `core`, what the core itself says: its last log lines, its last warnings and errors (kept apart, "
           "so that its debug lines don't push them out), the memory map it gave (each stretch's "
-          "address and length), and why a drawing context was refused, if one was: for a new core or console, "
-          "or a game that shows nothing",
+          "address and length), why a drawing context was refused, if one was, and which of the core's requests "
+          "to the frontend were refused, and how often: for a new core or console, or a game that shows nothing "
+          "or stops",
           core=("boolean", "also the core's log, memory map, drawing context and options: what each is, the "
                             "values it takes, what was given at load (default false)", False))
     def status(self, core: bool = False) -> dict:
@@ -421,6 +422,7 @@ class Session:
                            "memory_map": [[f"0x{start:X}", length] for start, length, *_ in getattr(lib, "maps", []) or []][:64],
                            **({"gl_error": lib.gl_error} if getattr(lib, "gl_error", None) else {}),
                            "drawing": "opengl" if getattr(lib, "gl", None) is not None else "software",
+                           "refused": lib.refusals() if hasattr(lib, "refusals") else [],
                            "pace": getattr(lib, "pace", "fast")}
             try:
                 out["core"]["options"] = self.machine.core_options()

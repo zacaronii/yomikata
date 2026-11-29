@@ -215,6 +215,21 @@ def test_touch_answers_the_pointer_at_the_sticks_place():
     assert core._input(0, P, 0, 2) == 0 and core._input(0, P, 0, 0) == 0
 
 
+def test_a_core_s_refused_requests_are_counted_by_name():
+    """What the harness doesn't give a core is refused and counted, by the command's number and name, with libretro's
+    experimental flag kept apart: so a core that waits on something can be told from the list."""
+    from yomikata.replay import libretro
+    core = libretro.Core.__new__(libretro.Core)
+    core.options, core.variables, core._defaults, core.log, core.refused = {}, {}, {}, [], {}
+    assert not core._env(45, None)                              # GET_VFS_INTERFACE
+    assert not core._env(45, None)
+    assert not core._env(libretro.ENV_EXPERIMENTAL | 47, None)  # GET_AUDIO_VIDEO_ENABLE, asked as experimental
+    assert not core._env(999, None)
+    assert core.refusals() == [{"command": 45, "name": "GET_VFS_INTERFACE", "times": 2},
+                               {"command": 999, "name": "?", "times": 1},
+                               {"command": 47, "name": "GET_AUDIO_VIDEO_ENABLE", "experimental": True, "times": 1}]
+
+
 def test_pace_realtime_sleeps_to_the_cores_rate_and_does_not_burst_to_catch_up():
     """With pace realtime each frame waits until it is due at the core's fps; a frame far behind (more than
     PACE_SLACK frames) starts the clock again instead of running the missed frames at once."""
