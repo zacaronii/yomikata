@@ -5130,3 +5130,29 @@ def test_a_psp_game_that_never_starts_fails_the_load(tmp_path, monkeypatch):
     s = psp_session(tmp_path, Never)
     with pytest.raises(HarnessError, match="didn't start"):
         s.load("psp/Made Up (Japan).iso", "ppsspp_libretro.so", "psp")
+
+
+def test_load_with_pace_realtime_gives_the_core_its_pace(tmp_path):
+    """load(pace="realtime") passes the pace as an option of the harness's own (so repeats and waypoints keep it); a
+    pace it doesn't know is refused, and none given leaves the options as they were."""
+    from yomikata.replay.libretro import PACE_OPTION
+    for name in ("games/3ds", "cores", "inbox", "scratch"):
+        (tmp_path / name).mkdir(parents=True)
+    (tmp_path / "games/3ds/Made Up (Japan).3ds").write_bytes(b"not a game")
+    (tmp_path / "cores/fake_libretro.so").write_bytes(b"not a core")
+    seen = []
+
+    def make(core_path, game, platform, system_dir, options):
+        seen.append(dict(options))
+        return FakeMachine(core_path, game, platform, system_dir, options)
+    roots = Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch")
+    s = Session(roots, make)
+    s.load("3ds/Made Up (Japan).3ds", "fake_libretro.so", "3ds", pace="realtime")
+    assert seen[-1] == {PACE_OPTION: "realtime"} and s.loaded[3] == {PACE_OPTION: "realtime"}
+    s.close()
+    s = Session(roots, make)
+    with pytest.raises(HarnessError):
+        s.load("3ds/Made Up (Japan).3ds", "fake_libretro.so", "3ds", pace="slow")
+    s.load("3ds/Made Up (Japan).3ds", "fake_libretro.so", "3ds")
+    assert seen[-1] == {}
+    s.close()

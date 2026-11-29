@@ -422,7 +422,8 @@ class Session:
                            "memory_map": [[f"0x{start:X}", length] for start, length, *_ in getattr(lib, "maps", []) or []][:64],
                            **({"gl_error": lib.gl_error} if getattr(lib, "gl_error", None) else {}),
                            "drawing": "opengl" if getattr(lib, "gl", None) is not None else "software",
-                           "refused": lib.refusals() if hasattr(lib, "refusals") else []}
+                           "refused": lib.refusals() if hasattr(lib, "refusals") else [],
+                           "pace": getattr(lib, "pace", "fast")}
             try:
                 out["core"]["options"] = self.machine.core_options()
             except Exception:                   # a core with no options to give, or a machine that keeps none
@@ -546,9 +547,13 @@ class Session:
                              "core's own again (default 2; 0 to stand exactly on the state)", False),
           log=("string", "the lowest level of the core's own log kept in status(core)'s `log`: debug (the "
                          "default), info, warn or error; its warnings and errors are kept apart whatever this is",
-               False))
+               False),
+          pace=("string", "fast (the default: frames run as fast as they come) or realtime: no faster than the "
+                          "core's own rate, as on a display, for a game that waits on something that takes real "
+                          "time. Kept by repeats and waypoints, like options. Realtime calls take that long: 60 "
+                          "frames a second", False))
     def load(self, game: str, core: str, platform: str, state: str = "", options: dict | None = None,
-             settle: int = 2, log: str = "") -> dict:
+             settle: int = 2, log: str = "", pace: str = "") -> dict:
         if self.make_machine is None:
             raise HarnessError("this harness has no cores")
         game_path, core_path = self.roots.inside("games", game), self.roots.core(core)
@@ -566,6 +571,11 @@ class Session:
             if log not in LOG_LEVELS:
                 raise HarnessError(f"log is one of: {', '.join(LOG_LEVELS)}")
             options[LOG_OPTION] = log
+        if pace:
+            from ..replay.libretro import PACE_OPTION, PACES
+            if pace not in PACES:
+                raise HarnessError(f"pace is one of: {', '.join(PACES)}")
+            options[PACE_OPTION] = pace
         self.machine = self.make_machine(core_path, self._unpacked(game_path), platform,
                                          self.roots.system or self.roots.scratch / "system",
                                          {str(k): str(v) for k, v in (options or {}).items()})

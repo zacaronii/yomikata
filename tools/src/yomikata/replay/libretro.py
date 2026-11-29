@@ -76,6 +76,11 @@ def printf_like(fmt: bytes, words) -> str:
 # `log`: a core that logs much at debug level would push a warning out of the last 200 lines.
 LOG_LEVELS = {"debug": 0, "info": 1, "warn": 2, "error": 3}
 LOG_OPTION = "yomikata_log"
+# `pace`: "realtime" runs frames no faster than the core's own rate (its fps), sleeping between them, as a frontend on
+# a display does; by default they run as fast as they come. A frame late by more than PACE_SLACK frames isn't caught
+# up with a burst: the clock starts again from it.
+PACE_OPTION, PACES = "yomikata_pace", ("fast", "realtime")
+PACE_SLACK = 2
 ENV_SET_HW_RENDER, ENV_SET_MEMORY_MAPS, ENV_GET_PREFERRED_HW_RENDER = 14, 36, 56
 # Names of environment commands (libretro.h), for telling which ones a core asked for and was refused.
 ENV_NAMES = {1: "SET_ROTATION", 2: "GET_OVERSCAN", 3: "GET_CAN_DUPE", 6: "SET_MESSAGE", 7: "SHUTDOWN",
@@ -222,6 +227,8 @@ class Core:
         self.system_dir = str(system_dir or tempfile.mkdtemp(prefix="yomikata-system-")).encode()
         options = dict(options or {})
         self.log_level = LOG_LEVELS[options.pop(LOG_OPTION, "debug")]
+        self.pace = options.pop(PACE_OPTION, "fast")
+        self._due: float | None = None                       # when the next frame is due, with pace realtime
         self.options = {k.encode(): v.encode() for k, v in options.items()}
         self.held: set[str] = set()
         self.stick: tuple[float, float] = (0.0, 0.0)        # the left stick, each way from -1 to 1 (up is -1)
@@ -441,8 +448,22 @@ class Core:
     def run(self, frames: int = 1, hold: set[str] | None = None, stick: tuple[float, float] = (0.0, 0.0)) -> None:
         self.held, self.stick = set(hold or ()), stick
         for _ in range(frames):
+            if self.pace == "realtime":
+                self._wait_for_frame()
             self.lib.retro_run()
         self.held, self.stick = set(), (0.0, 0.0)
+
+    def _wait_for_frame(self, clock=None, sleep=None) -> None:
+        """With pace realtime: sleeps until the next frame is due at the core's fps."""
+        import time
+        clock, sleep = clock or time.monotonic, sleep or time.sleep
+        period = 1.0 / (self.fps or 60.0)
+        now = clock()
+        if self._due is None or now - self._due > PACE_SLACK * period:
+            self._due = now                                 # the first frame, or far behind: start the clock again
+        elif self._due > now:
+            sleep(self._due - now)
+        self._due += period
 
     def ram(self) -> bytes:
         ptr = self.lib.retro_get_memory_data(MEMORY_SYSTEM_RAM)
