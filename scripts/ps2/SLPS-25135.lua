@@ -5,7 +5,22 @@
 -- reader: no hooks
 -- reader: no layout the text is drawn over the whole picture, and where isn't looked into
 
--- How the game keeps what it shows.
+-- How the game keeps what it shows: lib/kamaitachi2.lua.
+
+local __loaded, __module = {}, {}
+local function require(name)
+    local value = __loaded[name]
+    if value == nil then
+        local make = __module[name] or error("module " .. name .. " isn't in this script", 2)
+        value = make()
+        if value == nil then value = true end
+        __loaded[name] = value
+    end
+    return value
+end
+__module["lib.kamaitachi2"] = function()
+-- The story's text of Kamaitachi no Yoru 2 (Kangoku-jima no Warabe-uta), on the PS2 and in the PSP's
+-- Tokubetsu-hen: one story program, loaded whole, each version at its own addresses.
 --
 -- The story is a program of its own, loaded whole: commands of a few bytes, labels, and among them the text,
 -- each piece Shift-JIS between a byte 0x02 and a byte 0x03. Nothing copies a piece anywhere as it is shown:
@@ -33,17 +48,15 @@
 -- Not covered: choices; a piece of one character that a host which doesn't see every frame steps over;
 -- menus and the memory card's messages.
 
-local AT = 0x01F575C8 -- word: where the story's program has got to
-local LOW, HIGH = 0x01000000, 0x02000000 -- the program lies somewhere in here
+local kamaitachi2 = {}
+
+local AT, LOW, HIGH -- the word where the story's program has got to, and where the program may lie (the game's)
 local STX, ETX, ROW, READINGS, READ = 0x02, 0x03, 0x04, 0x06, 0x07
 local NAMES = { [0x0D] = 0x0C, [0x0E] = 0x19 } -- a name's command -> where the name is, from AT
 local MOST = 600 -- bytes of a piece
 local NEAR = 8 -- bytes from a piece's end to where AT stands after it
 local STILL = 3 -- ticks AT stands before what has gathered is said
 
-if mem.u32(0x00100084) ~= 0x0C074E50 or mem.u32(0x00175CF4) ~= 0x0C05D048 then
-    error("this script is for another build of the game", 0)
-end
 
 --- The piece that ends with the 0x03 at place `e` of `bytes`: where its text begins there, or nil.
 local function begins(bytes, e)
@@ -173,107 +186,122 @@ local function name(command)
     return bytes and text.sjis(bytes) or ""
 end
 
-local gathered = {} -- the pieces since the last text said: { first, last, text, reading }
-local seen = {} -- where the pieces gathered or last said begin
-local stood, before = 0, nil
+--- Reads the story as it is typed: `at` the word where the program has got to, `low` and `high` where the
+--- program may lie. A game script calls it once, after its build check.
+function kamaitachi2.read(at, low, high)
+    AT, LOW, HIGH = at, low, high
+    local gathered = {} -- the pieces since the last text said: { first, last, text, reading }
+    local seen = {} -- where the pieces gathered or last said begin
+    local stood, before = 0, nil
 
-reader.on_state_loaded(function()
-    reader.forget()
-    gathered, seen, stood, before = {}, {}, 0, nil
-end)
+    reader.on_state_loaded(function()
+        reader.forget()
+        gathered, seen, stood, before = {}, {}, 0, nil
+    end)
 
---- Adds a piece's text to what is being built: its first characters under the readings waiting, if any.
-local function add(built, shown, readings)
-    local at = 1
-    for _, over in ipairs(readings) do
-        local next = utf8.offset(shown, 2, at)
-        if not next then
-            break
+    --- Adds a piece's text to what is being built: its first characters under the readings waiting, if any.
+    local function add(built, shown, readings)
+        local at = 1
+        for _, over in ipairs(readings) do
+            local next = utf8.offset(shown, 2, at)
+            if not next then
+                break
+            end
+            built:add_ruby(shown:sub(at, next - 1), over)
+            at = next
         end
-        built:add_ruby(shown:sub(at, next - 1), over)
-        at = next
+        built:add(shown:sub(at))
     end
-    built:add(shown:sub(at))
+
+    reader.on_frame(function()
+        local at = mem.u32(AT)
+        if not at or at < LOW or at >= HIGH then
+            gathered, seen, stood, before = {}, {}, 0, nil
+            return
+        end
+        local first, last, bytes = piece(at)
+        if first and not seen[first] then
+            -- A piece AT wasn't seen walking through (it was up before the script looked, or a press brought
+            -- it up at once) may be the end of a text in several pieces: those just before it were shown with it.
+            local found = { { first = first, last = last, bytes = bytes } }
+            if at > last then
+                for _ = 1, 24 do
+                    local f, l, b = piece(found[1].first - 1, 26)
+                    if not f or seen[f] or l >= found[1].first - 1 or not between(l, found[1].first) then
+                        break
+                    end
+                    table.insert(found, 1, { first = f, last = l, bytes = b })
+                end
+            end
+            for _, part in ipairs(found) do
+                -- A name as it is typed out is filled up to twelve bytes with "!".
+                local shown = text.sjis(#part.bytes == 12 and part.bytes:gsub("!+$", "") or part.bytes)
+                if not shown:find("\u{FFFD}", 1, true) then
+                    if #gathered == 0 then
+                        seen = {} -- a new text begins: the one before may come again later, and is then said again
+                    end
+                    seen[part.first] = true
+                    gathered[#gathered + 1] = { first = part.first, last = part.last, text = shown,
+                                                reading = reading(part.first, part.last) }
+                end
+            end
+        end
+        if at == before then
+            stood = stood + 1
+        else
+            stood, before = 0, at
+        end
+        if stood ~= STILL or #gathered == 0 then
+            return
+        end
+        local built, key, readings, previous, first_reading = reader.builder(), {}, {}, nil, nil
+        -- A name the text begins with: its command stands alone before the first piece.
+        local lead = mem.read(gathered[1].first - 3, 2)
+        if lead and #lead == 2 and NAMES[lead:byte(2)] and (lead:byte(1) == 0 or lead:byte(1) == ETX) then
+            built:add(name(lead:byte(2)))
+        end
+        for _, part in ipairs(gathered) do
+            key[#key + 1] = part.first
+            if part.reading then
+                readings[#readings + 1] = part.text
+                first_reading = first_reading or part
+            else
+                -- Rows and a name between this piece and the one before it (the readings between aside).
+                local rows, named = nil, nil
+                if previous then
+                    rows, named = between(previous.last, (first_reading or part).first)
+                end
+                if rows and rows > 0 then
+                    built:add("\n")
+                end
+                if named then
+                    built:add(name(named))
+                end
+                first_reading = nil
+                add(built, part.text, readings)
+                readings, previous = {}, part
+            end
+        end
+        local after = gathered[#gathered].last + 2
+        local trail = mem.u8(after)
+        if trail and NAMES[trail] and at > after then
+            built:add(name(trail))
+        end
+        gathered = {}
+        local shown = built:text()
+        if shown:find("%S") then
+            reader.emit{ text = shown, ruby = built:ruby(), channel = "dialogue",
+                         id = text.hash(table.concat(key, " ") .. shown) }
+        end
+    end)
 end
 
-reader.on_frame(function()
-    local at = mem.u32(AT)
-    if not at or at < LOW or at >= HIGH then
-        gathered, seen, stood, before = {}, {}, 0, nil
-        return
-    end
-    local first, last, bytes = piece(at)
-    if first and not seen[first] then
-        -- A piece AT wasn't seen walking through (it was up before the script looked, or a press brought
-        -- it up at once) may be the end of a text in several pieces: those just before it were shown with it.
-        local found = { { first = first, last = last, bytes = bytes } }
-        if at > last then
-            for _ = 1, 24 do
-                local f, l, b = piece(found[1].first - 1, 26)
-                if not f or seen[f] or l >= found[1].first - 1 or not between(l, found[1].first) then
-                    break
-                end
-                table.insert(found, 1, { first = f, last = l, bytes = b })
-            end
-        end
-        for _, part in ipairs(found) do
-            -- A name as it is typed out is filled up to twelve bytes with "!".
-            local shown = text.sjis(#part.bytes == 12 and part.bytes:gsub("!+$", "") or part.bytes)
-            if not shown:find("\u{FFFD}", 1, true) then
-                if #gathered == 0 then
-                    seen = {} -- a new text begins: the one before may come again later, and is then said again
-                end
-                seen[part.first] = true
-                gathered[#gathered + 1] = { first = part.first, last = part.last, text = shown,
-                                            reading = reading(part.first, part.last) }
-            end
-        end
-    end
-    if at == before then
-        stood = stood + 1
-    else
-        stood, before = 0, at
-    end
-    if stood ~= STILL or #gathered == 0 then
-        return
-    end
-    local built, key, readings, previous, first_reading = reader.builder(), {}, {}, nil, nil
-    -- A name the text begins with: its command stands alone before the first piece.
-    local lead = mem.read(gathered[1].first - 3, 2)
-    if lead and #lead == 2 and NAMES[lead:byte(2)] and (lead:byte(1) == 0 or lead:byte(1) == ETX) then
-        built:add(name(lead:byte(2)))
-    end
-    for _, part in ipairs(gathered) do
-        key[#key + 1] = part.first
-        if part.reading then
-            readings[#readings + 1] = part.text
-            first_reading = first_reading or part
-        else
-            -- Rows and a name between this piece and the one before it (the readings between aside).
-            local rows, named = nil, nil
-            if previous then
-                rows, named = between(previous.last, (first_reading or part).first)
-            end
-            if rows and rows > 0 then
-                built:add("\n")
-            end
-            if named then
-                built:add(name(named))
-            end
-            first_reading = nil
-            add(built, part.text, readings)
-            readings, previous = {}, part
-        end
-    end
-    local after = gathered[#gathered].last + 2
-    local trail = mem.u8(after)
-    if trail and NAMES[trail] and at > after then
-        built:add(name(trail))
-    end
-    gathered = {}
-    local shown = built:text()
-    if shown:find("%S") then
-        reader.emit{ text = shown, ruby = built:ruby(), channel = "dialogue",
-                     id = text.hash(table.concat(key, " ") .. shown) }
-    end
-end)
+return kamaitachi2
+end
+local kamaitachi2 = require("lib.kamaitachi2")
+
+if mem.u32(0x00100084) ~= 0x0C074E50 or mem.u32(0x00175CF4) ~= 0x0C05D048 then
+    error("this script is for another build of the game", 0)
+end
+
+kamaitachi2.read(0x01F575C8, 0x01000000, 0x02000000)
