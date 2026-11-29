@@ -2576,3 +2576,56 @@ def test_gyakuten_kenji_2_says_a_window_page_once_it_has_stood():
     with rd.Reader(kenji2_memory({}, header=b"GYAKUKEN2\0\0\0BXOE"), platform="nds", game_id="BXOJ") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/nds/BXOJ.lua"))
+
+
+def white_message(text: list) -> bytes:
+    """A message as Pocket Monsters White keeps it: its length in words, the pair 0xD2EC 0xB6F8, then the words
+    (a str for its characters, an int for one word) and 0xFFFF."""
+    words = [w for part in text for w in ([ord(c) for c in part] if isinstance(part, str) else [part])]
+    body = b"".join(w.to_bytes(2, "little") for w in words)
+    return len(words).to_bytes(2, "little") + b"\xEC\xD2\xF8\xB6" + body + b"\xFF\xFF"
+
+
+def white_memory(message: bytes, printers: dict, header: bytes = b"POKEMON W\0\0\0IRAJ"):
+    """What Pocket Monsters White's script looks at: a message at 0x02200000 (its text from 0x02200006), the
+    window printers (the heap's mark "tcbl.c", and 0x2C on, the word pointing into the message, as {where the
+    mark is: what the word holds}) and the card's header the console keeps at the top of main memory."""
+    ram = bytearray(0x400000)       # the whole of main memory: the script looks through it for the marks
+    def put(at: int, data: bytes):
+        ram[at - 0x02000000:at - 0x02000000 + len(data)] = data
+    put(0x023FFE00, header)
+    put(0x02200000, message)
+    for at, points in printers.items():
+        put(at, b"tcbl.c" + bytes(0x26) + points.to_bytes(4, "little"))
+    def read(address: int, size: int) -> bytes:
+        start = address - 0x02000000
+        return bytes(ram[start:start + size]) if 0 <= start < len(ram) else b""
+    return read
+
+
+def test_pocket_monsters_white_says_the_window_rows_once_a_page_has_typed():
+    """Once the printer's word stands just past a wait (0xF000 0xBE0x 0) or on the message's end, the window's
+    last two rows since it was cleared are said; a page still typing says nothing. A new message that stops at
+    the same address as the last page said is still said; of two printers, the one whose word moves is followed;
+    another build's card refuses."""
+    first = white_message(["あい", 0xFFFE, "うえ", 0xF000, 0xBE00, 0, "おか", 0xF000, 0xBE01, 0, "きく"])
+    second = white_message(["さし", 0xFFFE, "すせ", 0xF000, 0xBE00, 0, "そた", 0xF000, 0xBE01, 0, "ちつ"])
+    text = 0x02200006
+    past_scroll, past_clear, at_end = text + 2 * 8, text + 2 * 13, text + 2 * 15
+    old, new = 0x02100000, 0x02180000
+    moments = [(first, {old: text + 4}), (first, {old: past_scroll}), (first, {old: past_clear}),
+               (first, {old: at_end}), (second, {old: at_end}),
+               (second, {old: at_end, new: text + 2}), (second, {old: at_end, new: past_scroll})]
+    with rd.Reader(white_memory(first, {}), platform="nds", game_id="IRAJ") as r:
+        r.load(bundle(ROOT / "games/nds/IRAJ.lua"), "IRAJ.lua")
+        said, frame = [], 0
+        for message, printers in moments:
+            for _ in range(40):
+                frame += 1
+                r.read = white_memory(message, printers)
+                r.frame(frame)
+                said += [e["text"] for e in r.take("text")]
+        assert said == ["あい\nうえ", "うえ\nおか", "きく", "ちつ", "さし\nすせ"]
+    with rd.Reader(white_memory(first, {}, header=b"POKEMON W\0\0\0IRAE"), platform="nds", game_id="IRAJ") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/nds/IRAJ.lua"))

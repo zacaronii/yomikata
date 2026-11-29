@@ -1,0 +1,22 @@
+{
+ "id": "IRAJ",
+ "platform": "nds",
+ "title": "ポケットモンスター ホワイト",
+ "title_romaji": "Pocket Monsters White",
+ "versions": [
+  {
+   "header_crc32": "1b1a44c9"
+  }
+ ],
+ "encoding": "utf16le",
+ "unit": 2,
+ "status": "partial",
+ "sources": [
+  "The harness alone, from the game's file (docs/first-script.md): no reader's snapshots, no memory written; the DS core is melonDS DS",
+  "Found offline in snaps: each message kept whole in UTF-16 behind a header (its length, then 0xD2EC 0xB6F8), and the window printer's word pointing into it as it types; the printer found by the heap's mark beside it, since each kind of scene makes its own",
+  "Played from power-on through the opening: the choice of characters and the professor's welcome, the name (one kana typed on the game's keyboard), the friends introduced, and the bedroom up to the gift box",
+  "What the script said in play agreed with the rows read off 62 of 62 pictures, over 3 scenes (24, 22 and 16), compared live",
+  "Calls: 31 of a budget of 31 (by the record; 30 set at the start, 1 more for the bar's run), 3 of them a compare refused for mixing a snap taken without the script, and 10 on runs whose readings later fixes changed"
+ ],
+ "notes": "Read by the script games/nds/IRAJ.lua. Once a page has typed (its word stands just past a wait, or on the message's end), the window's last two rows since it was cleared are said. Commands inside a message (a name put in, colours) are left out: the copy the printer reads already has the name in it. Not looked at: choices and menus, the fights. The id IRAJ is the card's game code."
+}
