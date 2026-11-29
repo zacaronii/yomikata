@@ -245,7 +245,7 @@ opening's dialogue).
 
 ## Layton Kyouju to Kiseki no Kamen (3DS, CTR-P-AKKJ)
 
-Short of the bar at 45 of 60 calls (15 kept): the reader reads the talk window (lib/layton3ds.lua, the script
+Short of the bar at 45 of 60 calls, and parked again at 49 (11 kept; see "Resumed" below): the reader reads the talk window (lib/layton3ds.lua, the script
 on this branch), but after the opening's tutorial talk the game goes on only by touch investigation, and the
 next talk wasn't reached.
 
@@ -279,7 +279,18 @@ next talk wasn't reached.
   to their pictures: the view and projection may be kept apart), or sweep only the people's height right of the
   fountain in small steps from state `lk-h`. 20 taps there (`lk-i`) glowed at 8 places and said no talk.
 - **States**: `lk-d` the street before the tutorial's last pages, `lk-e` the street in normal mode, `lk-f` search
-  mode, `lk-h` search mode with the fountain centred, `lk-i` after the 20 taps.
+  mode, `lk-h` search mode with the fountain centred, `lk-i` after the 20 taps, `lk-j` after the aimed sweep below.
+- **Resumed (calls 46-49), one aimed session from `lk-f`.** The cursor is a pair of floats (x, y, in upper-screen
+  pixels) at 0x1B32F6E0, copied in several places nearby. A slide of 100 px moved it from (20, 219) to (170, 219),
+  read from the snaps `lkh-0` and `lkh-1`: 1.5 px a px. The 1.35 above was read off pictures while the view turned.
+  (20, 219) looks like the corner the cursor is held to. Twenty slides of 15-25 px (snaps `lkm-*`) took the cursor
+  over the man with the balloons right of the fountain, and it turned orange over him at several slide ends.
+  No talk came: only one slide end in twenty gave a check (a scenery comment in a bubble). So a slide's end is not
+  a reliable tap. The person objects' heights (y about -13) put the assistant at the people's height by the
+  fountain, below the balloons, not on the balloon man.
+- **Next, with a tool**: aim by the cursor's address rather than by picture. Slide until the floats at
+  0x1B32F6E0 lie within a box (a `steps` `until` that takes a range, where today it takes one value), then a
+  separate short tap with no slide. Aim first at the people's height in front of the fountain, from `lk-f`.
 
 ## Layton Kyouju vs Gyakuten Saiban (3DS, CTR-P-AVSJ)
 
