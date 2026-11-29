@@ -599,10 +599,10 @@
   },
   "SLPS-00404": {
    "path": "games/ps1/SLPS-00404.json",
-   "sha256": "24a114d4da76ab583cb0977f788abd381167ea9e73b89e99a517a645d32462e9",
+   "sha256": "d222883b577d90d36fecc407c333c542d84d7ad9a40626b603e97b45e2af1315",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto"
+   "status": "partial"
   },
   "SLPS-00405": {
    "path": "games/ps1/SLPS-00405.json",
