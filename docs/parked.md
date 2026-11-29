@@ -200,6 +200,33 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
+## My Merry May with be (PSP, ULJM05603)
+
+Parked at 14 of 22 calls (8 kept), with the reader nearly done: games/psp/ULJM05603.lua (wip).
+
+- **The engine**: Steins;Gate's (5pb's PSP engine). The scenes' script is plain Shift-JIS in
+  `PSP_GAME/USRDIR/FILES/SCENE00.AFS`…`SCENE05.AFS`, with the same marks: %K a wait, %N a row, %P a page,
+  %O and a number a pause, %S and a number a speed, %FS…%FE a set-apart stretch, 【speaker】, {base}[reading].
+- **Route**: power-on to the title in about 4 waits of 240 frames (then the opening film plays); Start, then
+  the menu (New game, Continue, Appended story, System data, Special) with New game first; ○ starts the story,
+  with no dialog. State `mmw-a` (the title, after the film).
+- **Memory**: the page as typed gathers at 0x08A49B5C, after 16 bytes of 0xFF. Each sentence is added whole as it
+  begins to be typed, the whole scene's text, emptied at a new scene. The line being typed has its length at
+  0x08A492EA and the characters typed at 0x08A492F2 (16-bit), equal once it is drawn. Build words: 0x08804108,
+  0x08880000.
+- **What the bar runs found** (no compare spent on them):
+  - Said as the page grows: voiced lines type far slower than any fixed wait (part-typed 500 frames on). After a
+    pause, the next sentence is added before it is drawn.
+  - Said once the counters show a line typed out, from a queue of the sentences added: the voiced scene by the
+    river and the narration's first lines matched their pictures, 15 of 15. In the full-screen narration that
+    follows, each saying came one sentence early, from a pause inside a sentence on, as if the counters finish
+    twice.
+- **Next**: `watch` 0x08A492F2 with 0x08A492EA beside it through a narration stretch with an %O pause, then say a
+  queued sentence only if it was added before the typing it completes began.
+- **Careful**: the prologue ends in a prompt to write the system save data, and the paced ○ presses accepted it
+  (`SAVEDATA/ULJM05603SYSTEM_DATA` in scratch's system folder). Stop a paced run at the first `until` that runs
+  out instead of pressing on.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
