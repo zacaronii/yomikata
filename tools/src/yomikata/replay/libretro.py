@@ -195,6 +195,32 @@ def locate(descriptors: list[dict], address: int) -> tuple[int, int] | None:
     return None
 
 
+# A core's discs (libretro's disk control): it gives the frontend these to eject the tray, choose a disc and close it
+# again, as a console's player does when a game asks for the next disc. The extended set (asked for once the frontend
+# says it knows version 1) also lets the first disc be chosen before the game is loaded, and gives each disc's label.
+ENV_SET_DISK_CONTROL, ENV_GET_DISK_CONTROL_VERSION, ENV_SET_DISK_CONTROL_EXT = 13, 57, 58
+DISC_OPTION = "yomikata_disc"                           # the disc to start on (0 the first), a harness option
+_BOOL_BOOL = C.CFUNCTYPE(C.c_bool, C.c_bool)
+_BOOL_VOID = C.CFUNCTYPE(C.c_bool)
+_UINT_VOID = C.CFUNCTYPE(C.c_uint)
+_BOOL_UINT = C.CFUNCTYPE(C.c_bool, C.c_uint)
+_BOOL_UINT_INFO = C.CFUNCTYPE(C.c_bool, C.c_uint, C.c_void_p)
+_BOOL_UINT_STR = C.CFUNCTYPE(C.c_bool, C.c_uint, C.c_char_p)
+_BOOL_UINT_BUF = C.CFUNCTYPE(C.c_bool, C.c_uint, C.c_void_p, C.c_size_t)
+_DISC_FIELDS = [("set_eject_state", _BOOL_BOOL), ("get_eject_state", _BOOL_VOID), ("get_image_index", _UINT_VOID),
+                ("set_image_index", _BOOL_UINT), ("get_num_images", _UINT_VOID),
+                ("replace_image_index", _BOOL_UINT_INFO), ("add_image_index", _BOOL_VOID)]
+
+
+class DiskControl(C.Structure):
+    _fields_ = _DISC_FIELDS
+
+
+class DiskControlExt(C.Structure):
+    _fields_ = _DISC_FIELDS + [("set_initial_image", _BOOL_UINT_STR), ("get_image_path", _BOOL_UINT_BUF),
+                               ("get_image_label", _BOOL_UINT_BUF)]
+
+
 ENV_CB = C.CFUNCTYPE(C.c_bool, C.c_uint, C.c_void_p)
 VIDEO_CB = C.CFUNCTYPE(None, C.c_void_p, C.c_uint, C.c_uint, C.c_size_t)
 AUDIO_CB = C.CFUNCTYPE(None, C.c_int16, C.c_int16)
@@ -228,6 +254,9 @@ class Core:
         options = dict(options or {})
         self.log_level = LOG_LEVELS[options.pop(LOG_OPTION, "debug")]
         self.pace = options.pop(PACE_OPTION, "fast")
+        first = options.pop(DISC_OPTION, None)
+        self.first_disc: int | None = int(first) if first not in (None, "") else None
+        self.discs: DiskControl | DiskControlExt | None = None   # the core's discs, if it gave them
         self._due: float | None = None                       # when the next frame is due, with pace realtime
         self.options = {k.encode(): v.encode() for k, v in options.items()}
         self.held: set[str] = set()
@@ -313,6 +342,13 @@ class Core:
             return True
         if cmd == ENV_SET_HW_RENDER:
             return self._hw_render(C.cast(data, C.POINTER(HwRender)))
+        if cmd == ENV_GET_DISK_CONTROL_VERSION:
+            C.cast(data, C.POINTER(C.c_uint))[0] = 1
+            return True
+        if cmd in (ENV_SET_DISK_CONTROL, ENV_SET_DISK_CONTROL_EXT):
+            kind = DiskControlExt if cmd == ENV_SET_DISK_CONTROL_EXT else DiskControl
+            self.discs = kind.from_buffer_copy(C.cast(data, C.POINTER(kind))[0])
+            return True
         if cmd == ENV_SET_MEMORY_MAPS:
             m = C.cast(data, C.POINTER(MemoryMap))[0]
             self.maps = [(d.start, d.len, d.ptr) for d in (m.descriptors[i] for i in range(m.num)) if d.ptr and d.len]
@@ -402,6 +438,9 @@ class Core:
         if not system.need_fullpath:                # the core wants the file's bytes (cartridge cores do)
             self._game = C.create_string_buffer(path.read_bytes())      # kept: a core may go on reading it
             info.data, info.size = C.cast(self._game, C.c_void_p), len(self._game) - 1
+        first, discs = getattr(self, "first_disc", None), getattr(self, "discs", None)
+        if first is not None and isinstance(discs, DiskControlExt) and discs.set_initial_image:
+            discs.set_initial_image(first, str(path).encode())
         if not self.lib.retro_load_game(C.byref(info)):
             why = getattr(self, "gl_error", None)       # a core that draws with the card and was given no context
             raise RuntimeError(f"the core couldn't load {path}" + (f": it asked for OpenGL, and {why}" if why else ""))
@@ -411,10 +450,45 @@ class Core:
         if av.base_width and av.base_height:
             self.base = (av.base_width, av.base_height)
         self.lib.retro_set_controller_port_device(0, DEVICE_JOYPAD)
+        if first is not None and getattr(self, "discs", None) is not None and self.disc_index() != first:
+            self.set_disc(first)                            # a core with no way to start on it: the tray, before a frame
         if getattr(self, "hw", None) is not None:
             self.gl.make_framebuffer(max(av.max_width, av.base_width, 640), max(av.max_height, av.base_height, 480))
             self.hw.context_reset()
         self._loaded = True
+
+    # --- discs
+    def disc_count(self) -> int:
+        discs = getattr(self, "discs", None)
+        return int(discs.get_num_images()) if discs is not None and discs.get_num_images else 0
+
+    def disc_index(self) -> int | None:
+        discs = getattr(self, "discs", None)
+        return int(discs.get_image_index()) if discs is not None and discs.get_image_index else None
+
+    def disc_labels(self) -> list[str]:
+        """Each disc's label (the playlist's file names), where the core gives them."""
+        out = []
+        if isinstance(self.discs, DiskControlExt) and self.discs.get_image_label:
+            for i in range(self.disc_count()):
+                buf = C.create_string_buffer(512)
+                out.append(buf.value.decode(errors="replace") if self.discs.get_image_label(i, buf, 512) else "")
+        return out
+
+    def eject(self, out: bool) -> bool:
+        if self.discs is None or not self.discs.set_eject_state:
+            raise RuntimeError("this core gave no way to change discs")
+        return bool(self.discs.set_eject_state(out))
+
+    def set_disc(self, index: int) -> None:
+        """Opens the tray, puts in disc `index` (0 the first) and closes it, at once: frames between are the
+        caller's (harness: Machine.disc)."""
+        if not 0 <= index < self.disc_count():
+            raise RuntimeError(f"no disc {index}: the core has {self.disc_count()}")
+        self.eject(True)
+        if not self.discs.set_image_index(index):
+            raise RuntimeError(f"the core didn't take disc {index}")
+        self.eject(False)
 
     def close(self) -> None:
         """Unloads the game and ends the core, as a frontend does on quitting; once. A core may not come back

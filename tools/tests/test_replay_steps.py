@@ -250,3 +250,39 @@ def test_pace_realtime_sleeps_to_the_cores_rate_and_does_not_burst_to_catch_up()
     core._wait_for_frame(clock, sleep)
     core._wait_for_frame(clock, sleep)
     assert slept == [0.015, 0.02, 0.02]
+
+
+def test_a_core_s_discs_are_taken_and_changed_through_its_disk_control():
+    """A core that gives its disk control (the extended set, once told the frontend knows version 1) has its discs
+    counted, labelled and changed: the tray opened, the disc put in, the tray closed."""
+    import ctypes as C
+    from yomikata.replay import libretro
+    core = libretro.Core.__new__(libretro.Core)
+    core.options, core.variables, core._defaults, core.log, core.refused, core.discs = {}, {}, {}, [], {}, None
+    calls, state = [], {"index": 0, "out": False}
+    labels = [b"Disc 1", b"Disc 2"]
+
+    def label(i, buf, size):
+        C.memmove(buf, labels[i] + b"\0", len(labels[i]) + 1)
+        return True
+    funcs = dict(
+        set_eject_state=libretro._BOOL_BOOL(lambda out: calls.append(("eject", out)) or state.update(out=out) or True),
+        get_eject_state=libretro._BOOL_VOID(lambda: state["out"]),
+        get_image_index=libretro._UINT_VOID(lambda: state["index"]),
+        set_image_index=libretro._BOOL_UINT(lambda i: calls.append(("disc", i)) or state.update(index=i) or True),
+        get_num_images=libretro._UINT_VOID(lambda: 2),
+        replace_image_index=libretro._BOOL_UINT_INFO(lambda i, info: False),
+        add_image_index=libretro._BOOL_VOID(lambda: False),
+        set_initial_image=libretro._BOOL_UINT_STR(lambda i, path: True),
+        get_image_path=libretro._BOOL_UINT_BUF(lambda i, buf, size: False),
+        get_image_label=libretro._BOOL_UINT_BUF(label))
+    given = libretro.DiskControlExt(**funcs)
+    version = C.c_uint(0)
+    assert core._env(libretro.ENV_GET_DISK_CONTROL_VERSION, C.cast(C.pointer(version), C.c_void_p)) and version.value == 1
+    assert core._env(libretro.ENV_SET_DISK_CONTROL_EXT, C.cast(C.pointer(given), C.c_void_p))
+    assert core.disc_count() == 2 and core.disc_index() == 0 and core.disc_labels() == ["Disc 1", "Disc 2"]
+    core.set_disc(1)
+    assert calls == [("eject", True), ("disc", 1), ("eject", False)] and core.disc_index() == 1
+    with pytest.raises(RuntimeError):
+        core.set_disc(2)
+    assert core.refusals() == []

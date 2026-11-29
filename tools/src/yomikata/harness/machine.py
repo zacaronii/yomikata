@@ -215,6 +215,28 @@ class Machine:
         self.core.run(frames, buttons, stick)
         self.frames += frames
 
+    def disc_info(self) -> dict | None:
+        """The core's discs, if it gave a way to change them: how many, which is in, and their labels."""
+        core = self.core
+        if getattr(core, "discs", None) is None:
+            return None
+        return {"count": core.disc_count(), "index": core.disc_index(), "labels": core.disc_labels()}
+
+    def disc(self, index: int, frames: int) -> None:
+        """Changes discs as a player does: the tray open for `frames` frames, the disc put in, `frames` more before it
+        is closed."""
+        core = self.core
+        if getattr(core, "discs", None) is None:
+            raise RuntimeError("this core gave no way to change discs")
+        if not 0 <= index < core.disc_count():
+            raise RuntimeError(f"no disc {index}: the core has {core.disc_count()}")
+        core.eject(True)
+        self.run(frames, set(), (0.0, 0.0))
+        if not core.discs.set_image_index(index):
+            raise RuntimeError(f"the core didn't take disc {index}")
+        self.run(frames, set(), (0.0, 0.0))
+        core.eject(False)
+
     def close(self) -> None:
         """Ends the core (unload, deinit)."""
         self.core.close()

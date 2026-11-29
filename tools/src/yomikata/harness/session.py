@@ -90,6 +90,7 @@ BOOT_SECONDS = 60.0             # how long `load` waits for that before it gives
 BOOT_FALLBACK = 5.0             # seconds of the log's silence before the game's code is taken instead
 BOOT_PAUSE = 0.002              # seconds between two frames while it waits: the core's loader has the CPU
 CHUNK = 30                      # frames run between two looks at the clock, when nothing is watched
+DISC_FRAMES = 30                 # frames the tray stays open, and again before it closes, at a change of disc
 CALL_SECONDS = 120.0            # how long one call may run the game before it stops and says so
 STORY = ("dialogue", "choice")
 ADVANCING_MOST_SNAPS = 400      # advancing reads each snap in turn; this many is minutes of work
@@ -415,6 +416,9 @@ class Session:
         out = {"game": self.game, "platform": getattr(self.machine, "platform", None),
                "frames": getattr(self.machine, "frames", None), "states": states, "snaps": sorted(self.snaps),
                "script": self.script_name, **({"memory_writes": self.pokes} if self.allow_poke else {})}
+        discs = self.machine.disc_info() if self.machine is not None and hasattr(self.machine, "disc_info") else None
+        if discs:
+            out["discs"] = discs
         lib = getattr(self.machine, "core", None) if core else None
         if lib is not None:
             out["core"] = {"log": list(getattr(lib, "log", []) or [])[-40:],
@@ -548,12 +552,14 @@ class Session:
           log=("string", "the lowest level of the core's own log kept in status(core)'s `log`: debug (the "
                          "default), info, warn or error; its warnings and errors are kept apart whatever this is",
                False),
+          disc=("integer", "for a game of several discs loaded from its playlist (.m3u): the disc to start on, 0 the "
+                           "first. Kept by repeats and waypoints, like options", False),
           pace=("string", "fast (the default: frames run as fast as they come) or realtime: no faster than the "
                           "core's own rate, as on a display, for a game that waits on something that takes real "
                           "time. Kept by repeats and waypoints, like options. Realtime calls take that long: 60 "
                           "frames a second", False))
     def load(self, game: str, core: str, platform: str, state: str = "", options: dict | None = None,
-             settle: int = 2, log: str = "", pace: str = "") -> dict:
+             settle: int = 2, log: str = "", pace: str = "", disc: int | None = None) -> dict:
         if self.make_machine is None:
             raise HarnessError("this harness has no cores")
         game_path, core_path = self.roots.inside("games", game), self.roots.core(core)
@@ -571,6 +577,11 @@ class Session:
             if log not in LOG_LEVELS:
                 raise HarnessError(f"log is one of: {', '.join(LOG_LEVELS)}")
             options[LOG_OPTION] = log
+        if disc is not None:
+            from ..replay.libretro import DISC_OPTION
+            if int(disc) < 0:
+                raise HarnessError("disc is 0 for the first, 1 for the second, …")
+            options[DISC_OPTION] = str(int(disc))
         if pace:
             from ..replay.libretro import PACE_OPTION, PACES
             if pace not in PACES:
@@ -4538,6 +4549,22 @@ class Session:
             rows.append(row)
         return {"words": len(data) // 4, "pointers": rows}
 
+    @tool("Changes the disc, as a player does when a game asks for the next one: the tray opened, the disc put in, the "
+          "tray closed, a few frames apart. For a game loaded from its playlist (.m3u) on a core that can change discs "
+          "(status shows `discs`). Kept in the way to here, so repeats and waypoints change discs at the same point",
+          index=("integer", "the disc to put in: 0 the first, 1 the second, …", True))
+    def disc(self, index: int) -> dict:
+        machine = self._need()
+        if not hasattr(machine, "disc_info") or machine.disc_info() is None:
+            raise HarnessError("this core gave no way to change discs: load the game's playlist (.m3u), on a core "
+                               "that takes one")
+        try:
+            machine.disc(int(index), DISC_FRAMES)
+        except RuntimeError as e:
+            raise HarnessError(str(e)) from None
+        self.route["moves"].append({"disc": int(index), "frames": DISC_FRAMES})
+        return {"frames": machine.frames, "discs": machine.disc_info()}
+
     @tool("Writes bytes into the game's memory, to REACH a moment the game is slow to get to: a chapter, a flag, "
           "a position, a timer. Then let the game produce its text itself. Never write the text or the buffer a "
           "script reads, except as a test you label as made up. Every write is kept in scratch's record "
@@ -4867,6 +4894,9 @@ class Session:
                     self.load(*wanted[:3], options=wanted[3])
                 self.state_load(base["state"])
             for move in point["moves"]:
+                if isinstance(move, dict) and "disc" in move:
+                    self.machine.disc(int(move["disc"]), int(move.get("frames", DISC_FRAMES)))
+                    continue
                 if isinstance(move, dict):
                     if not self.allow_poke:
                         raise HarnessError("this waypoint's way writes memory: the harness must be started with --allow-poke")
