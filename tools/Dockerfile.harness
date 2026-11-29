@@ -27,6 +27,8 @@ RUN git clone --filter=blob:none https://github.com/libretro/Genesis-Plus-GX /sr
 # loaded (not its heaps, made after) and gives no system RAM; patched, it gives the FCRAM whole as the system RAM
 # and describes the process's memory again whenever its areas change. Built as its own CI builds the Linux core
 # (gcc 12, the libretro target, no LTO), at a pinned commit, kept as azahar_fcram_libretro.so beside the stock one.
+# Then azahar-write-count.patch (from Genkan, 84b9a5d): with libretro's file layer a write of more than one byte
+# reported 0 written, so the shader disk cache deleted itself every boot. It changes nothing that is read.
 FROM python:3.12-slim AS azahar
 ARG AZAHAR_COMMIT=c5177f309d4f4efac669623dddeb08e2e5262da1
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates cmake ninja-build make \
@@ -36,6 +38,7 @@ COPY tools/cores /src/patches
 RUN git clone --filter=blob:none https://github.com/azahar-emu/azahar /src/azahar \
     && cd /src/azahar && git checkout -q "$AZAHAR_COMMIT" && git submodule update --init --recursive --depth 1 \
     && git apply /src/patches/azahar-fcram.patch \
+    && git apply /src/patches/azahar-write-count.patch \
     && cmake -G Ninja -DENABLE_LIBRETRO=ON -DENABLE_LTO=OFF -DCMAKE_BUILD_TYPE=Release . -B build \
     && cmake --build build --target citra_libretro -j"$(nproc)" \
     && mkdir -p /out && cp "$(find build -name 'azahar_libretro.so' | head -1)" /out/azahar_fcram_libretro.so \
