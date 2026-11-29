@@ -202,7 +202,7 @@ opening's dialogue).
 
 ## Gakkou de Atta Kowai Hanashi S (PlayStation, SLPS-00404)
 
-Parked at 9 of 14 calls (5 kept), before the bar's first line. The reader (games/ps1/SLPS-00404.lua, #80) is
+Parked at 18 of 22 calls (4 kept), at the name entry before the first story. The reader (games/ps1/SLPS-00404.lua, #80) is
 merged and unchanged; what was missing is the way into the story.
 
 - **The waypoint `gakkou-first-page` is not in the story.** Its state loads into the title's attract loop
@@ -212,8 +212,14 @@ merged and unchanged; what was missing is the way into the story.
   looked at since.
 - **What was seen**: power-on into the attract loop: live-action films, then the title with PUSH START BUTTON,
   then the films again.
-- **Next**: from the title, one press and a look at each screen (Start, then the menu), into the first story.
-  Keep a waypoint only once its picture shows text. Then the bar as Memories Off 2nd's: about 12 calls.
+- **The way in** (looked at screen by screen, 2026-11-29): from power-on, Start skips the demo to the title; Start
+  at the title asks which memory card slot (○ on slot 1); then "create the game's file, 1 block?" (answer no:
+  right, ○); then "go on without a memory card?" (yes is the default: ○); then the player's sex (male is the
+  default: ○); then the name entry. State `gks2-name` is there. No save was made (card 2 in scratch's system
+  folder is formatted and empty). The old waypoint's note now says what it is.
+- **Next**: from `gks2-name`, look at the name entry (its keyboard isn't up yet) and confirm the default name,
+  one press and a look each, into the first story. Keep a waypoint once its picture shows text. Then
+  script_try and the bar as Memories Off 2nd's: about 8 calls.
 
 ## Tools to build when needed
 
