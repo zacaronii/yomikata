@@ -2474,3 +2474,44 @@ def test_the_layton_window_is_looked_up_in_the_script_and_said_without_its_readi
                 said += [(frame, e["text"]) for e in r.take("text")]
         assert [t for _, t in said] == ["あいう漢えお", "かきくけこ"]
         assert said[0][0] == 40 + 91 and said[1][0] == 140 + 91          # 90 frames standing, after the change
+
+
+def ghost_trick_memory(script: bytes, at: int, header: bytes = b"GHOSTTRICK-JBGTJ"):
+    """What Ghost Trick's script looks at: the scene's script in main memory (16-bit words), the word that says
+    where it has got to, and the card's header the console keeps at the top of main memory."""
+    return sparse({0x02160000: script, 0x020D9F48: struct.pack("<I", at), 0x023FFE00: header})
+
+
+def ghost_trick_words(*items) -> bytes:
+    """A made-up stretch of script: a string is hiragana (0x40 + its place in the syllabary), a number a word."""
+    syllabary = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん"
+    words = []
+    for item in items:
+        words += [0x40 + syllabary.index(ch) for ch in item] if isinstance(item, str) else [item]
+    return struct.pack(f"<{len(words)}H", *words)
+
+
+def test_ghost_trick_says_the_page_its_word_has_passed():
+    """The word walks the script a page at a time, standing just past a page's end (0xFF15 and its word): the
+    page from where it stood before is said, its lines and rows on rows of their own and the commands stepped
+    over; a step that passes two ends (a speech bubble, then narration) says both as one page; a word standing
+    still says nothing more; another build's card refuses the script."""
+    END, LINE, ROW, PAUSE = 0xFF15, 0xFF16, 0xFF01, 0xFF0C
+    first = ghost_trick_words(0xFF2D, 1, 0, PAUSE, 0x60, "あいう", LINE, "かきく", ROW, "さし", END, 0)
+    second = ghost_trick_words("たち", END, 0, "なにぬ", LINE, "はひ", END, 0)
+    script = first + second
+    start, one, two = 0x02160000, 0x02160000 + len(first), 0x02160000 + len(script)
+    tbl = "\n".join(f"{0x40 + i:02X}00={ch}" for i, ch in enumerate("あいうえおかきくけこさしすせそたちつてとなにぬねの"
+                                                                 "はひふへほまみむめもやゆよらりるれろわをん")).encode()
+    with rd.Reader(ghost_trick_memory(script, 0), platform="nds", game_id="BGTJ", data={"tbl": tbl}) as r:
+        r.load(bundle(ROOT / "games/nds/BGTJ.lua"), "BGTJ.lua")
+        said = []
+        for frame, at in enumerate([0, start, one, one, one, two, two], 1):
+            r.read = ghost_trick_memory(script, at)
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+        assert said == ["あいう\nかきく\nさし", "たち\nなにぬ\nはひ"]
+    with rd.Reader(ghost_trick_memory(script, one, header=b"GHOSTTRICK-EBGTE"), platform="nds", game_id="BGTJ",
+                   data={"tbl": tbl}) as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/nds/BGTJ.lua"))

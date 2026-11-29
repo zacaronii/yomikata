@@ -64,6 +64,13 @@
    "encoding": "table",
    "status": "partial"
   },
+  "BGTJ": {
+   "path": "games/nds/BGTJ.json",
+   "sha256": "24c4b5c9fe7d473827b6c71064f57ff387e1df6efe1b945ee8bad0f30b346a19",
+   "platform": "nds",
+   "encoding": "table",
+   "status": "partial"
+  },
   "CGB-AAUJ": {
    "path": "games/gbc/CGB-AAUJ.json",
    "sha256": "e3d1b85c887f110fd743bc59e65bc960a735ef3e37c51d764c2d19c717d022ab",
@@ -1113,6 +1120,24 @@
     "tbl": {
      "path": "games/nds/AGCJ.tbl",
      "sha256": "32b0e47bfe930a33c4b609862227a87d6c6c43e4d2a9b00789f95d7742ff52b1"
+    }
+   }
+  },
+  "BGTJ": {
+   "path": "scripts/nds/BGTJ.lua",
+   "sha256": "15115e43ad8beaea960a3ffb5f7c29f8b36351efa59bca832d7e94d82b2856bf",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "ゴースト トリック (Ghost Trick)",
+   "reads": "a page of the story's text once the game has turned to it",
+   "builds": [
+    "15bb98db"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/nds/BGTJ.tbl",
+     "sha256": "1a5620f8fba999c37f84c21b7951a01d0911e2596c0b2f39bea5a351a5cc0b7d"
     }
    }
   },
