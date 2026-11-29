@@ -1,206 +1,207 @@
 {
- "id": "SCPS-10056",
- "aliases": [
-  "SCPS-10057"
- ],
- "platform": "ps1",
- "title": "やるドラシリーズVol.2 季節を抱きしめて",
- "title_romaji": "Yarudora Series Vol. 2: Kisetsu o Dakishimete",
- "versions": [
-  {
-   "id": "SCPS-10056",
-   "exe": "SCPS_100.56",
-   "exe_sha1": "d21d5e9c5779fd15ea58aaf9e1032ac75332d062"
-  },
-  {
-   "id": "SCPS-10057",
-   "exe": "SCPS_100.57",
-   "exe_sha1": "d21d5e9c5779fd15ea58aaf9e1032ac75332d062"
-  }
- ],
- "encoding": "shift_jis",
- "cleanup": [
-  {
-   "regex": "ｳﾞ",
-   "replace": "ゔ"
-  },
-  {
-   "regex": "ｶﾞ",
-   "replace": "が"
-  },
-  {
-   "regex": "ｷﾞ",
-   "replace": "ぎ"
-  },
-  {
-   "regex": "ｸﾞ",
-   "replace": "ぐ"
-  },
-  {
-   "regex": "ｹﾞ",
-   "replace": "げ"
-  },
-  {
-   "regex": "ｺﾞ",
-   "replace": "ご"
-  },
-  {
-   "regex": "ｻﾞ",
-   "replace": "ざ"
-  },
-  {
-   "regex": "ｼﾞ",
-   "replace": "じ"
-  },
-  {
-   "regex": "ｽﾞ",
-   "replace": "ず"
-  },
-  {
-   "regex": "ｾﾞ",
-   "replace": "ぜ"
-  },
-  {
-   "regex": "ｿﾞ",
-   "replace": "ぞ"
-  },
-  {
-   "regex": "ﾀﾞ",
-   "replace": "だ"
-  },
-  {
-   "regex": "ﾁﾞ",
-   "replace": "ぢ"
-  },
-  {
-   "regex": "ﾂﾞ",
-   "replace": "づ"
-  },
-  {
-   "regex": "ﾃﾞ",
-   "replace": "で"
-  },
-  {
-   "regex": "ﾄﾞ",
-   "replace": "ど"
-  },
-  {
-   "regex": "ﾊﾞ",
-   "replace": "ば"
-  },
-  {
-   "regex": "ﾋﾞ",
-   "replace": "び"
-  },
-  {
-   "regex": "ﾌﾞ",
-   "replace": "ぶ"
-  },
-  {
-   "regex": "ﾍﾞ",
-   "replace": "べ"
-  },
-  {
-   "regex": "ﾎﾞ",
-   "replace": "ぼ"
-  },
-  {
-   "regex": "ﾊﾟ",
-   "replace": "ぱ"
-  },
-  {
-   "regex": "ﾋﾟ",
-   "replace": "ぴ"
-  },
-  {
-   "regex": "ﾌﾟ",
-   "replace": "ぷ"
-  },
-  {
-   "regex": "ﾍﾟ",
-   "replace": "ぺ"
-  },
-  {
-   "regex": "ﾎﾟ",
-   "replace": "ぽ"
-  },
-  {
-   "remap": {
-    "ｦ": "を",
-    "ｧ": "ぁ",
-    "ｨ": "ぃ",
-    "ｩ": "ぅ",
-    "ｪ": "ぇ",
-    "ｫ": "ぉ",
-    "ｬ": "ゃ",
-    "ｭ": "ゅ",
-    "ｮ": "ょ",
-    "ｯ": "っ",
-    "ｱ": "あ",
-    "ｲ": "い",
-    "ｳ": "う",
-    "ｴ": "え",
-    "ｵ": "お",
-    "ｶ": "か",
-    "ｷ": "き",
-    "ｸ": "く",
-    "ｹ": "け",
-    "ｺ": "こ",
-    "ｻ": "さ",
-    "ｼ": "し",
-    "ｽ": "す",
-    "ｾ": "せ",
-    "ｿ": "そ",
-    "ﾀ": "た",
-    "ﾁ": "ち",
-    "ﾂ": "つ",
-    "ﾃ": "て",
-    "ﾄ": "と",
-    "ﾅ": "な",
-    "ﾆ": "に",
-    "ﾇ": "ぬ",
-    "ﾈ": "ね",
-    "ﾉ": "の",
-    "ﾊ": "は",
-    "ﾋ": "ひ",
-    "ﾌ": "ふ",
-    "ﾍ": "へ",
-    "ﾎ": "ほ",
-    "ﾏ": "ま",
-    "ﾐ": "み",
-    "ﾑ": "む",
-    "ﾒ": "め",
-    "ﾓ": "も",
-    "ﾔ": "や",
-    "ﾕ": "ゆ",
-    "ﾖ": "よ",
-    "ﾗ": "ら",
-    "ﾘ": "り",
-    "ﾙ": "る",
-    "ﾚ": "れ",
-    "ﾛ": "ろ",
-    "ﾜ": "わ",
-    "ﾝ": "ん",
-    "｡": "。",
-    "｢": "「",
-    "｣": "」",
-    "､": "、",
-    "･": "・",
-    "ｰ": "ー",
-    "ﾞ": "゛",
-    "ﾟ": "゜"
-   }
-  }
- ],
- "status": "partial",
- "sources": [
-  "yomikata scan 0.2.0 of the disc files: shift_jis 50,705 characters of prose-like text, 29,986 of them hiragana stored as single bytes",
-  "The harness, from the game's file (PCSX ReARMed): the script games/ps1/SCPS-10056.lua, Double Cast's with this game's TOKEN, build words and a choice said from the game's mode word",
-  "Played from power-on (disc 1): Start, the title, the first item, the controls, the opening film; then paced on the script, pressing again where nothing is said (lines only spoken wait for a press too)",
-  "Each choice stopped the run before any press, looked at, and answered with its top answer (highlighted); six choices on the way",
-  "Checked again with the script as it is now (the line after an answer looked at, the note and heart as drawn): the same way from the first line, the same six choices each looked at and answered with its top answer",
-  "What the script said in play agreed with the rows read off 32 of 32 pictures, over 3 scenes (7, 10 and 15), compared live; one line more than the first check (after the sixth choice)",
-  "Calls: 46 of a budget of 46 (by the record, budget calls not counted), over eight sessions, 11 of them the check again"
- ],
- "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are ordinary two-byte Shift-JIS. `cleanup` turns it back. In the harness: a choice is said (channel choice, as \"[choice]\", its answers unread) from the game's mode word, so a run can stop before answering it. Some lines typed straight after a choice is answered aren't said (one in the first scene, after the third choice): the words the script follows are elsewhere for them."
+  "id": "SCPS-10056",
+  "aliases": [
+    "SCPS-10057"
+  ],
+  "platform": "ps1",
+  "title": "やるドラシリーズVol.2 季節を抱きしめて",
+  "title_romaji": "Yarudora Series Vol. 2: Kisetsu o Dakishimete",
+  "versions": [
+    {
+      "id": "SCPS-10056",
+      "exe": "SCPS_100.56",
+      "exe_sha1": "d21d5e9c5779fd15ea58aaf9e1032ac75332d062"
+    },
+    {
+      "id": "SCPS-10057",
+      "exe": "SCPS_100.57",
+      "exe_sha1": "d21d5e9c5779fd15ea58aaf9e1032ac75332d062"
+    }
+  ],
+  "encoding": "shift_jis",
+  "cleanup": [
+    {
+      "regex": "ｳﾞ",
+      "replace": "ゔ"
+    },
+    {
+      "regex": "ｶﾞ",
+      "replace": "が"
+    },
+    {
+      "regex": "ｷﾞ",
+      "replace": "ぎ"
+    },
+    {
+      "regex": "ｸﾞ",
+      "replace": "ぐ"
+    },
+    {
+      "regex": "ｹﾞ",
+      "replace": "げ"
+    },
+    {
+      "regex": "ｺﾞ",
+      "replace": "ご"
+    },
+    {
+      "regex": "ｻﾞ",
+      "replace": "ざ"
+    },
+    {
+      "regex": "ｼﾞ",
+      "replace": "じ"
+    },
+    {
+      "regex": "ｽﾞ",
+      "replace": "ず"
+    },
+    {
+      "regex": "ｾﾞ",
+      "replace": "ぜ"
+    },
+    {
+      "regex": "ｿﾞ",
+      "replace": "ぞ"
+    },
+    {
+      "regex": "ﾀﾞ",
+      "replace": "だ"
+    },
+    {
+      "regex": "ﾁﾞ",
+      "replace": "ぢ"
+    },
+    {
+      "regex": "ﾂﾞ",
+      "replace": "づ"
+    },
+    {
+      "regex": "ﾃﾞ",
+      "replace": "で"
+    },
+    {
+      "regex": "ﾄﾞ",
+      "replace": "ど"
+    },
+    {
+      "regex": "ﾊﾞ",
+      "replace": "ば"
+    },
+    {
+      "regex": "ﾋﾞ",
+      "replace": "び"
+    },
+    {
+      "regex": "ﾌﾞ",
+      "replace": "ぶ"
+    },
+    {
+      "regex": "ﾍﾞ",
+      "replace": "べ"
+    },
+    {
+      "regex": "ﾎﾞ",
+      "replace": "ぼ"
+    },
+    {
+      "regex": "ﾊﾟ",
+      "replace": "ぱ"
+    },
+    {
+      "regex": "ﾋﾟ",
+      "replace": "ぴ"
+    },
+    {
+      "regex": "ﾌﾟ",
+      "replace": "ぷ"
+    },
+    {
+      "regex": "ﾍﾟ",
+      "replace": "ぺ"
+    },
+    {
+      "regex": "ﾎﾟ",
+      "replace": "ぽ"
+    },
+    {
+      "remap": {
+        "ｦ": "を",
+        "ｧ": "ぁ",
+        "ｨ": "ぃ",
+        "ｩ": "ぅ",
+        "ｪ": "ぇ",
+        "ｫ": "ぉ",
+        "ｬ": "ゃ",
+        "ｭ": "ゅ",
+        "ｮ": "ょ",
+        "ｯ": "っ",
+        "ｱ": "あ",
+        "ｲ": "い",
+        "ｳ": "う",
+        "ｴ": "え",
+        "ｵ": "お",
+        "ｶ": "か",
+        "ｷ": "き",
+        "ｸ": "く",
+        "ｹ": "け",
+        "ｺ": "こ",
+        "ｻ": "さ",
+        "ｼ": "し",
+        "ｽ": "す",
+        "ｾ": "せ",
+        "ｿ": "そ",
+        "ﾀ": "た",
+        "ﾁ": "ち",
+        "ﾂ": "つ",
+        "ﾃ": "て",
+        "ﾄ": "と",
+        "ﾅ": "な",
+        "ﾆ": "に",
+        "ﾇ": "ぬ",
+        "ﾈ": "ね",
+        "ﾉ": "の",
+        "ﾊ": "は",
+        "ﾋ": "ひ",
+        "ﾌ": "ふ",
+        "ﾍ": "へ",
+        "ﾎ": "ほ",
+        "ﾏ": "ま",
+        "ﾐ": "み",
+        "ﾑ": "む",
+        "ﾒ": "め",
+        "ﾓ": "も",
+        "ﾔ": "や",
+        "ﾕ": "ゆ",
+        "ﾖ": "よ",
+        "ﾗ": "ら",
+        "ﾘ": "り",
+        "ﾙ": "る",
+        "ﾚ": "れ",
+        "ﾛ": "ろ",
+        "ﾜ": "わ",
+        "ﾝ": "ん",
+        "｡": "。",
+        "｢": "「",
+        "｣": "」",
+        "､": "、",
+        "･": "・",
+        "ｰ": "ー",
+        "ﾞ": "゛",
+        "ﾟ": "゜"
+      }
+    }
+  ],
+  "status": "partial",
+  "sources": [
+    "yomikata scan 0.2.0 of the disc files: shift_jis 50,705 characters of prose-like text, 29,986 of them hiragana stored as single bytes",
+    "The harness, from the game's file (PCSX ReARMed): the script games/ps1/SCPS-10056.lua, Double Cast's with this game's TOKEN, build words and a choice said from the game's mode word",
+    "Played from power-on (disc 1): Start, the title, the first item, the controls, the opening film; then paced on the script, pressing again where nothing is said (lines only spoken wait for a press too)",
+    "Each choice stopped the run before any press, looked at, and answered with its top answer (highlighted); six choices on the way",
+    "Checked again with the script as it is now (the line after an answer looked at, the note and heart as drawn): the same way from the first line, the same six choices each looked at and answered with its top answer",
+    "What the script said in play agreed with the rows read off 32 of 32 pictures, over 3 scenes (7, 10 and 15), compared live; one line more than the first check (after the sixth choice)",
+    "Calls: 46 of a budget of 46 (by the record, budget calls not counted), over eight sessions, 11 of them the check again",
+    "Then the choice from lib/yarudora_choice.lua: said when the count of the mode's 64 records holding the choice goes up. Replayed over every snap of both bar sessions, in order: each choice said once, the first among them (13 records), and nothing else"
+  ],
+  "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are ordinary two-byte Shift-JIS. `cleanup` turns it back. In the harness: a choice is said as \"[choice]\" (answers unread) from the game's mode. Some lines typed straight after an answer aren't said. In the bar runs, the first choice was pressed through unseen (its top answer, by the cursor): the script then watched one record, not yet turned; it now watches all 64."
 }

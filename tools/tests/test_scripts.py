@@ -2822,3 +2822,34 @@ def test_yarudora3_says_a_line_as_it_types_and_a_choice_once():
     with rd.Reader(yarudora3_memory(0, words=(0, 0)), platform="ps1", game_id="SCPS-10067") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps1/SCPS-10067.lua"))
+
+
+def test_yarudora_choice_says_a_choice_when_the_count_of_its_records_goes_up():
+    """lib/yarudora_choice.lua on count series seen in play (how many of the 64 mode records hold the choice, frame
+    by frame): Vol. 2's first choice with 13 records turned when its answers were up, Vol. 3's filling 6, 9, 64,
+    Double Cast's menu shown again after an answer (64, 63, 59, 64), and savestates loaded with a choice up or not."""
+    ring = 0x80094BD0
+    lua = ('local yc = require("lib.yarudora_choice")\nlocal w = yc.watch(%d)\n'
+           'function frame() return w.frame() and 1 or 0 end\nfunction loaded() w.loaded() end' % ring)
+
+    def memory(n: int):
+        records = {ring + i * 0x60: struct.pack("<I", 0x00010010 if i < n else 0x00A00010) for i in range(64)}
+        return lambda a, size: records.get(a, b"")[:size]
+
+    def run(series, load_first=False):
+        with rd.Reader(memory(0), platform="ps1") as r:
+            r.load(bundle_text(lua))
+            if load_first:
+                r.eval("loaded()")
+            said = []
+            for i, n in enumerate(series):
+                r.read = memory(n)
+                if r.eval("frame()") == "1":
+                    said.append(i)
+            return said
+
+    assert run([0, 0, 13, 0, 0, 64, 64, 0]) == [2, 5]                  # Vol. 2: 13 turned, then answered; the next
+    assert run([0, 6, 9, 64, 64, 47, 0, 9]) == [1, 7]                  # Vol. 3: filling, answered, the next
+    assert run([0, 64, 64, 63, 59, 59, 64, 64, 0]) == [1, 6]           # Double Cast: the menu shown again
+    assert run([64, 64, 0], load_first=True) == [0]                    # loaded with a choice up
+    assert run([59, 59, 64, 0], load_first=True) == [2]                # loaded just after an answer
