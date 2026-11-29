@@ -2775,3 +2775,22 @@ def test_yarudora2_says_a_choice_once_as_it_comes_up():
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps1/SCPS-10056.lua"))
 
+
+def yarudora2_line_memory(line: bytes, typed_into: int, mode: int = 0x00A00010):
+    """Memory with a line being typed: the scene's string at 0x8018E848 (TOKEN on it, TYPING `typed_into` bytes in)."""
+    at = 0x8018E848
+    return sparse({0x80013124: struct.pack("<I", 0x0C0049DD), 0x80038250: struct.pack("<I", 0x0C00CE59),
+                   0x80095170: struct.pack("<I", mode), 0x80121DE4: struct.pack("<I", at),
+                   0x801FFE00: struct.pack("<I", at + typed_into), at: line + b"\0" + bytes(32)})
+
+
+def test_yarudora2_says_a_line_typed_just_after_a_choice_and_draws_its_signs():
+    """A line typing while the mode word still says choice (just after one is answered) is said all the same; the
+    game's note and heart (codes 0x81CB and 0x81B8, an arrow and "is in" in Shift-JIS) are given as it draws them."""
+    line = "\u300c\u30a2\u30cf\u2192".encode("cp932").replace("\u2192".encode("cp932"), b"\x81\xcb") + b"\x81\xb8\x81\x76"
+    with rd.Reader(yarudora2_line_memory(line, 2, 0x00010010), platform="ps1", game_id="SCPS-10056") as r:
+        r.load(bundle(ROOT / "games/ps1/SCPS-10056.lua"), "SCPS-10056.lua")
+        r.frame(1)
+        said = [(e.get("channel"), e["text"]) for e in r.take("text")]
+    assert said == [("choice", "[choice]"), ("dialogue", "\u300c\u30a2\u30cf\u266a\u2661\u300d")]
+
