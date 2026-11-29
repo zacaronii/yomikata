@@ -28,9 +28,10 @@
 -- the script can stop before a press answers it. It is known as in Vol. 2-4 (games/ps1/SCPS-10056.lua and on) by
 -- the game's mode, which here is kept in a ring of 64 records 0x60 apart (found in states of this game in Vol. 2's
 -- layout: a return address, a pointer to the word before the mode, two words, the mode). Each record takes the mode
--- of its moment: a line typing 0x000C0003, a film 0x00A00010, a choice up 0x00010010; all 64 held the choice in a
--- snap of Vol. 2's at a choice, and only some had turned in a state just before one. So the choice is known when
--- any of them holds it.
+-- of its moment: a line typing 0x000C0003, a film 0x00A00010, a choice up 0x00010010. All 64 held the choice in snaps
+-- at each of three choices, none in snaps of lines or films; just after an answer most still hold it (63 or 64)
+-- and they turn over the next frames, a few at a time. So a choice is said when all 64 hold it, and again only once
+-- fewer have: a menu shown again after one of its answers (questions asked in turn) is said each time.
 --
 -- A line on screen can be typed from several strings one after another (as in Vol. 4): they are said joined.
 --
@@ -115,11 +116,11 @@ local RING, RECORDS, STRIDE, CHOOSING = 0x80091DE8, 64, 0x60, 0x00010010 -- the 
 
 local function choice_up()
     for i = 0, RECORDS - 1 do
-        if mem.u32(RING + i * STRIDE) == CHOOSING then
-            return true
+        if mem.u32(RING + i * STRIDE) ~= CHOOSING then
+            return false
         end
     end
-    return false
+    return true
 end
 
 local said -- the string last taken, by where it is
