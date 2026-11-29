@@ -911,6 +911,18 @@ class Session:
             plan += [step] * max(1, min(int(step.get("times", 1)), MAX_STEPS))
         if len(plan) > MAX_STEPS:
             raise HarnessError(f"at most {MAX_STEPS} steps in a call")
+        # Every name this call's snaps will have, checked before the first frame: the steps' own (a name given,
+        # or <prefix>-<step>), those taken during a wait (every), and the numbered ones of sayings and answers.
+        wanted = []
+        for number, step in enumerate(plan):
+            if not step.get("snap"):
+                continue
+            name = step["snap"] if isinstance(step["snap"], str) else f"{prefix}-{number:03d}"
+            if "every" in step:
+                wanted += [f"{name}-{k:02d}" for k in range(min(int(step["wait"]), MAX_FRAMES) // int(step["every"]))]
+            else:
+                wanted.append(name)
+        self._names_free(wanted, [f"{prefix}-said-*", f"{prefix}-*-on*"] if (said is not None or on) else [])
         def came(kind, since):
             return any(kind == "any" or (e["kind"] == "text" and (kind == "text" or e.get("channel") == kind))
                        for e in events[since:])
@@ -1410,6 +1422,18 @@ class Session:
                                     "it: they are whole files now. A name of its own for each snap saves that"}
                    if kept else {}),
                 **({"memory_writes": self.pokes} if self.pokes else {})}
+
+    def _names_free(self, names, patterns=()) -> None:
+        """Refuses at once, before anything is played, when any of the snaps a call will write has a name another
+        game's snap holds (`names`), or would get one (`patterns`, globs for names numbered as they come: a
+        saying's snaps, an answer's): a call stopped half-way by a name has spent the call for nothing."""
+        folder = self.roots.scratch / "snaps"
+        platform = self._need().platform
+        for name in dict.fromkeys(names):
+            self._not_anothers(folder, self._name(name), platform)
+        for pattern in patterns:
+            for held in sorted(folder.glob(f"{pattern}.json")):
+                self._not_anothers(folder, held.name[:-len(".json")], platform)
 
     def _not_anothers(self, folder: Path, name: str, platform: str) -> None:
         """Refuses a snap's name that another game's snap holds: snaps of every game share one folder, and a
