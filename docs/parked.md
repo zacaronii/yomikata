@@ -200,6 +200,21 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
+## Gakkou de Atta Kowai Hanashi S (PlayStation, SLPS-00404)
+
+Parked at 9 of 14 calls (5 kept), before the bar's first line. The reader (games/ps1/SLPS-00404.lua, #80) is
+merged and unchanged; what was missing is the way into the story.
+
+- **The waypoint `gakkou-first-page` is not in the story.** Its state loads into the title's attract loop
+  (`picture_same: false`), and its route, replayed from power-on, reaches its picture (`picture_same: true`).
+  But 300 frames on, before any press, the attract films play again: that picture is a frame of the demo, not
+  the first page. Its moves (Start, ○ three times, Start, ○ twice, about 11,700 frames) go through screens not
+  looked at since.
+- **What was seen**: power-on into the attract loop: live-action films, then the title with PUSH START BUTTON,
+  then the films again.
+- **Next**: from the title, one press and a look at each screen (Start, then the menu), into the first story.
+  Keep a waypoint only once its picture shows text. Then the bar as Memories Off 2nd's: about 12 calls.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
