@@ -2749,3 +2749,29 @@ def test_remember11_says_a_line_once_it_is_all_drawn():
     with rd.Reader(remember11_memory(words=(0, 0)), platform="ps2", game_id="SLPM-65550") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps2/SLPM-65550.lua"))
+
+
+def yarudora2_memory(mode: int, words=(0x0C0049DD, 0x0C00CE59)):
+    """What Yarudora Vol. 2's script looks at here: the build's two words and the game's mode word (no line typing)."""
+    return sparse({0x80013124: struct.pack("<I", words[0]), 0x80038250: struct.pack("<I", words[1]),
+                   0x80095170: struct.pack("<I", mode), 0x80121DE4: bytes(4), 0x801FFE00: bytes(4)})
+
+
+def test_yarudora2_says_a_choice_once_as_it_comes_up():
+    """The mode word holds 0x00010010 exactly while a choice is up: said once on the choice channel, again only at the
+    next choice; the modes of a typed line (0x000C0003), a spoken stretch or a film (0x00A00010, 0x00300042) say
+    nothing."""
+    modes = [0x000C0003, 0x00A00010, 0x00300042, 0x00010010, 0x00010010, 0x00010010, 0x00A00010, 0x000C0003,
+             0x00010010, 0x00010010, 0x00A00010]
+    with rd.Reader(yarudora2_memory(modes[0]), platform="ps1", game_id="SCPS-10056") as r:
+        r.load(bundle(ROOT / "games/ps1/SCPS-10056.lua"), "SCPS-10056.lua")
+        said = []
+        for frame, mode in enumerate(modes, 1):
+            r.read = yarudora2_memory(mode)
+            r.frame(frame)
+            said += [(frame, e.get("channel"), e["text"]) for e in r.take("text")]
+        assert said == [(4, "choice", "[choice]"), (9, "choice", "[choice]")]
+    with rd.Reader(yarudora2_memory(0, words=(0, 0)), platform="ps1", game_id="SCPS-10056") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/ps1/SCPS-10056.lua"))
+
