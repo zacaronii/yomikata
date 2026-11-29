@@ -98,6 +98,23 @@ catalog's rule stands, nothing of a game goes into the repository.
   A live `compare` counts only what the script said in play, so every snap in it must come from a run with
   that same script loaded: a snap taken with none is refused, and `reread` (a check of a fix) never meets the bar.
 
+Before asking for calls, check:
+
+- **The core is there.** The platform's core must be in `cores/` under scratch, or nothing plays.
+- **The route from the files.** Lay out each screen from power-on to the first line from the game's own
+  files: logos, menus, settings forms (move to their OK; confirm on a row may do nothing), keyboards, and
+  dialogs that would make a save (answer no, or stop). Plan the presses for each one.
+- **The boot.** On a PSP, `load` waits for the game to start (PSP, below); don't count frames from power-on
+  in your plan.
+- **Free names.** Snaps and states are shared by every game: give a run's snaps a prefix of the game's own,
+  and check that no snap or state already starts with it.
+- **Capped presses.** Before a screen you haven't seen, take pictures without pressing, or cap the presses.
+  Stop at any screen you didn't predict.
+
+During the bar run, at the pause before `snap_lines`: compare a sample of `said` snaps' pictures with what was
+said. If a line is said before it is drawn, or after the next one has begun, fix the timing (`said`'s `after`,
+or the script) before reading rows.
+
 Older names of some of these (from before the tools were merged) are still answered for recorded scripts and the
 nightly check, each with a line on the harness's standard error saying which tool to use. They aren't listed
 and will go.
@@ -909,6 +926,12 @@ in the frames it is being typed. Run over a still snap it reads nothing, so `com
 way. A snap taken while a script is loaded keeps what the script said since the snap before (`said`), and
 `compare` with `live` counts that against the snap's lines instead: step to each line with `until` on the
 script's event, wait until the line stands, snap, and read the picture.
+
+A buffer the game types into grows a character at a time, so a script that says each change says every part of
+the line. Say a line once it has stood unchanged for some frames: more than the gap between characters, less
+than the time a line stays up. Measure both from the frames of a run's sayings (in the PSP Clannad, characters
+came 3 to 5 frames apart and lines stayed up 116 or more; 30 worked). Where the game keeps a count of pages
+beside the buffer, say a page when the count moves on rather than when the text changes.
 
 ### Fights that are lost
 
