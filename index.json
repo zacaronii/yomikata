@@ -2238,7 +2238,7 @@
   },
   "SLPS-25135": {
    "path": "scripts/ps2/SLPS-25135.lua",
-   "sha256": "9a4448fdf769dbd50127ea8de4dbdb0e9e0c721a3d0e242ce46cbfbc327a6fc7",
+   "sha256": "58dc6cc33fcc073fca0641c27f133e5e7dee64ac44175b5e0e15d3846cc81ce7",
    "platform": "ps2",
    "runtime": 1,
    "title": "かまいたちの夜2 監獄島のわらべ唄 (Kamaitachi no Yoru 2: Kangoku-jima no Warabe-uta)",
@@ -2277,7 +2277,7 @@
   },
   "ULJM05110": {
    "path": "scripts/psp/ULJM05110.lua",
-   "sha256": "c97e4d540aab5c426a8d58bbcdc414ae5e305267bdbbf3ddabb2acb47b71e04d",
+   "sha256": "da3a6f3184f6c6ff636057d1c5592f22ebb46d646a712ec5706582f55cefbf60",
    "platform": "psp",
    "runtime": 1,
    "title": "かまいたちの夜2 特別篇 (Kamaitachi no Yoru 2 Tokubetsu-hen)",

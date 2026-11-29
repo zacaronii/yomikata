@@ -1871,6 +1871,29 @@ def test_kamaitachi_no_yoru_2_pieces_are_gathered_as_the_program_walks_them_and_
             r.load(bundle(ROOT / "games/ps2/SLPS-25135.lua"))
 
 
+def test_kamaitachi_no_yoru_2_a_name_after_a_pause_and_a_typing_command_begins_the_next_text():
+    """A line typed in parts, with a pause between them: the name's command may stand before the next piece with
+    "F" and a byte after it (a command of the typing's own), and a pause before it. The name begins the text
+    said after the pause."""
+    def piece(text):
+        return b"\x02" + text.encode("cp932") + b"\x03"
+    parts = [piece("ねえ、"), b"P\x00\x00\x00\x14\x0dF\x03", piece("？"), b"F\x0a\x09"]
+    program, starts = b"", []
+    for part in parts:
+        starts.append(0x01AB0000 + len(program))
+        program += part
+    walk = ([starts[0] + 1, starts[0] + 3, starts[0] + 5] + [starts[1] + 5] * 5        # typed, then the pause
+            + [starts[2] + 1] + [starts[3]] * 5)                                     # the name typed, then the piece
+    with rd.Reader(kamaitachi2_memory(program, 0), platform="ps2", game_id="SLPS-25135") as r:
+        r.load(bundle(ROOT / "games/ps2/SLPS-25135.lua"), "SLPS-25135.lua")
+        said = []
+        for frame, at in enumerate(walk, 1):
+            r.read = kamaitachi2_memory(program, at)
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+        assert said == ["ねえ、", "たろ？"]
+
+
 def higurashi_memory(page: bytes = b"", reached: int = 0, word: int = 0x0C04B2A8):
     """What Higurashi Matsuri's script looks at: the build's words, the page shown, the copy of it the game
     reads from, and the word that points into that copy just past the last mark reached."""
