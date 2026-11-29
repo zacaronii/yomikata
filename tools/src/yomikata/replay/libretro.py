@@ -77,6 +77,34 @@ def printf_like(fmt: bytes, words) -> str:
 LOG_LEVELS = {"debug": 0, "info": 1, "warn": 2, "error": 3}
 LOG_OPTION = "yomikata_log"
 ENV_SET_HW_RENDER, ENV_SET_MEMORY_MAPS, ENV_GET_PREFERRED_HW_RENDER = 14, 36, 56
+# Names of environment commands (libretro.h), for telling which ones a core asked for and was refused.
+ENV_NAMES = {1: "SET_ROTATION", 2: "GET_OVERSCAN", 3: "GET_CAN_DUPE", 6: "SET_MESSAGE", 7: "SHUTDOWN",
+             8: "SET_PERFORMANCE_LEVEL", 9: "GET_SYSTEM_DIRECTORY", 10: "SET_PIXEL_FORMAT",
+             11: "SET_INPUT_DESCRIPTORS", 12: "SET_KEYBOARD_CALLBACK", 13: "SET_DISK_CONTROL_INTERFACE",
+             14: "SET_HW_RENDER", 15: "GET_VARIABLE", 16: "SET_VARIABLES", 17: "GET_VARIABLE_UPDATE",
+             18: "SET_SUPPORT_NO_GAME", 19: "GET_LIBRETRO_PATH", 21: "SET_FRAME_TIME_CALLBACK",
+             22: "SET_AUDIO_CALLBACK", 23: "GET_RUMBLE_INTERFACE", 24: "GET_INPUT_DEVICE_CAPABILITIES",
+             25: "GET_SENSOR_INTERFACE", 26: "GET_CAMERA_INTERFACE", 27: "GET_LOG_INTERFACE",
+             28: "GET_PERF_INTERFACE", 29: "GET_LOCATION_INTERFACE", 30: "GET_CONTENT_DIRECTORY",
+             31: "GET_SAVE_DIRECTORY", 32: "SET_SYSTEM_AV_INFO", 33: "SET_PROC_ADDRESS_CALLBACK",
+             34: "SET_SUBSYSTEM_INFO", 35: "SET_CONTROLLER_INFO", 36: "SET_MEMORY_MAPS", 37: "SET_GEOMETRY",
+             38: "GET_USERNAME", 39: "GET_LANGUAGE", 40: "GET_CURRENT_SOFTWARE_FRAMEBUFFER",
+             41: "GET_HW_RENDER_INTERFACE", 42: "SET_SUPPORT_ACHIEVEMENTS",
+             43: "SET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE", 44: "SET_SERIALIZATION_QUIRKS",
+             45: "GET_VFS_INTERFACE", 46: "GET_LED_INTERFACE", 47: "GET_AUDIO_VIDEO_ENABLE",
+             48: "GET_MIDI_INTERFACE", 49: "GET_FASTFORWARDING", 50: "GET_TARGET_REFRESH_RATE",
+             51: "GET_INPUT_BITMASKS", 52: "GET_CORE_OPTIONS_VERSION", 53: "SET_CORE_OPTIONS",
+             54: "SET_CORE_OPTIONS_INTL", 55: "SET_CORE_OPTIONS_DISPLAY", 56: "GET_PREFERRED_HW_RENDER",
+             57: "GET_DISK_CONTROL_INTERFACE_VERSION", 58: "SET_DISK_CONTROL_EXT_INTERFACE",
+             59: "GET_MESSAGE_INTERFACE_VERSION", 60: "SET_MESSAGE_EXT", 61: "GET_INPUT_MAX_USERS",
+             62: "SET_AUDIO_BUFFER_STATUS_CALLBACK", 63: "SET_MINIMUM_AUDIO_LATENCY",
+             64: "SET_FASTFORWARDING_OVERRIDE", 65: "SET_CONTENT_INFO_OVERRIDE", 66: "GET_GAME_INFO_EXT",
+             67: "SET_CORE_OPTIONS_V2", 68: "SET_CORE_OPTIONS_V2_INTL", 69: "SET_CORE_OPTIONS_UPDATE_DISPLAY_CALLBACK",
+             70: "SET_VARIABLE", 71: "GET_THROTTLE_STATE", 72: "GET_SAVESTATE_CONTEXT",
+             73: "GET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE_SUPPORT", 74: "GET_JIT_CAPABLE",
+             75: "GET_MICROPHONE_INTERFACE", 76: "GET_DEVICE_POWER", 77: "SET_NETPACKET_INTERFACE",
+             78: "GET_PLAYLIST_DIRECTORY", 79: "GET_FILE_BROWSER_START_DIRECTORY"}
+ENV_EXPERIMENTAL = 0x10000
 HW_OPENGL, HW_OPENGL_CORE = 1, 3
 HW_FRAME = C.c_void_p(-1).value                 # the frame is in the framebuffer, not in memory
 DEVICE_JOYPAD, DEVICE_ANALOG, DEVICE_POINTER, JOYPAD_MASK = 1, 5, 6, 256
@@ -209,6 +237,7 @@ class Core:
         self.base: tuple[int, int] | None = None            # the game's own picture's size, as the core says it
         self.log: list[str] = []                             # what the core has logged (printf_like), the last 200
         self.warnings: list[str] = []                        # its warnings and errors alone, the last 200
+        self.refused: dict[int, int] = {}                    # environment commands refused: how many times each
         self._defaults: dict[bytes, bytes] = {}             # each option's default, as the core declared it
         self._cbs = [ENV_CB(self._env), VIDEO_CB(self._video), AUDIO_CB(lambda l, r: None),
                      AUDIO_BATCH_CB(lambda d, n: n), POLL_CB(lambda: None), STATE_CB(self._input),
@@ -233,7 +262,7 @@ class Core:
 
     # --- callbacks
     def _env(self, cmd, data):
-        cmd &= 0xFFFF
+        asked, cmd = cmd, cmd & 0xFFFF
         if cmd in (ENV_GET_SYSTEM_DIRECTORY, ENV_GET_SAVE_DIRECTORY):
             C.cast(data, C.POINTER(C.c_char_p))[0] = self.system_dir
             return True
@@ -284,7 +313,16 @@ class Core:
                                  "disconnect": d.disconnect}
                                 for d in (m.descriptors[i] for i in range(m.num)) if d.ptr and d.len]
             return True
+        # Refused: counted, so that a core that waits on something the harness doesn't give can be told from the list.
+        self.refused[asked] = self.refused.get(asked, 0) + 1
         return False
+
+    def refusals(self) -> list[dict]:
+        """The environment commands refused so far: each one's number, name, whether it was asked as experimental,
+        and how many times."""
+        return [{"command": c & 0xFFFF, "name": ENV_NAMES.get(c & 0xFFFF, "?"),
+                 **({"experimental": True} if c & ENV_EXPERIMENTAL else {}), "times": n}
+                for c, n in sorted(self.refused.items())]
 
     def _log(self, level, fmt, *words):
         try:
