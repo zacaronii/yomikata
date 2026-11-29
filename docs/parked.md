@@ -221,6 +221,10 @@ talk. Layton Kyouju vs Gyakuten Saiban, also Level-5's, stalled at the same mome
   (English) and the save location (libretro's). The core rebuilt with Azahar's libretro write count fixed
   (`tools/cores/azahar-write-count.patch`) still stalls, and so does the same core with the system language
   Japanese: black from the first picture after the touch, 1,800 frames each.
+- **Not Azahar's libretro build either** (Genkan, 2026-11-29): Azahar's own libretro core with both of our patches,
+  run in Genkan's frontend on the Thor, reaches the name entry after a new game in both games, on GL and on
+  Vulkan, at full speed with sound. So the stall is in this harness's way of running the core: its surfaceless
+  EGL/GL context, its file layer and save path, or how it drives the core's frames.
 - **Open**: what differs on the libretro path itself: the OpenGL renderer (the opening film, .moflex with
   .bcstm audio, is drawn through it), libretro's file layer and save location, or the frontend's applets. Next,
   offline: what the game's code calls between the touch and the stall.
