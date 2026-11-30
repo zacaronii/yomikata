@@ -57,3 +57,18 @@ encrypted EBOOT.BIN), and its data is CRI CPK archives (a01.cpk and on) holding 
 Kamaitachi no Yoru 2's PSP program either, though the two share about 30% of their code windows. What carries over
 is the method: find the loaded program by matching a disc file's bytes in a snap, then the word that walks it
 among the words pointing into it, then the code that reads it.
+
+## 428's disc, read since
+
+- USRDIR holds 46 CRI CPK archives (version 5, CPKMC2.08.11). The header's @UTF table is at 0x10 (plain here;
+  CRI's masked tables start without "@UTF"), the TOC's at TocOffset + 0x10, and a file's FileOffset counts
+  from the TOC. A file whose FileSize is below its ExtractSize is CRILAYLA: compressed from its end backwards
+  (a bit for a byte or a copy; a copy is 13 bits back + 3 and a length in 2, 3, 5, 8, then 8-bit steps),
+  with its first 0x100 bytes kept plain after the compressed part.
+- The story is scriptdatafilechunk.cpk: to.flo, plain, the flowchart's scenes by name; to.sns, the scenario.
+  to.sns starts "CSD-CSCN" and is XORed with its own first 16 bytes, repeated from the file's start (the key
+  shows through every zero). Undone: at 0x100 a count (38), three words, then (size, offset) pairs, each a
+  block of bytecode of about 100-130 KB.
+- The text in the blocks is not plain Shift-JIS: some pairs read as kana, but most leads are 0x86 and 0x87
+  with trail bytes out of range, so each character carries a further code, not yet known. The program that
+  undoes it is only in the encrypted EBOOT.BIN; a snap of the game in memory holds it decrypted.
