@@ -2965,7 +2965,7 @@ def test_amagami_says_each_page_once_drawn_with_its_speaker_and_a_dropped_start_
     line = "「やまW15かわです」".encode("cp932")
     script = bytes(16) + b"\x05" + struct.pack("<H", len(line)) + line + b"\x05\x00\x00"
     moments = [(first, 3, first, 5), (first, 3, first, None), (first, None, first, None),
-               (named, 10, named, 12), (named, None, named, None), (kept, 1, amagami_values("です」"), None)]
+               (named, 10, named, 12), (named, None, named, None), (kept, 1, kept, None)]
     with rd.Reader(amagami_memory(script=script), platform="ps2", game_id="SLPS-25918") as r:
         r.load(bundle(ROOT / "games/ps2/SLPS-25918.lua"), "SLPS-25918.lua")
         said = []

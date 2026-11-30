@@ -20,7 +20,7 @@
 -- lists. The other (from AHEAD) is the one the window draws as it types: ROOT's count of values typed lags a
 -- dozen or so behind it, and comes to the end after a reader may have pressed on. But AHEAD's count of values
 -- typed goes on past the values it has once it drops some. So the page is read from ROOT's list, and taken as
--- all drawn when AHEAD's has typed all it has and ends with the same characters (as many as both have).
+-- all drawn when AHEAD's has typed all it has and ends with the same characters.
 --
 -- How a page goes into the list differs by scene. In some (the prologue's narration) the list is emptied (one
 -- value) and the page put in alone. In others (a monologue at night) each page is put after the ones before,
@@ -33,9 +33,13 @@
 -- A page is said once it is all drawn, once. Found by structure in snaps of the prologue and
 -- the night scene after it, typing and whole, and the screens between.
 --
--- Not covered: the player's names in a page's start taken from the script (left out); the map board, the backlog, the menus and the memory card's messages; marks other than the wait
--- and the new row (a reading over a word, a voice) are left out of what is said. A choice's answers are said as
--- a page, with the marks before each left out.
+-- Known gap: a page just after the list drops values can be missed, AHEAD's end being held to 8 characters
+-- when it may keep only 2 or 3 of them.
+--
+-- Not covered: the player's names in a page's start taken from the script (left out); the map board, the
+-- backlog, the menus and the memory card's messages; marks other than the wait and the new row (a reading over
+-- a word, a voice) are left out of what is said. A choice's answers are said as a page, with the marks before
+-- each left out.
 
 local ROOT = 0x0020D1B4 -- word: the window's list object
 local AHEAD = 0x0020D1BC -- word: the other list's object, ahead of it
@@ -67,7 +71,7 @@ local function value(at, k)
     return (mem.u32(at + 0x30 + 4 * k) or 0) // 2
 end
 
---- The last few characters of a list, marks passed by, the last first.
+--- The last few characters of a list, marks passed by: to tell whether two lists end with the same page.
 local function tail(at, count)
     local out, k = {}, count - 1
     while k >= 0 and #out < 8 do
@@ -75,20 +79,7 @@ local function tail(at, count)
         if v >= 0x8100 and v <= 0xFCFF then out[#out + 1] = v end
         k = k - 1
     end
-    return out
-end
-
---- Whether two lists end with the same page: as many last characters as both have are the same. (A list that has
---- just dropped values may keep only two or three of its page's characters.)
-local function same_end(a, a_count, b, b_count)
-    local x, y = tail(a, a_count), tail(b, b_count)
-    if #x == 0 or #y == 0 then
-        return false
-    end
-    for i = 1, math.min(#x, #y) do
-        if x[i] ~= y[i] then return false end
-    end
-    return true
+    return table.concat(out, ",")
 end
 
 --- Values from..count-1 as Shift-JIS bytes: a new row as a line break, other marks left out. Also the longest
@@ -298,7 +289,7 @@ reader.on_frame(function()
     last = count
     -- All drawn: the list ahead has typed all it has, and it is this page.
     local ahead, ahead_typed, ahead_count = list(AHEAD)
-    if not ahead or ahead_typed ~= ahead_count or ahead_count <= 1 or not same_end(ahead, ahead_count, at, count) then
+    if not ahead or ahead_typed ~= ahead_count or ahead_count <= 1 or tail(ahead, ahead_count) ~= tail(at, count) then
         return
     end
     local bytes, speaker = head, nil
