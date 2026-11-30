@@ -2611,9 +2611,12 @@ class Session:
           kind=("string", "float, s16 or s32 (default: s16 on ps1 and sfc, float elsewhere)", False),
           cursor=("boolean", "a cursor or a map's tile numbers instead (whole numbers that follow the pad), for 2D "
                              "games: moves right, left, down and up a few frames each", False),
-          size=("integer", "with cursor: the numbers' bytes (default: found)", False))
+          size=("integer", "with cursor: the numbers' bytes (default: found)", False),
+          turning=("boolean", "for a character that turns before it walks (it turns half round on the push the "
+                              "other way and walks back only part of it): push right twice and down twice instead, "
+                              "and keep the numbers that kept moving the same way on the second push of each", False))
     def place_find(self, frames: int = 20, stick: bool = False, least: float = 1.0, kind: str = "",
-                   cursor: bool = False, size: int = 0) -> dict:
+                   cursor: bool = False, size: int = 0, turning: bool = False) -> dict:
         if cursor:
             # cursor_find's own default is 6 frames a way, not place_find's 20
             return self.cursor_find(6 if int(frames) == 20 else min(int(frames), 60), stick, size)
@@ -2636,6 +2639,26 @@ class Session:
             return base, np.frombuffer(ram[:len(ram) // unit * unit], dtype=kind).astype(np.float64)
         base, still = after(None)
         _, s0 = after(None)
+        if turning:
+            # Two pushes each way: the first may be spent turning round; the second walks on. In the names below,
+            # l stands for the place after the first push right and u after the first push down.
+            l = after("right")[1]
+            r = after("right")[1]
+            u = after("down")[1]
+            d = after("down")[1]
+            with np.errstate(invalid="ignore", over="ignore"):
+                sane = np.isfinite(s0) & np.isfinite(r) & np.isfinite(l) & np.isfinite(d) & np.isfinite(u) \
+                    & (np.abs(s0) < 1e6) & (np.abs(r) < 1e6) & (np.abs(d) < 1e6) & (still == s0)
+                if kind[1] != "f":
+                    sane &= (np.abs(r - s0) <= 128 * frames) & (np.abs(d - r) <= 128 * frames)
+                # The second push moved it on, and the same way as the first did (or the first didn't move it).
+                across = (np.abs(r - l) >= least) & ((np.abs(l - s0) < least) | (np.sign(r - l) == np.sign(l - s0)))
+                along = (np.abs(d - u) >= least) & ((np.abs(u - r) < least) | (np.sign(d - u) == np.sign(u - r)))
+                moved = np.nonzero(sane & (across | along))[0]
+            show = lambda i: {"address": f"0x{base + unit * int(i):08X}", "value": round(float(s0[i]), 3),  # noqa: E731
+                              "right": round(float(r[i] - l[i]), 3), "down": round(float(d[i] - u[i]), 3)}
+            return self._place_groups(moved, sane, s0, unit, show, lambda k: abs(r[k] - l[k]) + abs(d[k] - u[k]),
+                                      frames, kind, machine, turning=True)
         r, l, d, u = (after(way)[1] for way in ("right", "left", "down", "up"))
         with np.errstate(invalid="ignore", over="ignore"):
             sane = np.isfinite(s0) & np.isfinite(r) & np.isfinite(l) & np.isfinite(d) & np.isfinite(u) \
@@ -2649,6 +2672,11 @@ class Session:
             moved = np.nonzero(sane & (across | along))[0]
         show = lambda i: {"address": f"0x{base + unit * int(i):08X}", "value": round(float(s0[i]), 3),    # noqa: E731
                           "right": round(float(r[i] - s0[i]), 3), "down": round(float(d[i] - l[i]), 3)}
+        return self._place_groups(moved, sane, s0, unit, show, lambda k: abs(r[k] - s0[k]) + abs(d[k] - l[k]),
+                                  frames, kind, machine)
+
+    def _place_groups(self, moved, sane, s0, unit, show, how_far, frames, kind, machine, turning=False) -> dict:
+        """place_find's answer: the numbers that followed, grouped where three lie on end."""
         chosen, groups = set(int(i) for i in moved), []
         # x, y, z on end: two of the three moved. Whole numbers of two bytes may lie a word apart instead.
         shapes = [(first, apart) for apart in ((1,) if unit == 4 else (1, 2)) for first in (-2, -1, 0)]
@@ -2659,7 +2687,7 @@ class Session:
                 if first >= 0 and three[2] < len(s0) and sum(1 for k in three if k in chosen) >= 2 \
                         and not any(abs(g["at"] - three[0]) < 3 for g in groups) and all(bool(sane[k]) for k in three):
                     groups.append({"at": three[0], "places": [show(k) for k in three],
-                                   "moved": round(float(sum(abs(r[k] - s0[k]) + abs(d[k] - l[k]) for k in three)), 3)})
+                                   "moved": round(float(sum(how_far(k) for k in three)), 3)})
                     break
         # A place is two numbers that both pushes moved and a height that neither did: such a group first.
         flat = lambda g: sorted(bool(q["right"] or q["down"]) for q in g["places"]) == [False, True, True]   # noqa: E731
@@ -2668,7 +2696,8 @@ class Session:
             raise HarnessError("no number followed the moves: does the pad move the character here?")
         return {"frames": frames, "floats_that_followed" if kind[1] == "f" else "numbers_that_followed": int(len(moved)),
                 "groups": [{"places": g["places"]} for g in groups[:12]],
-                "alone": [show(i) for i in moved[:12]] if not groups else [], "frame": machine.frames}
+                "alone": [show(i) for i in moved[:12]] if not groups else [], "frame": machine.frames,
+                **({"turning": True} if turning else {})}
 
     @alias_of("walk_to")
     @tool("Walks the character of a game of three dimensions to a place on the ground, with the left stick, "
@@ -2807,27 +2836,49 @@ class Session:
             m2, why = stick(s, frames - first)
             return (m1[0] + m2[0], m1[1] + m2[1]), m2, frames - first, why
         # The way each stick axis moves the two numbers, per frame: two pushes to learn it.
+        def learn_way(lag_frames, learn):
+            """(stick, move per frame) of two pushes, right then down, each after `lag_frames` not learnt from;
+            None when the time ran out."""
+            seen = []
+            for s in ((1.0, 0.0), (0.0, 1.0)):
+                # With the ledge guard, each push that teaches the way is undone after: one may walk off the edge.
+                if guarded:
+                    taught_from = (machine.save_state(), json.loads(json.dumps(self.route)), machine.frames)
+                why, move = None, (0.0, 0.0)
+                if lag_frames:
+                    _, why = stick(s, lag_frames)           # turning and speeding up: not learnt from
+                if not why:
+                    move, why = stick(s, learn)
+                if guarded and why != "time":
+                    machine.load_state(taught_from[0])
+                    self.route, machine.frames = taught_from[1], taught_from[2]
+                    if self.reader is not None:
+                        self.reader.state_loaded()
+                        self.reader.take()
+                if why == "time":
+                    return None
+                seen.append((s, (move[0] / learn, move[1] / learn)))
+            return seen
+
+        def one_line(seen):
+            """Whether the two pushes moved the numbers along one line (or not at all)."""
+            (_, a), (_, b) = seen
+            size = math.hypot(*a) * math.hypot(*b)
+            return size < 1e-12 or abs(a[0] * b[1] - a[1] * b[0]) < 0.17 * size   # within about 10 degrees
         learn = max(4, push)
-        seen = []                                           # (stick, move per frame) of the pushes made
-        for s in ((1.0, 0.0), (0.0, 1.0)):
-            # With the ledge guard, each push that teaches the way is undone after: one may walk off the edge.
-            if guarded:
-                taught_from = (machine.save_state(), json.loads(json.dumps(self.route)), machine.frames)
-            why, move = None, (0.0, 0.0)
-            if lag:
-                _, why = stick(s, lag)                      # turning and speeding up: not learnt from
-            if not why:
-                move, why = stick(s, learn)
-            if guarded and why != "time":
-                machine.load_state(taught_from[0])
-                self.route, machine.frames = taught_from[1], taught_from[2]
-                if self.reader is not None:
-                    self.reader.state_loaded()
-                    self.reader.take()
-            if why == "time":
-                return {"reached": False, "stopped": "time", "at": list(map(lambda v: round(v, 3), where())),
-                        "frames": ran}
-            seen.append((s, (move[0] / learn, move[1] / learn)))
+        seen = learn_way(lag, learn)
+        relearnt = None
+        if seen is not None and one_line(seen):
+            # A character that turns before it walks (Nocturne) spends a short push turning: the two pushes then
+            # seem to move it along one line. Learnt again, with longer pushes and their start left out.
+            lag2, learn2 = max(lag, 10), max(learn * 3, 30)
+            again = learn_way(lag2, learn2)
+            if again is not None and not one_line(again):
+                seen, relearnt = again, {"lag": lag2, "push": learn2}
+                lag = lag2                                  # the walk's own pushes leave their start out too
+        if seen is None:
+            return {"reached": False, "stopped": "time", "at": list(map(lambda v: round(v, 3), where())),
+                    "frames": ran}
         learnt_at = turned()                                # the camera's turn when the way was learnt
         speed = max(math.hypot(*m) for _, m in seen)
         if speed < 1e-9:
@@ -2877,6 +2928,7 @@ class Session:
                 continue
             if dist <= near and leg == len(goals) - 1:
                 return {"reached": True, "at": [round(px, 3), round(pz, 3)], "frames": ran,
+                        **({"relearnt": relearnt} if relearnt else {}),
                         "events": len(events), **({"waypoints": leg} if points else {}),
                         **({"refused": refused} if guarded else {})}
             m = way()
@@ -2982,6 +3034,7 @@ class Session:
                     break
         px, pz = where()
         return {"reached": leg == len(goals) - 1 and math.hypot(target[0] - px, target[1] - pz) <= near,
+                **({"relearnt": relearnt} if relearnt else {}),
                 "stopped": why or "limit", "at": [round(px, 3), round(pz, 3)], "frames": ran, "events": len(events),
                 **({"waypoints": leg} if points else {}), **({"refused": refused} if guarded else {})}
 
