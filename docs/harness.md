@@ -621,6 +621,19 @@ way learnt at the start by how far the camera has turned since, in place of lear
 pushes. Wind Waker's player is the floats at
 0x80ACF694 (x) and 0x80ACF69C (z), its actors in the heap.
 
+A character that turns before it walks (Shin Megami Tensei III: Nocturne on the PS2, 2026-11-30) breaks both
+tools' first guesses. `place_find` with `stick` found only noise: on the push the other way the character first
+turns half round, then walks back only part of the way, so its place doesn't come back with the opposite push. Find
+the place instead from snaps taken standing and after three pushes of 30 frames (up, down, right): floats that move
+with the pushes and lie on the field's own scale. Nocturne's player is three floats x, y, z at 0x002E2230, copied
+twice after it, with its facing in degrees at 0x002E2254. They are in the numbers of the room's FLD2 nodes (its
+places to stand, doors and event places), so a target can be read off the disc; in one state they matched the
+room's first place to stand exactly. `walk_to` with `mover` 3d gave up ("the stick moves the two numbers along one
+line only") with its 8-frame learning pushes, and walked with `push` 30 and `lag` 10, through `way` points that kept
+clear of the room's event places. It stopped "getting nearer" where an event place's scene began: the game set the
+player on that event's place to stand (the place read exactly as the node), so a stop on a place to stand is a
+scene, and the next call is a look.
+
 ### Waypoints
 
 A state is the quick way back to a moment, and it only loads in the core build that made it. A waypoint is the
