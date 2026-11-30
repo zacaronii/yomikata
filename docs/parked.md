@@ -202,7 +202,8 @@ opening's dialogue).
 
 ## Shin Megami Tensei III: Nocturne (PlayStation 2, SLPM-65242)
 
-Parked twice: at 38 (the first ceiling) and at 45 of 53, the bar not met. The script reads the opening's event
+Parked for good this round (2026-11-30): at 38, at 45 of 53, then twice more at 77 of 79 and 96 of 102, the
+bar not met. The script reads the opening's event
 pages and, since Persona 3's reader, choices and the window-up check (branch nocturne-bar); field messages read in
 snaps but one was missed in play; the walks to the park and the hospital are unproven. Waypoints: n3-first-line
 (the first page), n3-named-1 and n3-named-2 (after the opening's two name entries), n3-station-1 (the field
@@ -243,6 +244,25 @@ message after the opening), n3-station-2 (on the platform after the classmate's 
   short of the bar's three and thirty.
 - **Next**: a snap while the announcement stands (from n3-named-2, waits with `every`), to see why it isn't
   said; then a walk out of the station to the park (place_find, walk_to), which is the step that decides the bar.
+
+- **The walk (2026-11-30): proven.** n3-station-2 is in room f011_001 (the platform; f011_002 is the arrival
+  scene). The player is three floats x, y, z at 0x002E2230 in the room's FLD2 numbers, facing in degrees at
+  0x002E2254. `walk_to` with `mover` 3d, `push` 30, `lag` 10 and the waypoints (-1179, -277), (-3832, -4) toward
+  the door 01d_01 (-3827, 754) walks along the platform and stops on the ticket gates' scene's place to stand
+  (-1347.3, -779.4), where the station attendant's scene begins: three times out of three. States: n3-gate-1,
+  n3-gate-2 (the attendant's first page up).
+- **The name screens.** The first (the hero's) wants typed names: four kana in the family name, one in the given
+  name, start, one in the nickname, start, then yes. The second and the classmate's keep their default names:
+  start, then yes. Look at each before pressing; a quiet wait for a saying ends a call there.
+- **Why the bar was missed (twice in play).** The gates scene and the station's announcement are a field's
+  window. In play, after its event, the event window keeps a page whose key doesn't stand, and the script
+  returned at it every frame (first at a page it had said, fixed in 75b185a; then at a page standing fewer than
+  STAND frames), so the field's window was read late (about 1,000 frames) or not at all. Fixed on this branch,
+  unproven in play: the loop never returns; each window is looked at every frame (a test of a turning key).
+  Still snaps can't show this: a reader run over one snap starts with nothing said.
+- **The opening's choice** wasn't said in play either; no snap caught it, so why is open.
+- **Next, if taken up again:** one run from n3-first-line with this script (about 45 screens over the opening, the
+  platform and the gates; 20 calls and some margin), a snap while the announcement stands to check the fix first.
 
 ## Tools to build when needed
 

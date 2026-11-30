@@ -328,23 +328,23 @@ reader.on_frame(function()
                 waiting[window], stood[window] = key, 0
             end
             stood[window] = stood[window] + 1
-            if stood[window] < STAND then
-                return
-            end
-            last[window] = key
-            local text = decode(bytes)
-            if answers then
-                -- A choice: its answers, then the page they are drawn over, with that page's speaker.
-                local rows = {}
-                for _, answer in ipairs(answers) do
-                    rows[#rows + 1] = decode(answer)
+            -- Each window is looked at every frame: one whose page doesn't stand (the event window's, in play,
+            -- after its event) mustn't keep the others from being read.
+            if stood[window] >= STAND then
+                last[window] = key
+                local text = decode(bytes)
+                if answers then
+                    -- A choice: its answers, then the page they are drawn over, with that page's speaker.
+                    local rows = {}
+                    for _, answer in ipairs(answers) do
+                        rows[#rows + 1] = decode(answer)
+                    end
+                    reader.emit({ text = table.concat(rows, "\n") .. (text ~= "" and "\n" .. text or ""),
+                                  speaker = speaker(section, count, who), channel = "choice" })
+                elseif text ~= "" then
+                    reader.emit({ text = text, speaker = speaker(section, count, who) })
                 end
-                reader.emit({ text = table.concat(rows, "\n") .. (text ~= "" and "\n" .. text or ""),
-                              speaker = speaker(section, count, who), channel = "choice" })
-            elseif text ~= "" then
-                reader.emit({ text = text, speaker = speaker(section, count, who) })
             end
-            return
         end
     end
 end)

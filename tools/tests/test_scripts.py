@@ -3195,3 +3195,17 @@ def test_nocturne_says_a_field_window_s_page_while_the_event_window_keeps_its_la
             r.frame(frame)
             said += [e["text"] for e in r.take("text")]
         assert said == ["そら\nうみ", "あさ"]
+
+
+def test_nocturne_reads_a_field_window_while_the_event_window_s_page_keeps_turning():
+    """In play the event window, after its event, shows a page that never stands (its number keeps turning): a
+    field's window is read all the same."""
+    tbl = (ROOT / "games/ps2/SLPM-65242.tbl").read_bytes()
+    with rd.Reader(nocturne_memory(), platform="ps2", game_id="SLPM-65242", data={"tbl": tbl}) as r:
+        r.load(bundle(ROOT / "games/ps2/SLPM-65242.lua"), "SLPM-65242.lua")
+        said = []
+        for frame in range(1, 40):
+            r.read = nocturne_memory(frame % 2, field=1)
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+        assert said == ["あさ"]
