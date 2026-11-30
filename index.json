@@ -2398,7 +2398,7 @@
   },
   "ULJM05111": {
    "path": "scripts/psp/ULJM05111.lua",
-   "sha256": "669a4001a77f18e9da8673bf4070976e25bffb34bd6179bf0d4aed2b23adce02",
+   "sha256": "df980da5763cf23f2d09a0e4ae96fc25bd5e787574c178a1b87fb218ff5feb42",
    "platform": "psp",
    "runtime": 1,
    "title": "街 ～運命の交差点～ 特別篇 (Machi: Unmei no Kousaten Tokubetsu-hen)",
