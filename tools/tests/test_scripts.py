@@ -2930,3 +2930,51 @@ def test_999_says_the_talk_windows_pieces_too():
             r.frame(frame)
             said += [(frame, e["text"]) for e in r.take("text")]
     assert said == [(2, "おい！"), (4, "誰か！")]
+
+
+def amagami_values(text: str) -> list[int]:
+    """Characters as Amagami's window list keeps them: each its Shift-JIS code (tagged when the list is built)."""
+    return [int.from_bytes(c.encode("cp932"), "big") for c in text]
+
+
+def amagami_memory(page=(), typed=None, ahead=(), ahead_typed=None, script=b"", words=(0x44805800, 0x0080802D)):
+    """What Amagami's script looks at: the build's two words, the two window lists (each through its object, values
+    tagged as v * 2 + 1, typed and count at +4 and +8, the most it holds at +0x10, values from +0x30), and a
+    scene's script of records."""
+    def listed(values, done):
+        done = len(values) if done is None else done
+        return (struct.pack("<5I", 0, 2 * done + 1, 2 * len(values) + 1, 0, 401) + bytes(0x30 - 20)
+                + b"".join(struct.pack("<I", 2 * v + 1) for v in values))
+    def held(at):
+        return struct.pack("<3I", 0x300, 0x0109EA24, at)
+    return sparse({0x001001E8: struct.pack("<I", words[0]), 0x00139000: struct.pack("<I", words[1]),
+                   0x0020D1B4: struct.pack("<3I", 0x00EDFEF4, 0, 0x00EDFECC),
+                   0x00EDFECC: held(0x00B3FBB4), 0x00EDFEF4: held(0x00B3F854),
+                   0x00B3F854: listed(list(page), typed), 0x00B3FBB4: listed(list(ahead), ahead_typed),
+                   0x01000000: script})
+
+
+def test_amagami_says_each_page_once_drawn_with_its_speaker_and_a_dropped_start_from_the_script():
+    """A page is said once the list ahead has drawn it (and ends as it does), once; a page put after the ones before
+    starts where the list ended, a speaker's name before it given apart; and a page whose start the list dropped to
+    make room gets that start from the scene's script, its marks taken out. Another build refuses."""
+    opening = [0, 14, 0, 4, 2]
+    first = opening + [2] + amagami_values("そらだ。")
+    named = first + opening + [0] + amagami_values("たろ") + [8, 2, 2] + amagami_values("「うみ」")
+    kept = amagami_values("かわです」")
+    line = "「やまW15かわです」".encode("cp932")
+    script = bytes(16) + b"\x05" + struct.pack("<H", len(line)) + line + b"\x05\x00\x00"
+    moments = [(first, 3, first, 5), (first, 3, first, None), (first, None, first, None),
+               (named, 10, named, 12), (named, None, named, None), (kept, 1, amagami_values("です」"), None)]
+    with rd.Reader(amagami_memory(script=script), platform="ps2", game_id="SLPS-25918") as r:
+        r.load(bundle(ROOT / "games/ps2/SLPS-25918.lua"), "SLPS-25918.lua")
+        said = []
+        for frame, (page, typed, ahead, ahead_typed) in enumerate(moments, 1):
+            r.read = amagami_memory(page, typed, ahead, ahead_typed, script)
+            r.frame(frame)
+            said += [(e.get("speaker") or "", e["text"]) for e in r.take("text")]
+        assert said == [("", "そらだ。"), ("たろ", "「うみ」"),
+                        ("", "「やまかわです」")]
+    with rd.Reader(amagami_memory(words=(0, 0)), platform="ps2", game_id="SLPS-25918") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/ps2/SLPS-25918.lua"))
