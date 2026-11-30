@@ -132,6 +132,24 @@ pages, but the next talk is past the mines' fights, further than the calls went.
   from (42, 4) a push up enters map 42 (state `ff-e2`, the party free at (86, 28)); its waiting place is
   (87, 12), sixteen rows up. 100 presses there said nothing: the walk is next. 6 calls are kept of the 353.
 
+## Tales of Eternia (PlayStation, SLPS-03050)
+
+- **Where it stands:** the script (games/ps1/SLPS-03050.lua, unchanged) read in play, compared live: every one of
+  32 screens with text agreeing, over 3 scenes (the forest path 1, the lookout 29, the collapsed lookout 4), but
+  2 screens where a line was said show none: the bar not met. 43 calls in all.
+- **Why:** the two are short lines in the meteor's cutscene that close by themselves in under 60 frames: in the
+  snaps 60 frames after the saying, one window is closed (state at 0x800D3686: 0) and one closing (2, its text
+  gone, the halfword at 0x800D3690, 0x100 on every open window, at 0x70). The script said them while they were
+  open and whole; the snap came too late.
+- **The way there:** load disc 0 (`disc` counts from 0; disc 1 is the second disc and asks to change), `steps`
+  wait 3000 (the program is loaded by then, so `script_try` passes its build check), `script_try`, then `replay`
+  to state toe-bar-collapse (68 moves: START skips the opening film and the cutscene with subtitles in its
+  picture, then the lookout's talk) with `said` after 60, never more (the presses come right after each line, so
+  a later snap finds the bubble closed), then the collapsed lookout's talk pressed through.
+- **Next:** the same replay with `said` after 20 to 30 (a replay may snap sooner than the run that made it, not
+  later), about 7 calls; the script needs no change. The forest path and the collapsed
+  lookout are thin scenes (1 and 4 screens).
+
 ## Chrono Cross (PlayStation, SLPS-02364)
 
 Parked for good at 238 of 300 calls (92 over the last two stretches) with a reader that reads the opening talk
