@@ -181,6 +181,18 @@ dictionary are on the branch `chrono-cross-reader` (unmerged, opened as a draft 
   the pad answering), `cc-v` the walkway, `cc-z` the stairwell's foot, `cc-z6` its top, `cc-z7` the gate room
   entered from there.
 
+## 428: Fuusa Sareta Shibuya de (PSP, ULJS00219)
+
+- **Where it stands:** the story's format is read offline as far as its text (docs/engines/chunsoft-sn3.md); no
+  script. A look in the harness (7 calls of 12): an auto-save notice (OK), the logos, a save-data check, the
+  title; the first choice (a new game) opens a picker of save slots to write to, and cancel doesn't leave it.
+  A snap there (k428-slots) holds the program decrypted at 0x08804000; the scenario isn't loaded yet.
+- **Why parked:** the game starts only by writing save data to a slot, which the rules don't allow; no line of
+  the story can be seen without it.
+- **Next:** if creating save data in the harness's own memory card is ever allowed, one look past the slot
+  picker to the first line, a find and a snap; then the per-character code of the text (below) from the shown
+  line against its bytes, and the decoded page's place in memory.
+
 ## Sakura Taisen (Saturn, GS-9037-D1)
 
 Parked at 37 of 300 calls, for a wall in the tools, not the game. Its route: power-on, Start three times from
