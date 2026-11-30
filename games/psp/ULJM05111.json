@@ -9,9 +9,12 @@
       "exe_sha1": "601acebfd3c740546fce3b451c47c8bf9197c392"
     }
   ],
-  "encoding": "shift_jis",
-  "status": "auto",
+  "encoding": "table",
+  "status": "partial",
   "sources": [
-    "yomikata scan 0.2.0 of the disc files: shift_jis 24,631, utf16le 34 characters of prose-like text"
-  ]
+    "yomikata scan 0.2.0 of the disc files: shift_jis 24,631, utf16le 34 characters of prose-like text",
+    "The story program (PSP_GAME/USRDIR/SN3/DATA/<chapter>.SNB) and its font (<chapter>.GSF), decoded offline from BOOT.BIN's own routines: docs/engines/chunsoft-sn3.md. Every chapter's program walks to its end with the commands' argument counts",
+    "The table (games/psp/ULJM05111.tbl): a glyph's picture by a hash, read off the pictures; 428 checked by eye (the shared glyphs and every glyph of the first chapter's opening), the rest where two readings by OCR agree. Glyphs not listed are read as U+FFFD"
+  ],
+  "notes": "Read by the script games/psp/ULJM05111.lua. The chapter's program is loaded whole; a word says how far the game has got. When it stands just past a wait for a press, the text since the wait before is said, each glyph known by its picture in the chapter's font. Choices, names, TIPS and menus aren't read."
 }

@@ -910,10 +910,10 @@
   },
   "ULJM05111": {
    "path": "games/psp/ULJM05111.json",
-   "sha256": "750387fd112c6169519c5b8ddd219949b8f73dcbffe08423b1ce5297b7ac9575",
+   "sha256": "1fb3bdd239440c7a8d891f8ecb4188e5285e183c17a531d7fe324ba493b762e1",
    "platform": "psp",
-   "encoding": "shift_jis",
-   "status": "auto"
+   "encoding": "table",
+   "status": "partial"
   },
   "ULJM05170": {
    "path": "games/psp/ULJM05170.json",
@@ -2395,6 +2395,24 @@
    ],
    "needs": [],
    "data": {}
+  },
+  "ULJM05111": {
+   "path": "scripts/psp/ULJM05111.lua",
+   "sha256": "912670296f611e200eb9bce6bbfa293e5a26c7f10b42840b2d03a0acf93f88e5",
+   "platform": "psp",
+   "runtime": 1,
+   "title": "街 ～運命の交差点～ 特別篇 (Machi: Unmei no Kousaten Tokubetsu-hen)",
+   "reads": "the story's text a stretch at a time, each stretch once the game waits for a press after it",
+   "builds": [
+    "ULJM05111"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/psp/ULJM05111.tbl",
+     "sha256": "1dc7dcdcc47a7400f107a74da114c240a1095a5e55325cf91907af00962a9dbe"
+    }
+   }
   },
   "ULJM05338": {
    "path": "scripts/psp/ULJM05338.lua",
