@@ -1166,6 +1166,8 @@ LRPS2 (`pcsx2_libretro.so`, a PlayStation 2 game; `tools/scripts/get-core.sh pcs
   allowed) about 500 frames a second through a game's boot and 250 to 300 in a film and in a scene drawn by the
   game. Nothing of the harness had to change for it.
 - Memory is the console's 32 MB, by address from 0. A savestate is 50 MB.
+- It can't be loaded twice in one harness: a second load killed the harness's process (Amagami). The harness
+  refuses it and says to start again; a new harness's `load` with `state` is one call.
 - A game's build line is its serial and the CRC the emulator gives it; `identify` works both out of the disc
   (`build`), and the core's own log names the same CRC. Identifying a DVD image unpacks it first: a minute or two.
 - It can't write memory cards unless `pcsx2/memcards/` under the system folder is the harness user's to write.

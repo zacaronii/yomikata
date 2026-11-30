@@ -71,6 +71,9 @@ WHOLE_ONLY = ("fc", "fds", "gb", "gbc", "sfc", "pce", "pce-cd")
 # pages). angrylion, its renderer on the processor, draws every frame. It gives the picture at 640x240. Its
 # thread sync left Low, the picture falls some frames behind memory (a page snapped as it stands shows half
 # typed); High keeps it with the frame.
+# Cores that can't be loaded a second time in one process though they ask for no hardware context (which marks a
+# core so by itself, harness/machine.py): LRPS2 drawing with its own software renderer died on a second load.
+ONCE_CORES = {"pcsx2_libretro.so"}
 CORE_OPTIONS = {"mupen64plus_next_libretro.so": {"mupen64plus-rdp-plugin": "angrylion",
                                                  "mupen64plus-angrylion-sync": "High"},
                 # PPSSPP: OpenGL (its "auto" crashes in load_game here, and with no backend the game never
@@ -657,7 +660,7 @@ class Session:
         self.game, self.loaded = game, (game, core, platform, dict(options or {}))
         self.route = {"base": "power-on", "moves": []}
         self.core_hash = hashlib.sha256(core_path.read_bytes()).hexdigest()
-        self.once = bool(getattr(self.machine, "once", False))
+        self.once = bool(getattr(self.machine, "once", False)) or Path(core).name in ONCE_CORES
         if state:
             # A core takes a state only once it has run: a few frames from power-on first, then the state,
             # then a frame or two so that the picture and the memory read are the state's.
