@@ -2416,7 +2416,7 @@
   },
   "ULJM05170": {
    "path": "scripts/psp/ULJM05170.lua",
-   "sha256": "46fd50ff526b261b6afb84ee28435dd167374e0d6f3f85ad1f27416f203dd028",
+   "sha256": "a1f97258ff1613fc0e7c07f45f42480d076e72d6d1b63170f89f7f912524b4a3",
    "platform": "psp",
    "runtime": 1,
    "title": "英雄伝説 空の軌跡FC (Eiyuu Densetsu: Sora no Kiseki FC)",
