@@ -200,6 +200,50 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
+## Shin Megami Tensei III: Nocturne (PlayStation 2, SLPM-65242)
+
+Parked twice: at 38 (the first ceiling) and at 45 of 53, the bar not met. The script reads the opening's event
+pages and, since Persona 3's reader, choices and the window-up check (branch nocturne-bar); field messages read in
+snaps but one was missed in play; the walks to the park and the hospital are unproven. Waypoints: n3-first-line
+(the first page), n3-named-1 and n3-named-2 (after the opening's two name entries), n3-station-1 (the field
+message after the opening), n3-station-2 (on the platform after the classmate's mails and name, in control).
+
+- **Boot.** A memory-card check comes first with the cursor on "no"; "yes" starts the game without saving
+  (nothing is written). The main menu ignores a press while it is still appearing: wait for it to settle.
+- **The disc.** DDS3.DDT is a tree of 12-byte records over DDS3.IMG. Field packs (.LB) are entries of a
+  16-byte header (kind, packed flag, index, size, a tag such as INF/BF/F1/F2, the unpacked size), packed by a
+  scheme of six kinds of token on the top three bits of a byte: a literal run, a run of zeros, a run of one
+  byte, a copy from a byte's distance back, a copy from two bytes' distance, and bytes each followed by a zero
+  (low five bits a count; zero for a two-byte count after). Checked byte for byte against the loose copies.
+- **Where scenes start.** A room's F2 (FLD2) is a tree of named nodes with a place, a turn and a scale:
+  "01eve_NN" an event's place, run by the field script's procedure "RRR_01eve_NN" (RRR the room); "01d_NN"
+  doors, "01pos_NN" places to stand. The hospital is field f014; in its lobby (room 001) the start is
+  (0, 0, -450) and the first scene's place (event 603) is (-600, -100, 1548).
+- **Text.** Two bytes a character, glyph = (first - 0x80) * 128 + (second - 0x80), in font/font0.fnt (Huffman-
+  packed 24x24 glyphs: nodes of value, left, right; bits from the low end of 16-bit words; the pixel byte is a
+  leaf's third field). The table is games/ps2/SLPM-65242.tbl. Names are in font/name_ent.fnt: the same up to
+  glyph 454, and from 469 the first level of JIS X 0208's kanji in order.
+- **Event pages.** The window at 0x0119EE00 keeps the message section (+4), the message (+0x2C) and the page
+  (+0x3C); its page number turns within the press, so a page is said once it has stood 20 frames. Names: the
+  lengths at 0x0127DBF8 and the names at 0x0127DC00, 16 bytes a person.
+- **Field messages.** A field makes a message window of its own, with the event window's layout and its own
+  copy of the field script's messages (pointers made absolute): an object in the game's list of objects at
+  0x0054AC48 (nodes 0x14 bytes apart, a number then the object; at the station, node 9's object, 0x01448700).
+  The script looks at every object there with the window's words. Found offline in snap n3-station-1; read
+  there right, not yet in play.
+- **The window's words are Persona 3's** (docs/engines/atlus-p3p4.md): the low byte of +0 is 4 while a page is
+  up (2 or 3 while the window comes in), +0x34 0x101 on an event page (1 on the station's field window) and
+  0x1FF while a choice waits; the choice is the next message in the section's table, said with the page under it.
+- **In play (2026-11-30, from n3-named-2)**: the rest of the opening event (5 pages) and the classmate's mails
+  at the station (8, with the name screen's default name kept: start, then yes) read as shown. The station's
+  announcement, a field message shown on a dark screen before the mails, was not said, though the same message
+  reads in snap n3-station-1 offline; no snap was taken while it stood, so why is open.
+- **The wall**: after the mails the player has control on the platform; the park (event 602, two choices and a
+  name entry) and the hospital (event 603) both need a walk. Two scenes and about 14 pages come before it,
+  short of the bar's three and thirty.
+- **Next**: a snap while the announcement stands (from n3-named-2, waits with `every`), to see why it isn't
+  said; then a walk out of the station to the park (place_find, walk_to), which is the step that decides the bar.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
