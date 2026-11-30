@@ -3161,19 +3161,28 @@ def test_machi_says_each_stretch_once_the_game_waits_after_it():
             r.load(bundle(ROOT / "games/psp/ULJM05111.lua"))
 
 
-def sora_fc_memory(page, words=(0x24120005, 0x14A0FFEB)):
+def sora_fc_memory(page, words=(0x24120005, 0x14A0FFEB), number=0x0B, inline=False):
     """What Sora no Kiseki FC's script looks at: the build's two words, the word that points to the message
-    window's object, and the copy of a made-up line (a face code, ruby, two pages, rows) the object's page points
-    into; page None is no window."""
+    window's object, the copy of a made-up line (a face code, ruby, two pages, rows) the object's page points
+    into, the map's scena with that line after its talk command and a made-up list of names, and the party's
+    names; page None is no window."""
     line = "#101Fあさ#2Rそら#だ\x02\x03うみ\x01やま\x02".encode("shift_jis")
-    copy, obj = 0x09E8B180, 0x09769730
+    copy, obj, scena, names = 0x09E8B180, 0x09769730, 0x0947CDF0, 0x0944ED00
     starts = [0, line.index(b"\x03") + 1, len(line)]
     window = bytearray(0x100)
     if page is not None:
         struct.pack_into("<2I", window, 0x78, copy + starts[page + 1], copy + starts[page])
+    talk = (b"\x5c" + struct.pack("<H", number) + "なな".encode("shift_jis") + b"\0" if inline
+            else b"\x5b" + struct.pack("<H", number))
+    program = (b"\0" * 0x40 + talk + line + b"\0" + b"\x01" * 8 + b"@FileName\0" +
+               "たろ\0じろ\0さぶ\0しろ\0".encode("shift_jis"))
+    party = bytearray(4) + b"\0" * 30 + "はな".encode("shift_jis") + b"\0"
+    struct.pack_into("<HH", party, 0, 4, 4)
     return sparse({0x08884000: struct.pack("<I", words[0]), 0x08944000: struct.pack("<I", words[1]),
                    0x08B8782C: struct.pack("<I", obj if page is not None else 0), obj: bytes(window),
-                   copy: line + b"\0"})
+                   copy - 0x40: b"\1" * 0x3F + b"\0" + line + b"\0",
+                   0x08B9F604: struct.pack("<I", scena), scena: program,
+                   0x08C11A10: struct.pack("<I", names), names: bytes(party)})
 
 
 def test_sora_fc_says_each_page_once_it_stands_without_its_codes():
@@ -3191,3 +3200,17 @@ def test_sora_fc_says_each_page_once_it_stands_without_its_codes():
     with rd.Reader(sora_fc_memory(None, words=(0, 0)), platform="psp", game_id="ULJM05170") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/psp/ULJM05170.lua"))
+
+
+def test_sora_fc_names_the_speaker_by_the_talk_command_before_the_line():
+    """The speaker: a scena's own character by the scena's list of names, a member of the party by the game's
+    table of names, a talk that carries a name by that name."""
+    for number, inline, who in ((0x0B, False, "しろ"), (0x101, False, "はな"), (0x09, True, "なな")):
+        with rd.Reader(sora_fc_memory(None), platform="psp", game_id="ULJM05170") as r:
+            r.load(bundle(ROOT / "games/psp/ULJM05170.lua"), "ULJM05170.lua")
+            said = []
+            for frame in range(1, 30):
+                r.read = sora_fc_memory(0, number=number, inline=inline)
+                r.frame(frame)
+                said += [(e.get("speaker"), e["text"]) for e in r.take("text")]
+            assert said == [(who, "あさだ")]

@@ -20,5 +20,5 @@
     "The screens compared: all of the living room and the morning, and the bedroom's first 25 said screens, a rule set before the run; the windows' name rows are left out (not read)",
     "Calls: 40 of a ceiling of 44 (14 for the reader, 15 for a run of 2 scenes, 11 for this run)"
   ],
-  "notes": "Read by the script games/psp/ULJM05170.lua: the message windows' pages, from the words at 0x08B8782C (one for each window up) and the object each points to; a page is said once it has stood 12 frames, its face, size and place codes and ruby left out. The speaker's name, choices, menus and battles aren't read."
+  "notes": "Read by the script games/psp/ULJM05170.lua: the message windows' pages, from the words at 0x08B8782C (one for each window up) and the object each points to, and each page's speaker by the talk command before its line in the map's scena (the party's names from t_name._dt in memory); a page is said once it has stood 12 frames, its face, size and place codes and ruby left out. Choices, menus and battles aren't read."
 }
