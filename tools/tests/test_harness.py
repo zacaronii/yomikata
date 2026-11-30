@@ -1328,6 +1328,26 @@ def test_a_core_that_loads_only_once(session):
     assert session.repeat(frames=5)["same"]                         # from this moment it still can
 
 
+def test_pcsx2_loads_only_once_in_a_harness(tmp_path):
+    """LRPS2 asks for no hardware context, yet a second load of it in one process died: it is taken as a core that
+    loads once, so a second load is refused with a word to start again, before anything is loaded."""
+    for d in ("games/ps2", "cores", "inbox", "scratch"):
+        (tmp_path / d).mkdir(parents=True)
+    (tmp_path / "games/ps2/Made Up (Japan).iso").write_bytes(b"\0" * 64)
+    (tmp_path / "cores/pcsx2_libretro.so").write_bytes(b"not a core")
+    made = []
+    def machine(*args):
+        made.append(args)
+        return FakeMachine(*args)
+    s = Session(Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch"), machine)
+    s.load("ps2/Made Up (Japan).iso", "pcsx2_libretro.so", "ps2")
+    assert s.once and not getattr(s.machine, "once", False)              # the machine says nothing of it
+    with pytest.raises(HarnessError, match="start the harness again"):
+        s.load("ps2/Made Up (Japan).iso", "pcsx2_libretro.so", "ps2")
+    assert len(made) == 1
+    s.close()
+
+
 # ---- finding text ----
 
 def put(session, at, data):
