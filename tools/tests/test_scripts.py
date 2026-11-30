@@ -3114,6 +3114,53 @@ def test_persona3_finds_its_window_in_the_list_of_objects_and_says_a_choice_with
             r.load(bundle(ROOT / "games/ps2/SLPM-66445.lua"))
 
 
+def machi_memory(at, words=(0x14A00008, 0x00621823)):
+    """What Machi's script looks at: the build's two words, the chapter's program (made-up text: a list command, a
+    voice mark, three glyphs with a new row, a two-byte glyph, two waits), how far the game has got in it, and the
+    chapter's font (three made-up pictures and its table)."""
+    program = bytearray(0x120)
+    program += bytes.fromhex("0024 1234 ffff 004101 0f 80 81 4e f005 0014 0020")
+    first = len(program)
+    program += bytes.fromhex("004101 81 80 0014 001b")
+    font = bytearray(0x200)
+    pictures = {0x80: bytes([2, 2, 0x12, 0x34]), 0x81: bytes([2, 2, 0x56, 0x78]), 0xF5: bytes([2, 1, 0xF1, 0x00])}
+    for k, (n, picture) in enumerate(pictures.items()):
+        struct.pack_into(">H", font, 2 * n, (0x200 + 8 * k) // 4)
+        font += picture.ljust(8, b"\0")
+    return sparse({0x0880F000: struct.pack("<I", words[0]), 0x08830000: struct.pack("<I", words[1]),
+                   0x08ECF7C0: bytes(program), 0x08FF89DC: struct.pack("<I", at(first, len(program))),
+                   0x08879860: struct.pack("<I", 0x08FB38C0), 0x08FB38C0: bytes(font)})
+
+
+def machi_table():
+    def fnv(data):
+        h = 0x811C9DC5
+        for x in data:
+            h = ((h ^ x) * 0x01000193) & 0xFFFFFFFF
+        return h
+    return "".join(f"{fnv(p):08X}={c}\n" for p, c in ((bytes([2, 2, 0x12, 0x34]), "あ"), (bytes([2, 2, 0x56, 0x78]), "い"),
+                                                      (bytes([2, 1, 0xF1, 0x00]), "う"))).encode()
+
+
+def test_machi_says_each_stretch_once_the_game_waits_after_it():
+    """Where the game stands just past a wait, the text since the wait before is said, its glyphs known by their
+    pictures; a voice's mark and a list command's halfwords are left out; standing elsewhere says nothing. Another
+    build refuses."""
+    moments = [lambda first, end: first - 5] * 20 + [lambda first, end: first] * 20 + [lambda first, end: end] * 20
+    with rd.Reader(machi_memory(moments[0]), platform="psp", game_id="ULJM05111", data={"tbl": machi_table()}) as r:
+        r.load(bundle(ROOT / "games/psp/ULJM05111.lua"), "ULJM05111.lua")
+        said = []
+        for frame, at in enumerate(moments, 1):
+            r.read = machi_memory(at)
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+        assert said == ["あい\nう", "いあ"]
+    with rd.Reader(machi_memory(moments[0], words=(0, 0)), platform="psp", game_id="ULJM05111",
+                   data={"tbl": machi_table()}) as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/psp/ULJM05111.lua"))
+
+
 def sora_fc_memory(page, words=(0x24120005, 0x14A0FFEB)):
     """What Sora no Kiseki FC's script looks at: the build's two words, the word that points to the message
     window's object, and the copy of a made-up line (a face code, ruby, two pages, rows) the object's page points
