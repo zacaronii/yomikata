@@ -3114,7 +3114,7 @@ def test_persona3_finds_its_window_in_the_list_of_objects_and_says_a_choice_with
             r.load(bundle(ROOT / "games/ps2/SLPM-66445.lua"))
 
 
-def machi_memory(at, words=(0x14A00008, 0x00621823)):
+def machi_memory(at, words=(0x14A00008, 0x00621823), place=False):
     """What Machi's script looks at: the build's two words, the chapter's program (made-up text: a list command, a
     voice mark, three glyphs with a new row, a two-byte glyph, two waits), how far the game has got in it, and the
     chapter's font (three made-up pictures and its table)."""
@@ -3122,6 +3122,8 @@ def machi_memory(at, words=(0x14A00008, 0x00621823)):
     program += bytes.fromhex("0024 1234 ffff 004101 0f 80 81 4e f005 0014 0020")
     first = len(program)
     program += bytes.fromhex("004101 81 80 0014 001b")
+    if place:  # the table lists a place in the middle of the second stretch, at its second glyph
+        struct.pack_into(">H", program, 0x7A, first + 4)
     font = bytearray(0x200)
     pictures = {0x80: bytes([2, 2, 0x12, 0x34]), 0x81: bytes([2, 2, 0x56, 0x78]), 0xF5: bytes([2, 1, 0xF1, 0x00])}
     for k, (n, picture) in enumerate(pictures.items()):
@@ -3159,6 +3161,31 @@ def test_machi_says_each_stretch_once_the_game_waits_after_it():
                    data={"tbl": machi_table()}) as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/psp/ULJM05111.lua"))
+
+
+def test_machi_says_a_whole_stretch_come_to_straight_and_from_a_place_after_a_jump():
+    """The table's places stand in the middle of stretches too: come straight from the wait before, the whole
+    stretch is said; found standing at a wait with nothing before (as after a jump), it starts at the place."""
+    straight = [lambda first, end: first] * 20 + [lambda first, end: end] * 20
+    with rd.Reader(machi_memory(straight[0], place=True), platform="psp", game_id="ULJM05111",
+                   data={"tbl": machi_table()}) as r:
+        r.load(bundle(ROOT / "games/psp/ULJM05111.lua"), "ULJM05111.lua")
+        said = []
+        for frame, at in enumerate(straight, 1):
+            r.read = machi_memory(at, place=True)
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+        assert said == ["あい\nう", "いあ"]
+    jumped = [lambda first, end: end] * 20
+    with rd.Reader(machi_memory(jumped[0], place=True), platform="psp", game_id="ULJM05111",
+                   data={"tbl": machi_table()}) as r:
+        r.load(bundle(ROOT / "games/psp/ULJM05111.lua"), "ULJM05111.lua")
+        said = []
+        for frame, at in enumerate(jumped, 1):
+            r.read = machi_memory(at, place=True)
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+        assert said == ["あ"]
 
 
 def sora_fc_memory(page, words=(0x24120005, 0x14A0FFEB), number=0x0B, inline=False):

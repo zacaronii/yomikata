@@ -9,14 +9,15 @@
 -- whole at SCRIPT: a table of places to 0x120, then commands and text. The word at AT is how far the game has got
 -- in it, from its start. Text is the game's own code: a byte below 0xF0 is a glyph's number, 0xF0-0xF7 and the
 -- byte after are the glyph 0xF0 + (the two bytes - 0xF000); 0x0F stands where a voice starts and draws nothing;
--- a byte 0x00, 0xFD or 0xFF starts a command, its number the byte after and then its arguments (ARGS, counted from
--- the game's handler for each: the bytes each one reads), 0x24's a list of halfwords up to 0xFFFF; 0xFE asks the
--- game where to go on, and is left out. Command 0x1B waits for a press and clears the page after it (0x18 and 0x19
--- too: the same handler), 0x20 waits for a press and goes on writing on the same page (0x14, around a stretch of
--- text, is a new row; 0x13 clears the page). The game jumps (0x24's halfwords, 0xFE): a stretch starts after the wait before, or at a
--- place of the table, where a jump may have come in (in all the chapters, 56 stretches of 72,838 have text on
--- both sides of a place: the text before it is left out). The walk from START leaves marks to start from next
--- time, and goes on over a few frames where it is long.
+-- a byte 0x00, 0xFD or 0xFF starts a command, its number the byte after and then its arguments (ARGS: the bytes
+-- each command's handler reads, checked against the game's own table of lengths at 0x164BC in BOOT.BIN; LISTS
+-- take halfwords up to 0xFFFF, 0x0C a name up to a zero byte); 0xFE asks the game where to go on, and is left out.
+-- Command 0x1B waits for a press and clears the page after it (0x18 and 0x19 too: the same handler), 0x20 waits
+-- for a press and goes on writing on the same page; 0x14 is a new row, 0x13 clears the page.
+-- The game jumps (0x24, 0xFE): a stretch starts after the wait before it, or at a place of the table, where a
+-- jump may have come in, unless the game came straight from that wait (it stood there last), since the table
+-- also lists places in the middle of a stretch. The walk from START leaves marks to start from next time, and
+-- goes on over a few frames where it is long.
 --
 -- The glyphs are the chapter's own font (<chapter>.GSF), loaded whole where the word at FONT points: a table of
 -- halfwords (big-endian), a glyph's place / 4, and at the place the glyph's width, height and its picture's
@@ -44,19 +45,20 @@ end
 -- Each command's count of argument bytes.
 local ARGS = {}
 for n, ops in pairs({
-    [1] = { 0x03, 0x04, 0x1C, 0x1D, 0x22, 0x23, 0x28, 0x29, 0x2D, 0x41, 0x42, 0x44, 0x83, 0x85, 0x89, 0xD0,
-        0xD1, 0xD2 },
-    [2] = { 0x08, 0x1E, 0x1F, 0x24, 0x51, 0x55, 0x56, 0x60, 0x80, 0x88, 0x8A, 0x8E, 0x8F, 0x90, 0xC9, 0xCA, 0xCB },
-    [3] = { 0x21, 0x43, 0x82, 0x84, 0x86, 0xC2, 0xC4, 0xCC, 0xCD },
-    [4] = { 0x54, 0x87, 0x8B, 0xC1, 0xC3, 0xC7 },
+    [1] = { 0x03, 0x04, 0x1C, 0x1D, 0x22, 0x23, 0x28, 0x29, 0x2D, 0x41, 0x42, 0x44, 0x61, 0x83, 0x85, 0x89,
+        0xD0, 0xD1, 0xD2 },
+    [2] = { 0x08, 0x0E, 0x1E, 0x1F, 0x51, 0x55, 0x60, 0x80, 0x88, 0x8A, 0x8E, 0x8F, 0x90, 0xC9, 0xCA, 0xCB },
+    [3] = { 0x21, 0x82, 0x84, 0x86, 0xC2, 0xC4, 0xCC, 0xCD },
+    [4] = { 0x54, 0x56, 0x87, 0x8B, 0xC1, 0xC3, 0xC7 },
     [5] = { 0x05, 0x0A, 0x0B, 0xC0, 0xC5, 0xC8 },
-    [6] = { 0x0C, 0x11, 0x8C, 0x8D },
+    [6] = { 0x11, 0x8C, 0x8D },
 }) do
     for _, op in ipairs(ops) do
         ARGS[op] = n
     end
 end
 
+local LISTS = { [0x07] = 1, [0x24] = 0, [0x43] = 1 } -- commands that take halfwords up to 0xFFFF, after so many bytes
 local WAITS = { [0x18] = true, [0x19] = true, [0x1B] = true, [0x20] = true }
 local NEW_ROW, SPACE = 0x4E, 0x4F
 
@@ -110,12 +112,20 @@ local function step(bytes, base, i)
     if c == 0x00 or c == 0xFD or c == 0xFF then
         local op = bytes:byte(i - base + 2) or 0
         local n = ARGS[op] or 0
-        if op == 0x24 then
-            n = 0
+        if LISTS[op] then
+            -- (a byte, then) halfwords up to 0xFFFF
+            n = LISTS[op]
             while i + 2 + n - base < #bytes and bytes:sub(i + 3 + n - base, i + 4 + n - base) ~= "\xFF\xFF" do
                 n = n + 2
             end
             n = n + 2
+        elseif op == 0x0C then
+            -- three bytes, a name up to a zero byte, three more
+            n = 3
+            while i + 2 + n - base < #bytes and bytes:byte(i + 3 + n - base) ~= 0 do
+                n = n + 1
+            end
+            n = n + 4
         end
         return 2 + n, WAITS[op] and op or nil, op == 0x13
     elseif c and c >= 0xF0 then
@@ -141,12 +151,12 @@ local function stretch_start(upto)
     while k > 0 and not marks[k] do
         k = k - 1
     end
-    local at, from = START, START
+    local at, from, straight = START, START, START
     if marks[k] then
-        at, from = marks[k][1], marks[k][2]
+        at, from, straight = marks[k][1], marks[k][2], marks[k][3]
     end
     local base = at
-    local bytes = mem.read(SCRIPT + base, math.min(upto, base + CHUNK) - base + 16) or ""
+    local bytes = mem.read(SCRIPT + base, math.min(upto, base + CHUNK) - base + 256) or ""
     local stop = math.min(upto, base + CHUNK)
     local waited = false
     while at < stop do
@@ -155,19 +165,22 @@ local function stretch_start(upto)
             from = at -- the game may have come here by a jump: the text before isn't on screen
         end
         if m > 0 and not marks[m] then
-            marks[m] = { at, from }
+            marks[m] = { at, from, straight }
         end
         local n, wait, clear = step(bytes, base, at)
         at = at + n
         waited = wait ~= nil and at == upto
         if (wait or clear) and at < upto then
-            from = at
+            from, straight = at, at
         end
     end
     if at < upto then
         return nil
     end
-    return waited and from or false
+    if not waited then
+        return false
+    end
+    return from, straight
 end
 
 --- The text of the glyphs from `from` to `upto`.
@@ -209,10 +222,11 @@ local function text_of(from, upto)
 end
 
 local last -- the place said last
+local stood_at -- the place just past the last wait the game stood at
 local waiting, stood -- the place seen last, and for how many frames
 
 reader.on_state_loaded(function()
-    last, waiting, stood = nil, nil, 0
+    last, waiting, stood, stood_at = nil, nil, 0, nil
 end)
 
 reader.on_frame(function()
@@ -231,11 +245,19 @@ reader.on_frame(function()
         last = upto
         return
     end
-    local from = stretch_start(upto)
+    local from, straight = stretch_start(upto)
     if from == nil then
         return -- the walk goes on in the next frame
     end
     last = upto
+    if from then
+        -- Come straight from the wait it stood at before: the stretch is all the text since, whatever places of
+        -- the table stand in it (they aren't all where jumps come in).
+        if straight == stood_at then
+            from = straight
+        end
+        stood_at = upto
+    end
     local said = from and text_of(from, upto)
     if said and said ~= "" then
         reader.emit({ text = said })
