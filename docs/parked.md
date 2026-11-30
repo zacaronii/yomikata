@@ -213,6 +213,19 @@ opening's dialogue).
   read the castle's map links; then one run from power-on through the opening and the walk, with the fixed
   script.
 
+## Eiyuu Densetsu: Sora no Kiseki the 3rd (PSP, ULJM05353)
+
+- **Where it stands:** scouted only (7 calls of 8), no script yet. The same engine as FC and SC: its scena are
+  packed and compressed on the disc (data_3rd/map5/*.dat, joutyu.dat), but loaded whole they read as FC's do
+  (an "@FileName" list at the end, the talk commands before each line). From power-on: the title (START is
+  above LOAD), NORMAL, SC's clear data not carried over, then narration and the opening on an airship. State
+  sk3-opening, the captions up just before the first page.
+- **The count:** the opening's loaded event scena (E1100) holds 24 lines, about 22 pages, all on the airship;
+  the next events aren't loaded until it ends. One place before the player's first control, as far as can be
+  seen: not 3 scenes.
+- **Next:** the reader (SC's at this game's places: one find and three page snaps), then a bar run that goes on
+  past the airship, once a walk on ED6's field is proven or the next events are read (Falcom's decompressor).
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
