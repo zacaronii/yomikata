@@ -258,6 +258,11 @@ In the order to try them:
    there. The answer counts the fights and lists each (`fought`: where, presses, why it stopped); a walk with
    `to` keeps their presses in the record of the way. A `begin` is waited after every new place's step, so
    a flag set at once (found with `grouped` against a snap of the opening) maps fastest.
+   A field scene can start on a walk with no talk pressed: on Sora no Kiseki SC (PSP) a `walk_to` across the
+   castle garden stopped at "one line only" because a scene began under its feet, and the calls after it said
+   "doesn't move" because the scene's window held the pad. Look before believing either answer. A walk that
+   started a scene is in the record of the way: `replay` to the state saved there plays it again from power-on,
+   with the script on and `said` snaps, the scene included (that game's bar was one such replay).
    Chrono Cross showed two things `explore` couldn't see. Its rooms change without the place jumping (the party
    walks out of a walkway and a stairwell by hand, and 526 places of the stairwell gave no door at `jump` 5):
    `room`, an address that changes with the room (`room_size` bytes, default 1), makes a push that changes it a

@@ -200,27 +200,6 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
-## Eiyuu Densetsu: Sora no Kiseki SC (PSP, ULJM05277)
-
-- **Where it stands:** the reader works (games/psp/ULJM05277.lua, Sora no Kiseki FC's reader at this game's
-  places, with speakers). A live reader check on disc 1's opening: every text row of 36 screens right, over 2
-  scenes (the castle bedroom and a sitting room); four speakers were the line before's, a cache bug fixed since
-  (a speaker is kept by its line's bytes, the copy's buffer being used again). 18 calls of 28.
-- **Why parked:** the bar wants 3 scenes in one run, and the opening gives 2 before free control (state
-  sksc-control, in the castle). The third needs a walk on the 3D field to another place, and the route can't be
-  scouted offline: the game's data (data_sc) is packed and compressed, and the loaded map's scena holds no exits.
-- **The field, from the walk diagnosis (30 calls in all):** from sksc-control, the character walks in the castle
-  garden (map T4201) with the stick and the d-pad alike; snaps of the four ways each. Two pairs of floats move
-  with it, at 0x08BB7960/64 and 0x08A626B0/B4. walk_to on the first stopped at "one line only" after 96 frames,
-  but in those frames the character set off a field scene: a look after it showed the lead's thought in the
-  message window, which the reader says with its speaker from the snap. The later walk_to calls said "doesn't
-  move" because that window was up, not because the pairs are wrong. meet found no one within 400 of the first
-  pair. State sksc-garden-talk keeps that page up.
-- **Next:** go on from sksc-garden-talk (a talk, then the garden again), and try walk_to on 0x08BB7960/64 again
-  with the field clear, to tell a real one-line pair from a walk the scene cut short. Or Falcom's decompressor for
-  data_sc, to read the castle's map links. Then one run from power-on through the opening and the walk, with the
-  fixed script.
-
 ## Eiyuu Densetsu: Sora no Kiseki the 3rd (PSP, ULJM05353)
 
 - **Where it stands:** scouted only (7 calls of 8), no script yet. The same engine as FC and SC: its scena are
