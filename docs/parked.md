@@ -200,6 +200,19 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
+## Eiyuu Densetsu: Sora no Kiseki SC (PSP, ULJM05277)
+
+- **Where it stands:** the reader works (games/psp/ULJM05277.lua, Sora no Kiseki FC's reader at this game's
+  places, with speakers). A live reader check on disc 1's opening: every text row of 36 screens right, over 2
+  scenes (the castle bedroom and a sitting room); four speakers were the line before's, a cache bug fixed since
+  (a speaker is kept by its line's bytes, the copy's buffer being used again). 18 calls of 28.
+- **Why parked:** the bar wants 3 scenes in one run, and the opening gives 2 before free control (state
+  sksc-control, in the castle). The third needs a walk on the 3D field to another place, and the route can't be
+  scouted offline: the game's data (data_sc) is packed and compressed, and the loaded map's scena holds no exits.
+- **Next:** a proven walk on ED6's field (diagnose one directly first), or Falcom's decompressor for data_sc to
+  read the castle's map links; then one run from power-on through the opening and the walk, with the fixed
+  script.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
