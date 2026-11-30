@@ -209,3 +209,15 @@ opening's dialogue).
   its picture so the dictionary is quick to build. Kaeru no Tame ni Kane wa Naru draws so, but keeps its page
   unpacked in work RAM, so it didn't need one. Build it as its own pull request, with synthetic tests, when a
   game does.
+
+## Harness faults seen, not yet fixed
+
+- **A second `load` of PCSX2 in one harness process kills it.** Seen 2026-11-30 (Amagami): after a run from a
+  state, `state_save`, then `load` of the same game with `state` in the same session. The load never answered and
+  the harness's process ended; the record has the call begun and never finished (a call that died, counted
+  against the budget). The harness already refuses a second load of a core it knows can't take one (`once`,
+  set in `harness/machine.py` when a core asks for a hardware context, as Dolphin does), saying to start again;
+  PCSX2 draws with its own software renderer here, asks for no context, and so isn't refused. The likely fix is
+  to mark PCSX2 as `once` too (and check whether other software-drawn cores are the same), with a test that a
+  second load of a `once` core is refused before anything is played. Until then: one load per session for a
+  PlayStation 2 game, ending the session to load again (a new session's `load` with `state` is one call).
