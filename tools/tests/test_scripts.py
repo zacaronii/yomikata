@@ -3054,3 +3054,61 @@ def test_persona4_says_a_page_once_it_stands_with_its_speaker_and_the_choice_aft
     with rd.Reader(persona4_memory(words=(0, 0)), platform="ps2", game_id="SLPM-66978", data={"tbl": tbl}) as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps2/SLPM-66978.lua"))
+
+
+def persona3_memory(page=0, waiting=0x101, words=(0x2442EBC0, 0xFFA20000), up=4, slot=2):
+    """What Persona 3's script looks at: the build's two words, the game's list of objects (the window in one of a
+    node's places), the window, and an MSG1 section of made-up text in the game's code: a dialogue of two pages
+    with its speaker, and the choice after it."""
+    table = {}
+    for row in (ROOT / "games/ps2/SLPM-66445.tbl").read_text(encoding="utf-8").splitlines():
+        if "=" in row and not row.startswith(("#", "*")):
+            code, char = row.split("=", 1)
+            table.setdefault(char, bytes.fromhex(code))
+    def coded(text):
+        return b"".join(b"\x0a" if c == "\n" else table[c] for c in text)
+    s, w = 0x01000000, 0x00F174D0
+    section = bytearray(0x600)
+    section[8:12] = b"MSG1"
+    struct.pack_into("<I", section, 0x18, 2)
+    struct.pack_into("<4I", section, 0x20, 0, s + 0x200, 1, s + 0x400)
+    struct.pack_into("<2I", section, 0x30, s + 0x100, 1)
+    struct.pack_into("<I", section, 0x100, s + 0x140)
+    section[0x140:0x146] = coded("たろ") + b"\0\0"
+    struct.pack_into("<HH2I", section, 0x200 + 24, 2, 0, s + 0x300, s + 0x340)
+    section[0x300:0x30d] = coded("そら\nうみ") + b"\xf1\x41\0"
+    section[0x340:0x345] = coded("あさ") + b"\0"
+    struct.pack_into("<HHI2I", section, 0x400 + 24, 0, 2, 0, s + 0x440, s + 0x450)
+    section[0x440:0x445] = coded("はい") + b"\0"
+    section[0x450:0x457] = coded("いいえ") + b"\0"
+    window = bytearray(0x50)
+    struct.pack_into("<I", window, 0, 0x00200200 | up)
+    struct.pack_into("<I", window, 4, s)
+    struct.pack_into("<I", window, 0x2C, s + 0x200)
+    struct.pack_into("<I", window, 0x34, waiting)
+    struct.pack_into("<HH", window, 0x3C, page, 2)
+    nodes = bytearray(0x34 * 12)
+    struct.pack_into("<I", nodes, 0x34 * 9 + 0x0C + 4 * slot, w)                # node 9, one of its places
+    return sparse({0x00100200: struct.pack("<I", words[0]), 0x00140000: struct.pack("<I", words[1]),
+                   0x0084C810: bytes(nodes), w: bytes(window), s: bytes(section)})
+
+
+def test_persona3_finds_its_window_in_the_list_of_objects_and_says_a_choice_with_its_page():
+    """The window is found among the objects of the game's list; a page is said once it has stood with the window
+    up, with its speaker; past the last page the answers are said with the page they are drawn over. Another build
+    refuses."""
+    tbl = (ROOT / "games/ps2/SLPM-66445.tbl").read_bytes()
+    moments = ([(0, 0x101, 3)] * 30 + [(0, 0x101, 4)] * 25 + [(1, 0x101, 4)] * 25 + [(2, 0x1FF, 0x23)] * 25)
+    with rd.Reader(persona3_memory(), platform="ps2", game_id="SLPM-66445", data={"tbl": tbl}) as r:
+        r.load(bundle(ROOT / "games/ps2/SLPM-66445.lua"), "SLPM-66445.lua")
+        said = []
+        for frame, (page, waiting, up) in enumerate(moments, 1):
+            r.read = persona3_memory(page, waiting, up=up)
+            r.frame(frame)
+            said += [(e.get("channel"), e.get("speaker") or "", e["text"]) for e in r.take("text")]
+        assert said == [("dialogue", "たろ", "そら\nうみ"),
+                        ("dialogue", "たろ", "あさ"),
+                        ("choice", "たろ", "はい\nいいえ\nあさ")]
+    with rd.Reader(persona3_memory(words=(0, 0)), platform="ps2", game_id="SLPM-66445", data={"tbl": tbl}) as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/ps2/SLPM-66445.lua"))
