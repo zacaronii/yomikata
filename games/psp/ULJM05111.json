@@ -14,7 +14,11 @@
   "sources": [
     "yomikata scan 0.2.0 of the disc files: shift_jis 24,631, utf16le 34 characters of prose-like text",
     "The story program (PSP_GAME/USRDIR/SN3/DATA/<chapter>.SNB) and its font (<chapter>.GSF), decoded offline from BOOT.BIN's own routines: docs/engines/chunsoft-sn3.md. Every chapter's program walks to its end with the commands' argument counts",
-    "The table (games/psp/ULJM05111.tbl): a glyph's picture by a hash, read off the pictures; 962 checked by eye (the shared glyphs, the first chapter's opening and the 512 most used others: 96% of the game's glyphs as used), the rest where two readings by OCR agree. Glyphs not listed are read as U+FFFD"
+    "The table (games/psp/ULJM05111.tbl): a glyph's picture by a hash, read off the pictures; 962 checked by eye (the shared glyphs, the first chapter's opening and the 512 most used others: 96% of the game's glyphs as used), the rest where two readings by OCR agree. Glyphs not listed are read as U+FFFD",
+    "Played from power-on with the first protagonist offered and the normal difficulty to the first line (a saved state), then 41 presses through the first chapter's opening",
+    "What the script said in play agreed with the rows read off 38 of 41 pictures over 7 scenes (3, 7, 1, 7, 12, 9 and 2), compared live with scrolls (the page keeps its rows), a stretch snapped 120 frames after it was said with a press every 320 frames",
+    "The three that didn't: a stretch whose first eight characters the script left out (the program's table lists places inside it, and the script starts a stretch at a place), and two stretches that go on in a row already standing, held to the whole row",
+    "Calls: 32 of a ceiling of 34 (12 finding the text, 11 for a reader run whose table wasn't loaded, then 11 for this run)"
   ],
   "notes": "Read by the script games/psp/ULJM05111.lua. The chapter's program is loaded whole; a word says how far the game has got. When it stands just past a wait for a press, the text since the wait before is said, each glyph known by its picture in the chapter's font. Choices, names, TIPS and menus aren't read."
 }
