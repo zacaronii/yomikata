@@ -3054,3 +3054,62 @@ def test_persona4_says_a_page_once_it_stands_with_its_speaker_and_the_choice_aft
     with rd.Reader(persona4_memory(words=(0, 0)), platform="ps2", game_id="SLPM-66978", data={"tbl": tbl}) as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps2/SLPM-66978.lua"))
+
+
+def nocturne_memory(page=0, up=4, waiting=0x101, words=(0x240F0001, 0x2465E078)):
+    """What Shin Megami Tensei III's script looks at: the build's two words, the event window (with the words a
+    window keeps), and an MSG1 section of made-up text in the game's code: a dialogue of two pages with its
+    speaker, and the choice after it."""
+    table = {}
+    for row in (ROOT / "games/ps2/SLPM-65242.tbl").read_text(encoding="utf-8").splitlines():
+        if "=" in row and not row.startswith(("#", "*")):
+            code, char = row.split("=", 1)
+            table.setdefault(char, bytes.fromhex(code))
+    def coded(text):
+        return b"".join(b"\x0a" if c == "\n" else table[c] for c in text)
+    s, w = 0x01000000, 0x0119EE00
+    section = bytearray(0x600)
+    section[8:12] = b"MSG1"
+    struct.pack_into("<I", section, 0x18, 2)
+    struct.pack_into("<4I", section, 0x20, 0, s + 0x200, 1, s + 0x400)
+    struct.pack_into("<2I", section, 0x30, s + 0x100, 1)
+    struct.pack_into("<I", section, 0x100, s + 0x140)
+    section[0x140:0x146] = coded("たろ") + b"\0\0"
+    struct.pack_into("<HH2I", section, 0x200 + 24, 2, 0, s + 0x300, s + 0x340)
+    section[0x300:0x30d] = coded("そら\nうみ") + b"\xf1\x41\0"
+    section[0x340:0x345] = coded("あさ") + b"\0"
+    struct.pack_into("<HHI2I", section, 0x400 + 24, 0, 2, 0, s + 0x440, s + 0x450)
+    section[0x440:0x445] = coded("はい") + b"\0"
+    section[0x450:0x457] = coded("いいえ") + b"\0"
+    window = bytearray(0x50)
+    struct.pack_into("<I", window, 0, 0x00202200 | up)
+    struct.pack_into("<I", window, 4, s)
+    struct.pack_into("<I", window, 0x0C, 0x00FFFFF0)
+    struct.pack_into("<3I", window, 0x14, 0x430, 0xA20, 0)
+    struct.pack_into("<2I", window, 0x24, 0x4B0, 0xAF8)
+    struct.pack_into("<I", window, 0x2C, s + 0x200)
+    struct.pack_into("<I", window, 0x34, waiting)
+    struct.pack_into("<HH", window, 0x3C, page, 2)
+    return sparse({0x00101000: struct.pack("<I", words[0]), 0x00120000: struct.pack("<I", words[1]),
+                   w: bytes(window), s: bytes(section)})
+
+
+def test_nocturne_says_a_page_once_its_window_is_up_and_a_choice_with_its_page():
+    """A page is said once it has stood with the event window up (not while it comes in), with its speaker; past
+    the last page, with the window waiting, the next message's answers are said with the page they are drawn
+    over. Another build refuses."""
+    tbl = (ROOT / "games/ps2/SLPM-65242.tbl").read_bytes()
+    moments = [(0, 3, 0x101)] * 30 + [(0, 4, 0x101)] * 25 + [(1, 4, 0x101)] * 25 + [(2, 0x23, 0x1FF)] * 25
+    with rd.Reader(nocturne_memory(), platform="ps2", game_id="SLPM-65242", data={"tbl": tbl}) as r:
+        r.load(bundle(ROOT / "games/ps2/SLPM-65242.lua"), "SLPM-65242.lua")
+        said = []
+        for frame, (page, up, waiting) in enumerate(moments, 1):
+            r.read = nocturne_memory(page, up, waiting)
+            r.frame(frame)
+            said += [(e.get("channel"), e.get("speaker") or "", e["text"]) for e in r.take("text")]
+        assert said == [("dialogue", "たろ", "そら\nうみ"),
+                        ("dialogue", "たろ", "あさ"),
+                        ("choice", "たろ", "はい\nいいえ\nあさ")]
+    with rd.Reader(nocturne_memory(words=(0, 0)), platform="ps2", game_id="SLPM-65242", data={"tbl": tbl}) as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/ps2/SLPM-65242.lua"))
