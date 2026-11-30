@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import math
 import struct
 import time
 
@@ -4901,6 +4902,72 @@ def test_walk_3d_learns_a_swimmer_s_way_after_its_lag_and_follows_waypoints(tmp_
     assert done["reached"] and done["frames"] <= 20, done
     with pytest.raises(HarnessError):
         s.walk_3d(xa, za, way=[["a"]])
+    s.close()
+
+
+class Turner(Walker):
+    """A character that turns before it walks (Nocturne): it turns where it stands toward the stick's way at
+    `rate` a frame, and walks along its facing once that is near. A short push may be spent turning, so two short
+    pushes right and down move it along one line at most; a push the other way is spent turning half round."""
+    angle, turn, rate = 0.0, 0.0, 0.12
+
+    def __init__(self, *a):
+        super().__init__(*a)
+        self.facing = math.pi / 2                       # down the screen: +z
+
+    def run(self, frames, buttons, stick):
+        for _ in range(frames):
+            sx, sy = stick
+            if sx or sy:
+                want = math.atan2(sy, sx)
+                d = (want - self.facing + math.pi) % (2 * math.pi) - math.pi
+                self.facing += max(-self.rate, min(self.rate, d))
+                if abs(d) < 0.3:                        # it turns where it stands, then walks
+                    self.x += self.speed * math.cos(self.facing)
+                    self.z += self.speed * math.sin(self.facing)
+        FakeMachine.run(self, frames, buttons, stick)
+        struct.pack_into(">ff", self.memory, 0x1000, self.x, 0.0)
+        struct.pack_into(">f", self.memory, 0x1008, self.z)
+
+
+def turner_session(tmp_path):
+    for name in ("games/wii", "cores", "inbox", "scratch"):
+        (tmp_path / name).mkdir(parents=True, exist_ok=True)
+    (tmp_path / "games/wii/Made Up (Japan).iso").write_bytes(b"not a game")
+    (tmp_path / "cores/fake_libretro.so").write_bytes(b"not a core")
+    s = Session(Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch"), Turner)
+    s.load("wii/Made Up (Japan).iso", "fake_libretro.so", "wii")
+    s.machine.run(1, set(), (0.0, 0.0))
+    return s
+
+
+def test_walk_3d_learns_again_with_longer_pushes_when_a_turning_character_seems_to_move_along_one_line(tmp_path):
+    """A character that turns before it walks: the two short pushes that teach the stick's way are spent turning
+    and move it along one line at most, so the way is learnt again with longer pushes, their start left out, and
+    it gets there, saying it learnt again."""
+    xa, za = f"0x{BASE + 0x1000:X}", f"0x{BASE + 0x1008:X}"
+    s = turner_session(tmp_path)
+    out = s.walk_3d(xa, za, x=-300.0, z=400.0, near=20, limit=3000)
+    assert out["reached"] and out["relearnt"] == {"lag": 10, "push": 30}, out
+    assert abs(s.machine.x + 300) <= 20 and abs(s.machine.z - 400) <= 20
+    s.close()
+
+
+def test_place_find_with_turning_finds_a_character_that_turns_before_it_walks(tmp_path):
+    """Pushed right then left, a turning character never comes back (it spends the push the other way turning
+    round), so place_find finds no place; with turning it pushes each way twice and finds x and z, the height
+    standing."""
+    s = turner_session(tmp_path)
+    xa, za = f"0x{BASE + 0x1000:08X}", f"0x{BASE + 0x1008:08X}"
+    try:
+        plain = s.place_find(stick=True)
+        assert not any(g["places"][0]["address"] == xa for g in plain["groups"]), plain
+    except HarnessError as e:
+        assert "no number followed" in str(e)
+    found = s.place_find(stick=True, turning=True)
+    first = found["groups"][0]["places"]
+    assert found["turning"] and [q["address"] for q in first] == [xa, f"0x{BASE + 0x1004:08X}", za], found
+    assert first[1]["right"] == 0 and first[1]["down"] == 0 and first[0]["right"] > 0 and first[2]["down"] > 0
     s.close()
 
 
