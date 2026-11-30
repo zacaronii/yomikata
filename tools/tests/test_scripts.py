@@ -3112,3 +3112,35 @@ def test_persona3_finds_its_window_in_the_list_of_objects_and_says_a_choice_with
     with rd.Reader(persona3_memory(words=(0, 0)), platform="ps2", game_id="SLPM-66445", data={"tbl": tbl}) as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps2/SLPM-66445.lua"))
+
+
+def sora_fc_memory(page, words=(0x24120005, 0x14A0FFEB)):
+    """What Sora no Kiseki FC's script looks at: the build's two words, the word that points to the message
+    window's object, and the copy of a made-up line (a face code, ruby, two pages, rows) the object's page points
+    into; page None is no window."""
+    line = "#101Fあさ#2Rそら#だ\x02\x03うみ\x01やま\x02".encode("shift_jis")
+    copy, obj = 0x09E8B180, 0x09769730
+    starts = [0, line.index(b"\x03") + 1, len(line)]
+    window = bytearray(0x100)
+    if page is not None:
+        struct.pack_into("<2I", window, 0x78, copy + starts[page + 1], copy + starts[page])
+    return sparse({0x08884000: struct.pack("<I", words[0]), 0x08944000: struct.pack("<I", words[1]),
+                   0x08B8782C: struct.pack("<I", obj if page is not None else 0), obj: bytes(window),
+                   copy: line + b"\0"})
+
+
+def test_sora_fc_says_each_page_once_it_stands_without_its_codes():
+    """A page is said once it has stood, its face code and ruby left out and its rows kept; no window, nothing.
+    Another build refuses."""
+    moments = [None] * 20 + [0] * 20 + [1] * 20 + [None] * 20
+    with rd.Reader(sora_fc_memory(None), platform="psp", game_id="ULJM05170") as r:
+        r.load(bundle(ROOT / "games/psp/ULJM05170.lua"), "ULJM05170.lua")
+        said = []
+        for frame, page in enumerate(moments, 1):
+            r.read = sora_fc_memory(page)
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+        assert said == ["あさだ", "うみ\nやま"]
+    with rd.Reader(sora_fc_memory(None, words=(0, 0)), platform="psp", game_id="ULJM05170") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/psp/ULJM05170.lua"))
