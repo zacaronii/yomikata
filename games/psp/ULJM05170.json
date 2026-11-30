@@ -15,7 +15,8 @@
     "yomikata scan 0.2.0 of the disc files: shift_jis 1,066,474, utf8 27 characters of prose-like text",
     "The story's scena programs (PSP_GAME/USRDIR/data/scenario/0/*.bin) hold the lines in Shift-JIS among codes; a line said is copied whole to a buffer, and the message window's object holds where its page starts and ends",
     "Played from power-on (START, a new game) into the prologue at the Bright house: 31 pages said in play, each the window's page as drawn (a reader run, not compared for the bar); state skfc-prologue-1",
-    "Calls: 14 of a ceiling of 25: the window's object found by call 8, a second speaker's window in another slot found by call 11"
+    "From skfc-prologue-1, 81 more pages of the prologue's first event: what the script said in play agreed with 34 of 34 pictures over 2 scenes (the living room 9, the bedroom 25), compared live; the windows' name rows left out (not read). Then the opening film",
+    "Calls: 29 of a ceiling of 30 (14 for the reader, 15 for this run); a third scene needs play past the film, so the bar isn't met yet"
   ],
   "notes": "Read by the script games/psp/ULJM05170.lua: the message windows' pages, from the words at 0x08B8782C (one for each window up) and the object each points to; a page is said once it has stood 12 frames, its face, size and place codes and ruby left out. The speaker's name, choices, menus and battles aren't read."
 }
