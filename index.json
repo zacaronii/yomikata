@@ -498,10 +498,10 @@
   },
   "SLPM-66445": {
    "path": "games/ps2/SLPM-66445.json",
-   "sha256": "5e1d6cb4617c1b434ad6e2e2109e501556384a44fa3bbcc97cc7c0ae84259e5f",
+   "sha256": "9ce76dc5af2adef8b2ff6f0c3aac49cd4b80111b7a6d4265c7b1abe4e2f4f090",
    "platform": "ps2",
-   "encoding": "unknown",
-   "status": "auto"
+   "encoding": "table",
+   "status": "partial"
   },
   "SLPM-66513": {
    "path": "games/ps2/SLPM-66513.json",
@@ -1853,6 +1853,24 @@
    ],
    "needs": [],
    "data": {}
+  },
+  "SLPM-66445": {
+   "path": "scripts/ps2/SLPM-66445.lua",
+   "sha256": "2386ef3636b72324d243bb96070adc61b9efb4fb99480fedd0d5b8d52b23b4b5",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "ペルソナ3 (Persona 3)",
+   "reads": "the message window's page and its speaker, and a choice's answers",
+   "builds": [
+    "SLPM-66445"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/ps2/SLPM-66445.tbl",
+     "sha256": "96b4c8f72a5b2137dbb28a55d8bc0dd72dffe2527f3f1aed26bcd214124ebd29"
+    }
+   }
   },
   "SLPM-66513": {
    "path": "scripts/ps2/SLPM-66513.lua",
