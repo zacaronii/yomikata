@@ -15,7 +15,9 @@
   "yomikata scan 0.2.0 of the disc files: shift_jis 504, utf16le 8 characters of prose-like text",
   "The font (FONT/FONT0.FNT in DATA.CVM) laid out as Persona 4's, picture against picture (0-3418), the tail matched where the same character",
   "The harness, from power-on (PCSX2): the window found in snaps of the difficulty's question and pages, then in the dormitory's first scene in another node of the game's list of objects",
-  "Not at the bar: played to the first morning (36 sayings over 3 scenes), parked at 27 of 30 calls before a comparison: a choice's screens show the page under the answers, and the script now says it with them (checked offline only); states p3-named, p3-morning"
+  "Played from power-on: no memory card, the normal difficulty, the name entry (two kana a field), the dormitory at night, the corridor to the room, and the first morning; each choice answered with its first answer",
+  "What the script said in play agreed with the rows read off 40 of 41 pictures over 3 scenes (16, 17 and 8), compared live, a page snapped 40 frames after it was said; the other: the shortest of the 5 choices",
+  "Calls: 34 of a ceiling of 38 (30, then 8): the window found by call 8, then a list of objects to walk (it moves), a long opening film, and a first run parked to say choices with their page"
  ],
- "notes": "Read by games/ps2/SLPM-66445.lua with SLPM-66445.tbl: the message window's page (its speaker from the section's names) and a choice's answers with the page they are drawn over, from the window object in the game's list of objects (nodes from 0x0084C810) and the event's MSG1 section; as Persona 4 (docs/engines/atlus-p3p4.md). Not yet held to the bar."
+ "notes": "Read by games/ps2/SLPM-66445.lua with SLPM-66445.tbl: the message window's page (its speaker from the section's names) and a choice's answers with the page they are drawn over, from the window object found in the game's list of objects (nodes from 0x0084C810) and the event's MSG1 section; as Persona 4 (docs/engines/atlus-p3p4.md). Not read: the help pop-ups, the menus, the player's name where a function puts it in."
 }

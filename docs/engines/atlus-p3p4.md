@@ -1,7 +1,7 @@
-# Atlus's PlayStation 2 messages: Persona 4, and Persona 3 (same family)
+# Atlus's PlayStation 2 messages: Persona 4 and Persona 3
 
-Notes kept from Persona 4's script (games/ps2/SLPM-66978.lua, met its bar 39 of 41 over 3 scenes) for the
-next game of the family. Persona 3 shares about 40% of Persona 4's program code (masked windows of the boot
+Notes kept from Persona 4's script (games/ps2/SLPM-66978.lua, met its bar 39 of 41 over 3 scenes) and Persona
+3's (games/ps2/SLPM-66445.lua, 40 of 41 over 3 scenes, on the same reader). Persona 3 shares about 40% of Persona 4's program code (masked windows of the boot
 programs: a family, as Remember11 and Ever17 at the same figure). Shin Megami Tensei III: Nocturne and the
 Digital Devil Saga games are another engine (about 1% shared with these two) whose messages are laid out the
 same way: games/ps2/SLPM-65242.lua on the branch nocturne.
@@ -63,3 +63,26 @@ same way: games/ps2/SLPM-65242.lua on the branch nocturne.
   live with the final script, or snap soon after each saying.
 - A saying goes to the first snap after it, which may be a step's snap taken a moment before the `said` snap:
   compare one snap per saying, the one that carries it.
+
+## Persona 3 (what differs)
+
+- **The text and the table**: in memory the story's pages are in Persona 4's code, over a FONT0.FNT laid out as
+  Persona 4's (the same characters at 0-3418, picture against picture; the tail matched by picture). The
+  disc's event files (EVENT/Exxx/*.PM1) decode instead with Nocturne's order, which the game doesn't show:
+  check a table against memory in play, not against the disc alone. The dialogue's own font
+  (FONT/ADVFONTALL.FNT: 5,171 raw 24 by 26 glyphs, four bits a pixel, in Shift-JIS order after a 0x54-byte
+  header) is what the window draws with; a script doesn't need it.
+- **The window is made where memory is free**, not at a fixed address: it moved between the setup's messages
+  and the story's first scene. The game keeps it in its list of objects: nodes 0x34 bytes apart from
+  `0x0084C810` (the one before, the one after, the node's number, then four places for an object). Walk the
+  nodes and take the first object shaped as a window.
+- **Its fields are Persona 4's, 0x10 further on**: +4 the section, +0x2C the message shown, +0x34 0x101 while
+  a page is up and 0x1FF while a choice waits, +0x3C the page and +0x3E the count of pages; the low byte of +0
+  is 4 while the window shows its page (2 or 3 while it comes in).
+- **A choice is drawn over the message's last page, dimmed, with its speaker**: the script says the answers
+  with that page and gives the page's speaker, so a choice's screen agrees with what was said. Five of 41
+  screens of the bar were choices; the one that didn't agree was the shortest of them.
+- **The way there**: the same memory card, title and menu as Persona 4 (wait for a menu to stand before
+  pressing); the opening film runs into the contract's name screen (the same two-kana rule); the story starts
+  in the dormitory at night. Answering each choice with its first answer through `steps`'s `on` kept the bar's
+  run to three calls.
