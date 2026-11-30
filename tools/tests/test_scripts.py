@@ -2978,3 +2978,22 @@ def test_amagami_says_each_page_once_drawn_with_its_speaker_and_a_dropped_start_
     with rd.Reader(amagami_memory(words=(0, 0)), platform="ps2", game_id="SLPS-25918") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps2/SLPS-25918.lua"))
+
+
+def test_amagami_says_a_page_whose_list_ahead_kept_only_its_last_characters():
+    """Just after the lists drop values, the one ahead may keep only two or three characters of the page: its end is
+    held to as many characters as both lists have, so the page is still said once drawn."""
+    kept = amagami_values("かわです」")
+    line = "「やまかわです」".encode("cp932")
+    script = bytes(16) + b"\x05" + struct.pack("<H", len(line)) + line + b"\x05\x00\x00"
+    before = [0, 14, 0, 4, 2, 2] + amagami_values("そらだ。") * 4
+    moments = [(before, None, before, None), (kept, 1, amagami_values("す」"), 1),
+               (kept, 1, amagami_values("す」"), None), (kept, 1, amagami_values("う」"), None)]
+    with rd.Reader(amagami_memory(script=script), platform="ps2", game_id="SLPS-25918") as r:
+        r.load(bundle(ROOT / "games/ps2/SLPS-25918.lua"), "SLPS-25918.lua")
+        said = []
+        for frame, (page, typed, ahead, ahead_typed) in enumerate(moments, 1):
+            r.read = amagami_memory(page, typed, ahead, ahead_typed, script)
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+        assert said == ["そらだ。" * 4, "「やまかわです」"]

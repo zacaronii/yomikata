@@ -882,7 +882,7 @@
   },
   "SLPS-25918": {
    "path": "games/ps2/SLPS-25918.json",
-   "sha256": "39c978f817aa15c364582510edcdaa3984c5bed4e1e0ed6f5bc3eebac480d8eb",
+   "sha256": "05723c8d1a7709f180ea90a43f30276707490c7b499a4bb3a5bf7242c2bfa4a8",
    "platform": "ps2",
    "encoding": "shift_jis",
    "status": "partial"
@@ -2323,7 +2323,7 @@
   },
   "SLPS-25918": {
    "path": "scripts/ps2/SLPS-25918.lua",
-   "sha256": "c9247060774cc94033dcd56575142144be791f207c12a5144c3f07646c10bbf1",
+   "sha256": "b37be9f8a54f45ed4bfcf4aad34b45f02f72cbbc33fd3ded388f79b85ac155c1",
    "platform": "ps2",
    "runtime": 1,
    "title": "アマガミ (Amagami)",
