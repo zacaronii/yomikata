@@ -153,11 +153,11 @@ local function speaker(section, count, n)
 end
 
 local STAND = 20 -- frames a page stands before it is said
-local last -- the message and page said last
-local waiting, stood -- the page seen last, and for how many frames
+local last, waiting, stood = {}, {}, {} -- for each window: the page said last, the page seen last and for how
+-- many frames (the event window keeps its last page while a field's window shows another)
 
 reader.on_state_loaded(function()
-    last, waiting, stood = nil, nil, 0
+    last, waiting, stood = {}, {}, {}
 end)
 
 --- Whether `at` holds a message window: the words every one was seen to keep (both the event window and a field's).
@@ -234,20 +234,19 @@ reader.on_frame(function()
     end
     for _, window in ipairs(found) do
         local key, bytes, section, count, who, answers = page_of(window)
-        if key then
-            if key == last then
-                return
-            end
+        -- A window whose page was said already is passed over: the event window keeps its last page up (by its
+        -- words) while a field's window shows its own.
+        if key and key ~= last[window] then
             -- The page's number turns at the press, and its text fades in over the next frames: it is said once
             -- the same page has stood STAND frames.
-            if key ~= waiting then
-                waiting, stood = key, 0
+            if key ~= waiting[window] then
+                waiting[window], stood[window] = key, 0
             end
-            stood = stood + 1
-            if stood < STAND then
+            stood[window] = stood[window] + 1
+            if stood[window] < STAND then
                 return
             end
-            last = key
+            last[window] = key
             local text = decode(bytes)
             if answers then
                 -- A choice: its answers, then the page they are drawn over, with that page's speaker.
