@@ -2427,6 +2427,19 @@
    "needs": [],
    "data": {}
   },
+  "ULJM05277": {
+   "path": "scripts/psp/ULJM05277.lua",
+   "sha256": "3016ea6cb0e2c2d66d44cf4ec4594fc79d449e682ec35d35626cda8f568f4644",
+   "platform": "psp",
+   "runtime": 1,
+   "title": "英雄伝説 空の軌跡SC (Eiyuu Densetsu: Sora no Kiseki SC)",
+   "reads": "the message window's page as it stands",
+   "builds": [
+    "ULJM05277"
+   ],
+   "needs": [],
+   "data": {}
+  },
   "ULJM05338": {
    "path": "scripts/psp/ULJM05338.lua",
    "sha256": "b01d8ccc949d9e76d871cce4420fec1fda63b4052f4bedff3d6725ed31c1c922",
