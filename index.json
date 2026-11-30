@@ -924,17 +924,17 @@
   },
   "ULJM05277": {
    "path": "games/psp/ULJM05277.json",
-   "sha256": "351fc4f69f2bf4abcf4cd10a7f17bd35bda10f1e5e5d2f0138346ec5ed114c87",
+   "sha256": "22e1affeac0b7a22d966343edec422ff410e49290f38f5db23c92a47e1d89889",
    "platform": "psp",
    "encoding": "shift_jis",
-   "status": "auto"
+   "status": "partial"
   },
   "ULJM05278": {
    "path": "games/psp/ULJM05277.json",
-   "sha256": "351fc4f69f2bf4abcf4cd10a7f17bd35bda10f1e5e5d2f0138346ec5ed114c87",
+   "sha256": "22e1affeac0b7a22d966343edec422ff410e49290f38f5db23c92a47e1d89889",
    "platform": "psp",
    "encoding": "shift_jis",
-   "status": "auto",
+   "status": "partial",
    "alias_of": "ULJM05277"
   },
   "ULJM05338": {
@@ -2416,7 +2416,7 @@
   },
   "ULJM05170": {
    "path": "scripts/psp/ULJM05170.lua",
-   "sha256": "46fd50ff526b261b6afb84ee28435dd167374e0d6f3f85ad1f27416f203dd028",
+   "sha256": "a1f97258ff1613fc0e7c07f45f42480d076e72d6d1b63170f89f7f912524b4a3",
    "platform": "psp",
    "runtime": 1,
    "title": "英雄伝説 空の軌跡FC (Eiyuu Densetsu: Sora no Kiseki FC)",
@@ -2429,7 +2429,7 @@
   },
   "ULJM05277": {
    "path": "scripts/psp/ULJM05277.lua",
-   "sha256": "3016ea6cb0e2c2d66d44cf4ec4594fc79d449e682ec35d35626cda8f568f4644",
+   "sha256": "65dd0e9bf5030d69bb09cb13499270e1ac9a27088a4e8c895b65fe5881c01e1c",
    "platform": "psp",
    "runtime": 1,
    "title": "英雄伝説 空の軌跡SC (Eiyuu Densetsu: Sora no Kiseki SC)",

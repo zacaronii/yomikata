@@ -76,7 +76,7 @@ local function cname(bytes, at)
     return stop and stop > at and text.sjis(bytes:sub(at, stop - 1)) or nil
 end
 
-local speakers = {} -- line's place -> its speaker ("" for none)
+local speakers = {} -- a line (its place and first bytes) -> its speaker ("" for none)
 
 --- Who says the line copied at `line`: by its talk command in the map's scena, or nil.
 local function speaker(line)
@@ -173,10 +173,12 @@ reader.on_frame(function()
             if stood[slot] >= STAND then
                 last[slot] = key
                 if said ~= "" then
-                    if speakers[line] == nil then
-                        speakers[line] = speaker(line) or ""
+                    -- The copy's buffer is used again for the next lines: a speaker is kept by the line's bytes.
+                    local which = line .. ":" .. (mem.read(line, 32) or "")
+                    if speakers[which] == nil then
+                        speakers[which] = speaker(line) or ""
                     end
-                    local who = speakers[line]
+                    local who = speakers[which]
                     reader.emit({ text = said, speaker = who ~= "" and who or nil })
                 end
             end
