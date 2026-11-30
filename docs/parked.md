@@ -136,16 +136,18 @@ pages, but the next talk is past the mines' fights, further than the calls went.
 
 - **Where it stands:** the script (games/ps1/SLPS-03050.lua, unchanged) read in play, compared live: every one of
   32 screens with text agreeing, over 3 scenes (the forest path 1, the lookout 29, the collapsed lookout 4), but
-  2 screens where a line was said show no text yet: the bar not met. 43 calls in all.
-- **Why:** the script says a line when the window's state turns open (3), and for some lines the speech bubble
-  isn't drawn by then: one 60 frames later has no bubble yet, one an empty bubble opening in a white flash.
+  2 screens where a line was said show none: the bar not met. 43 calls in all.
+- **Why:** the two are short lines in the meteor's cutscene that close by themselves in under 60 frames: in the
+  snaps 60 frames after the saying, one window is closed (state at 0x800D3686: 0) and one closing (2, its text
+  gone, the halfword at 0x800D3690, 0x100 on every open window, at 0x70). The script said them while they were
+  open and whole; the snap came too late.
 - **The way there:** load disc 0 (`disc` counts from 0; disc 1 is the second disc and asks to change), `steps`
   wait 3000 (the program is loaded by then, so `script_try` passes its build check), `script_try`, then `replay`
   to state toe-bar-collapse (68 moves: START skips the opening film and the cutscene with subtitles in its
   picture, then the lookout's talk) with `said` after 60, never more (the presses come right after each line, so
   a later snap finds the bubble closed), then the collapsed lookout's talk pressed through.
-- **Next:** say a line once its bubble has stood some frames (the window's record may hold the bubble's size or
-  state), checked on the snaps kept here; then the same replay, about 7 calls. The forest path and the collapsed
+- **Next:** the same replay with `said` after 20 to 30 (a replay may snap sooner than the run that made it, not
+  later), about 7 calls; the script needs no change. The forest path and the collapsed
   lookout are thin scenes (1 and 4 screens).
 
 ## Chrono Cross (PlayStation, SLPS-02364)
