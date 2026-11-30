@@ -20,11 +20,20 @@ offline, from the disc and two snaps of the first chapter's opening, before any 
   command: its number is the byte after (0x03-0xD2, a table of 208 handlers at 0x58CA8 in BOOT.BIN, number - 3),
   then its arguments, read by two routines (a byte at 0x13AD0, a big-endian halfword at 0x13B34). 0x24 takes
   halfwords up to 0xFFFF. Numbers below 3 or above 0xD2 end the script's turn.
-- Page commands: 0x14 clears the page, 0x1B waits for a press (and clears), 0x20 waits and goes on on the same
-  page. Glyph 0x4E and 0x4F draw nothing (a new row and a space).
-- The argument counts were taken from the handlers (the reads each makes, through its calls) and checked by walking
-  all 57 programs from 0x120: every one walks to its end, and of 1,290,371 glyphs all but 912 (0.07%, in
-  menus' and names' stretches drawn another way) have a picture in their chapter's font.
+- The game keeps its own table of command lengths (0x164BC in BOOT.BIN, a jump table at 0x6C4A8): 0x07, 0x11
+  and 0x43 a byte then halfwords up to 0xFFFF, 0x24 halfwords up to 0xFFFF, 0x0C three bytes, a name up to a zero
+  byte and three more. It steps through the halfwords two at a time from the command's start, and for 0x11 that
+  misses an 0xFFFF at an odd place: 0x11's handler reads six bytes, which the programs bear out.
+- Jumps (0x24's halfwords, 0xFE) land on places of the table at the program's start, but the table also lists
+  places in the middle of a stretch of text, so a reader that cuts a stretch at a place should only do so when the
+  game didn't come straight from the wait before.
+- Page commands: 0x1B waits for a press (and clears), as do 0x18 and 0x19 (the same handler); 0x20 waits and goes
+  on on the same page; 0x14 is a new row; 0x13 clears the page. Glyph 0x4E and 0x4F draw nothing (a new row and a
+  space).
+- The argument counts were taken from the handlers (the reads each makes, through its calls), checked against the
+  game's table of lengths, and by walking all 57 programs from 0x120: every one walks to its end, and of 1,285,904
+  glyphs all but 904 (0.07%, in menus' and names' stretches drawn another way) have a picture in their chapter's
+  font.
 
 ## The font (.GSF)
 
