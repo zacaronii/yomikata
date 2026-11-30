@@ -17,9 +17,18 @@
 -- reading up to "#" is ruby over the word before, left out too. A page types in over some frames: it is said once
 -- it has stood STAND frames.
 --
--- Not covered: the speaker's name on the window, choices, the menus, books and notes, the battle's lines.
+-- The speaker: the line is found in the map's scena (the word at SCENA points to it, loaded whole) by its first
+-- bytes; before it stand the talk command (0x5B) and the character's number. A number from 0x101 is a member of
+-- the party, named in t_name._dt (data/text, loaded whole where the word at NAMES points: a table of halfwords,
+-- each a record whose name is at +30); a number from 8 is the scena's own character, the number - 8th name after
+-- its "@FileName"; a talk command 0x5C carries its name after the number.
+--
+-- Not covered: choices, the menus, books and notes, the battle's lines.
 
 local WINDOWS, SLOTS = 0x08B8782C, 4 -- the words that point to the message windows' objects
+local SCENA = 0x08B9F604 -- the word that points to the map's scena
+local NAMES = 0x08C11A10 -- the word that points to the party's names (t_name._dt)
+local SCENA_MOST = 0x18000 -- bytes of a scena, at most
 local MOST = 1024 -- bytes of a page
 local STAND = 12 -- frames a page stands before it is said
 
@@ -56,7 +65,69 @@ local function decode(bytes)
     return (table.concat(out):gsub("^\n+", ""):gsub("\n+$", ""))
 end
 
---- The page shown in window `slot`, as (key, text), or nil.
+--- The Shift-JIS name ending at a zero byte in `bytes` from `at` (counted from 1).
+local function cname(bytes, at)
+    local stop = bytes:find("\0", at, true)
+    return stop and stop > at and text.sjis(bytes:sub(at, stop - 1)) or nil
+end
+
+local speakers = {} -- a line (its place and first bytes) -> its speaker ("" for none)
+
+--- Who says the line copied at `line`: by its talk command in the map's scena, or nil.
+local function speaker(line)
+    local scena = mem.u32(SCENA)
+    if not inside(scena) then
+        return nil
+    end
+    local first = mem.read(line, 32) or ""
+    local zero = first:find("\0", 1, true)
+    if zero then
+        first = first:sub(1, zero)
+    end
+    if #first < 2 then
+        return nil
+    end
+    local body = mem.read(scena, SCENA_MOST) or ""
+    local at = body:find(first, 4, true)
+    if not at then
+        return nil
+    end
+    local op, number = body:byte(at - 3), string.unpack("<I2", body, at - 2)
+    if op ~= 0x5B then
+        -- 0x5C, the number, the name, its zero byte, then the line
+        local start = body:sub(math.max(1, at - 40), at - 1):find("\x5C[^\x5C]*$")
+        if start then
+            return cname(body, math.max(1, at - 40) + start + 2)
+        end
+        return nil
+    end
+    if number >= 0x101 then
+        local names = mem.u32(NAMES)
+        if not inside(names) then
+            return nil
+        end
+        local count = (mem.u16(names) or 0) // 2
+        local k = number - 0x101
+        if k >= count then
+            return nil
+        end
+        local record = names + (mem.u16(names + 2 * k) or 0)
+        return cname(mem.read(record + 30, 40) or "", 1)
+    elseif number >= 8 then
+        local list = body:find("@FileName\0", 1, true)
+        if not list then
+            return nil
+        end
+        local at_name, k = list + 10, number - 8
+        for _ = 1, k do
+            at_name = (body:find("\0", at_name, true) or #body) + 1
+        end
+        return cname(body, at_name)
+    end
+    return nil
+end
+
+--- The page shown in window `slot`, as (key, text, its line's place), or nil.
 local function page(slot)
     local object = mem.u32(WINDOWS + 4 * slot)
     if not inside(object) then
@@ -67,19 +138,28 @@ local function page(slot)
         return nil
     end
     local bytes = mem.read(from, to - from) or ""
-    return string.format("%x:%x", from, to) .. bytes, decode(bytes)
+    -- The line starts after the zero bytes before it in the copy.
+    local line = from
+    local before = mem.read(from - MOST, MOST) or ""
+    for i = #before, 1, -1 do
+        if before:byte(i) == 0 then
+            break
+        end
+        line = line - 1
+    end
+    return string.format("%x:%x", from, to) .. bytes, decode(bytes), line
 end
 
 local last, waiting, stood -- for each window: what was said last, what was seen last and for how many frames
 
 reader.on_state_loaded(function()
-    last, waiting, stood = {}, {}, {}
+    last, waiting, stood, speakers = {}, {}, {}, {}
 end)
 last, waiting, stood = {}, {}, {}
 
 reader.on_frame(function()
     for slot = 0, SLOTS - 1 do
-        local key, said = page(slot)
+        local key, said, line = page(slot)
         if key and key ~= last[slot] then
             if key ~= waiting[slot] then
                 waiting[slot], stood[slot] = key, 0
@@ -88,7 +168,13 @@ reader.on_frame(function()
             if stood[slot] >= STAND then
                 last[slot] = key
                 if said ~= "" then
-                    reader.emit({ text = said })
+                    -- The copy's buffer is used again for the next lines: a speaker is kept by the line's bytes.
+                    local which = line .. ":" .. (mem.read(line, 32) or "")
+                    if speakers[which] == nil then
+                        speakers[which] = speaker(line) or ""
+                    end
+                    local who = speakers[which]
+                    reader.emit({ text = said, speaker = who ~= "" and who or nil })
                 end
             end
         end
