@@ -526,10 +526,10 @@
   },
   "SLPM-66978": {
    "path": "games/ps2/SLPM-66978.json",
-   "sha256": "2d12a75dcfb3d0abafaf1d7c5389be5db0d0161cd0d8ff44125a78c7b25ab7e8",
+   "sha256": "9714ce31d880c2f90c24f225c71f29e6f1a6fa03bfd0e6d4b9d72f2f3da19d0f",
    "platform": "ps2",
-   "encoding": "unknown",
-   "status": "auto"
+   "encoding": "table",
+   "status": "partial"
   },
   "SLPM-86111": {
    "path": "games/ps1/SLPM-86111.json",
@@ -1879,6 +1879,24 @@
    ],
    "needs": [],
    "data": {}
+  },
+  "SLPM-66978": {
+   "path": "scripts/ps2/SLPM-66978.lua",
+   "sha256": "bb9ecb06c04cfa9c3c3511462170674dea3f7180360eedeaec61740a8485121a",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "ペルソナ4 (Persona 4)",
+   "reads": "the message window's page and its speaker, and a choice's answers",
+   "builds": [
+    "SLPM-66978"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/ps2/SLPM-66978.tbl",
+     "sha256": "0f182e007e8c1c1fd7b1968ae9426e4d6d07fa03365df0b4e769fc4b7d6888fd"
+    }
+   }
   },
   "SLPM-86111": {
    "path": "scripts/ps1/SLPM-86111.lua",
