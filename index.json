@@ -910,7 +910,7 @@
   },
   "ULJM05111": {
    "path": "games/psp/ULJM05111.json",
-   "sha256": "1fb3bdd239440c7a8d891f8ecb4188e5285e183c17a531d7fe324ba493b762e1",
+   "sha256": "8e916727aaa812f05ca8fb45824711eab0c9904cce8161a98f9e2a863a9a9324",
    "platform": "psp",
    "encoding": "table",
    "status": "partial"
@@ -2410,7 +2410,7 @@
    "data": {
     "tbl": {
      "path": "games/psp/ULJM05111.tbl",
-     "sha256": "48635b88c321610357bdb1125d14b992b5b5a142b16cfd8861a7bac9c27abe6b"
+     "sha256": "8e12226b5f768c409247748e459425764cbe5b889d9cde7ee1c8228da227a25d"
     }
    }
   },
