@@ -81,6 +81,10 @@ CORE_OPTIONS = {"mupen64plus_next_libretro.so": {"mupen64plus-rdp-plugin": "angr
                 # them; UMD reads timed the same way each run, not by the host's clock ("Host").
                 "ppsspp_libretro.so": {"ppsspp_backend": "opengl", "ppsspp_language": "Japanese",
                                        "ppsspp_button_preference": "Circle", "ppsspp_io_timing_method": "Fast"}}
+# Folders of the system folder a core needs that the game file doesn't bring: Dolphin's Sys (from its source
+# tree, installed by tools/scripts/get-core.sh), without which it has no per-game settings and, with the IPL
+# skipped, no console fonts, and a game that asks for them stops at boot. `load` says when one is missing.
+CORE_SYSTEM = {"dolphin_libretro.so": ("dolphin-emu/Sys/GC", "dolphin-emu/Sys/GameSettings")}
 MAX_POKE = 256                  # bytes in one write
 WARM_FRAMES = 30                # frames a core runs from power-on before `load` takes it to a state
 # Cores that load the game on a thread of their own, in the host's time, not the game's: until they have, a frame
@@ -653,10 +657,13 @@ class Session:
             if pace not in PACES:
                 raise HarnessError(f"pace is one of: {', '.join(PACES)}")
             options[PACE_OPTION] = pace
-        self.machine = self.make_machine(core_path, self._unpacked(game_path), platform,
-                                         self.roots.system or self.roots.scratch / "system",
+        system_dir = self.roots.system or self.roots.scratch / "system"
+        missing = [f for f in CORE_SYSTEM.get(Path(core).name, ()) if not (system_dir / f).is_dir()]
+        self.machine = self.make_machine(core_path, self._unpacked(game_path), platform, system_dir,
                                          {str(k): str(v) for k, v in (options or {}).items()})
         booted = self._boot(platform)
+        warned = {"missing": [f"system/{f}: not there (tools/scripts/get-core.sh installs it); a game may stop "
+                              "at boot without it" for f in missing]} if missing else {}
         self.game, self.loaded = game, (game, core, platform, dict(options or {}))
         self.route = {"base": "power-on", "moves": []}
         self.core_hash = hashlib.sha256(core_path.read_bytes()).hexdigest()
@@ -669,8 +676,8 @@ class Session:
             settle = max(0, min(int(settle), 600))
             if settle:
                 self.machine.run(settle, set(), (0.0, 0.0))
-            return {**self.status(), "state": state, **({"booted": booted} if booted else {})}
-        return {**self.status(), **({"booted": booted} if booted else {})}
+            return {**self.status(), "state": state, **({"booted": booted} if booted else {}), **warned}
+        return {**self.status(), **({"booted": booted} if booted else {}), **warned}
 
     def _boot(self, platform: str) -> str | None:
         """For a core in BOOT: runs it a frame at a time until the game has started, and counts frames from there.

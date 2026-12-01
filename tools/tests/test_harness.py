@@ -5330,3 +5330,26 @@ def test_a_recipe_keeps_the_paced_steps_of_a_session_whose_bar_was_met(tmp_path)
     assert sibling["game"] == disc1 and sibling["for"].endswith(".m3u") and sibling["calls"] == got["calls"]
     assert s.recipe("ps1/Other (Japan)/Other.chd")["recipe"] is None
     s.close()
+
+
+def test_load_says_when_dolphins_system_folders_are_missing(tmp_path):
+    """Dolphin's Sys (console fonts, per-game settings) comes from get-core.sh, not the game: `load` says which of
+    its folders are missing from the system folder, and says nothing once they are there, or for other cores."""
+    for name in ("games/ngc", "cores", "inbox", "scratch"):
+        (tmp_path / name).mkdir(parents=True)
+    (tmp_path / "games/ngc/Made Up (Japan).iso").write_bytes(b"not a game")
+    (tmp_path / "cores/dolphin_libretro.so").write_bytes(b"not a core")
+    (tmp_path / "cores/fake_libretro.so").write_bytes(b"not a core")
+    roots = Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch")
+    s = Session(roots, FakeMachine)
+    out = s.load("ngc/Made Up (Japan).iso", "dolphin_libretro.so", "ngc")
+    assert [m.split(":")[0] for m in out["missing"]] == ["system/dolphin-emu/Sys/GC", "system/dolphin-emu/Sys/GameSettings"]
+    s.close()
+    for folder in ("GC", "GameSettings"):
+        (tmp_path / "scratch/system/dolphin-emu/Sys" / folder).mkdir(parents=True)
+    s = Session(roots, FakeMachine)
+    assert "missing" not in s.load("ngc/Made Up (Japan).iso", "dolphin_libretro.so", "ngc")
+    s.close()
+    s = Session(Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch"), FakeMachine)
+    assert "missing" not in s.load("ngc/Made Up (Japan).iso", "fake_libretro.so", "ngc")
+    s.close()
