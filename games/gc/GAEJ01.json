@@ -18,7 +18,10 @@
     "Played from power-on (START at the title) through the stage's talk (its choice and the train's two answered with the first answer) to the train, where the cat asks the player's name (state dnm-train-name): every page said, a rule set before the run",
     "What the script said in play agreed with the rows read off 17 of 17 pictures over 2 scenes (the stage 12, the train 5), compared live: a reader check, not the bar (the keyboard for the name comes next)",
     "A message's last page wasn't said in that run (2 on screen, not said: a row and a tag of kind 1 follow it); said since, checked on the run's snaps, not yet in play",
-    "Calls: 32 of a ceiling of 34 (14 for the reader, 18 for this run and a first one ended for a page before a choice)"
+    "A second run, from power-on with this script (the first run's route replayed to the name, then the name 'あ' put in on the keyboard and the train's questions answered with the first answer, to the keyboard for the town's name; state dnm-town-name): every page said",
+    "What it said agreed with the rows read off 24 of 24 pictures over 2 scenes (the stage 13, the train 11), compared live: still a reader check, not the bar",
+    "On the two pages with the player's name in, the script also said the colour the game puts before a name (0x7F 0x50 and four bytes) as characters; they still agreed 80% or more",
+    "Calls: 48 of a ceiling of 49 (14 for the reader, 18 for the first run and one ended, 16 for the second)"
   ],
   "notes": "Read by the script games/gc/GAEJ01.lua with its table: a speech bubble's page once the game has typed it whole, readings kept where the game writes a word in kanji. Who speaks, names put in, choices and the keyboard aren't read."
 }

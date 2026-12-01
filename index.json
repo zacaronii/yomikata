@@ -178,7 +178,7 @@
   },
   "GAEJ01": {
    "path": "games/gc/GAEJ01.json",
-   "sha256": "ae2178e5a987228b1967e18098687e668d25594ae2e8ea0d85fb308a07099b51",
+   "sha256": "2200df1508fccd1cc5eca9bf0a4a9cb6bee585d48e1bcee7820b9ee83c9d55fd",
    "platform": "gc",
    "encoding": "table",
    "status": "partial"
