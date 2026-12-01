@@ -1202,6 +1202,12 @@ Dolphin (`dolphin_libretro.so`, a GameCube or Wii game):
   context comes up, and without one the first frame crashes. The harness gives it OpenGL drawn by the CPU (Mesa's
   llvmpipe), so no graphics card is used. Measured with 8 processors allowed: 45 frames a second in a scene of
   the game, over 100 while it starts.
+- It wants Dolphin's Sys folder in the system folder (system/dolphin-emu/Sys: the console's fonts, per-game
+  settings, shaders), which no game brings: `tools/scripts/get-dolphin-sys.sh` installs it from libretro's
+  Dolphin source at the commit the core was built from (`get-core.sh dolphin` does so too). Without it there are
+  no per-game settings and, with the IPL skipped, no fonts (Custom Robo: Battle Revolution stood still at a
+  black screen from power-on without it; that this was the cause is to be confirmed with it installed). `load`
+  says when its folders are missing (`missing`).
 - Give it the option `dolphin_main_cpu_thread=disabled` (one emulation thread). With it, two runs of 900 frames
   from power-on ended with 117 of memory's 24 million bytes different, all in the console's clock and what
   derives from it: close to repeatable, not exactly.
