@@ -3367,9 +3367,10 @@ def test_doubutsu_no_mori_e_plus_keeps_a_name_put_in_without_its_colour():
 
 # ---- games/psp/ULJS00219.lua ----
 
-def k428_memory(script_until, build=True):
+def k428_memory(script_until, build=True, holder=0x08912340):
     """428's memory: the build's words, and a made-up script with a scene's label, two pages (the first of two lines,
-    one with a word's reading, the second ending with a dash), and the word that says how far it has got."""
+    one with a word's reading, the second ending with a dash), and the object (its four words of its own, then where
+    the script has got to) somewhere in the heap."""
     def sj(t):
         return t.encode("shift_jis")
     script = (b"\0" * 0x20 + b"K01A_0010_0010\0" + b"\x23\x01\x03\x01" + sj("あと") + b"\x02\x1b\x00\x1e\x00"
@@ -3378,9 +3379,12 @@ def k428_memory(script_until, build=True):
               + b"\x23\x01\x02\x01" + sj("いつ") + b"\x02\x2b\x01\x02\x1b\x00\x1e\x00")
     marks = {1: script.index(sj("あと")) + 9, 2: script.index(sj("の") + b"\x02\x1f") + 5, 3: len(script)}
     base = 0x08B73000
+    heap = bytearray(0x200000)                                  # 0x08800000 on, where the object is looked for
+    obj = struct.pack("<4I", 0, 0x00318280, 0, 1) + struct.pack("<II", 7, base + 0x1000 + marks[script_until])
+    heap[holder - 0x08800000:holder - 0x08800000 + len(obj)] = obj
     words = struct.pack("<I", 0x46010001 if build else 0) + b"\0" * (0x08904000 - 0x08844000 - 4) + struct.pack("<I", 0x0E21EB91)
-    return sparse({0x08844000: words, 0x097723F4: struct.pack("<I", base + 0x1000 + marks[script_until]),
-                   base: b"\0" * 0x1000 + script})
+    heap[0x44000:0x44000 + len(words)] = words
+    return sparse({0x08800000: bytes(heap), base: b"\0" * 0x1000 + script})
 
 
 def test_428_says_the_page_the_script_has_got_to():
@@ -3392,7 +3396,16 @@ def test_428_says_the_page_the_script_has_got_to():
             r.frame(frame)
             said += [(frame, e["text"]) for e in r.take("text")]
         # the reading left out and the kanji kept; a new page after the page's end; the dash drawn
-        assert said == [(20, "あと"), (45, "あと\nたかぶった加納の"), (70, "いつ――")]
+        assert [t for _, t in said] == ["あと", "あと\nたかぶった加納の", "いつ――"]
+    # the object somewhere else (another way of play) is found as well
+    with rd.Reader(k428_memory(3, holder=0x089F0000), platform="psp", game_id="ULJS00219") as r:
+        r.load(bundle(ROOT / "games/psp/ULJS00219.lua"), "ULJS00219.lua")
+        said = []
+        for frame in range(1, 40):
+            r.read = k428_memory(3, holder=0x089F0000)
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+        assert said == ["いつ――"]
     with rd.Reader(k428_memory(1, build=False), platform="psp", game_id="ULJS00219") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/psp/ULJS00219.lua"))

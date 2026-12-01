@@ -8,22 +8,25 @@
 -- How the game keeps what it shows.
 --
 -- The story (to.sns on the disc, packed) is undone scene by scene into memory: a script of commands with the text
--- among them, in Shift-JIS. A word (PC) is where the script has got to; it stands just past the waits after the
--- last line shown. PC is in an object on the heap, at the place a game started from its title and continued from
--- the first slot puts it (found in snaps of the first scene's pages, one press apart); nothing static was found
--- that leads to it, so the script checks that what it points at is a scene's script (a scene's label,
--- "K" and digits, stands in the bytes before it) and says nothing otherwise.
+-- among them, in Shift-JIS. Where the script has got to (PC) stands just past the waits after the last line shown,
+-- in an object on the heap whose place differs from one way of play to another. The object begins with four words
+-- of its own (SIGN: 0, 0x00318280, 0, 1), PC at +0x14; it is found by them, a stretch of memory a frame, and kept
+-- while they stay. Found in snaps of the first scene's pages one press apart, and the same object in snaps of a
+-- new game, of a game continued from its save, and of the slot's screen, at three different places. The script also
+-- checks that what PC points at is a scene's script (a label, "K" and digits, stands in the bytes before it).
 --
 -- In the script, 0x01 and Shift-JIS begin a line's text, which runs to a code 0x02 and a byte: 0x1C begins a
 -- word's reading (left out), 0x1D its kanji (kept), 0x01 goes back to the line, 0x2B and a byte draw "――", 0x43
--- draws "……" and ends the line, and the others end the line. A page is the lines since the last "0x1F 0x00" between lines (a page's end); it is said
--- once it has stood STAND frames and differs from the last said.
+-- draws "……" and ends the line, and the others end the line. A page is the lines since the last "0x1F 0x00"
+-- between lines (a page's end); it is said once it has stood STAND frames and differs from the last said.
 --
 -- Not covered: who speaks (the story's text names them in the line itself or not at all), choices, the TIPs, the
 -- menus and the guide's windows.
 
-local PC = 0x097723F4
+local SIGN = string.pack("<I4I4I4I4", 0, 0x00318280, 0, 1)
+local PC_AT = 0x14
 local LOW, HIGH = 0x08800000, 0x0A000000
+local CHUNK = 0x100000 - 16 -- bytes of memory looked through for the object in a frame (and its words over the edge)
 local BACK = 0x1000 -- bytes of script read before PC
 local STAND = 20
 
@@ -82,9 +85,38 @@ local function line_at(s, i)
     return nil, j
 end
 
+local holder, sweep = nil, LOW -- the object found, and where the search for it goes on
+
+--- The object holding PC: the one kept while its words stay, else the search goes on a stretch a frame.
+local function find_holder()
+    if holder and mem.read(holder, #SIGN) == SIGN then
+        return holder
+    end
+    holder = nil
+    local s = mem.read(sweep, CHUNK + #SIGN)
+    local at = 1
+    while s do
+        local i = s:find(SIGN, at, true)
+        if not i then
+            break
+        end
+        if (sweep + i - 1) % 4 == 0 then
+            holder = sweep + i - 1
+            break
+        end
+        at = i + 1
+    end
+    sweep = sweep + CHUNK
+    if sweep >= HIGH then
+        sweep = LOW
+    end
+    return holder
+end
+
 --- The page on screen as Shift-JIS lines, or nil.
 local function page()
-    local pc = mem.u32(PC)
+    local at = find_holder()
+    local pc = at and mem.u32(at + PC_AT)
     if not pc or pc < LOW + BACK or pc >= HIGH then
         return nil
     end
@@ -121,7 +153,7 @@ end
 local last_said, waiting, stood = nil, nil, 0
 
 reader.on_state_loaded(function()
-    last_said, waiting, stood = nil, nil, 0
+    last_said, waiting, stood, holder, sweep = nil, nil, 0, nil, LOW
 end)
 
 reader.on_frame(function()

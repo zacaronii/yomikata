@@ -1011,7 +1011,7 @@
   },
   "ULJS00219": {
    "path": "games/psp/ULJS00219.json",
-   "sha256": "05aac7d6333a95bb3d19ca94fd4204f7ea8ee825e56c0476dcbee91daa07b978",
+   "sha256": "5eef183052f524bdd422833420430abef1feb6f4a4176766e79c9433b87bbf4f",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "partial"
@@ -2493,7 +2493,7 @@
   },
   "ULJS00219": {
    "path": "scripts/psp/ULJS00219.lua",
-   "sha256": "eb17d51b2097817fe1945f510296bbd01678f822edc476a0debda4e550ad199a",
+   "sha256": "18436b4ffa9b8bb462c1c0a3beea1f8eba9f3516cc6f113aed3d47acab072ac7",
    "platform": "psp",
    "runtime": 1,
    "title": "428 ～封鎖された渋谷で～ (428: Fuusa Sareta Shibuya de)",
