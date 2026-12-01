@@ -21,7 +21,9 @@
     "A second run, from power-on with this script (the first run's route replayed to the name, then the name 'あ' put in on the keyboard and the train's questions answered with the first answer, to the keyboard for the town's name; state dnm-town-name): every page said",
     "What it said agreed with the rows read off 24 of 24 pictures over 2 scenes (the stage 13, the train 11), compared live: still a reader check, not the bar",
     "On the two pages with the player's name in, the script also said the colour the game puts before a name (0x7F 0x50 and four bytes) as characters; they still agreed 80% or more",
-    "Calls: 48 of a ceiling of 49 (14 for the reader, 18 for the first run and one ended, 16 for the second)"
+    "A third run, from power-on with the script that keeps a name put in (route replayed to dnm-town-name, the town named 'あ', its English name 'AA', the next answers the first): every page said",
+    "What it said agreed with the rows read off 26 of 26 pictures over 2 scenes (the stage 13, the train 13), the two pages with the player's name in among them: a reader check, not the bar; the station is still ahead",
+    "Calls: 61 of a ceiling of 61 (14 for the reader, 34 for the first two runs, 13 for the third)"
   ],
   "notes": "Read by the script games/gc/GAEJ01.lua with its table: a speech bubble's page once the game has typed it whole, readings kept where the game writes a word in kanji. Who speaks, names put in, choices and the keyboard aren't read."
 }
