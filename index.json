@@ -213,7 +213,7 @@
   },
   "GXCJ01": {
    "path": "games/gc/GXCJ01.json",
-   "sha256": "32105b3c1f09c09613043b05e064c3094401f1f08032be0263629a68819f1313",
+   "sha256": "8357900d3d24f9528aede7e70e83480d38f5da15bde1367e9ecc17e611019a7e",
    "platform": "gc",
    "encoding": "shift_jis",
    "status": "partial"

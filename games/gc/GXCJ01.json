@@ -15,10 +15,10 @@
     "The harness alone, from the game's file (an RVZ image, read with yomikata rvz offline): no reader's snapshots, no memory written",
     "Boots only with Dolphin's Sys folder in the harness (its console fonts): before, it stood at a black screen",
     "The scenario's text: scenario_jp/snr_*.bmg (Shift-JIS BMG) with a script for each scene (scenario/snr_*.bin), both loaded whole; the talk command and where the script has got to found in snaps of the first two pages",
-    "The bar, one run from state crb-first-page with this script: the scenario's opening pressed through to free control in the room (state crb-room-control); every said screen",
-    "What the script said in play agreed with the rows read off 37 of 38 pictures over 3 scenes (a telephone call 4 of 5, the father 24, waking up 9), compared live",
+    "A reader check, one run from state crb-first-page with this script: the scenario's opening pressed through to free control in the room (state crb-room-control); every said screen",
+    "What the script said agreed with the rows read off 37 of 38 pictures over 2 scenes (a dream on a black ground: a telephone call and the father, 29; waking up, 9), compared live: not yet the bar",
     "The one that didn't: the first page, said as the run began, had its picture taken after the press, on the next page; that picture was given its own rows and read nothing new",
-    "The telephone call and the father are both in a dream on a black ground: the call ends and he is met in person, the scenes told apart by the story, not by a picture",
+    "The call and the father are one scene by the pictures (the same black ground), though the story moves from one to the other; a third scene is past the room (state crb-room-control)",
     "Calls: 38 of a ceiling of 40 (8 for the black screen, 18 to the story and the reader, 12 for runs: one ended for snaps taken while a page typed)"
   ],
   "notes": "Read by the script games/gc/GXCJ01.lua: the scenario's message the talk shows, by the scene's script. Who speaks, furigana, choices, menus and battles aren't read."
