@@ -15,15 +15,11 @@
     "The harness alone, from the game's file (an RVZ image, read with yomikata rvz offline): no reader's snapshots, no memory written",
     "The table: the game's own of its 256 codes to Shift-JIS (the one its memory card's comments use), found by the disc's linker map of its module; the tags' lengths are in the messages themselves",
     "Where the page is: mMsg_window and mMsg_data, named in the same map and found in snaps of the opening's pages, typed and typing",
-    "Played from power-on (START at the title) through the stage's talk (its choice and the train's two answered with the first answer) to the train, where the cat asks the player's name (state dnm-train-name): every page said, a rule set before the run",
-    "What the script said in play agreed with the rows read off 17 of 17 pictures over 2 scenes (the stage 12, the train 5), compared live: a reader check, not the bar (the keyboard for the name comes next)",
-    "A message's last page wasn't said in that run (2 on screen, not said: a row and a tag of kind 1 follow it); said since, checked on the run's snaps, not yet in play",
-    "A second run, from power-on with this script (the first run's route replayed to the name, then the name 'あ' put in on the keyboard and the train's questions answered with the first answer, to the keyboard for the town's name; state dnm-town-name): every page said",
-    "What it said agreed with the rows read off 24 of 24 pictures over 2 scenes (the stage 13, the train 11), compared live: still a reader check, not the bar",
-    "On the two pages with the player's name in, the script also said the colour the game puts before a name (0x7F 0x50 and four bytes) as characters; they still agreed 80% or more",
-    "A third run, from power-on with the script that keeps a name put in (route replayed to dnm-town-name, the town named 'あ', its English name 'AA', the next answers the first): every page said",
-    "What it said agreed with the rows read off 26 of 26 pictures over 2 scenes (the stage 13, the train 13), the two pages with the player's name in among them: a reader check, not the bar; the station is still ahead",
-    "Calls: 61 of a ceiling of 61 (14 for the reader, 34 for the first two runs, 13 for the third)"
+    "Three reader checks before the bar found a page before a choice, a message's last page and a name put in (its colour said as characters); each fixed with a test: 17 of 17, 24 of 24 and 26 of 26 screens agreeing, 2 scenes each",
+    "The bar, one run from power-on with this script: route replayed to the town's keyboard, names of one letter, first answers, through the train and the telephone call: every said screen",
+    "What the script said in play agreed with the rows read off 45 of 45 pictures over 3 scenes (the stage 13, the train 25, the telephone call 7), compared live",
+    "One page was said twice, while it typed (its first two rows) and whole (four): both pictures show what was said at their moment",
+    "Calls: 77 of a ceiling of 77 (14 for the reader, 47 for the three checks and a run ended for a fix, 16 for the bar's run)"
   ],
   "notes": "Read by the script games/gc/GAEJ01.lua with its table: a speech bubble's page once the game has typed it whole, readings kept where the game writes a word in kanji. Who speaks, names put in, choices and the keyboard aren't read."
 }
