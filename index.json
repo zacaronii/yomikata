@@ -1011,7 +1011,7 @@
   },
   "ULJS00219": {
    "path": "games/psp/ULJS00219.json",
-   "sha256": "5eef183052f524bdd422833420430abef1feb6f4a4176766e79c9433b87bbf4f",
+   "sha256": "4e0b1e0d53eb431d2b1804b61f0c231c455c11c05ec9ef1616947b0d2ab7ec5d",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "partial"

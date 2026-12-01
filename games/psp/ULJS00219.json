@@ -17,7 +17,8 @@
     "To.sns on the disc is packed (CRI's CPK and CRILAYLA, then XORed with its own first 16 bytes) and its text further coded; the game undoes a scene into memory as a script with its text in Shift-JIS, read there",
     "Played from power-on: a new game (the save slot chosen, so save data was written to the harness's memory stick), continued from it, the guide's pages, the first protagonist chosen; the story's first scene's 19 pages pressed through, a snap at each",
     "The script read every one of the 19 pages offline the same as its picture (readings left out, a page's end, the dash and the dots): a reader check of snaps, not yet in play",
-    "The object that says where the script has got to found by its own words at three places in snaps of different ways of play (a new game, a game continued, the slot's screen); nothing said on those that show no story"
+    "The object that says where the script has got to found by its own words at three places in snaps of different ways of play (a new game, a game continued, the slot's screen); nothing said on those that show no story",
+    "A run from k428-story with this script took 46 snaps of the pages of the first protagonist's first block, all at one place (Hachiko square), to the guide's lesson on TIPs (state k428-tip): not yet the bar"
   ],
   "notes": "Read by the script games/psp/ULJS00219.lua: the story's page by the scene's script, where the script has got to, found by the object that holds it wherever it is in the heap. Choices, TIPs, menus and the guide aren't read."
 }

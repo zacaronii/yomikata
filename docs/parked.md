@@ -202,9 +202,13 @@ dictionary are on the branch `chrono-cross-reader` (unmerged, opened as a draft 
 ## 428: Fuusa Sareta Shibuya de (PSP, ULJS00219)
 
 - **Where it stands:** the script (games/psp/ULJS00219.lua) reads the story's page by the scene's script in memory,
-  checked on 19 snaps of the first scene. A new game writes save data (now allowed); the states k428-guide and
-  k428-story keep the way to the first story line.
-- **Next:** the bar, from k428-story, with the states saved at each change of place.
+  the script's place found by the object that holds it wherever the heap puts it; checked on 19 snaps of the first
+  scene. A run from k428-story took 46 snaps of the pages of 加納's 10:00 block, all at one place (Hachiko square: the photos cut
+  between shots of it), so one scene, and stopped at the guide's lesson on TIPs (state k428-tip).
+- **Why parked:** the bar wants three places; the others are other protagonists' stories, reached through the
+  time chart after this block, more calls than were left. A new game writes save data (now allowed).
+- **Next:** from k428-tip: the TIP lesson (□, a blue word, back), the rest of the block, the time chart, a second
+  protagonist at another place; states at each; then the bar's run with this script.
 
 ## Sakura Taisen (Saturn, GS-9037-D1)
 
