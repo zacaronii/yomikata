@@ -3363,3 +3363,45 @@ def test_doubutsu_no_mori_e_plus_keeps_a_name_put_in_without_its_colour():
     finally:
         DNM_TEXT = kept
 
+
+
+# ---- games/gc/GXCJ01.lua ----
+
+CRB_BMG, CRB_SCRIPT = 0x808E62E0, 0x808C62E0
+
+
+def crb_memory(pc_at, version=0):
+    """Custom Robo's memory: a made-up BMG of three messages (one with an escape, as furigana are kept, and rows),
+    a script of two talk commands and something else, and the words that point at them and at where the script
+    has got to."""
+    texts = ["あい".encode("shift_jis"),
+             b"\x1a\x08\xff\x00\x02\x01\x82\xa4" + "上\nした".encode("shift_jis"),
+             "えお".encode("shift_jis")]
+    dat, offsets = bytearray(b"\0"), []
+    for t in texts:
+        offsets.append(len(dat))
+        dat += t + b"\0"
+    inf = b"INF1" + struct.pack(">IHH", 16 + 4 * len(texts), len(texts), 4) + b"\0" * 4 + b"".join(struct.pack(">I", o) for o in offsets)
+    dat1 = b"DAT1" + struct.pack(">I", 8 + len(dat)) + bytes(dat)
+    bmg = b"MESGbmg1" + struct.pack(">II", 0x20 + len(inf) + len(dat1), 2) + b"\3" + b"\0" * 15 + inf + dat1
+    script = (b"\0" * 0x20 + struct.pack(">HHHH", 0x3B, 0xCD, 0, 0) + struct.pack(">HHHH", 0x3B, 0xB3, 1, 0)
+              + struct.pack(">HHHH", 0x05, 0, 0, 0))
+    return sparse({0x80000000: b"GXCJ01\x00" + bytes([version]),
+                   0x80450ADC: struct.pack(">III", CRB_BMG, 0, CRB_SCRIPT),
+                   0x80450F50: struct.pack(">I", CRB_SCRIPT + pc_at),
+                   CRB_BMG: bmg, CRB_SCRIPT: script})
+
+
+def test_custom_robo_says_the_message_the_scripts_talk_shows():
+    with rd.Reader(crb_memory(0x28), platform="gc", game_id="GXCJ01") as r:
+        r.load(bundle(ROOT / "games/gc/GXCJ01.lua"), "GXCJ01.lua")
+        said = []
+        # past the first talk, past the second (its escape left out, its rows kept), then past something else
+        for frame, read in enumerate([crb_memory(0x28)] * 15 + [crb_memory(0x30)] * 15 + [crb_memory(0x38)] * 15, 1):
+            r.read = read
+            r.frame(frame)
+            said += [(frame, e["text"]) for e in r.take("text")]
+        assert said == [(10, "あい"), (25, "上\nした")]
+    with rd.Reader(crb_memory(0x28, version=1), platform="gc", game_id="GXCJ01") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/gc/GXCJ01.lua"))

@@ -1,0 +1,20 @@
+{
+  "id": "GXCJ01",
+  "platform": "gc",
+  "title": "カスタムロボ バトルレボリューション",
+  "title_romaji": "Custom Robo: Battle Revolution",
+  "versions": [
+    {
+      "header_crc32": "c1a3f849",
+      "note": "disc version 0 (the build GXCJ01-00)"
+    }
+  ],
+  "encoding": "shift_jis",
+  "status": "partial",
+  "sources": [
+    "The harness alone, from the game's file (an RVZ image, read with yomikata rvz offline): no reader's snapshots, no memory written",
+    "Boots only with Dolphin's Sys folder in the harness (its console fonts): before, it stood at a black screen",
+    "The scenario's text: scenario_jp/snr_*.bmg (Shift-JIS BMG) with a script for each scene (scenario/snr_*.bin), both loaded whole; the talk command and where the script has got to found in snaps of the first two pages"
+  ],
+  "notes": "Read by the script games/gc/GXCJ01.lua: the scenario's message the talk shows, by the scene's script. Who speaks, furigana, choices, menus and battles aren't read."
+}
