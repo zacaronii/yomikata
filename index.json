@@ -176,6 +176,13 @@
    "encoding": "shift_jis",
    "status": "partial"
   },
+  "GAEJ01": {
+   "path": "games/gc/GAEJ01.json",
+   "sha256": "1b5d73e05a561411ae7f40a1b222d3627fe0a85355571a9e2a5c8423124aba8b",
+   "platform": "gc",
+   "encoding": "table",
+   "status": "partial"
+  },
   "GB-29D07340": {
    "path": "games/gb/GB-29D07340.json",
    "sha256": "bc0d3b7470fb99f869a15776e5ee6a0bb7024fc7a36b1498de6e33d0547dc6e6",
@@ -1409,6 +1416,24 @@
    ],
    "needs": [],
    "data": {}
+  },
+  "GAEJ01": {
+   "path": "scripts/gc/GAEJ01.lua",
+   "sha256": "af4e28e6719b5ff6da4d30fb23598e72859a2ea7cfabb2302d76843e10ff83e8",
+   "platform": "gc",
+   "runtime": 1,
+   "title": "どうぶつの森e+ (Doubutsu no Mori e+)",
+   "reads": "a speech bubble's page once it has stood",
+   "builds": [
+    "GAEJ01-01"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/gc/GAEJ01.tbl",
+     "sha256": "61537fd4f3079ff15c78bdd6fc0ef6cbb6a08600690dde3a515d68116daea56a"
+    }
+   }
   },
   "GB-29D07340": {
    "path": "scripts/gb/GB-29D07340.lua",

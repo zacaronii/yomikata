@@ -1,0 +1,20 @@
+{
+  "id": "GAEJ01",
+  "platform": "gc",
+  "title": "どうぶつの森e+",
+  "title_romaji": "Doubutsu no Mori e+",
+  "versions": [
+    {
+      "header_crc32": "0acf7af8",
+      "note": "disc version 1 (the build GAEJ01-01)"
+    }
+  ],
+  "encoding": "table",
+  "status": "partial",
+  "sources": [
+    "The harness alone, from the game's file (an RVZ image, read with yomikata rvz offline): no reader's snapshots, no memory written",
+    "The table: the game's own of its 256 codes to Shift-JIS (the one its memory card's comments use), found by the disc's linker map of its module; the tags' lengths are in the messages themselves",
+    "Where the page is: mMsg_window and mMsg_data, named in the same map and found in two snaps of the opening's first pages"
+  ],
+  "notes": "Read by the script games/gc/GAEJ01.lua with its table: a speech bubble's page once it has stood, readings kept where the game writes a word in kanji. Who speaks, names put in, choices and the keyboard aren't read."
+}
