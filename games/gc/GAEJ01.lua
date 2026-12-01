@@ -1,5 +1,5 @@
 -- reader: title どうぶつの森e+ (Doubutsu no Mori e+)
--- reader: reads a speech bubble's page once it has stood
+-- reader: reads a speech bubble's page once the game has typed it whole
 -- reader: version GAEJ01
 -- reader: build GAEJ01-01
 -- reader: no hooks
@@ -9,10 +9,10 @@
 --
 -- The game's code is a module loaded after the program starts (foresta.rel), and its variables come with it, at
 -- the same places on each start of this build. A message is copied whole from the disc's file of messages
--- (forest_msg.arc, msg.bin) into mMsg_data (DATA), its text 0x20 bytes on; the talk's state is mMsg_window
--- (WINDOW), whose word at +0x0C points at DATA, and whose halfwords at +0xAF2 and +0xAC2 are where the page on
--- screen begins and where its last character is, counted from the text. Found in snaps of the opening's first
--- two pages.
+-- (forest_msg.arc, msg.bin) into mMsg_data (DATA): a word 1 while it holds one, the message's number and its
+-- length in bytes, then its text 0x20 bytes on. The talk's state is mMsg_window (WINDOW), whose word at +0x0C
+-- points at DATA, and whose halfwords at +0xAF2 and +0xAC2 are where the page on screen begins and the last
+-- character typed so far, counted from the text. Found in snaps of the opening's pages, typed and typing.
 --
 -- A character is a byte: the table beside this script says which (the game's own codes). Other bytes:
 --   0xCD        a new row
@@ -20,13 +20,16 @@
 --               characters puts those characters (a reading) where the k bytes after the tag are (a word
 --               the game writes in kanji where it shows them; the opening shows the reading), so the reading
 --               is kept and the k bytes are left out.
--- A page is said once where it begins and ends has stood STAND frames and its bytes aren't the page said last.
+-- A page is whole when the typing has reached its end: the next bytes are the tag that waits for the button
+-- (0x80 0x05 0x05), or the message ends. It is said once it has stood so STAND frames, and not again while the
+-- same page of the same message stays (a pause inside a page doesn't end it).
 --
 -- Not covered: who speaks (the name on the bubble's tab), names put into a page (the player's, the town's), a
 -- choice's answers, the keyboard, letters and signs.
 
 local WINDOW, DATA, TEXT = 0x812C3998, 0x812C4500, 0x20
-local FIRST, LAST = 0xAF2, 0xAC2 -- halfwords in WINDOW: the page's first byte and its last character
+local FIRST, LAST = 0xAF2, 0xAC2 -- halfwords in WINDOW: the page's first byte and the last character typed
+local HELD, NUMBER, LENGTH = 0x00, 0x04, 0x08 -- words in DATA: 1 while a message is in it; its number; its bytes
 local ROW, TAG = 0xCD, 0x80
 local MOST = 0x740 -- the bytes of DATA
 local STAND = 20
@@ -85,36 +88,41 @@ local function decode(bytes)
     return table.concat(rows, "\n")
 end
 
---- The page on screen now as its bytes, or nil.
+--- The page on screen as (its bytes, a key of the message and the page) once it is typed whole, or nil.
 local function page()
-    if mem.u32be(WINDOW + 0x0C) ~= DATA then
+    if mem.u32be(WINDOW + 0x0C) ~= DATA or mem.u32be(DATA + HELD) ~= 1 then
         return nil
     end
+    local length = mem.u32be(DATA + LENGTH)
     local first, last = mem.u16be(WINDOW + FIRST), mem.u16be(WINDOW + LAST)
-    if not first or not last or last < first or TEXT + last >= MOST then
+    if not length or not first or not last or last < first or last >= length or TEXT + length > MOST then
         return nil
     end
-    return mem.read(DATA + TEXT + first, last - first + 1)
+    if last + 1 < length and mem.read(DATA + TEXT + last + 1, 3) ~= "\x80\x05\x05" then
+        return nil -- still typing, or a pause inside the page
+    end
+    local bytes = mem.read(DATA + TEXT + first, last - first + 1)
+    return bytes, string.format("%d:%d:%d", mem.u32be(DATA + NUMBER) or 0, first, last)
 end
 
-local last_said, waiting, stood = nil, nil, 0
+local last_said, waiting, stood = nil, nil, 0 -- keys: the page said last, the page standing
 
 reader.on_state_loaded(function()
     last_said, waiting, stood = nil, nil, 0
 end)
 
 reader.on_frame(function()
-    local bytes = page()
-    if not bytes or bytes == last_said then
+    local bytes, key = page()
+    if not bytes or key == last_said then
         waiting, stood = nil, 0
         return
     end
-    if bytes ~= waiting then
-        waiting, stood = bytes, 0
+    if key ~= waiting then
+        waiting, stood = key, 0
     end
     stood = stood + 1
     if stood >= STAND then
-        last_said = bytes
+        last_said = key
         local text = decode(bytes)
         if text ~= "" then
             reader.emit({ text = text })

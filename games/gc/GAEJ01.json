@@ -14,7 +14,8 @@
   "sources": [
     "The harness alone, from the game's file (an RVZ image, read with yomikata rvz offline): no reader's snapshots, no memory written",
     "The table: the game's own of its 256 codes to Shift-JIS (the one its memory card's comments use), found by the disc's linker map of its module; the tags' lengths are in the messages themselves",
-    "Where the page is: mMsg_window and mMsg_data, named in the same map and found in two snaps of the opening's first pages"
+    "Where the page is: mMsg_window and mMsg_data, named in the same map and found in snaps of the opening's pages, typed and typing",
+    "Played from power-on (START at the title) through the opening's first talk: the script said 8 pages, each whole and once, the same as its picture; nothing at the title, and nothing for a page caught while typing (a reader check, not the bar)"
   ],
-  "notes": "Read by the script games/gc/GAEJ01.lua with its table: a speech bubble's page once it has stood, readings kept where the game writes a word in kanji. Who speaks, names put in, choices and the keyboard aren't read."
+  "notes": "Read by the script games/gc/GAEJ01.lua with its table: a speech bubble's page once the game has typed it whole, readings kept where the game writes a word in kanji. Who speaks, names put in, choices and the keyboard aren't read."
 }
