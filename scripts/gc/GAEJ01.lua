@@ -16,6 +16,8 @@
 --
 -- A character is a byte: the table beside this script says which (the game's own codes). Other bytes:
 --   0xCD        a new row
+--   0x7F 0x50 r g b n  where the game has put a name in (the player's): the colour of the n characters after
+--               it, which are the name; the six bytes are left out and the name kept
 --   0x80 n ...  a tag of n bytes in all, which draws nothing, but for one: 0x80 n 0xFF 0x00 0x02 k and n - 6
 --               characters puts those characters (a reading) where the k bytes after the tag are (a word
 --               the game writes in kanji where it shows them; the opening shows the reading), so the reading
@@ -25,7 +27,7 @@
 -- or before the message's end (a last page is followed by a row and a tag of kind 1). It is said once it has stood so STAND frames, and not again while the
 -- same page of the same message stays (a pause inside a page doesn't end it).
 --
--- Not covered: who speaks (the name on the bubble's tab), names put into a page (the player's, the town's), a
+-- Not covered: who speaks (the name on the bubble's tab), names put in another way than the player's seen here, a
 -- choice's answers, the keyboard, letters and signs.
 
 local __loaded, __module = {}, {}
@@ -118,6 +120,7 @@ local FIRST, LAST = 0xAF2, 0xAC2 -- halfwords in WINDOW: the page's first byte a
 local HELD, NUMBER, LENGTH = 0x00, 0x04, 0x08 -- words in DATA: 1 while a message is in it; its number; its bytes
 local ROW, TAG = 0xCD, 0x80
 local ENDS_PAGE, CHOICE = 0x05, 0x02 -- kinds of tag that a page ends at
+local NAME, NAME_COLOUR = 0x7F, 0x50 -- 0x7F 0x50, a colour (three bytes) and a count: a name put in follows
 local MOST = 0x740 -- the bytes of DATA
 local STAND = 20
 
@@ -154,6 +157,8 @@ local function decode(bytes)
         elseif c == ROW then
             rows[#rows + 1] = table.concat(row)
             row, i = {}, i + 1
+        elseif c == NAME and bytes:byte(i + 1) == NAME_COLOUR then
+            i = i + 6 -- the colour a name put in is drawn in, before the name's characters
         else
             row[#row + 1] = characters[string.char(c)] or "\u{FFFD}"
             i = i + 1

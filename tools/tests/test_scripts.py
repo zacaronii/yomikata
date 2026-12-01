@@ -3346,3 +3346,20 @@ def test_doubutsu_no_mori_e_plus_says_a_message_s_last_page_but_not_at_a_pause_i
     finally:
         DNM_TEXT = kept
 
+
+def test_doubutsu_no_mori_e_plus_keeps_a_name_put_in_without_its_colour():
+    global DNM_TEXT
+    kept = DNM_TEXT
+    DNM_TEXT = b"\x7f\x50\x4b\x5f\x9b\x01" + b"\x00" + b"\x02"   # the colour of a name of one character, it, then う
+    try:
+        with rd.Reader(dnm_memory(0, 0), platform="gc", game_id="GAEJ01", data={"tbl": DNM_TABLE}) as r:
+            r.load(bundle(ROOT / "games/gc/GAEJ01.lua"), "GAEJ01.lua")
+            said = []
+            for frame, read in enumerate([dnm_memory(0, 7)] * 30, 1):
+                r.read = read
+                r.frame(frame)
+                said += [(frame, e["text"]) for e in r.take("text")]
+            assert said == [(20, "あう")]
+    finally:
+        DNM_TEXT = kept
+

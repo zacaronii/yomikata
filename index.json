@@ -1419,7 +1419,7 @@
   },
   "GAEJ01": {
    "path": "scripts/gc/GAEJ01.lua",
-   "sha256": "4b418132732038c3938614c90f7e0a3b0462ec2f7740449dccc5a61e8061b3a8",
+   "sha256": "4255ec64426793b5665fcc4f349105f2c1b6ec6038c449d93695e0a4f2126410",
    "platform": "gc",
    "runtime": 1,
    "title": "どうぶつの森e+ (Doubutsu no Mori e+)",
