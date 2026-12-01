@@ -3310,3 +3310,21 @@ def test_doubutsu_no_mori_e_plus_says_a_page_once_typed_whole_with_its_readings(
     with rd.Reader(dnm_memory(0, 0, version=0), platform="gc", game_id="GAEJ01", data={"tbl": DNM_TABLE}) as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/gc/GAEJ01.lua"))
+
+
+def test_doubutsu_no_mori_e_plus_says_a_page_that_ends_at_a_choice():
+    global DNM_TEXT
+    kept = DNM_TEXT
+    DNM_TEXT = b"\x00\x01" + b"\x80\x09\x02\x00\x00\x00\x6e\x00\x00" + b"\x02"   # a page, then a choice is put up
+    try:
+        with rd.Reader(dnm_memory(0, 0), platform="gc", game_id="GAEJ01", data={"tbl": DNM_TABLE}) as r:
+            r.load(bundle(ROOT / "games/gc/GAEJ01.lua"), "GAEJ01.lua")
+            said = []
+            for frame, read in enumerate([dnm_memory(0, 0)] * 30 + [dnm_memory(0, 1)] * 30, 1):
+                r.read = read
+                r.frame(frame)
+                said += [(frame, e["text"]) for e in r.take("text")]
+            assert said == [(50, "あい")]
+    finally:
+        DNM_TEXT = kept
+

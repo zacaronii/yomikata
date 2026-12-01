@@ -20,8 +20,9 @@
 --               characters puts those characters (a reading) where the k bytes after the tag are (a word
 --               the game writes in kanji where it shows them; the opening shows the reading), so the reading
 --               is kept and the k bytes are left out.
--- A page is whole when the typing has reached its end: the next bytes are the tag that waits for the button
--- (0x80 0x05 0x05), or the message ends. It is said once it has stood so STAND frames, and not again while the
+-- A tag's third byte is its kind: 5 waits for the button, 2 puts a choice up, 1 is a pause and the like inside a
+-- page. A page is whole when the typing has reached its end: the next bytes are a tag of kind 5 or 2, or the
+-- message ends. It is said once it has stood so STAND frames, and not again while the
 -- same page of the same message stays (a pause inside a page doesn't end it).
 --
 -- Not covered: who speaks (the name on the bubble's tab), names put into a page (the player's, the town's), a
@@ -31,6 +32,7 @@ local WINDOW, DATA, TEXT = 0x812C3998, 0x812C4500, 0x20
 local FIRST, LAST = 0xAF2, 0xAC2 -- halfwords in WINDOW: the page's first byte and the last character typed
 local HELD, NUMBER, LENGTH = 0x00, 0x04, 0x08 -- words in DATA: 1 while a message is in it; its number; its bytes
 local ROW, TAG = 0xCD, 0x80
+local ENDS_PAGE, CHOICE = 0x05, 0x02 -- kinds of tag that a page ends at
 local MOST = 0x740 -- the bytes of DATA
 local STAND = 20
 
@@ -98,8 +100,12 @@ local function page()
     if not length or not first or not last or last < first or last >= length or TEXT + length > MOST then
         return nil
     end
-    if last + 1 < length and mem.read(DATA + TEXT + last + 1, 3) ~= "\x80\x05\x05" then
-        return nil -- still typing, or a pause inside the page
+    if last + 1 < length then
+        local next = mem.read(DATA + TEXT + last + 1, 3) or ""
+        local kind = next:byte(3)
+        if next:byte(1) ~= TAG or (kind ~= ENDS_PAGE and kind ~= CHOICE) then
+            return nil -- still typing, or a pause inside the page
+        end
     end
     local bytes = mem.read(DATA + TEXT + first, last - first + 1)
     return bytes, string.format("%d:%d:%d", mem.u32be(DATA + NUMBER) or 0, first, last)
