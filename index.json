@@ -1011,10 +1011,10 @@
   },
   "ULJS00219": {
    "path": "games/psp/ULJS00219.json",
-   "sha256": "c0036b8f0b19dcb910a4f6567a26ae32360d336469e8ed31f1670289c234d9fb",
+   "sha256": "05aac7d6333a95bb3d19ca94fd4204f7ea8ee825e56c0476dcbee91daa07b978",
    "platform": "psp",
-   "encoding": "unknown",
-   "status": "auto"
+   "encoding": "shift_jis",
+   "status": "partial"
   }
  },
  "scripts": {
@@ -2487,6 +2487,19 @@
    "reads": "the message window's page as it begins, with the speaker's name and the script's furigana",
    "builds": [
     "ULJM05887"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "ULJS00219": {
+   "path": "scripts/psp/ULJS00219.lua",
+   "sha256": "eb17d51b2097817fe1945f510296bbd01678f822edc476a0debda4e550ad199a",
+   "platform": "psp",
+   "runtime": 1,
+   "title": "428 ～封鎖された渋谷で～ (428: Fuusa Sareta Shibuya de)",
+   "reads": "the page of the story the scene's script has got to",
+   "builds": [
+    "ULJS00219"
    ],
    "needs": [],
    "data": {}

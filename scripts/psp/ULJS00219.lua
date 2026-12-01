@@ -1,0 +1,142 @@
+-- reader: title 428 ～封鎖された渋谷で～ (428: Fuusa Sareta Shibuya de)
+-- reader: reads the page of the story the scene's script has got to
+-- reader: version ULJS00219
+-- reader: build ULJS00219
+-- reader: no hooks
+-- reader: no layout where the page is drawn isn't looked into
+
+-- How the game keeps what it shows.
+--
+-- The story (to.sns on the disc, packed) is undone scene by scene into memory: a script of commands with the text
+-- among them, in Shift-JIS. A word (PC) is where the script has got to; it stands just past the waits after the
+-- last line shown. PC is in an object on the heap, at the place a game started from its title and continued from
+-- the first slot puts it (found in snaps of the first scene's pages, one press apart); nothing static was found
+-- that leads to it, so the script checks that what it points at is a scene's script (a scene's label,
+-- "K" and digits, stands in the bytes before it) and says nothing otherwise.
+--
+-- In the script, 0x01 and Shift-JIS begin a line's text, which runs to a code 0x02 and a byte: 0x1C begins a
+-- word's reading (left out), 0x1D its kanji (kept), 0x01 goes back to the line, 0x2B and a byte draw "――", 0x43
+-- draws "……" and ends the line, and the others end the line. A page is the lines since the last "0x1F 0x00" between lines (a page's end); it is said
+-- once it has stood STAND frames and differs from the last said.
+--
+-- Not covered: who speaks (the story's text names them in the line itself or not at all), choices, the TIPs, the
+-- menus and the guide's windows.
+
+local PC = 0x097723F4
+local LOW, HIGH = 0x08800000, 0x0A000000
+local BACK = 0x1000 -- bytes of script read before PC
+local STAND = 20
+
+if mem.u32(0x08844000) ~= 0x46010001 or mem.u32(0x08904000) ~= 0x0E21EB91 then
+    error("this script is for another build of the game", 0)
+end
+
+local function lead(b)
+    return (b >= 0x81 and b <= 0x9F) or (b >= 0xE0 and b <= 0xFC)
+end
+
+--- Whether a line's text begins at `i` of `s`: 0x01, then a Shift-JIS character of two bytes.
+local function begins(s, i)
+    local a, b = s:byte(i + 1), s:byte(i + 2)
+    return s:byte(i) == 0x01 and a and b and lead(a) and b >= 0x40 and b <= 0xFC
+end
+
+--- The line beginning at `i`: its text (Shift-JIS) and where it ends, or nil if it isn't text throughout.
+local function line_at(s, i)
+    local out, mode, j = {}, "text", i + 1
+    while j <= #s do
+        local c = s:byte(j)
+        if c == 0x02 then
+            local code = s:byte(j + 1)
+            if code == 0x1C or code == 0x1D then
+                mode = code == 0x1C and "reading" or "base"
+                j = j + ((s:byte(j + 2) == 0x01) and 3 or 2)
+            elseif code == 0x01 then
+                if mode == "base" then
+                    mode = "text"
+                end
+                j = j + 2
+            elseif code == 0x43 then
+                out[#out + 1] = "\x81\x63\x81\x63" -- …… (and the line ends there)
+                return table.concat(out), j + 2
+            elseif code == 0x2B then
+                out[#out + 1] = "\x81\x5C\x81\x5C" -- ――, then a byte of its own
+                j = j + 3
+            else
+                return table.concat(out), j
+            end
+        elseif lead(c) and j + 1 <= #s then
+            if mode ~= "reading" then
+                out[#out + 1] = s:sub(j, j + 1)
+            end
+            j = j + 2
+        elseif c >= 0x20 and c <= 0x7E then
+            if mode ~= "reading" then
+                out[#out + 1] = string.char(c)
+            end
+            j = j + 1
+        else
+            return nil, j
+        end
+    end
+    return nil, j
+end
+
+--- The page on screen as Shift-JIS lines, or nil.
+local function page()
+    local pc = mem.u32(PC)
+    if not pc or pc < LOW + BACK or pc >= HIGH then
+        return nil
+    end
+    local s = mem.read(pc - BACK, BACK)
+    if not s or not s:find("K%d%d%u_%d%d%d%d") then
+        return nil
+    end
+    local lines, broke, i = {}, false, 1
+    while i <= #s do
+        if begins(s, i) then
+            local text, stop = line_at(s, i)
+            if text then
+                if broke then
+                    lines, broke = {}, false
+                end
+                lines[#lines + 1] = text
+                i = stop
+            else
+                i = i + 1
+            end
+        elseif s:byte(i) == 0x1F and s:byte(i + 1) == 0x00 then
+            broke = true
+            i = i + 2
+        else
+            i = i + 1
+        end
+    end
+    if #lines == 0 then
+        return nil
+    end
+    return lines
+end
+
+local last_said, waiting, stood = nil, nil, 0
+
+reader.on_state_loaded(function()
+    last_said, waiting, stood = nil, nil, 0
+end)
+
+reader.on_frame(function()
+    local lines = page()
+    local key = lines and table.concat(lines, "\n")
+    if not key or key == last_said then
+        waiting, stood = nil, 0
+        return
+    end
+    if key ~= waiting then
+        waiting, stood = key, 0
+    end
+    stood = stood + 1
+    if stood >= STAND then
+        last_said = key
+        reader.emit({ text = text.sjis(key) })
+    end
+end)
