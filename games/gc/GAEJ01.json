@@ -15,7 +15,10 @@
     "The harness alone, from the game's file (an RVZ image, read with yomikata rvz offline): no reader's snapshots, no memory written",
     "The table: the game's own of its 256 codes to Shift-JIS (the one its memory card's comments use), found by the disc's linker map of its module; the tags' lengths are in the messages themselves",
     "Where the page is: mMsg_window and mMsg_data, named in the same map and found in snaps of the opening's pages, typed and typing",
-    "Played from power-on (START at the title) through the opening's first talk: the script said 8 pages, each whole and once, the same as its picture; nothing at the title, and nothing for a page caught while typing (a reader check, not the bar)"
+    "Played from power-on (START at the title) through the stage's talk (its choice and the train's two answered with the first answer) to the train, where the cat asks the player's name (state dnm-train-name): every page said, a rule set before the run",
+    "What the script said in play agreed with the rows read off 17 of 17 pictures over 2 scenes (the stage 12, the train 5), compared live: a reader check, not the bar (the keyboard for the name comes next)",
+    "A message's last page isn't said (it ends at a tag of kind 1, not at the message's end, so the script takes it for a page still typing): 2 such pages in this run, on screen but not said",
+    "Calls: 32 of a ceiling of 34 (14 for the reader, 18 for this run and a first one ended for a page before a choice)"
   ],
   "notes": "Read by the script games/gc/GAEJ01.lua with its table: a speech bubble's page once the game has typed it whole, readings kept where the game writes a word in kanji. Who speaks, names put in, choices and the keyboard aren't read."
 }
