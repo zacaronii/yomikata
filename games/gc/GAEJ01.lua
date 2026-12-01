@@ -21,8 +21,8 @@
 --               the game writes in kanji where it shows them; the opening shows the reading), so the reading
 --               is kept and the k bytes are left out.
 -- A tag's third byte is its kind: 5 waits for the button, 2 puts a choice up, 1 is a pause and the like inside a
--- page. A page is whole when the typing has reached its end: the next bytes are a tag of kind 5 or 2, or the
--- message ends. It is said once it has stood so STAND frames, and not again while the
+-- page. A page is whole when the typing has reached its end: no character is left before a tag of kind 5 or 2,
+-- or before the message's end (a last page is followed by a row and a tag of kind 1). It is said once it has stood so STAND frames, and not again while the
 -- same page of the same message stays (a pause inside a page doesn't end it).
 --
 -- Not covered: who speaks (the name on the bubble's tab), names put into a page (the player's, the town's), a
@@ -100,11 +100,21 @@ local function page()
     if not length or not first or not last or last < first or last >= length or TEXT + length > MOST then
         return nil
     end
-    if last + 1 < length then
-        local next = mem.read(DATA + TEXT + last + 1, 3) or ""
-        local kind = next:byte(3)
-        if next:byte(1) ~= TAG or (kind ~= ENDS_PAGE and kind ~= CHOICE) then
-            return nil -- still typing, or a pause inside the page
+    -- What follows the last character typed: rows and tags up to a page's end, or up to the message's.
+    local rest = mem.read(DATA + TEXT + last + 1, length - last - 1) or ""
+    local j = 1
+    while j <= #rest do
+        local c = rest:byte(j)
+        if c == ROW then
+            j = j + 1
+        elseif c == TAG then
+            local kind = rest:byte(j + 2)
+            if kind == ENDS_PAGE or kind == CHOICE then
+                break
+            end
+            j = j + math.max(rest:byte(j + 1) or 2, 2)
+        else
+            return nil -- a character still to type: still typing, or a pause inside the page
         end
     end
     local bytes = mem.read(DATA + TEXT + first, last - first + 1)

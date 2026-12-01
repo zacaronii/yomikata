@@ -3328,3 +3328,21 @@ def test_doubutsu_no_mori_e_plus_says_a_page_that_ends_at_a_choice():
     finally:
         DNM_TEXT = kept
 
+
+def test_doubutsu_no_mori_e_plus_says_a_message_s_last_page_but_not_at_a_pause_in_it():
+    global DNM_TEXT
+    kept = DNM_TEXT
+    # A last page: a character, a pause (a tag of kind 1), a character, then a row and a tag of kind 1 to the end.
+    DNM_TEXT = b"\x00" + b"\x80\x07\x01\x00\x04\x00\x04" + b"\x01" + b"\xcd\x80\x05\x01\x00\x01"
+    try:
+        with rd.Reader(dnm_memory(0, 0), platform="gc", game_id="GAEJ01", data={"tbl": DNM_TABLE}) as r:
+            r.load(bundle(ROOT / "games/gc/GAEJ01.lua"), "GAEJ01.lua")
+            said = []
+            for frame, read in enumerate([dnm_memory(0, 0)] * 30 + [dnm_memory(0, 8)] * 30, 1):
+                r.read = read
+                r.frame(frame)
+                said += [(frame, e["text"]) for e in r.take("text")]
+            assert said == [(50, "あい")]
+    finally:
+        DNM_TEXT = kept
+

@@ -178,7 +178,7 @@
   },
   "GAEJ01": {
    "path": "games/gc/GAEJ01.json",
-   "sha256": "fec2009b7bb61508c7ac5e1798b54926cd0c23f741423a84acde90b9630705e3",
+   "sha256": "854b8b64856be6d58d1d749439aabcc8b7f4437b46342491dba240d024482253",
    "platform": "gc",
    "encoding": "table",
    "status": "partial"
@@ -1419,7 +1419,7 @@
   },
   "GAEJ01": {
    "path": "scripts/gc/GAEJ01.lua",
-   "sha256": "2e8fb11d9563a763146f1bf8249750e2d7abb674b3bf5d88fa30b4b7210416c7",
+   "sha256": "4b418132732038c3938614c90f7e0a3b0462ec2f7740449dccc5a61e8061b3a8",
    "platform": "gc",
    "runtime": 1,
    "title": "どうぶつの森e+ (Doubutsu no Mori e+)",
