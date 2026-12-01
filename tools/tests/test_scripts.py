@@ -3267,3 +3267,99 @@ def test_sora_sc_reads_its_pages_and_speakers_at_its_own_places():
     with rd.Reader(sora_fc_memory(None), platform="psp", game_id="ULJM05277") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/psp/ULJM05277.lua"))
+
+
+# ---- games/gc/GAEJ01.lua ----
+
+DNM_WINDOW, DNM_DATA = 0x812C3998, 0x812C4500
+DNM_TABLE = b"00=\xe3\x81\x82\n01=\xe3\x81\x84\n02=\xe3\x81\x86\n20=\xe3\x80\x80\n"   # made up: あ, い, う and a blank
+# A made-up message: a page of two rows with a pause in it, the page's end (a wait for the button), then a last
+# page whose word is written with a reading (the reading kept, the word's byte left out) and a blank at its end.
+DNM_TEXT = (b"\x00\x80\x07\x01\x00\x04\x00\x0c\xcd\x01" + b"\x80\x05\x05\x00\x00" + b"\xcd\x80\x05\x01\x00\x03"
+            + b"\x80\x06\x01\x00\x05\x0d" + b"\x80\x08\xff\x00\x02\x01\x00\x01" + b"\x54" + b"\x02\x20")
+
+
+def dnm_memory(first, last, version=1, held=1, number=7):
+    window = bytearray(0xB60)
+    window[0x0C:0x10] = DNM_DATA.to_bytes(4, "big")
+    window[0xAF2:0xAF4] = first.to_bytes(2, "big")
+    window[0xAC2:0xAC4] = last.to_bytes(2, "big")
+    data = bytearray(0x760)
+    data[0:12] = held.to_bytes(4, "big") + number.to_bytes(4, "big") + len(DNM_TEXT).to_bytes(4, "big")
+    data[0x20:0x20 + len(DNM_TEXT)] = DNM_TEXT
+    return sparse({0x80000000: b"GAEJ01\x00" + bytes([version]), DNM_WINDOW: bytes(window), DNM_DATA: bytes(data)})
+
+
+def test_doubutsu_no_mori_e_plus_says_a_page_once_typed_whole_with_its_readings():
+    end_one = DNM_TEXT.index(b"\x80\x05\x05") - 1
+    second = DNM_TEXT.index(b"\x80\x06")
+    with rd.Reader(dnm_memory(0, 0), platform="gc", game_id="GAEJ01", data={"tbl": DNM_TABLE}) as r:
+        r.load(bundle(ROOT / "games/gc/GAEJ01.lua"), "GAEJ01.lua")
+        said = []
+        steps = ([dnm_memory(0, 0, held=0)] * 30                     # no message held (the title): nothing
+                 + [dnm_memory(0, 0)] * 30                            # typing stands at the pause: not whole yet
+                 + [dnm_memory(0, end_one)] * 30                      # the page typed to its end
+                 + [dnm_memory(second, second + 2)] * 30              # the last page, part typed
+                 + [dnm_memory(second, len(DNM_TEXT) - 1)] * 30       # typed to the message's end
+                 + [dnm_memory(second, len(DNM_TEXT) - 1, number=8)] * 30)  # another message, the same bytes
+        for frame, read in enumerate(steps, 1):
+            r.read = read
+            r.frame(frame)
+            said += [(frame, e["text"]) for e in r.take("text")]
+        assert said == [(80, "あ\nい"), (140, "あいう"), (170, "あいう")]
+    with rd.Reader(dnm_memory(0, 0, version=0), platform="gc", game_id="GAEJ01", data={"tbl": DNM_TABLE}) as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/gc/GAEJ01.lua"))
+
+
+def test_doubutsu_no_mori_e_plus_says_a_page_that_ends_at_a_choice():
+    global DNM_TEXT
+    kept = DNM_TEXT
+    DNM_TEXT = b"\x00\x01" + b"\x80\x09\x02\x00\x00\x00\x6e\x00\x00" + b"\x02"   # a page, then a choice is put up
+    try:
+        with rd.Reader(dnm_memory(0, 0), platform="gc", game_id="GAEJ01", data={"tbl": DNM_TABLE}) as r:
+            r.load(bundle(ROOT / "games/gc/GAEJ01.lua"), "GAEJ01.lua")
+            said = []
+            for frame, read in enumerate([dnm_memory(0, 0)] * 30 + [dnm_memory(0, 1)] * 30, 1):
+                r.read = read
+                r.frame(frame)
+                said += [(frame, e["text"]) for e in r.take("text")]
+            assert said == [(50, "あい")]
+    finally:
+        DNM_TEXT = kept
+
+
+def test_doubutsu_no_mori_e_plus_says_a_message_s_last_page_but_not_at_a_pause_in_it():
+    global DNM_TEXT
+    kept = DNM_TEXT
+    # A last page: a character, a pause (a tag of kind 1), a character, then a row and a tag of kind 1 to the end.
+    DNM_TEXT = b"\x00" + b"\x80\x07\x01\x00\x04\x00\x04" + b"\x01" + b"\xcd\x80\x05\x01\x00\x01"
+    try:
+        with rd.Reader(dnm_memory(0, 0), platform="gc", game_id="GAEJ01", data={"tbl": DNM_TABLE}) as r:
+            r.load(bundle(ROOT / "games/gc/GAEJ01.lua"), "GAEJ01.lua")
+            said = []
+            for frame, read in enumerate([dnm_memory(0, 0)] * 30 + [dnm_memory(0, 8)] * 30, 1):
+                r.read = read
+                r.frame(frame)
+                said += [(frame, e["text"]) for e in r.take("text")]
+            assert said == [(50, "あい")]
+    finally:
+        DNM_TEXT = kept
+
+
+def test_doubutsu_no_mori_e_plus_keeps_a_name_put_in_without_its_colour():
+    global DNM_TEXT
+    kept = DNM_TEXT
+    DNM_TEXT = b"\x7f\x50\x4b\x5f\x9b\x01" + b"\x00" + b"\x02"   # the colour of a name of one character, it, then う
+    try:
+        with rd.Reader(dnm_memory(0, 0), platform="gc", game_id="GAEJ01", data={"tbl": DNM_TABLE}) as r:
+            r.load(bundle(ROOT / "games/gc/GAEJ01.lua"), "GAEJ01.lua")
+            said = []
+            for frame, read in enumerate([dnm_memory(0, 7)] * 30, 1):
+                r.read = read
+                r.frame(frame)
+                said += [(frame, e["text"]) for e in r.take("text")]
+            assert said == [(20, "あう")]
+    finally:
+        DNM_TEXT = kept
+
