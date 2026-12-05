@@ -84,6 +84,7 @@ CORE_OPTIONS = {"mupen64plus_next_libretro.so": {"mupen64plus-rdp-plugin": "angr
 # Folders of the system folder a core needs that the game file doesn't bring: Dolphin's Sys (from its source
 # tree, installed by tools/scripts/get-core.sh), without which it has no per-game settings and, with the IPL
 # skipped, no console fonts, and a game that asks for them stops at boot. `load` says when one is missing.
+NO_PLAYLIST = {"ppsspp_libretro.so"}   # cores that can't open a playlist (PPSSPP's process dies in the load)
 DISCS_OPTION = "yomikata_discs"   # a game's further discs (library paths, a line each): load writes their playlist
 CORE_SYSTEM = {"dolphin_libretro.so": ("dolphin-emu/Sys/GC", "dolphin-emu/Sys/GameSettings")}
 # A core that can't start without its BIOS, the folder under the system folder it reads it from, and the option
@@ -671,6 +672,9 @@ class Session:
         if discs:
             options[DISCS_OPTION] = "\n".join(str(d) for d in discs)
         listed = [d for d in str(options.get(DISCS_OPTION, "")).split("\n") if d]
+        if Path(core).name in NO_PLAYLIST and (listed or game_path.suffix.lower() == ".m3u"):
+            raise HarnessError(f"{Path(core).name} can't open a playlist, so it can't change discs: load one disc's "
+                               "file without `discs`")
         play_path = self._playlist(game_path, listed) if listed else self._unpacked(game_path)
         system_dir = self.roots.system or self.roots.scratch / "system"
         missing = [f for f in CORE_SYSTEM.get(Path(core).name, ()) if not (system_dir / f).is_dir()]

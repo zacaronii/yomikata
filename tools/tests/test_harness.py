@@ -5411,3 +5411,27 @@ def test_load_with_discs_writes_their_playlist_in_scratch_and_keeps_it(tmp_path)
     with pytest.raises(HarnessError, match="no such disc"):
         s.load("ps1/Made Up/Made Up (Disc 1).chd", "fake_libretro.so", "ps1", discs=["ps1/Made Up/Disc 3.chd"])
     s.close()
+
+
+
+def test_load_refuses_a_playlist_for_ppsspp(tmp_path):
+    """PPSSPP's core can't open a playlist (the harness's process died in the load): `load` refuses `discs`, or an
+    .m3u, for it, before the core is started."""
+    for name in ("games/psp/Made Up", "cores", "inbox", "scratch"):
+        (tmp_path / name).mkdir(parents=True)
+    for n in (1, 2):
+        (tmp_path / f"games/psp/Made Up/Made Up (Disc {n}).chd").write_bytes(b"not a disc")
+    (tmp_path / "games/psp/Made Up/Made Up.m3u").write_text("Made Up (Disc 1).chd\n")
+    (tmp_path / "cores/ppsspp_libretro.so").write_bytes(b"not a core")
+    roots = Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch")
+    made = []
+    def machine(*args):
+        made.append(args)
+        return FakeMachine(*args)
+    s = Session(roots, machine)
+    with pytest.raises(HarnessError, match="can't open a playlist"):
+        s.load("psp/Made Up/Made Up (Disc 1).chd", "ppsspp_libretro.so", "psp", discs=["psp/Made Up/Made Up (Disc 2).chd"])
+    with pytest.raises(HarnessError, match="can't open a playlist"):
+        s.load("psp/Made Up/Made Up.m3u", "ppsspp_libretro.so", "psp")
+    assert made == []
+    s.close()
