@@ -694,7 +694,7 @@
   },
   "SLPS-01100": {
    "path": "games/ps1/SLPS-01100.json",
-   "sha256": "6805db906c784bc04a7dc16ec6f0584bb74fac182a8dc2c1f3dc6e88094557c9",
+   "sha256": "4270159cfa4447f75c92d74c859887f4ac3fa13c56db1b9c1e1c973f14c07cec",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "verified"
@@ -2259,11 +2259,11 @@
   },
   "SLPS-01100": {
    "path": "scripts/ps1/SLPS-01100.lua",
-   "sha256": "932957f885fefc577b80ed4c1fe75d4d03361b87c35fde0b75c8bcec389f25e8",
+   "sha256": "3dfbef29e76788d0f1d03b0a525840d6975ddaaed0343741d3cc563b16564380",
    "platform": "ps1",
    "runtime": 1,
    "title": "テイルズ オブ デスティニー (Tales of Destiny)",
-   "reads": "the message window, a page at a time; a page's first row is the speaker's name",
+   "reads": "the message window, a page at a time once it is typed whole; a page's first row is the speaker's name",
    "builds": [
     "eba83e945427714cc1a2c0d8728f5821d5f60bea"
    ],
