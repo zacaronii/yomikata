@@ -3514,10 +3514,12 @@ def test_devil_survivor_says_each_page_of_a_line_of_several():
 
 # ---- games/psp/NPJH50127.lua ----
 
-def tm4_memory(page="", name="\u3000\u3000\u3000", total=0, typed=0, word=0x03200008):
+def tm4_memory(page="", name="\u3000\u3000\u3000", total=0, typed=0, word=0x03200008, named=None):
+    named = page if named is None else named   # the page the name was written for
     return sparse({0x08804100: struct.pack("<I", word), 0x08900000: struct.pack("<I", 0x8C430004),
                    0x08850270: struct.pack("<I", 0x27BDFE60), 0x0915C3D8: page.encode("cp932") + b"\0",
-                   0x09FBF80C: name.encode("cp932") + b"\0", 0x0919E254: struct.pack("<II", total, typed)})
+                   0x09FBF80C: name.encode("cp932") + b"\0", 0x09FBF82C: named.encode("cp932") + b"\0",
+                   0x0919E254: struct.pack("<II", total, typed)})
 
 
 def test_tokimeki_memorial_4_says_a_page_once_typed_with_its_speaker():
@@ -3537,6 +3539,42 @@ def test_tokimeki_memorial_4_says_a_page_once_typed_with_its_speaker():
     with rd.Reader(tm4_memory(word=1), platform="psp", game_id="NPJH50127") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/psp/NPJH50127.lua"))
+
+
+
+def test_tokimeki_memorial_4_waits_for_the_name_of_a_short_page():
+    with rd.Reader(tm4_memory(), platform="psp", game_id="NPJH50127") as r:
+        r.load(bundle(ROOT / "games/psp/NPJH50127.lua"), "NPJH50127.lua")
+        r.take()
+        # Typed at once, the name still the last page's for a while: said with the name once it is written.
+        steps = [tm4_memory("へえ", "\u3000\u3000\u3000", 2, 2, named="まえのぺーじ")] * 10 + [tm4_memory("へえ", "だれか", 2, 2)] * 3
+        seen = []
+        for frame, read in enumerate(steps, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["speaker"], e["text"]) for e in r.take("text")]
+        assert seen == [(11, "だれか", "だれか「へえ」")]
+
+
+
+def test_tokimeki_memorial_4_takes_the_name_from_the_log_of_pages():
+    page = "ほんとだ。"
+    log = b"\0" * 0x140 + "だれか".encode("cp932") + b"\0" * (0x20 - 6) + page.encode("cp932") + b"\0"
+    log += b"\0" * (0x20000 - len(log))
+    memory = lambda: sparse({0x08804100: struct.pack("<I", 0x03200008), 0x08900000: struct.pack("<I", 0x8C430004),   # noqa: E731
+                             0x08850270: struct.pack("<I", 0x27BDFE60), 0x0915C3D8: page.encode("cp932") + b"\0",
+                             0x09FBF80C: b"\xff\x00", 0x09FBF82C: b"\xff\x00", 0x0919E254: struct.pack("<II", 5, 5),
+                             0x091A0000: log})
+    with rd.Reader(memory(), platform="psp", game_id="NPJH50127") as r:
+        r.load(bundle(ROOT / "games/psp/NPJH50127.lua"), "NPJH50127.lua")
+        r.take()
+        seen = []
+        for frame in range(1, 70):
+            r.read = memory()
+            r.frame(frame)
+            seen += [(e["speaker"], e["text"]) for e in r.take("text")]
+        # The name's own place holds something else: the page's copy in the log has its speaker before it.
+        assert seen == [("だれか", "だれか「ほんとだ。」")]
 
 # ---- games/nds/TDVJ.lua (the first game's engine) ----
 
