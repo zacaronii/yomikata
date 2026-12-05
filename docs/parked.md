@@ -12,7 +12,7 @@ pages, but the next talk is past the mines' fights, further than the calls went.
 
 - **Core**: bsnes_mercury_balanced. HiROM: a script reads the cartridge at `0xC00000` + its file offset.
 - **The text** is never in work RAM. A 24-bit pointer at `0x7E00C9` (low), `0x7E00CA`, `0x7E00CB` (bank) walks the
-  script in the cartridge as a page types (found with `advancing` over one page's typing; the opening's talk is
+  script in the cartridge as a page types (found with `trend` up over one page's typing; the opening's talk is
   at bank `0xCD`).
 - **A page's codes**: `0x12` a new page (most often followed by `0x00`); `0x16` and a byte a timed wait; `0x11` a
   wait for the button; `0x01` a new row; `0xFF` a space; `0x14` and a byte a command. `0x1C`-`0x1F` and a byte are
@@ -42,7 +42,7 @@ pages, but the next talk is past the mines' fights, further than the calls went.
   (`0x53` + n is `０` + n). Dictionary words met: `DB` った, `DC` 幻獣, `DE` して, `DF` 世界, `E3` から, `E5` 魔導,
   `E8` 兵士, `EB` の力, `EC` じゃ.
 - **The party's place**: the tile numbers, a byte each, x at `0x7E00AF` and y at `0x7E00B0` (found from one call of
-  pushes with a snap after each, read outside the harness; `cursor_find` gave other words). `explore` on them, with
+  pushes with a snap after each, read outside the harness; `place_find` with `cursor` gave other words). `explore` on them, with
   `fight` on `0x7E0002`, maps a street in one call.
 - **The town, from ff-l**: the street is 31 places, x 33-38, rows 1-17. Up at (37, 1) the map changes (state ff-q):
   a way of 13 places, x 25-26, rows 43-52, that ends under a house; up there doesn't move the party. The side way
