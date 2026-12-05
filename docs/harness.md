@@ -74,6 +74,22 @@ catalog's rule stands, nothing of a game goes into the repository.
 
 ### Which tool when
 
+Before asking for a new tool, find the wall here: most already have one.
+
+| The wall | The tool |
+|---|---|
+| Walls or obstacles between you and a place | `explore` with `to` (breadth-first round them; `grid` for float places, `stick`/`diagonals` in 3D, `keep` the nearest) |
+| A known place in an open line | `walk_to` (after `place_find`) |
+| No way out found by hand | `exits` (every way out of a room in one call, or that there is none) |
+| A room's people and things | `explore`, then `interact` |
+| Several rooms | `expedition` |
+| Random fights mid-walk | `fight` on `steps` or `explore` |
+| Menus, plain fights | `advance_through` |
+| A press that must land in time | `press_at` |
+| A scene that won't start | the game's map/event tables, offline |
+| A line said early or late | `said`'s `after`, or a typed signal in the script |
+| Going back to a met bar | `recipe`, `replay` with `to` |
+
 - **Begin:** `identify` the file, `load` it (with a state when there is one), set `budget` once. `status` when
   unsure what is loaded or what the core says.
 - **Before playing:** look offline first. The CLIs (`ctr`, `l5`, `garc`, `nitro`, `rom-font`, `getsnap`) and the
