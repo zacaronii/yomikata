@@ -12,7 +12,12 @@
   "status": "partial",
   "sources": [
     "The harness alone, from the game's file: no reader's snapshots, no memory written; the DS core is melonDS DS",
-    "The first game's engine: the same tags in the card's lines (<br>, <p>), and the talk window's object found in snaps of the opening's first pages at a word of its own, with its state, speaker and line at the first game's places"
+    "The first game's engine: the same tags in the card's lines (<br>, <p>), and the talk window's object found in snaps of the opening's first pages at a word of its own, with its state, speaker and line at the first game's places",
+    "The bar, one run with this script in one harness session: from the title, NEW GAME, the classroom pressed on (each press waiting for a saying, or 300 frames, with a down before each for the choices), names given, the navigator chosen, then the site and the station: every said screen",
+    "What the script said in play agreed with the rows read off 57 of 60 pictures over 3 scenes (the classroom 34, the site on the phone 9, in front of the station 13) and 4 menu screens, compared live",
+    "The three that didn't are choices: the script says the question, and the picture shows the answers under it",
+    "An earlier run of the same opening looped at the navigator's gender question (a down before each press answered no to its check, 40 times), so the bar's run answered it by hand",
+    "Calls: 33 of a ceiling of 80"
   ],
   "notes": "Read by the script games/nds/TDVJ.lua: the talk window's line and its speaker once a page has typed out, a line of several pages a page at a time. Choices' answers, names put in by tag, menus and battles aren't read."
 }

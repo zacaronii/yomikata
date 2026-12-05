@@ -924,7 +924,7 @@
   },
   "TDVJ": {
    "path": "games/nds/TDVJ.json",
-   "sha256": "98e1998e87145e8a1b6bf0366c6b3ee173aefab3deb42fc4476e46ce3585132f",
+   "sha256": "dfffb9161449606b87579738b5d0300944df6a16605ecd5a036de409c311c922",
    "platform": "nds",
    "encoding": "shift_jis",
    "status": "partial"
