@@ -203,12 +203,19 @@ dictionary are on the branch `chrono-cross-reader` (unmerged, opened as a draft 
 
 - **Where it stands:** the script (games/psp/ULJS00219.lua) reads the story's page by the scene's script in memory,
   the script's place found by the object that holds it wherever the heap puts it; checked on 19 snaps of the first
-  scene. A run from k428-story took 46 snaps of the pages of 加納's 10:00 block, all at one place (Hachiko square: the photos cut
-  between shots of it), so one scene, and stopped at the guide's lesson on TIPs (state k428-tip).
-- **Why parked:** the bar wants three places; the others are other protagonists' stories, reached through the
-  time chart after this block, more calls than were left. A new game writes save data (now allowed).
-- **Next:** from k428-tip: the TIP lesson (□, a blue word, back), the rest of the block, the time chart, a second
-  protagonist at another place; states at each; then the bar's run with this script.
+  scene. Runs from k428-story took the first protagonist's 10:00 block: Hachiko square (the photos cut between
+  shots of it), the police control room (a second place, state k428-control-room), back at Hachiko, about 120
+  pages in all. Record: 74 calls (54 before 2026-12-05, ceiling 94 that day).
+- **What 2026-12-05 found:** the block's first choice (state k428-choice-1) comes with three guide pages (each
+  closed with ○ = a); then the cursor is on A, and down then a picks B (B goes on; A untried). After B, 33 more
+  pages at Hachiko (state k428-kano-b1). START there turns on auto-play and starts a guide on it (four pages, a
+  each); START again turns it off. After that, a press made no new page in 900 frames (two calls): not looked
+  into. Start from k428-kano-b1 and don't press START.
+- **Why parked:** half of the day's ceiling went without a third place: the block stays at Hachiko for well over
+  100 pages, and no other protagonist is offered yet.
+- **Next:** find the third place offline before more calls: the flowchart (to.flo, plain) and the scene script's
+  place commands say where the block leaves Hachiko and where the time chart opens. Then a bar run from
+  k428-control-room (the control room, Hachiko, the third place), compared with scrolls (the window keeps rows).
 
 ## Sakura Taisen (Saturn, GS-9037-D1)
 
