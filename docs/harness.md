@@ -66,13 +66,10 @@ catalog's rule stands, nothing of a game goes into the repository.
 | `map_picture` | The picture on screen under a grid in those numbers, the character's tile marked: a door or a person seen there can be given to `walk_to`. Takes where the game draws the character, for a picture that doesn't keep it in the middle |
 | `watch` | Runs the game and lists each change of a place in memory with its frame; of several places, or a stretch of values on end (a queue's front), a row whenever any changes |
 | `vram` | Video memory. `form` picture: a rectangle as a picture, frames, textures, a glyph cache (PlayStation), all of it as tiles, 64 across (Super Famicom). `form` tilemap: a Super Famicom tilemap as tile numbers, a row a line |
-| `glyph_pairs` | While you play, pairs each code the game draws with the glyph picture it draws for it, and writes a sheet of the glyphs under their codes to scratch: a font that isn't in memory whole, read as it comes up |
-| `find_picture` | Looks in main memory for a glyph cut out of video memory: finds the font and how it is packed |
 | `state_save`, `state_load` | States by name, in scratch. A state keeps the way to it beside it. With `waypoint`: kept also with every move that leads to it from power-on, and gone back to by its state, or by playing the moves again when the core is another build |
 | `script_try` | Loads a script on the running game: its load error (another build, a missing region), or its header |
 | `compare` | Runs a script over snaps and counts: what it reads against the lines given with `snap_lines`, and, given an entry, against that entry's layout (as `yomikata compare`). Counts hold no text |
 | `lua` | One line with the script functions on live memory |
-| `poke` | Only with `--allow-poke`: writes bytes into main memory, to reach a moment. Recorded ("Writing memory", below) |
 
 ### Which tool when
 
@@ -94,7 +91,7 @@ catalog's rule stands, nothing of a game goes into the repository.
   - In the game's own codes: `find_relative` (with `codes`: the arithmetic behind them).
   - A pointer walking the script: `trend` (up), `watch`, `refs`.
   - A flag, a mode, a map: `changed`, `grouped`.
-  - A font in video memory: `vram`, `glyph_pairs`, `find_picture`.
+  - A font in video memory: `vram`.
 - **The script:** `script_try`, then `steps` with `said` through a stretch, `snap_lines` on the snaps' pictures,
   and `compare` with `live` for the bar. `suggest_build_words` for its build check.
   A live `compare` counts only what the script said in play, so every snap in it must come from a run with
@@ -161,9 +158,9 @@ In the order to try them:
    row.
 4. A game whose script lies packed (compressed, or in codes of its own with dictionary words) may unpack each
    page whole into a buffer before its window shows it. Snap three pages or more, two snaps or more while each
-   stands and one just before each opens: `page_buffer` gives the stretches the pages differ in that held still
-   while each stood, a buffer kept twice as two stretches that alternate, and when each page was written. A
-   stretch that also moves while a page stands (a tile copy, text scrolled through) is ranked down, one that never
+   stands and one just before each opens, and compare them (`changed`): the stretches the pages differ in that
+   held still while each stood are the buffer. A
+   stretch that also moves while a page stands (a tile copy, text scrolled through) is less likely, one that never
    stands left out. Stretches are held to the size a page takes: give `size` (the most characters a page shows
    times the bytes a character takes), or it is estimated from the stretches that stood, those longer than `cap`
    left out; with one snap a page, a scene's graphics stand and differ per page too, and by length alone they
@@ -324,8 +321,8 @@ In the order to try them:
    down. A line with three or four different kana is enough.
 10. With a line found, `find_relative` with `codes` on some of its characters and their codes says the arithmetic for each kind.
    Where kana follow a rule and kanji only keep JIS order, the kanji are the game's font in its own numbering.
-   The font is then found from the screen: `vram` (picture) shows where the game drew the line, `find_picture`
-   on one character's rectangle finds its glyph in main memory, and the glyphs around it are the font.
+   The font is then found from the screen: `vram` (picture) shows where the game drew the line, and one
+   character's glyph cut from there and looked for in a snap's memory finds the font around it.
    `yomikata sorted` checks readings of such a font by its order: a reading that breaks the order is wrong, and
    between two sure readings the order allows few characters, sometimes one. And where `find` with `where` disc says the text
    lies on the disc as in memory, `yomikata disc-text` with the table so far writes the whole script to
@@ -343,7 +340,7 @@ In the order to try them:
    `snaps` to see a stretch frame by frame. Dragon Quest V unpacks whole messages ahead into such a queue, and
    its script reads them there. The codes are the dialogue font's own (a naming screen's codes are the menu
    font's and don't help), so the table comes from pairing each code with the glyph the game draws for it.
-   `glyph_pairs` does that pairing while you play and writes the sheet. When every search is empty, look at
+   Snaps a frame apart while a line types pair them (`vram` picture beside the queue). When every search is empty, look at
    `vram` (picture) first: a message drawn as a picture shows there at once, below the fixed font.
 
 13. Lines that are shown for a time and never typed (captions under a film, a radio call with a voice): a
@@ -786,8 +783,7 @@ tiles4`); `mes_all.bin`, the whole script in 113 sections, each found by `--stre
 
 The order of reading a font, then:
 
-1. your own reading of each glyph, off a sheet (`yomikata glyphs`, or the harness's `glyph_pairs` for a font
-   that only shows as the game draws);
+1. your own reading of each glyph, off a sheet (`yomikata glyphs`);
 2. `yomikata glyph-read` for the second reader's readings beside yours (run it from a scratch environment that
    has manga-ocr; it isn't part of the tools): what agrees has been read two ways;
 3. where the font stands in a known order, `yomikata sorted` on the readings: what breaks the order is wrong,
@@ -920,8 +916,8 @@ entry counts them beside its calls, by hand.
 
 ### Writing memory
 
-Off unless the harness is started with `--allow-poke`; then there is one more tool, `poke`: bytes at an address
-of main memory, with a sentence saying why.
+The harness no longer offers a tool to write memory (none was called in weeks). A waypoint whose way wrote memory
+still replays, with the harness started with `--allow-poke`, and what follows a write is still marked.
 
 It is for REACHING a moment the game is slow to get to: a chapter, a flag, a position, a timer. Then the game
 produces its text itself, and that text is what a script is checked on. It is never for writing the text, or a
