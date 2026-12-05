@@ -356,17 +356,17 @@
   },
   "SCPS-10069": {
    "path": "games/ps1/SCPS-10069.json",
-   "sha256": "36183a441d2ebc37751c6ed7f8c8a2b7faed06e7068177d4bb1b475aefa9e89c",
+   "sha256": "86e54006df52a67850729fe8d1dccccedce04d4a3a9508a2cb9bb4e2e21b5193",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto"
+   "status": "partial"
   },
   "SCPS-10070": {
    "path": "games/ps1/SCPS-10069.json",
-   "sha256": "36183a441d2ebc37751c6ed7f8c8a2b7faed06e7068177d4bb1b475aefa9e89c",
+   "sha256": "86e54006df52a67850729fe8d1dccccedce04d4a3a9508a2cb9bb4e2e21b5193",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto",
+   "status": "partial",
    "alias_of": "SCPS-10069"
   },
   "SCPS-10088": {
@@ -1724,6 +1724,19 @@
    "reads": "each line under the film as the game starts to type it",
    "builds": [
     "SCPS-10067"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "SCPS-10069": {
+   "path": "scripts/ps1/SCPS-10069.lua",
+   "sha256": "6e5f852a837fc03f46bd9eea52c4f1f08892f7cdf0ed1c311f67cb2b7681f3c1",
+   "platform": "ps1",
+   "runtime": 1,
+   "title": "やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)",
+   "reads": "each line under the film as the game starts to type it",
+   "builds": [
+    "SCPS-10069"
    ],
    "needs": [],
    "data": {}

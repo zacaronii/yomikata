@@ -1,0 +1,74 @@
+"""Yarudora Vol. 4's script (games/ps1/SCPS-10069.lua) on made-up memory. The lines are written for the test."""
+
+import struct
+import os
+from pathlib import Path
+
+import pytest
+
+from yomikata import reader as rd
+from yomikata.bundle import bundle
+
+try:
+    rd.library()
+except rd.ReaderUnavailable as e:        # pragma: no cover
+    if os.environ.get("YOMIKATA_REQUIRE_READER"):
+        raise
+    pytest.skip(str(e), allow_module_level=True)
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def sparse(chunks):
+    def read(address, size):
+        for start, data in chunks.items():
+            if start <= address < start + len(data):
+                return data[address - start:address - start + size]
+        return b""
+    return read
+
+
+def yarudora4_memory(mode: int, strings: list[bytes] = (), at: int = -1, typed_into: int = 1,
+                     words=(0x0C004B96, 0x0C00D396), answers: list[bytes] = ()):
+    """What Yarudora Vol. 4's script looks at: the build's two words, the mode word, and a scene's strings laid one
+    after another from 0x80188A00 with TOKEN on string `at` (none if -1) and TYPING `typed_into` bytes into it."""
+    base, blob, starts = 0x80188A00, b"", []
+    for s in strings:
+        starts.append(base + len(blob))
+        blob += s + b"\0"
+    token = starts[at] if at >= 0 else 0
+    records = bytearray(0x29 * 5)
+    for i, answer in enumerate(answers):
+        records[0x29 * i:0x29 * i + 3 + len(answer)] = b"\x01\x00\x00" + answer
+    return sparse({0x80169319: bytes(records),0x80013808: struct.pack("<I", words[0]), 0x800395C4: struct.pack("<I", words[1]),
+                   0x800A5BE8: struct.pack("<I", mode), 0x8013224C: struct.pack("<I", token),
+                   0x801FFE00: struct.pack("<I", token + typed_into if at >= 0 else 0), base: blob + bytes(32)})
+
+
+def test_yarudora4_says_a_line_typed_from_several_strings_as_one():
+    """A line typed from three strings one after another is said once, joined, when its closing bracket is typed;
+    a line whose strings stop without a closing bracket is said once nothing new has begun for 20 frames; a choice
+    says what is pending first, then itself once with its answers a row each; a choice whose records still hold the
+    last answers waits for its own; one with none says "[choice]" after 30 frames; another build refuses."""
+    enc = lambda t: t.encode("cp932")
+    strings = [enc("『あ"), enc("い"), enc("う』"), enc("『か"), b"#!"]
+    line, film, choice = 0x000C0003, 0x00A00010, 0x00010010
+    first, second = [enc("\u3000 ｱｲ"), enc("ｳｴ")], [enc("「ｶｷ」"), enc("「ｸｹ」"), enc("「ｺ」")]
+    moments = ([(film, -1, ())] + [(line, 0, ())] * 5 + [(line, 1, ())] * 5 + [(line, 2, ())] * 3
+               + [(line, 4, ())] * 3 + [(line, 3, ())] * 3 + [(line, 4, ())] * 25 + [(choice, -1, first)] * 3
+               + [(film, -1, first)] * 5
+               + [(choice, -1, first)] * 4 + [(choice, -1, second)] * 3 + [(film, -1, second)] * 5
+               + [(choice, -1, ())] * 35 + [(film, -1, ())])
+    with rd.Reader(yarudora4_memory(film, strings), platform="ps1", game_id="SCPS-10069") as r:
+        r.load(bundle(ROOT / "games/ps1/SCPS-10069.lua"), "SCPS-10069.lua")
+        said = []
+        for frame, (mode, at, answers) in enumerate(moments, 1):
+            r.read = yarudora4_memory(mode, strings, at, answers=answers)
+            r.frame(frame)
+            said += [(frame, e.get("channel"), e["text"]) for e in r.take("text")]
+    assert said == [(12, "dialogue", "『あいう』"), (38, "dialogue", "『か"),
+                    (46, "choice", "あい\nうえ"), (58, "choice", "「かき」\n「くけ」\n「こ」"),
+                    (95, "choice", "[choice]")]
+    with rd.Reader(yarudora4_memory(0, words=(0, 0)), platform="ps1", game_id="SCPS-10069") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/ps1/SCPS-10069.lua"))
