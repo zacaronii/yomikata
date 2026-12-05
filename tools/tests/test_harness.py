@@ -1336,15 +1336,18 @@ def test_pcsx2_loads_only_once_in_a_harness(tmp_path):
         (tmp_path / d).mkdir(parents=True)
     (tmp_path / "games/ps2/Made Up (Japan).iso").write_bytes(b"\0" * 64)
     (tmp_path / "cores/pcsx2_libretro.so").write_bytes(b"not a core")
+    (tmp_path / "scratch/system/pcsx2/bios").mkdir(parents=True)
+    (tmp_path / "scratch/system/pcsx2/bios/ps2.bin").write_bytes(b"a bios")
+    bios = {"pcsx2_bios": "ps2.bin"}
     made = []
     def machine(*args):
         made.append(args)
         return FakeMachine(*args)
     s = Session(Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch"), machine)
-    s.load("ps2/Made Up (Japan).iso", "pcsx2_libretro.so", "ps2")
+    s.load("ps2/Made Up (Japan).iso", "pcsx2_libretro.so", "ps2", options=bios)
     assert s.once and not getattr(s.machine, "once", False)              # the machine says nothing of it
     with pytest.raises(HarnessError, match="start the harness again"):
-        s.load("ps2/Made Up (Japan).iso", "pcsx2_libretro.so", "ps2")
+        s.load("ps2/Made Up (Japan).iso", "pcsx2_libretro.so", "ps2", options=bios)
     assert len(made) == 1
     s.close()
 
@@ -5352,4 +5355,29 @@ def test_load_says_when_dolphins_system_folders_are_missing(tmp_path):
     s.close()
     s = Session(Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch"), FakeMachine)
     assert "missing" not in s.load("ngc/Made Up (Japan).iso", "fake_libretro.so", "ngc")
+    s.close()
+
+
+def test_load_refuses_a_missing_or_empty_ps2_bios(tmp_path):
+    """LRPS2 crashes inside its first frame without its BIOS, saying nothing: `load` refuses first, when the option
+    names no file, when the file isn't there, or when it is the empty file a real one is mounted over."""
+    for name in ("games/ps2", "cores", "inbox", "scratch/system/pcsx2/bios"):
+        (tmp_path / name).mkdir(parents=True)
+    (tmp_path / "games/ps2/Made Up (Japan).iso").write_bytes(b"not a game")
+    (tmp_path / "cores/pcsx2_libretro.so").write_bytes(b"not a core")
+    roots = Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch")
+    bios = tmp_path / "scratch/system/pcsx2/bios/ps2.bin"
+    for options, match in (({}, "named by the option pcsx2_bios"), ({"pcsx2_bios": "ps2.bin"}, "not there")):
+        s = Session(roots, FakeMachine)
+        with pytest.raises(HarnessError, match=match):
+            s.load("ps2/Made Up (Japan).iso", "pcsx2_libretro.so", "ps2", options=options)
+        s.close()
+    bios.write_bytes(b"")
+    s = Session(roots, FakeMachine)
+    with pytest.raises(HarnessError, match="is empty"):
+        s.load("ps2/Made Up (Japan).iso", "pcsx2_libretro.so", "ps2", options={"pcsx2_bios": "ps2.bin"})
+    s.close()
+    bios.write_bytes(b"a bios")
+    s = Session(roots, FakeMachine)
+    assert s.load("ps2/Made Up (Japan).iso", "pcsx2_libretro.so", "ps2", options={"pcsx2_bios": "ps2.bin"})["game"]
     s.close()

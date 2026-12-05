@@ -85,6 +85,11 @@ CORE_OPTIONS = {"mupen64plus_next_libretro.so": {"mupen64plus-rdp-plugin": "angr
 # tree, installed by tools/scripts/get-core.sh), without which it has no per-game settings and, with the IPL
 # skipped, no console fonts, and a game that asks for them stops at boot. `load` says when one is missing.
 CORE_SYSTEM = {"dolphin_libretro.so": ("dolphin-emu/Sys/GC", "dolphin-emu/Sys/GameSettings")}
+# A core that can't start without its BIOS, the folder under the system folder it reads it from, and the option
+# that names the file. A missing or empty file (the harness keeps an empty one where a real one is mounted over
+# it, read-only) is refused before the core is started: LRPS2 given none crashes inside its first frame, with
+# nothing said.
+CORE_BIOS = {"pcsx2_libretro.so": ("pcsx2/bios", "pcsx2_bios")}
 MAX_POKE = 256                  # bytes in one write
 WARM_FRAMES = 30                # frames a core runs from power-on before `load` takes it to a state
 # Cores that load the game on a thread of their own, in the host's time, not the game's: until they have, a frame
@@ -659,6 +664,17 @@ class Session:
             options[PACE_OPTION] = pace
         system_dir = self.roots.system or self.roots.scratch / "system"
         missing = [f for f in CORE_SYSTEM.get(Path(core).name, ()) if not (system_dir / f).is_dir()]
+        if Path(core).name in CORE_BIOS:
+            folder, option = CORE_BIOS[Path(core).name]
+            named = str(options.get(option, ""))
+            bios = system_dir / folder / named if named else None
+            if not named:
+                raise HarnessError(f"{Path(core).name} needs its BIOS named by the option {option} (a file in "
+                                   f"system/{folder}/)")
+            if not bios.is_file() or bios.stat().st_size == 0:
+                raise HarnessError(f"system/{folder}/{named} is {'empty' if bios.is_file() else 'not there'}: the "
+                                   "BIOS isn't in place (an empty file is the place a real one is mounted over, "
+                                   "read-only); the core would crash without it")
         self.machine = self.make_machine(core_path, self._unpacked(game_path), platform, system_dir,
                                          {str(k): str(v) for k, v in (options or {}).items()})
         booted = self._boot(platform)
