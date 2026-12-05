@@ -1730,7 +1730,7 @@
   },
   "SCPS-10069": {
    "path": "scripts/ps1/SCPS-10069.lua",
-   "sha256": "5b408b91d91376fd380b6ccd5bd7de843d47687c4e1e5cd05b302f50c2b6df83",
+   "sha256": "6e5f852a837fc03f46bd9eea52c4f1f08892f7cdf0ed1c311f67cb2b7681f3c1",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)",
