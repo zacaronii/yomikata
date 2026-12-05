@@ -1728,6 +1728,19 @@
    "needs": [],
    "data": {}
   },
+  "SCPS-10069": {
+   "path": "scripts/ps1/SCPS-10069.lua",
+   "sha256": "5b408b91d91376fd380b6ccd5bd7de843d47687c4e1e5cd05b302f50c2b6df83",
+   "platform": "ps1",
+   "runtime": 1,
+   "title": "やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)",
+   "reads": "each line under the film as the game starts to type it",
+   "builds": [
+    "SCPS-10069"
+   ],
+   "needs": [],
+   "data": {}
+  },
   "SCPS-10088": {
    "path": "scripts/ps1/SCPS-10088.lua",
    "sha256": "02928833c2ada78dca0b1380b1095932dabd1f64bfa29bdbcfe8afe24d165260",
