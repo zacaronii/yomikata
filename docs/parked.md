@@ -467,6 +467,51 @@ opening's dialogue).
 - **Next:** the hall's exits from the map's data offline (data_3rd's map files, or the scena's door events), or
   `place_find` with `cursor` and `explore` (it lists doors) from sk3s-control; then one session for the bar.
 
+## My Merry May with be (PSP, ULJM05603)
+
+Parked at 14 of 26 calls (record), with the reader nearly done: games/psp/ULJM05603.lua on the branch parked-mmw
+(wip). 2026-12-05: two calls (a load and a look at the boot) before the earlier park was noticed.
+
+- **The engine**: Steins;Gate's (5pb's PSP engine). The scenes' script is plain Shift-JIS in
+  `PSP_GAME/USRDIR/FILES/SCENE00.AFS`…`SCENE05.AFS`, with the same marks: %K a wait, %N a row, %P a page,
+  %O and a number a pause, %S and a number a speed, %FS…%FE a set-apart stretch, 【speaker】, {base}[reading].
+- **Route**: power-on to the title in about 4 waits of 240 frames (then the opening film plays); Start, then
+  the menu (New game, Continue, Appended story, System data, Special) with New game first; ○ starts the story,
+  with no dialog. State `mmw-a` (the title, after the film).
+- **Memory**: the page as typed gathers at 0x08A49B5C, after 16 bytes of 0xFF. Each sentence is added whole as it
+  begins to be typed, the whole scene's text, emptied at a new scene. The line being typed has its length at
+  0x08A492EA and the characters typed at 0x08A492F2 (16-bit), equal once it is drawn. Build words: 0x08804108,
+  0x08880000.
+- **What the bar runs found** (no compare spent on them):
+  - Said as the page grows: voiced lines type far slower than any fixed wait (part-typed 500 frames on). After a
+    pause, the next sentence is added before it is drawn.
+  - Said once the counters show a line typed out, from a queue of the sentences added: the voiced scene by the
+    river and the narration's first lines matched their pictures, 15 of 15. In the full-screen narration that
+    follows, each saying came one sentence early, from a pause inside a sentence on, as if the counters finish
+    twice.
+- **Found offline later (2026-11-29, no calls)**: in the bar run's narration snaps (`mmw-g-said-*`, 150 frames after
+  each saying), the first sentence of each page was said right (g-said-18, -23); from the sentence after a press on,
+  each was said one early until the page turned. At g-said-15 and -20 the counters stood equal (LENGTH == TYPED)
+  while the sentence just added wasn't drawn yet (no prompt arrow; the next picture has it after a blank row), and
+  the page buffer ended in a pause mark (`%O030`) after the newest sentence. So the counters read "typed out" during
+  the pause before a sentence is shown, and the queue moves one ahead. Likely fix: don't count a completion while
+  the buffer ends in a pending `%O`; to confirm, watch the counters and the buffer's tail through such a pause.
+- **Why not yet**: the only state is the title (`mmw-a`); the narration is about 280 sayings in, and the prologue's
+  save prompt soon after it. Replaying there is about 5 paced calls before any watching: more than the 8 left.
+- **Next**: `watch` 0x08A492F2 with 0x08A492EA beside it through a narration stretch with an %O pause, then say a
+  queued sentence only if it was added before the typing it completes began.
+- **Careful**: the prologue ends in a prompt to write the system save data, and the paced ○ presses accepted it
+  (`SAVEDATA/ULJM05603SYSTEM_DATA` in scratch's system folder; deleted afterwards, so power-on is as before). Stop
+  a paced run at the first `until` that runs out instead of pressing on.
+- **Checked again offline (2026-12-05, no calls): the pause theory doesn't hold.** In g-said-15 and -20 the page
+  buffer ends in a wait and a row break (`%K%N`), not a pause mark, with the counters equal. What the run shows is
+  sayings in pairs 18 to 24 frames apart right after a press (frames 86541/86559 and 86875/86899): the counters
+  finish twice around a press, the first time without a line typed. A fix to try: count a completion only after the
+  counters have stood typing (some typed, fewer than the length) for a few frames in a row. It needs a watch of the
+  counters frame by frame around a press in the narration (`steps` with `every`) before a bar run.
+- **Why parked again:** the narration is about 280 sayings in; the watch, a fix and a bar run with that many screens
+  to read don't fit the 12 calls left with margin.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
