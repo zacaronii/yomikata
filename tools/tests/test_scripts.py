@@ -479,29 +479,38 @@ def test_header_lines_are_read_as_the_runtime_reads_them():
 TOD_TEXT, TOD_READING, TOD_STATE = 0x801C1870, 0x801BEA34, 0x801BEA3A
 
 
-def tod_memory(reading: int | None, state: int = 3, call: int = 0x0C03DFA3):
+def tod_memory(reading: int | None, state: int = 3, call: int = 0x0C03DFA3, typed: bool = False):
+    """The window's stretch of three pages, READING inside page `reading` (four bytes in), or at its end with
+    `typed` (its 0x0C, or the stretch's end for the last), or 0 with None."""
     pages = ["せんいん\n「みまわりも　たいくつですね」", "かんちょう\n「そういうな」", "「もうすぐだ」"]
-    stretch = b"\x0c".join(p.encode("cp932") for p in pages) + b"\0"
-    starts = [0, len(pages[0].encode("cp932")) + 1]
-    at = 0 if reading is None else TOD_TEXT + starts[reading] + 4 if reading < 2 else TOD_TEXT + len(stretch) - 4
+    body = b"\x0c".join(p.encode("cp932") for p in pages)
+    stretch = body + b"\0"
+    starts = [0, len(pages[0].encode("cp932")) + 1, len(pages[0].encode("cp932")) + len(pages[1].encode("cp932")) + 2]
+    ends = [starts[1] - 1, starts[2] - 1, len(body)]
+    if reading is None:
+        at = 0
+    else:
+        at = TOD_TEXT + (ends[reading] if typed else starts[reading] + 4)
     return sparse({0x800B0840: struct.pack("<I", call), 0x80161B20: struct.pack("<I", 0x0C0586CF),
                    0x80123B38: struct.pack("<I", 0x0C04A19D), TOD_TEXT: stretch + bytes(32),
                    TOD_READING: struct.pack("<I", at), TOD_STATE: struct.pack("<H", state)}), pages
 
 
-def test_tales_of_destiny_the_page_the_game_is_on():
+def test_tales_of_destiny_the_page_the_game_is_on_once_typed():
     read, pages = tod_memory(0)
     with rd.Reader(read, platform="ps1", game_id="SLPS-01100") as r:
         r.load(bundle(ROOT / "games/ps1/SLPS-01100.lua"), "SLPS-01100.lua")
         r.take()
         seen = []
-        for frame, (reading, state) in enumerate([(0, 3), (0, 4), (1, 3), (1, 4), (2, 3), (None, 3), (None, 0), (0, 3)], 1):
-            r.read = tod_memory(reading, state)[0]
+        steps = [(0, 3, False), (0, 4, True), (1, 3, False), (1, 4, True), (2, 3, False), (None, 3, False),
+                 (None, 0, False), (0, 3, False), (0, 3, True)]
+        for frame, (reading, state, typed) in enumerate(steps, 1):
+            r.read = tod_memory(reading, state, typed=typed)[0]
             r.frame(frame)
             seen += [(frame, e["text"]) for e in r.take("text")]
-        # Each page once as the window gets to it; with the pointer at 0 the stretch's last page stays; after
-        # the window has gone the first page is said again.
-        assert seen == [(1, pages[0]), (3, pages[1]), (5, pages[2]), (8, pages[0])]
+        # Each page once, when the reading has got to its end (typed whole); with the pointer at 0 the stretch's
+        # last page is whole; after the window has gone the first page is said again, once typed.
+        assert seen == [(2, pages[0]), (4, pages[1]), (6, pages[2]), (9, pages[0])]
     with rd.Reader(tod_memory(0, call=0x0C000000)[0], platform="ps1", game_id="SLPS-01100") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps1/SLPS-01100.lua"))

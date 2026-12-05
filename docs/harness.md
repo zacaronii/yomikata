@@ -1179,7 +1179,9 @@ LRPS2 (`pcsx2_libretro.so`, a PlayStation 2 game; `tools/scripts/get-core.sh pcs
 
 - It needs the console's BIOS: your own, as the one file of `pcsx2/bios/` under the system folder, and named
   to the core with the option `pcsx2_bios` at `load` (the file's name). Without the option it finds the file and
-  still refuses to start.
+  still refuses to start. The harness's system folder keeps an empty file where the real one is mounted,
+  read-only; `load` refuses when the named file is missing or empty (the core would crash in its first frame
+  with nothing said, as it did for six calls before this check).
 - Given no context it can use, it draws with its own software renderer, and fast: on one machine (8 processors
   allowed) about 500 frames a second through a game's boot and 250 to 300 in a film and in a scene drawn by the
   game. Nothing of the harness had to change for it.
