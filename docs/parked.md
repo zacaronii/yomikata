@@ -4,6 +4,117 @@ What was found in a game that was begun and not taken to its bar, so that it can
 finding it twice. Addresses and codes only: no lines of the games' text, no names. A state's name is one kept in
 the harness's scratch (`states/`), where it may or may not still be.
 
+## Moonlight Syndrome (PlayStation, SLPS-01001)
+
+- **Where it stands (2026-12-05, 27 of a ceiling of 80):** the script (games/ps1/SLPS-01001.lua, unchanged) says
+  the prologue in play: 22 sayings over four places (a street by a stone wall, a street of trees, a man under a
+  light, the school's gate at night), short of the bar's 30.
+- **Boot:** the playlist in the library, `disc` 0; the console's Japanese BIOS mounted read-only (the core's own
+  stands at a black screen in Memories Off; this one was run with it). START skips the film; NEW GAME.
+- **The way:** the prologue alternates talk with side-view walks: at the first walk `right` doesn't move, `left`
+  leads on (a choice: the first answer); at the second, `left` again, through a park to the school (a short film
+  and the title card). In front of the gate (state mls-gate) `up` brings a choice whether to turn round: the first
+  answer shows the road behind and comes back to the gate; the second gives a line and control again; `up` then
+  brings the same choice. `right` doesn't move; `down` walks away from the gate.
+- **Next:** what the gate scene waits for: perhaps a press at the gate itself, or a walk along the fence with a
+  picture every step. States: mls-title, mls-walk-1, mls-walk-2, mls-title-card, mls-gate.
+
+## Gensou Suikoden II (PlayStation, SLPM-86168)
+
+- **Where it stands (2026-12-05, 38 of a ceiling of 80):** the script (games/ps1/SLPM-86168.lua, unchanged) says
+  the tent's talk in play: 14 sayings, all in the brigade's tent at night (the friend's talk, the sleep prompt,
+  the attack's first lines). One place; the bar wants three.
+- **The way:** power-on, START skips the film; at the title START then **up** (the cursor opens on CONTINUE,
+  which asks for a memory card's save), `a` on NEW GAME; the name entry starts empty: `a` enters あ, `up` wraps
+  to the bottom row, `right` three times to 決定, `a`, then はい; "load the first game's data?" stands on いいえ:
+  `a`. The story opens in the tent (state gs2-camp, gs2-tent); outside is the camp at night (gs2-camp-out).
+  Walking back into the tent brings the friend's prompt with two answers, going out or sleeping (`down`, `a`
+  to sleep);
+  then the night attack (state gs2-attack: the party notice up).
+- **Stuck:** after the attack's lines and the notice, the hero has control in the tent but `down` at the bottom
+  edge doesn't take him out (tried at the left, middle and right of the bottom row). Whether the exit moved, or
+  something in the tent must come first, isn't known.
+- **Next:** a picture after each single step along the tent's bottom edge, and the party's place in memory
+  (two snaps a step apart), to walk out with `walk_to`; then the camp under attack and the flight are new places.
+
+## Shin Megami Tensei III: Nocturne (PlayStation 2, SLPM-65242)
+
+Parked for good this round (2026-11-30): at 38, at 45 of 53, then twice more at 77 of 79 and 96 of 102, the
+bar not met. The script reads the opening's event
+pages and, since Persona 3's reader, choices and the window-up check (branch nocturne-bar); field messages read in
+snaps but one was missed in play; the walks to the park and the hospital are unproven. Waypoints: n3-first-line
+(the first page), n3-named-1 and n3-named-2 (after the opening's two name entries), n3-station-1 (the field
+message after the opening), n3-station-2 (on the platform after the classmate's mails and name, in control).
+
+- **Boot.** A memory-card check comes first with the cursor on "no"; "yes" starts the game without saving
+  (nothing is written). The main menu ignores a press while it is still appearing: wait for it to settle.
+- **The disc.** DDS3.DDT is a tree of 12-byte records over DDS3.IMG. Field packs (.LB) are entries of a
+  16-byte header (kind, packed flag, index, size, a tag such as INF/BF/F1/F2, the unpacked size), packed by a
+  scheme of six kinds of token on the top three bits of a byte: a literal run, a run of zeros, a run of one
+  byte, a copy from a byte's distance back, a copy from two bytes' distance, and bytes each followed by a zero
+  (low five bits a count; zero for a two-byte count after). Checked byte for byte against the loose copies.
+- **Where scenes start.** A room's F2 (FLD2) is a tree of named nodes with a place, a turn and a scale:
+  "01eve_NN" an event's place, run by the field script's procedure "RRR_01eve_NN" (RRR the room); "01d_NN"
+  doors, "01pos_NN" places to stand. The hospital is field f014; in its lobby (room 001) the start is
+  (0, 0, -450) and the first scene's place (event 603) is (-600, -100, 1548).
+- **Text.** Two bytes a character, glyph = (first - 0x80) * 128 + (second - 0x80), in font/font0.fnt (Huffman-
+  packed 24x24 glyphs: nodes of value, left, right; bits from the low end of 16-bit words; the pixel byte is a
+  leaf's third field). The table is games/ps2/SLPM-65242.tbl. Names are in font/name_ent.fnt: the same up to
+  glyph 454, and from 469 the first level of JIS X 0208's kanji in order.
+- **Event pages.** The window at 0x0119EE00 keeps the message section (+4), the message (+0x2C) and the page
+  (+0x3C); its page number turns within the press, so a page is said once it has stood 20 frames. Names: the
+  lengths at 0x0127DBF8 and the names at 0x0127DC00, 16 bytes a person.
+- **Field messages.** A field makes a message window of its own, with the event window's layout and its own
+  copy of the field script's messages (pointers made absolute): an object in the game's list of objects at
+  0x0054AC48 (nodes 0x14 bytes apart, a number then the object; at the station, node 9's object, 0x01448700).
+  The script looks at every object there with the window's words. Found offline in snap n3-station-1; read
+  there right, not yet in play.
+- **The window's words are Persona 3's** (docs/engines/atlus-p3p4.md): the low byte of +0 is 4 while a page is
+  up (2 or 3 while the window comes in), +0x34 0x101 on an event page (1 on the station's field window) and
+  0x1FF while a choice waits; the choice is the next message in the section's table, said with the page under it.
+- **In play (2026-11-30, from n3-named-2)**: the rest of the opening event (5 pages) and the classmate's mails
+  at the station (8, with the name screen's default name kept: start, then yes) read as shown. The station's
+  announcement, a field message shown on a dark screen before the mails, was not said, though the same message
+  reads in snap n3-station-1 offline; no snap was taken while it stood, so why is open.
+- **The wall**: after the mails the player has control on the platform; the park (event 602, two choices and a
+  name entry) and the hospital (event 603) both need a walk. Two scenes and about 14 pages come before it,
+  short of the bar's three and thirty.
+- **Next**: a snap while the announcement stands (from n3-named-2, waits with `every`), to see why it isn't
+  said; then a walk out of the station to the park (place_find, walk_to), which is the step that decides the bar.
+
+- **The walk (2026-11-30): proven.** n3-station-2 is in room f011_001 (the platform; f011_002 is the arrival
+  scene). The player is three floats x, y, z at 0x002E2230 in the room's FLD2 numbers, facing in degrees at
+  0x002E2254. `walk_to` with `mover` 3d, `push` 30, `lag` 10 and the waypoints (-1179, -277), (-3832, -4) toward
+  the door 01d_01 (-3827, 754) walks along the platform and stops on the ticket gates' scene's place to stand
+  (-1347.3, -779.4), where the station attendant's scene begins: three times out of three. States: n3-gate-1,
+  n3-gate-2 (the attendant's first page up).
+- **The name screens.** The first (the hero's) wants typed names: four kana in the family name, one in the given
+  name, start, one in the nickname, start, then yes. The second and the classmate's keep their default names:
+  start, then yes. Look at each before pressing; a quiet wait for a saying ends a call there.
+- **Why the bar was missed (twice in play).** The gates scene and the station's announcement are a field's
+  window. In play, after its event, the event window keeps a page whose key doesn't stand, and the script
+  returned at it every frame (first at a page it had said, fixed in 75b185a; then at a page standing fewer than
+  STAND frames), so the field's window was read late (about 1,000 frames) or not at all. Fixed on this branch,
+  unproven in play: the loop never returns; each window is looked at every frame (a test of a turning key).
+  Still snaps can't show this: a reader run over one snap starts with nothing said.
+- **The opening's choice** wasn't said in play either; no snap caught it, so why is open.
+- **Next, if taken up again:** one run from n3-first-line with this script (about 45 screens over the opening, the
+  platform and the gates; 20 calls and some margin), a snap while the announcement stands to check the fix first.
+- **In play (2026-12-05, record 96 to 119 of a ceiling of 136): the window fix works.** One run from n3-first-line
+  with this script, the route replayed to n3-gate-1 and the attendant's talk pressed on: 36 said screens, all 36
+  agreeing with the rows read off the pictures, the gates' field window said on time. But the pictures show two
+  places, not three: the white vision (23) and the station (13; the mails by the ticket gates, the platform and
+  the gates are one station seen from different spots). The station's announcement was still not said.
+- **The way out isn't found.** After the attendant's yes/no (state n3-gate-choice; "no" gives two more pages,
+  then control: state n3-gate-done), `walk_to` toward the door 01d_01 (-3827, 754) runs into the wall of ticket
+  machines (stopped near (-2333, -539) and (-2131, -801)). The path to the door wants the room's FLD2 read
+  offline first (its nodes and the way the earlier walk took), then one walk and a look.
+- **Harness note:** PCSX2 segfaults inside `load` (exit 139, no message) when the BIOS isn't mounted: the file
+  in the harness's system/pcsx2/bios is a placeholder, and RomM's bios/ps2 file is mounted read-only over it.
+  Booting from power-on and loading a state both need it. Six calls went to finding that.
+- **Next:** read f011_001's FLD2 for the way to the door, walk out to the park (event 602) and save a state there;
+  then one bar run: load n3-first-line, replay to that state, the park's pages, compare (about 8 calls).
+
 ## Final Fantasy VI (Super Famicom, SFC-0ACC8D36)
 
 Parked at 111 of its 300 calls, resumed and parked again at 153 and at 180, and again at 220 (a stretch of 60,
@@ -131,6 +242,43 @@ pages, but the next talk is past the mines' fights, further than the calls went.
   the heal in turn won, in 33 turns and 5 more heals. State `ff-boss4-won` after it. North of the gate's map,
   from (42, 4) a push up enters map 42 (state `ff-e2`, the party free at (86, 28)); its waiting place is
   (87, 12), sixteen rows up. 100 presses there said nothing: the walk is next. 6 calls are kept of the 353.
+- **The scene found, and parked at 375 of 383** (calls 354-375; the budget raised to 383 for this stretch):
+  - **The event place, offline:** map 42's only event place is (87, 12) (CA+0x29F63). It opens with
+    `C0 01 80` and a return: `C0 nnnn addr` jumps to `addr` (a 0xFE return) when the flag is set, the top bit of
+    `nnnn` asking for set. Checked on the mine guard's event (flag 0x12C), clear in the snaps before its page and
+    set in every one after. Flag 0x001 was clear, so the event was still to run.
+  - **The way, offline:** the map's layout is in work RAM at `0x7F0000`, 256 bytes a row, in the party's tile
+    numbers. Floor tiles walked: 0x92, 0x96, 0x9A, 0x9B, 0x0D, 0x0E, 0x1D. 0x86 is a wall, and the event's own
+    tile is 0xB0, the only one on the map. From (86, 28): left, up 4, left, up 1, right 3 to (87, 22), then
+    straight up column 87. One push is `hold` 12 + `wait` 28 and moves exactly one tile.
+  - **Fights on the way:** random fights come every few steps. `steps` with `fight` (0x7E0002 differs 0xFF,
+    `holds` 30, `begin` 20, `first` up, `after` 60) plays them through and walks on. The push that brings a fight
+    brings no move, so give one push more. `expedition` ran out of time on this walk and used to throw it away
+    (fixed: it now stays where it got).
+  - **The battle byte:** `0x7E0002` is 0 in a battle (the boss's and a random one) and 0xFF on the field and in a
+    field event. It needs no second mode.
+  - **The scene:** stepping onto (87, 12) starts it. The reader says its first page live, then the scene goes
+    into the battle engine (a scripted battle, which the fight watch rightly plays through; battle text isn't
+    what the reader reads). After it the party is in the house where it wakes. 80 presses there (with pictures)
+    said nothing and showed no window.
+  - **States:** `ff-e4` at (87, 22), `ff-e5` at (87, 13), `ff-e6` after the scripted battle, `ff-e7` in the house.
+  - **Open:** whether the waking talk played during the presses after the battle (no pictures were taken then)
+    and the reader missed it (it has missed live pages before), or whether it waits for a walk to someone in the
+    house.
+  - **Next, offline first:** run the reader over the house snaps (and that run's step snaps, if kept) to settle
+    it; then the house map's event places from the C4 table, as with the cave. The bar needs 19 more screens; 8
+    calls are kept.
+- **The house (2026-12-05, record 367 to 380 of a ceiling of 407).** From `ff-e7`, `events` gives two places
+  still waiting: (66, 35) and (79, 17). Walking toward the first got the hero out of bed at once (she stands by
+  the old man at (63, 28)); right then `a` beside him says nothing. Reaching (66, 35) (the room below, by the
+  fireplace) said nothing and showed no window. Toward (79, 17) the walk stops at (68, 28), and the back door of
+  the upper room, one tile left of there, doesn't let her through with `up`. Nothing was said all stretch.
+- **What that suggests:** the waking talk most likely played in the presses after the scripted battle, unseen
+  (as the note above feared), and the house now waits on something the two places alone don't start. (79, 17)
+  is past the back door.
+- **Next, offline first:** the two places' events in the cartridge (CA + their addresses, as with the cave):
+  what each checks before it runs, and what opens the back door. Then a run from `ff-e6` with pictures every few
+  presses to see whether the waking talk is there and whether the reader says it.
 
 ## Chrono Cross (PlayStation, SLPS-02364)
 
@@ -183,15 +331,21 @@ dictionary are on the branch `chrono-cross-reader` (unmerged, opened as a draft 
 
 ## 428: Fuusa Sareta Shibuya de (PSP, ULJS00219)
 
-- **Where it stands:** the story's format is read offline as far as its text (docs/engines/chunsoft-sn3.md); no
-  script. A look in the harness (7 calls of 12): an auto-save notice (OK), the logos, a save-data check, the
-  title; the first choice (a new game) opens a picker of save slots to write to, and cancel doesn't leave it.
-  A snap there (k428-slots) holds the program decrypted at 0x08804000; the scenario isn't loaded yet.
-- **Why parked:** the game starts only by writing save data to a slot, which the rules don't allow; no line of
-  the story can be seen without it.
-- **Next:** if creating save data in the harness's own memory card is ever allowed, one look past the slot
-  picker to the first line, a find and a snap; then the per-character code of the text (below) from the shown
-  line against its bytes, and the decoded page's place in memory.
+- **Where it stands:** the script (games/psp/ULJS00219.lua) reads the story's page by the scene's script in memory,
+  the script's place found by the object that holds it wherever the heap puts it; checked on 19 snaps of the first
+  scene. Runs from k428-story took the first protagonist's 10:00 block: Hachiko square (the photos cut between
+  shots of it), the police control room (a second place, state k428-control-room), back at Hachiko, about 120
+  pages in all. Record: 74 calls (54 before 2026-12-05, ceiling 94 that day).
+- **What 2026-12-05 found:** the block's first choice (state k428-choice-1) comes with three guide pages (each
+  closed with ○ = a); then the cursor is on A, and down then a picks B (B goes on; A untried). After B, 33 more
+  pages at Hachiko (state k428-kano-b1). START there turns on auto-play and starts a guide on it (four pages, a
+  each); START again turns it off. After that, a press made no new page in 900 frames (two calls): not looked
+  into. Start from k428-kano-b1 and don't press START.
+- **Why parked:** half of the day's ceiling went without a third place: the block stays at Hachiko for well over
+  100 pages, and no other protagonist is offered yet.
+- **Next:** find the third place offline before more calls: the flowchart (to.flo, plain) and the scene script's
+  place commands say where the block leaves Hachiko and where the time chart opens. Then a bar run from
+  k428-control-room (the control room, Hachiko, the third place), compared with scrolls (the window keeps rows).
 
 ## Sakura Taisen (Saturn, GS-9037-D1)
 
