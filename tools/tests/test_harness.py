@@ -237,7 +237,6 @@ def test_a_script_on_the_running_game(session):
     out = session.run(25)
     texts = [(e["frame"], e["text"]) for e in out["events"] if e["kind"] == "text"]
     assert texts == [(1, "こんにちは"), (10, "さようなら"), (20, "またあした")]
-    assert session.overlay()[1][:4] == b"\x89PNG"
     assert session.lua("mem.u32be(0x80000010), text.sjis(mem.cstr(0x80000100))") == {"result": "25\tまたあした"}
     # After a savestate the script starts over.
     session.state_save("here")
@@ -257,8 +256,6 @@ def test_lua_without_a_script(session):
 
 
 def test_screenshot(session):
-    with pytest.raises(HarnessError):
-        session.overlay()
     kind, png = session.screenshot(2)
     from PIL import Image
     assert kind == "image" and Image.open(io.BytesIO(png)).size == (128, 96)
@@ -324,7 +321,6 @@ def test_every_call_goes_into_the_record_and_is_summed_by_game(session, tmp_path
     assert cli.main(["calls", str(tmp_path / "nowhere")]) == 1
 
 
-
 class BigMachine(FakeMachine):
     """FakeMachine with 16 MB of memory, as a Dreamcast's: a 16-bit count at 0x800 goes up 2 a frame while
     `typing`, and stands after; a stretch at 0x1000 changes at random, every frame."""
@@ -358,7 +354,7 @@ def test_advancing_over_many_large_snaps_holds_one_at_a_time(tmp_path):
         s.machine.run(1, set(), (0.0, 0.0))
         names.append(s.snap(f"big-{i:02d}")["snap"])
     tracemalloc.start()
-    out = s.advancing(names[:40], rest=names[40:], unit=2)
+    out = s._advancing_snaps(names[:40], rest=names[40:], unit=2)
     peak = tracemalloc.get_traced_memory()[1]
     tracemalloc.stop()
     assert [p["address"] for p in out["places"]] == [f"0x{BASE + 0x800:08X}"], out
@@ -370,16 +366,16 @@ def test_advancing_over_many_large_snaps_holds_one_at_a_time(tmp_path):
     harness_session.ADVANCING_MOST_BYTES = 1 << 20
     try:
         with pytest.raises(HarnessError, match="give `within` a stretch"):
-            s.advancing(names[:40], rest=names[40:], unit=2)
+            s._advancing_snaps(names[:40], rest=names[40:], unit=2)
     finally:
         harness_session.ADVANCING_MOST_BYTES = keep
     # within: only that stretch is held, and the count is found in it.
-    near = s.advancing(names[:40], rest=names[40:], unit=2, within=[f"0x{BASE:X}", f"0x{BASE + 0x1000:X}"])
+    near = s._advancing_snaps(names[:40], rest=names[40:], unit=2, within=[f"0x{BASE:X}", f"0x{BASE + 0x1000:X}"])
     assert [p["address"] for p in near["places"]] == [f"0x{BASE + 0x800:08X}"]
-    past = s.advancing(names[:40], rest=names[40:], unit=2, within=[f"0x{BASE + 0x801:X}", f"0x{BASE + 0x1000:X}"])
+    past = s._advancing_snaps(names[:40], rest=names[40:], unit=2, within=[f"0x{BASE + 0x801:X}", f"0x{BASE + 0x1000:X}"])
     assert past["places"] == []                                         # the count starts before the stretch
     with pytest.raises(HarnessError, match="400 at most"):
-        s.advancing([f"x{i}" for i in range(401)])
+        s._advancing_snaps([f"x{i}" for i in range(401)])
     s.close()
 
 
@@ -568,39 +564,6 @@ def test_mcp_over_lines(session):
 
 # ---- run_until, steps, sheets, the call's time, compare ----
 
-def test_run_until_a_place_changes_or_holds_a_value(session):
-    # The line's first bytes change every 10 frames; the frame counter's low byte counts.
-    out = session.run_until(100, address="0x80000100", size=2)
-    assert (out["stopped"], out["ran"], out["frames"]) == ("changed", 10, 10)
-    out = session.run_until(100, address="0x80000013", equals="25")
-    assert (out["stopped"], out["frames"], out["value"]) == ("equals", 25, "0x19")
-    out = session.run_until(7, address="0x80000013", equals="0x99")
-    assert (out["stopped"], out["ran"]) == ("limit", 7)
-    out = session.run_until(50, address="0x80000020", buttons=["a"])            # the flag goes up with the button
-    assert (out["stopped"], out["ran"]) == ("changed", 1)
-    for bad in (lambda: session.run_until(10), lambda: session.run_until(0, still=3),
-                lambda: session.run_until(10, address="0x80000010", size=3),
-                lambda: session.run_until(10, event="text"), lambda: session.run_until(10, event="nonsense")):
-        with pytest.raises(HarnessError):
-            bad()
-
-
-def test_run_until_the_picture_stands_still(session):
-    session.machine.picture = lambda: np.full((4, 4, 3), min(session.machine.frames, 12), dtype=np.uint8)
-    out = session.run_until(100, still=5)
-    assert (out["stopped"], out["frames"]) == ("still", 17)          # it stops changing at 12; five more the same
-
-
-@needs_reader
-def test_run_until_the_script_says_something(session):
-    assert session.script_try(SCRIPT)["loaded"]
-    assert session.run(1)["events"][0]["text"] == "こんにちは"      # the line that is up is said at once
-    out = session.run_until(100, event="dialogue")
-    assert out["stopped"] == "event" and out["frames"] == 10
-    assert [e["text"] for e in out["events"] if e["kind"] == "text"] == ["さようなら"]
-    assert session.run_until(5, event="choice")["stopped"] == "limit"
-
-
 def test_a_snap_name_another_games_snap_holds_is_refused(session, tmp_path):
     """Every game's snaps share one folder: a name another game's snap holds is refused rather than written over,
     and one from before games were kept beside snaps is told by its console."""
@@ -684,7 +647,6 @@ def test_a_call_stops_when_its_time_is_up(session):
     import time
     session.deadline = time.monotonic() - 1                 # the call's time is already up
     assert session.run(500) == {"frames": 0, "ran": 0, "stopped": "time"}
-    assert session.run_until(500, address="0x80000100")["stopped"] == "time"
     out = session.steps([{"wait": 5, "snap": True}, {"wait": 5}])
     assert out["stopped"] == "time" and out["left"] == 2 and out["steps"] == [{"step": 0, "frames": 0, "stopped": "time"}]
     session.call_seconds = 30
@@ -715,7 +677,6 @@ def test_a_call_that_never_comes_back_is_given_up(session):
     assert left == [3]
     assert [a["id"] for a in answers] == [7, 8]                     # the late answer isn't sent a second time
     assert answers[0]["result"]["isError"] and "didn't come back" in answers[0]["result"]["content"][0]["text"]
-
 
 
 def test_a_core_that_never_ends_is_left_when_the_calls_are_over_and_the_record_is_whole(session, tmp_path, capsys):
@@ -1195,22 +1156,22 @@ def test_compare_a_script_with_the_lines_on_screen_and_with_a_layout(session):
 def test_memory_writes_are_off_unless_asked_for(session):
     assert "poke" not in tools(session) and "memory_writes" not in session.status()
     with pytest.raises(HarnessError, match="--allow-poke"):
-        session.poke("0x80000200", "01", "set the chapter flag")
+        session._poke("0x80000200", "01", "set the chapter flag")
     answer = mcp.call(session, "poke", {"address": "0x80000200", "hex": "01", "why": "set the chapter flag"})
     assert answer["isError"] and "no such tool" in answer["content"][0]["text"]
 
 
 def test_a_memory_write_is_recorded_and_marks_what_follows(session, tmp_path):
     session.allow_poke = True
-    assert "poke" in tools(session) and session.status()["memory_writes"] == 0
+    assert "poke" not in tools(session) and session.status()["memory_writes"] == 0
     session.run(3)
     session.snap("before")
-    out = session.poke("0x80000200", "0102", "set the chapter flag to the second chapter")
+    out = session._poke("0x80000200", "0102", "set the chapter flag to the second chapter")
     assert out == {"written": 2, "address": "0x80000200", "before": "0000", "write": 1}
     assert session.read("0x80000200", 2)["hex"] == "0102"
     session.run(2)
     assert session.read("0x80000200", 2)["hex"] == "0102"           # the game goes on with it
-    session.poke("0x80000100", "8140", "a made-up line in the text buffer", synthetic=True)
+    session._poke("0x80000100", "8140", "a made-up line in the text buffer", synthetic=True)
     assert session.snap("after")["memory_writes"] == 2 and session.state_save("there")["memory_writes"] == 2
     assert session.status()["memory_writes"] == 2
     meta = lambda name: json.loads((tmp_path / f"scratch/snaps/{name}.json").read_text())      # noqa: E731
@@ -1221,11 +1182,11 @@ def test_a_memory_write_is_recorded_and_marks_what_follows(session, tmp_path):
     assert record[0]["why"] == "set the chapter flag to the second chapter" and record[0]["frame"] == 3
     assert record[0]["game"] == "ngc/Made Up (Japan).iso" and record[2] == {
         "game": "ngc/Made Up (Japan).iso", "frame": 5, "state_saved": "there", "after_writes": 2}
-    for bad in (lambda: session.poke("0x80000200", "01", "why"), lambda: session.poke("0x80000200", "", "set a flag here"),
-                lambda: session.poke("0x80000200", "zz", "set a flag here"),
-                lambda: session.poke("0x80000FFF", "0102", "runs off the end of memory"),
-                lambda: session.poke("0x90000000", "01", "outside main memory"),
-                lambda: session.poke("0x80000200", "00" * 257, "too much at once")):
+    for bad in (lambda: session._poke("0x80000200", "01", "why"), lambda: session._poke("0x80000200", "", "set a flag here"),
+                lambda: session._poke("0x80000200", "zz", "set a flag here"),
+                lambda: session._poke("0x80000FFF", "0102", "runs off the end of memory"),
+                lambda: session._poke("0x90000000", "01", "outside main memory"),
+                lambda: session._poke("0x80000200", "00" * 257, "too much at once")):
         with pytest.raises(HarnessError):
             bad()
     assert session.status()["memory_writes"] == 2
@@ -1256,7 +1217,7 @@ def test_a_memory_write_is_recorded_and_marks_what_follows(session, tmp_path):
 def test_compare_says_which_snaps_follow_a_memory_write(session):
     session.allow_poke = True
     session.snap("clean")
-    session.poke("0x80000200", "01", "set the chapter flag")
+    session._poke("0x80000200", "01", "set the chapter flag")
     session.snap("reached")
     out = session.compare(SCRIPT, show=True)
     assert out["script"]["taken after a memory write"] == 1
@@ -1305,17 +1266,17 @@ def test_repeat_gives_up_when_the_calls_time_is_short(session):
 def test_differs_from_a_snap_of_another_session(session):
     session.run(10)
     session.snap("at-10")
-    assert session.differs("at-10") == {"same": True, "bytes_differing": 0, "frame": 10, "snap_frame": 10,
+    assert session._differs("at-10") == {"same": True, "bytes_differing": 0, "frame": 10, "snap_frame": 10,
                                         "first_places": []}
     other = Session(session.roots, FakeMachine)
     other.load("ngc/Made Up (Japan).iso", "fake_libretro.so", "ngc")
     other.run(10)
-    assert other.differs("at-10")["same"]
+    assert other._differs("at-10")["same"]
     other.run(1)
-    out = other.differs("at-10")
+    out = other._differs("at-10")
     assert (out["same"], out["bytes_differing"], out["first_places"]) == (False, 1, ["0x80000013"])
     with pytest.raises(HarnessError):
-        other.differs("nothing")
+        other._differs("nothing")
     other.close()
 
 
@@ -1388,10 +1349,10 @@ def test_find_and_runs_across_snaps(session):
     assert found == {"one": {}, "two": {"shift_jis": ["0x80000100"]}}
     put(session, 0x700, "きょうはあめがふっています".encode("cp932"))
     put(session, 0x801, b"".join(ch.encode("cp932")[::-1] for ch in "あしたはゆきがふるでしょう"))    # at an odd address
-    runs = session.text_runs()["runs"]
+    runs = session._text_runs()["runs"]
     assert [(r["address"], r["encoding"], r["text"]) for r in runs] == [
         ("0x80000700", "shift_jis", "きょうはあめがふっています"), ("0x80000801", "sjis_le16", "あしたはゆきがふるでしょう")]
-    assert session.text_runs(snaps=["one"])["runs"] == {"one": []}                      # five characters: too short
+    assert session._text_runs(snaps=["one"])["runs"] == {"one": []}                      # five characters: too short
     with pytest.raises(HarnessError):
         session.find(text="あ", snaps=["nothing"])
 
@@ -1496,50 +1457,44 @@ def search_gojuon(ch):
     return GOJUON.index(ch)
 
 
-def test_core_options(session):
-    assert session.core_options() == {"options": {"fake_clock": {"what": "The clock", "values": ["real", "fixed"]}}}
-    session.load("ngc/Made Up (Japan).iso", "fake_libretro.so", "ngc", options={"fake_clock": "fixed"})
-    assert session.core_options()["options"]["fake_clock"]["given"] == "fixed"
-
-
 # ---- waypoints ----
 
 def test_a_waypoint_is_reached_by_its_state_or_by_its_moves(session, tmp_path):
     session.run(3)
     session.steps([{"buttons": ["a"], "hold": 2, "wait": 5}, {"until": {"limit": 50, "address": "0x80000100", "size": 2}}])
     session.run(4, ["b"], [0.5, 0])
-    out = session.waypoint_save("first-line", note="the second line is up")
+    out = session._waypoint_save("first-line", note="the second line is up")
     assert out == {"waypoint": "first-line", "from": "power-on", "moves": 4, "frames": 24}
     kept = json.loads((tmp_path / "scratch/waypoints/first-line.json").read_text())
     assert kept["moves"] == [[3, [], [0.0, 0.0]], [2, ["a"], [0.0, 0.0]], [15, [], [0.0, 0.0]], [4, ["b"], [0.5, 0.0]]]
     assert kept["game"] == "ngc/Made Up (Japan).iso" and len(kept["core_sha256"]) == 64 and kept["frames"] == 24
-    assert session.waypoints() == {"waypoints": {"first-line": {
-        "game": "ngc/Made Up (Japan).iso", "core": "fake_libretro.so", "from": "power-on", "frames": 24,
-        "note": "the second line is up"}}}
+    kept_point = json.loads((session.roots.scratch / "waypoints/first-line.json").read_text(encoding="utf-8"))
+    assert (kept_point["game"], kept_point["core"], kept_point["base"], kept_point["frames"], kept_point["note"]) == (
+        "ngc/Made Up (Japan).iso", "fake_libretro.so", "power-on", 24, "the second line is up")
     memory = session.read("0x80000000", 0x200)
     session.run(50)
     # Back by its state: the core is the build that made it.
-    out = session.waypoint_go("first-line")
+    out = session._waypoint_go("first-line")
     assert (out["via"], out["frames"], out["picture_same"]) == ("state", 24, True)
     assert session.read("0x80000000", 0x200) == memory
     # By its moves, in a harness that has nothing loaded: the game is loaded and played to it.
     other = Session(session.roots, FakeMachine)
-    out = other.waypoint_go("first-line", replay=True)
+    out = other._waypoint_go("first-line", replay=True)
     assert (out["via"], out["frames"], out["picture_same"], out["note"]) == ("replay", 24, True, "the second line is up")
     assert other.read("0x80000000", 0x200) == memory and other.status()["game"] == "ngc/Made Up (Japan).iso"
     # A way goes on from a waypoint: the next one holds all of it.
     other.run(6)
-    assert other.waypoint_save("further")["moves"] == 5
+    assert other._waypoint_save("further")["moves"] == 5
     other.close()
     # Another build of the core: its state isn't tried, the moves are played, and a state of this build is kept.
     (tmp_path / "cores/fake_libretro.so").write_bytes(b"a newer core")
     newer = Session(session.roots, FakeMachine)
-    out = newer.waypoint_go("first-line")
+    out = newer._waypoint_go("first-line")
     assert (out["via"], out["picture_same"]) == ("replay", True)
-    assert newer.waypoint_go("first-line")["via"] == "state"
+    assert newer._waypoint_go("first-line")["via"] == "state"
     newer.close()
     with pytest.raises(HarnessError):
-        session.waypoint_go("nowhere")
+        session._waypoint_go("nowhere")
 
 
 def test_steps_keep_the_last_picture_when_there_are_too_many(session):
@@ -1562,20 +1517,20 @@ def test_a_waypoint_says_when_getting_there_closed_the_script(session, tmp_path)
     """A replay from power-on loads the game again, which closes a script loaded before: waypoint_go says so,
     so the call after it doesn't wait on a script that is gone (Gakkou de Atta Kowai Hanashi S: one call lost)."""
     session.run(5)
-    session.waypoint_save("here")
+    session._waypoint_save("here")
     session.script_try(SCRIPT)
-    out = session.waypoint_go("here")                                   # by its state: the script stays
+    out = session._waypoint_go("here")                                   # by its state: the script stays
     assert "script" not in out and session.reader is not None
-    out = session.waypoint_go("here", replay=True)                      # by its moves, from power-on
+    out = session._waypoint_go("here", replay=True)                      # by its moves, from power-on
     assert out["script"].startswith("unloaded") and session.reader is None
-    assert "script" not in session.waypoint_go("here", replay=True)    # nothing was loaded to lose
+    assert "script" not in session._waypoint_go("here", replay=True)    # nothing was loaded to lose
 
 
 def test_a_waypoint_whose_picture_is_no_longer_reached(session, tmp_path):
     session.run(5)
-    session.waypoint_save("there")
+    session._waypoint_save("there")
     session.machine.picture = lambda: np.full((48, 64, 3), 9, dtype=np.uint8)      # the game shows something else now
-    out = session.waypoint_go("there", replay=False)
+    out = session._waypoint_go("there", replay=False)
     assert out["picture_same"] is False and out["pixels_differing"] == 1.0
 
 
@@ -1586,25 +1541,25 @@ def test_a_way_from_a_state_and_a_way_with_a_write(session, tmp_path):
     session.run(3)
     session.state_load("early")
     session.run(2, ["a"])
-    assert session.waypoint_save("via-state")["moves"] == 2 and session.route["base"] == "power-on"
+    assert session._waypoint_save("via-state")["moves"] == 2 and session.route["base"] == "power-on"
     # A state whose way isn't known (a reader's, from the inbox): the way starts at the state.
     (tmp_path / "scratch/states/early.route.json").unlink()
     session.state_load("early")
     session.run(2)
-    out = session.waypoint_save("from-state")
+    out = session._waypoint_save("from-state")
     assert out["from"] == {"state": "early"} and out["moves"] == 1
-    assert session.waypoint_go("from-state", replay=True)["picture_same"]
+    assert session._waypoint_go("from-state", replay=True)["picture_same"]
     # A write on the way is part of it, and of the waypoint.
-    session.poke("0x80000200", "07", "set the chapter flag")
+    session._poke("0x80000200", "07", "set the chapter flag")
     session.run(1)
-    out = session.waypoint_save("written")
-    assert out["memory_writes"] == 1 and session.waypoints()["waypoints"]["written"]["memory_writes"] == 1
+    out = session._waypoint_save("written")
+    assert out["memory_writes"] == 1 and json.loads((session.roots.scratch / "waypoints/written.json").read_text(encoding="utf-8"))["memory_writes"] == 1
     session.load("ngc/Made Up (Japan).iso", "fake_libretro.so", "ngc")
-    out = session.waypoint_go("written", replay=True)
+    out = session._waypoint_go("written", replay=True)
     assert out["picture_same"] and session.read("0x80000200", 1)["hex"] == "07" and session.status()["memory_writes"] == 1
     session.allow_poke = False
     with pytest.raises(HarnessError, match="--allow-poke"):
-        session.waypoint_go("written", replay=True)
+        session._waypoint_go("written", replay=True)
 
 
 def test_repeat_leaves_the_way_as_one_run(session):
@@ -1730,7 +1685,7 @@ def test_a_sessions_later_snaps_are_small_and_read_the_same(session, tmp_path):
     assert _load(folder / "s-2.ram.gz") == bytes(session.machine.memory) == layout.Ram.load(folder / "s-2.ram.gz", BASE).data
     assert _regions(folder / "s-2.ram.gz") == {"vram": bytes(range(256))}
     assert session.changed("s-0", "s-1", unit=2)["places"][0]["address"] == "0x80000012"
-    assert session.differs("s-2")["same"] and session.find(text="さようなら", snaps=["s-1"])["found"]["s-1"]
+    assert session._differs("s-2")["same"] and session.find(text="さようなら", snaps=["s-1"])["found"]["s-1"]
     # A snap written over the first becomes the first; the others, which needed the old one, were made whole.
     one = _load(folder / "s-1.ram.gz")
     session.run(10)
@@ -2075,29 +2030,6 @@ def unpacker_session(tmp_path, machine):
 PAGES = [[f"p{k}a", f"p{k}b", f"p{k}c"] for k in range(4)]
 
 
-def test_page_buffer_finds_where_a_packed_page_is_written_whole(tmp_path):
-    """The buffer comes first, whole, with each page written by the first snap after its press (not before it),
-    and the repeated page the same; the tile copy that moves while a page stands is ranked below it, the stack
-    and the counter left out."""
-    s = unpacker_session(tmp_path, Unpacker)
-    out = s.page_buffer(PAGES, before=[f"b{k}" for k in range(4)], repeats=[[0, 3]])
-    top = out["stretches"][0]
-    assert top["address"] == f"0x{BASE + Unpacker.BUFFER:08X}" and top["stood"] == 1.0 and top["repeats"]
-    assert top["length"] >= 30 and top["written"] == [0, 0, 0, 0]
-    places = {r["address"]: r for r in out["stretches"]}
-    tiles = places.get(f"0x{BASE + Unpacker.TILES:08X}")
-    assert tiles and tiles["stood"] < 1.0 and tiles["score"] < top["score"]            # ranked down, not out
-    assert f"0x{BASE + Unpacker.STACK:08X}" not in places                               # never stands: left out
-    assert all(not (BASE + 0x10 <= int(a, 16) < BASE + 0x14) for a in places)            # the counter
-    assert s.page_buffer(PAGES, within=[f"0x{BASE + 0x700:X}", f"0x{BASE + 0x1000:X}"])["stretches"][0]["address"] \
-        == f"0x{BASE + Unpacker.TILES:08X}"
-    with pytest.raises(HarnessError, match="two pages or more"):
-        s.page_buffer([["p0a"]])
-    with pytest.raises(HarnessError, match="pairs of page indices"):
-        s.page_buffer(PAGES, repeats=[[0, 9]])
-    s.close()
-
-
 class Scenery(Unpacker):
     """Unpacker with what made Tales of Phantasia's first pages go wrong: two long stretches of a scene's
     graphics, unpacked anew for each page and standing while it does (each page's own bytes, all of them
@@ -2115,63 +2047,18 @@ class Scenery(Unpacker):
             self.memory[at:at + length] = bytes((seed + i * 131 + (i >> 3) * 17) & 0xFF for i in range(length))
 
 
-def test_page_buffer_ranks_against_the_size_a_page_takes(tmp_path):
-    """Long stretches of graphics stand and differ per page as a buffer does, and by length alone they came first.
-    Held to the size a page takes, given or estimated from the stretches that stood (those longer than cap left
-    out of it), the buffer comes first."""
-    s = unpacker_session(tmp_path, Scenery)
-    buffer = f"0x{BASE + Unpacker.BUFFER:08X}"
-    graphics = {f"0x{BASE + at:08X}" for at, _ in Scenery.GRAPHICS}
-    out = s.page_buffer(PAGES)
-    assert out["stretches"][0]["address"] == buffer and out["expected"]["from"] == "estimated"
-    assert out["expected"]["size"] == out["stretches"][0]["length"]
-    lengths = {r["address"]: r["length"] for r in out["stretches"]}
-    assert graphics <= set(lengths) and all(lengths[g] > 40 * lengths[buffer] for g in graphics)   # by length, they'd win
-    given = s.page_buffer(PAGES, size=48)
-    assert given["stretches"][0]["address"] == buffer and given["expected"] == {"size": 48, "from": "given"}
-    loose = s.page_buffer(PAGES, cap=10000)                  # graphics counted in the estimate: it goes wrong
-    assert loose["expected"]["size"] > 1000
-    s.close()
-
-
-def test_page_buffer_gives_both_halves_of_a_buffer_kept_twice(tmp_path):
-    """Pages that alternate between two buffers: both are given, side by side at the top, each said to alternate
-    with the other."""
-    class Twice(Unpacker):
-        twice = True
-    s = unpacker_session(tmp_path, Twice)
-    out = s.page_buffer(PAGES)
-    first, second = out["stretches"][:2]
-    addresses = {f"0x{BASE + Unpacker.BUFFER:08X}", f"0x{BASE + Unpacker.OTHER:08X}"}
-    assert {first["address"], second["address"]} == addresses
-    assert first["alternates_with"] == second["address"] and second["alternates_with"] == first["address"]
-    s.close()
-
-
-def test_page_buffer_gives_no_stood_stretch_where_no_page_is_written(tmp_path):
-    """With no buffer, nothing stands through the pages: the tile copy is still given, ranked down as one that
-    moves, and nothing is passed off as a page's buffer."""
-    class Nowhere(Unpacker):
-        write = False
-    s = unpacker_session(tmp_path, Nowhere)
-    out = s.page_buffer(PAGES)
-    assert out["stretches"] and all(r["stood"] < 1.0 for r in out["stretches"])
-    s.close()
-
-
 def test_on_disc_finds_memory_that_lies_on_the_disc_as_it_is(session, tmp_path):
     line = bytes(range(40, 104))
     put(session, 0x300, line)
     disc = bytearray(2048 * 40)
     disc[2048 * 7 + 2040:2048 * 7 + 2040 + len(line)] = line          # across the edge of two sectors
     (tmp_path / "games/ngc/Made Up (Japan).iso").write_bytes(bytes(disc))
-    out = session.on_disc("0x80000300", 48)
+    out = session._on_disc("0x80000300", 48)
     assert out["found"] == [hex(2048 * 7 + 2040).upper().replace("0X", "0x")] and out["sectors"] == 40 and out["bytes"] == 48
     put(session, 0x380, bytes(range(200, 232)))                       # this isn't on it
-    assert session.on_disc("0x80000380")["found"] == []
+    assert session._on_disc("0x80000380")["found"] == []
     with pytest.raises(HarnessError, match="too short or too plain"):
-        session.on_disc("0x80000800")                                 # zeros
-
+        session._on_disc("0x80000800")                                 # zeros
 
 
 def test_snaps_during_a_wait_and_what_points_where_in_each(session, tmp_path):
@@ -2204,11 +2091,11 @@ def test_snaps_during_a_wait_and_what_points_where_in_each(session, tmp_path):
 
 
 def test_words_and_the_text_they_point_at(session):
-    out = session.pointed("0x80000038", count=4)
+    out = session._pointed("0x80000038", count=4)
     assert out == {"words": 4, "pointers": [{"at": "0x80000040", "points_at": "0x80000100", "encoding": "shift_jis",
                                              "text": "こんにちは"}]}
     session.machine.memory[0x44:0x48] = struct.pack(">I", BASE + 0x800)                # points at nothing readable
-    assert session.pointed("0x80000040", count=2)["pointers"][1] == {"at": "0x80000044", "points_at": "0x80000800"}
+    assert session._pointed("0x80000040", count=2)["pointers"][1] == {"at": "0x80000044", "points_at": "0x80000800"}
 
 
 def test_changed_by_a_pattern_over_snaps(session):
@@ -2399,42 +2286,17 @@ def test_find_relative_tries_the_other_ways_by_itself(session):
 
 
 def test_code_rule_says_the_arithmetic_kind_by_kind(session):
-    rules = {row["kind"]: row for row in session.code_rule({
+    rules = {row["kind"]: row for row in session._code_rule({
         "し": "7FE9", "て": "7FDA", "い": "7FFC", "レ": "7EB4", "サ": "7EEB", "Ｌ": "80B4", "９": "80C7", "Ｆ": "80BA",
         "反": "6B96", "動": "6C01", "銃": "6DF4", "っ": "3FDD", "る": "7FB5"})["kinds"]}
     assert "code = 0xA420 - JIS" in rules["katakana"]["rules"]
     assert "(code & 0x3FFF) = 0x6420 - JIS" in rules["hiragana"]["rules"]          # a small kana has a bit cleared
     assert "code = 0x8100 - ASCII" in rules["letters, digits and ASCII signs"]["rules"]
     assert rules["kanji"]["rules"] == [] and "fall with JIS" in rules["kanji"]["note"]
-    assert session.code_rule({"あ": "56", "い": "57", "き": "61"})["kinds"][0]["rules"] == []
-    assert "code = the fifty sounds + 0x20" in session.code_rule({"あ": "20", "か": "25", "さ": "2A"})["kinds"][0]["rules"]
+    assert session._code_rule({"あ": "56", "い": "57", "き": "61"})["kinds"][0]["rules"] == []
+    assert "code = the fifty sounds + 0x20" in session._code_rule({"あ": "20", "か": "25", "さ": "2A"})["kinds"][0]["rules"]
     with pytest.raises(HarnessError):
-        session.code_rule({"あ": "zz", "い": "01"})
-
-
-def test_a_glyph_cut_out_of_video_memory_is_found_in_main_memory(session):
-    glyph = np.array([[0, 0, 3, 3, 0, 0, 0, 0, 2, 1, 0, 0], [0, 3, 0, 0, 3, 0, 0, 2, 0, 0, 1, 0],
-                      [3, 3, 3, 3, 3, 3, 0, 2, 2, 2, 1, 1], [3, 0, 0, 0, 0, 3, 0, 1, 0, 0, 0, 2]])
-    # The font: 2 bits a pixel, the high bits first, three bytes a row.
-    packed = b"".join(bytes(int("".join(f"{v:02b}" for v in row[i:i + 4]), 2) for i in range(0, 12, 4)) for row in glyph)
-    put(session, 0x900, packed)
-    # The texture the game drew it into: 4 bits a pixel, starting two pixels into a word.
-    vram = np.zeros((512, 1024), dtype="<u2")
-    for y, row in enumerate(glyph):
-        for x, v in enumerate(row):
-            vram[100 + y, 640 + (x + 2) // 4] |= int(v) << (4 * ((x + 2) % 4))
-    session.machine.regions = lambda: {"vram": vram.tobytes()}
-    out = session.find_picture(640, 100, 4, 4, bits=4, skip=2, width=12)
-    assert out["pixels"] == [12, 4] and out["values"] == [0, 1, 2, 3]
-    hit = out["found"][0]
-    assert (hit["at"], hit["bits"], hit["first"], hit["row_bytes"], hit["cut"]) == ("0x80000900", 2, "high", 3, 0)
-    kind, png = session.vram_picture(636, 96, 12, 12, bits=4, scale=4)
-    from PIL import Image
-    assert kind == "image" and Image.open(io.BytesIO(png)).size == (12 * 4 * 4, 12 * 4)
-    assert Image.open(io.BytesIO(session.vram_picture()[1])).size == (1024, 512)
-    session.machine.regions = lambda: {}
-    with pytest.raises(HarnessError, match="video memory"):
-        session.vram_picture()
+        session._code_rule({"あ": "zz", "い": "01"})
 
 
 def test_watch_lists_a_place_as_it_changes(session):
@@ -2473,20 +2335,20 @@ def test_read_shows_memory_as_text_in_the_games_own_codes(session):
 
 def test_a_cursor_is_found_and_moved_to_a_place(session):
     with pytest.raises(HarnessError, match="cursor_find"):
-        session.cursor_to(10, 10)
-    found = session.cursor_find()
+        session._cursor_to(10, 10)
+    found = session._cursor_find()
     assert (found["x_address"], found["y_address"], found["size"]) == ("0x80000030", "0x80000032", 2)
     assert (found["x"], found["y"]) == (88, 68) and found["moved"] == {"right": 12, "down": 12, "frames": 6}
-    out = session.cursor_to(151, 40)
+    out = session._cursor_to(151, 40)
     assert (out["x"], out["y"], out["reached"]) == (150, 40, True)        # two a frame: as near as 1
-    assert session.cursor_to() == {"x": 150, "y": 40, "frames": out["frames"]}
-    out = session.cursor_to(400, 40, limit=30)                           # past the edge: as near as it gets
+    assert session._cursor_to() == {"x": 150, "y": 40, "frames": out["frames"]}
+    out = session._cursor_to(400, 40, limit=30)                           # past the edge: as near as it gets
     assert out["reached"] is False and out["ran"] >= 30 and out["x"] == 210
-    other = session.cursor_to(0, 0, x_address="0x80000030", y_address="0x80000032", size=2)
+    other = session._cursor_to(0, 0, x_address="0x80000030", y_address="0x80000032", size=2)
     assert (other["x"], other["y"]) == (0, 0)
     session.machine.memory[0x34] = 1                                    # a menu is open: the cursor is held
-    assert session.cursor_to(20, 20, limit=60)["reached"] is False
-    out = session.cursor_to(20, 20, if_stuck="b")
+    assert session._cursor_to(20, 20, limit=60)["reached"] is False
+    out = session._cursor_to(20, 20, if_stuck="b")
     assert out["reached"] is True and out["pressed"] == 1
 
 
@@ -2524,22 +2386,22 @@ def test_a_zipped_game_is_unpacked_into_scratch_for_the_core(tmp_path):
 @needs_reader
 def test_visit_goes_round_spots_and_says_what_each_gave(session):
     with pytest.raises(HarnessError, match="script"):
-        session.visit([[10, 10]])
+        session._visit([[10, 10]])
     session.script_try(SCRIPT)                                           # it says a line every ten frames
     with pytest.raises(HarnessError, match="cursor_find"):
-        session.visit([[10, 10]])
-    session.cursor_find()
-    out = session.visit([[120, 80], [60, 40]], wait=4, most=6, after=[{"buttons": ["b"], "hold": 1}])
+        session._visit([[10, 10]])
+    session._cursor_find()
+    out = session._visit([[120, 80], [60, 40]], wait=4, most=6, after=[{"buttons": ["b"], "hold": 1}])
     assert [(s["at"], s["reached"]) for s in out["spots"]] == [([120, 80], True), ([60, 40], True)]
     assert all(2 <= s["presses"] <= 8 for s in out["spots"])
     assert {t["text"] for s in out["spots"] for t in s["said"]} <= {"こんにちは", "さようなら", "またあした"}
     assert out["spots"][0]["said"] and "stopped" not in out
-    assert session.cursor_to()["x"] == 60
+    assert session._cursor_to()["x"] == 60
     session.cursor_at = (0x80000010, 0x80000014, 2)                      # the numbers are elsewhere now
-    again = session.visit([[90, 50]], wait=4, most=3)["spots"][0]
+    again = session._visit([[90, 50]], wait=4, most=3)["spots"][0]
     assert again["reached"] is True and again["found_again"] is True and session.cursor_at[0] == 0x80000030
     with pytest.raises(HarnessError):
-        session.visit([[1, 2, 3]])
+        session._visit([[1, 2, 3]])
 
 
 def test_follows_finds_a_place_that_takes_codes_one_after_the_other(session):
@@ -2550,25 +2412,25 @@ def test_follows_finds_a_place_that_takes_codes_one_after_the_other(session):
         m[0x610] = 0x1E                                                  # a place that only ever holds the first
         session.snap(f"f{k}")
         names.append(f"f{k}")
-    out = session.follows(names, ["1E", "1E", "12", "15"])
+    out = session._follows(names, ["1E", "1E", "12", "15"])
     assert out == {"count": 1, "places": [{"address": "0x80000600", "at_snaps": ["f0", "f2", "f3", "f5"]}]}
-    assert session.follows(names, ["1E", "15"], within=["0x80000700", "0x80000800"])["count"] == 0
-    assert session.follows(names, ["15", "1E"])["count"] == 0            # the other way round: no
+    assert session._follows(names, ["1E", "15"], within=["0x80000700", "0x80000800"])["count"] == 0
+    assert session._follows(names, ["15", "1E"])["count"] == 0            # the other way round: no
     for bad in ({"values": ["1E"]}, {"values": ["zz", "01"]}, {"values": ["1E", "12"], "unit": 4}):
         with pytest.raises(HarnessError):
-            session.follows(names, **bad)
+            session._follows(names, **bad)
     # When the codes aren't known: the characters' pattern. The place rests at 0 between them.
     names = []
     for k, code in enumerate((0, 0x41, 0, 0x52, 0, 0x41, 0, 0x63, 0x77, 0, 0)):
         m[0x700], m[0x701] = code, k                                     # the character; a counter
         session.snap(f"g{k}")
         names.append(f"g{k}")
-    out = session.follows(names, pattern="abac")
+    out = session._follows(names, pattern="abac")
     assert out["places"] == [{"address": "0x80000700", "rests_at": "00", "values": {"a": "41", "b": "52", "c": "63"}}]
-    assert session.follows(names, pattern="ab?c")["places"][0]["values"] == {"a": "41", "b": "52", "c": "63"}
-    assert session.follows(names, pattern="abab")["count"] == 0
+    assert session._follows(names, pattern="ab?c")["places"][0]["values"] == {"a": "41", "b": "52", "c": "63"}
+    assert session._follows(names, pattern="abab")["count"] == 0
     with pytest.raises(HarnessError):
-        session.follows(names, pattern="ab")
+        session._follows(names, pattern="ab")
 
 
 def test_super_famicom_video_memory_as_tiles_and_a_tilemap(session):
@@ -2579,53 +2441,22 @@ def test_super_famicom_video_memory_as_tiles_and_a_tilemap(session):
     struct.pack_into("<3H", vram, 0x5000 + 64 * 2 + 2 * 3, 0x2041, 0x2042, 0x0C10)
     session.machine.platform = "sfc"
     session.machine.regions = lambda: {"vram": bytes(vram)}
-    kind, png = session.vram_picture(x=1, y=1, w=1, h=1)
+    kind, png = session._vram_picture(x=1, y=1, w=1, h=1)
     tile = np.asarray(Image.open(io.BytesIO(png)))
     assert kind == "image" and tile.shape == (8, 8)
     assert list(tile[0]) == [85] * 8 and list(tile[1]) == [170] * 4 + [255] * 4 and not tile[2:].any()
-    assert Image.open(io.BytesIO(session.vram_picture()[1])).size == (512, 512)
-    assert Image.open(io.BytesIO(session.vram_picture(bits=4)[1])).size == (512, 256)
-    out = session.vram_tilemap("0x5000", x=3, y=2, w=3, h=1)
+    assert Image.open(io.BytesIO(session._vram_picture()[1])).size == (512, 512)
+    assert Image.open(io.BytesIO(session._vram_picture(bits=4)[1])).size == (512, 256)
+    out = session._vram_tilemap("0x5000", x=3, y=2, w=3, h=1)
     assert out["tiles"] == ["041 042 010"]
     session.machine.platform = "gc"
     with pytest.raises(HarnessError):
-        session.vram_tilemap("0x5000")
-
-
-def test_glyph_pairs_keeps_the_picture_the_game_draws_for_each_code(session, tmp_path):
-    from PIL import Image
-    machine = session.machine
-    codes = [0x02E6, 0x033D, 0x02E6, 0x02FD, 0x1001, 0x032A]
-
-    def step(buttons, stick, plain=machine._step):
-        plain(buttons, stick)
-        n = min(machine.frames // 2, len(codes))                         # a character every other frame
-        rest = codes[n:] + [0] * 24
-        machine.memory[0x800:0x800 + 2 * len(rest)] = b"".join(struct.pack(">H", c) for c in rest)   # the queue
-        if n:
-            machine.memory[0x7F0:0x7F2] = struct.pack(">H", codes[n - 1])                            # the code drawn
-            machine.memory[0x780:0x784] = struct.pack(">HH", codes[n - 1], 0x8001)                   # its picture
-    machine._step = step
-    kind, out, png = session.glyph_pairs("0x80000780", 2, [{"wait": 14}], queue="0x80000800", name="font")
-    assert kind == "both" and Image.open(io.BytesIO(png)).width > 100
-    assert (out["drawn"], out["new"], out["codes"]) == (5, 4, 4)         # the wait mark isn't a character
-    assert out["in_order"] == ["02E6 02FD 032A 033D"] and out["sheet"] == "work/font.png"
-    kept = json.loads((tmp_path / "scratch/work/font.json").read_text())
-    assert kept == {"02E6": "02e68001", "033D": "033d8001", "02FD": "02fd8001", "032A": "032a8001"}
-    assert (tmp_path / "scratch/work/font.png").is_file() and session.each_frame is None
-    # By the code's own place, and added to what was kept.
-    machine.frames = 0
-    codes[:] = [0x0311, 0x02E6]
-    out = session.glyph_pairs("0x80000780", 2, [{"wait": 6}], code="0x800007F0", name="font")[1]
-    assert out["new"] == 1 and out["codes"] == 5
-    for bad in ({"queue": "0x80000800", "code": "0x800007F0"}, {}, {"queue": "0x80000800", "size": 3}):
-        with pytest.raises(HarnessError):
-            session.glyph_pairs("0x80000780", 2, [{"wait": 1}], **bad)
+        session._vram_tilemap("0x5000")
 
 
 def test_walk_to_goes_one_way_at_a_time_and_round_what_is_in_the_way(session):
-    session.cursor_find()
-    start = session.cursor_to()
+    session._cursor_find()
+    start = session._cursor_to()
     out = session.walk_to(start["x"] + 20, start["y"] - 10)
     assert out["reached"] is True and (out["x"], out["y"]) == (start["x"] + 20, start["y"] - 10) and "turned" not in out
     # A wall across the way right, at this height: it goes down first, then across.
@@ -2645,7 +2476,7 @@ def test_walk_to_goes_one_way_at_a_time_and_round_what_is_in_the_way(session):
 
 
 def test_walk_to_takes_near_for_near_enough(session):
-    session.cursor_find()
+    session._cursor_find()
     struct.pack_into(">hh", session.machine.memory, 0x30, 100, 80)
     out = session.walk_to(121, 71, limit=200, patience=8, linger=0)           # two a step: never the very place
     assert out["reached"] is False
@@ -2655,7 +2486,7 @@ def test_walk_to_takes_near_for_near_enough(session):
 
 
 def test_walk_to_stops_where_the_map_changes(session):
-    session.cursor_find()
+    session._cursor_find()
     machine, plain = session.machine, session.machine._step
 
     def stairs(buttons, stick):
@@ -2691,11 +2522,11 @@ def test_walk_to_stops_where_the_map_changes(session):
 
 def test_map_picture_puts_the_games_numbers_over_the_screen(session):
     from PIL import Image
-    session.cursor_find()
+    session._cursor_find()
     kind, out, png = session.map_picture(tile=8, per=2, scale=2)
     image = Image.open(io.BytesIO(png)).convert("RGB")
     assert kind == "both" and image.size == (64 * 2 + 22, 48 * 2 + 12)
-    at = session.cursor_to()
+    at = session._cursor_to()
     assert (out["x"], out["y"], out["per_tile"]) == (at["x"], at["y"], 2)
     # The character's tile is the middle one, 28 pixels from the left: three tiles and a part lie before it.
     assert out["columns"] == [at["x"] - 8, at["x"] + 8] and out["rows"] == [at["y"] - 6, at["y"] + 6]
@@ -2749,7 +2580,7 @@ def test_the_second_shoulder_buttons_and_the_sticks_pressed_in_are_buttons_too(s
 def test_explore_finds_where_one_can_walk_by_trying_and_walks_the_way_it_found(session):
     """A room walled off but for a gap: every place the pushes reach is listed, the game is left as it was,
     and a place behind the wall is walked to through the gap."""
-    session.cursor_find()
+    session._cursor_find()
     machine, plain = session.machine, session.machine._step
 
     def walled(buttons, stick):
@@ -2787,7 +2618,7 @@ def test_explore_finds_where_one_can_walk_by_trying_and_walks_the_way_it_found(s
 def test_explore_hints_at_a_place_kept_in_pixels_and_walks_it_in_cells(session):
     """A push that moves the place several of its numbers looks like pixels: explore says to give grid and
     whole. With them a push is one place, and to and jump are in cells."""
-    session.cursor_find()
+    session._cursor_find()
     struct.pack_into(">hh", session.machine.memory, 0x30, 100, 80)
     out = session.explore(step=4, within=[84, 64, 116, 96])            # 8 of the numbers a push
     assert "grid 8 and whole" in out["hint"]
@@ -2866,7 +2697,7 @@ def test_explore_says_when_a_window_takes_the_pad_and_closes_it_with_close(sessi
     """A message open takes the pad (Dragon Quest I & II's, after a search): explore without `close` gives one
     place and says why it may be; with `close` it presses the button, keeps the press in the record of the
     way, and maps the room from there."""
-    session.cursor_find()
+    session._cursor_find()
     machine, plain = session.machine, session.machine._step
 
     def windowed(buttons, stick):
@@ -2927,7 +2758,7 @@ def test_explore_presses_through_the_fights_its_steps_bring(session):
     """Grass at x 104 starts a fight (a flag at 0x7F2) that holds the pad until a is pressed three times: explore
     without `fight` can't get past it; with it, each fight is pressed through and the map goes on behind the grass,
     the fights counted; a walk to a place behind it keeps the fights' presses in the record of the way."""
-    session.cursor_find()
+    session._cursor_find()
     machine, plain = session.machine, session.machine._step
 
     def grassy(buttons, stick):
@@ -2968,7 +2799,7 @@ def test_steps_with_fight_plays_a_fight_through_and_walks_on(session):
     a push right each: without `fight` the pushes after the grass go into the fight and the walk ends at 104; with
     it, the fight is pressed through after the step that brought it, on the record of the way, and the pushes
     after it walk on."""
-    session.cursor_find()
+    session._cursor_find()
     machine, plain = session.machine, session.machine._step
 
     def grassy(buttons, stick):
@@ -3010,7 +2841,7 @@ def test_explore_counts_a_push_that_changes_the_room_as_a_door_however_little_th
     """A doorway at x 106: stepping through it changes the room (a byte at 0x7F0) and moves the place no more
     than any step, so at the default jump it is a place like any other and the next room is mapped as if it were
     this one; given `room`, the push through is a door, and the map stops at it."""
-    session.cursor_find()
+    session._cursor_find()
     machine, plain = session.machine, session.machine._step
 
     def rooms(buttons, stick):
@@ -3033,7 +2864,7 @@ def test_explore_tells_a_fade_from_a_fight_by_how_long_the_mode_holds_or_by_a_se
     """Stepping onto x 100 fades the screen: the fight's flag (0x7F2) is set for two frames and drops by itself.
     Grass at x 104 starts a fight that holds the flag, and a second flag (0x7F5), until a is pressed three times.
     Without `holds` every fade is pressed through as a fight; with it, or with `also`, only the grass's are."""
-    session.cursor_find()
+    session._cursor_find()
     machine, plain = session.machine, session.machine._step
 
     def fades(buttons, stick):
@@ -3082,7 +2913,7 @@ def test_things_find_finds_the_people_a_map_keeps_and_interact_tries_each(sessio
     with its place at the same offsets (x, then y). things_find finds that list from the party's place;
     interact walks next to each, presses a, and says who spoke (two of the three do, the script reading what
     they say), and leaves the game where it was."""
-    session.cursor_find()
+    session._cursor_find()
     machine, plain = session.machine, session.machine._step
     people = [(110, 80, "おはよう"), (100, 100, ""), (130, 90, "こんばんは")]
     for k, (x, y, _) in enumerate(people):
@@ -3124,7 +2955,7 @@ def test_expedition_walks_room_to_room_until_something_is_said_and_its_legs_walk
     east to a second room, whose door south leads to a third where something is said on arriving. expedition maps
     each room, goes through each door, and stops at the saying with the legs that led there; the legs, walked
     again from the start, reach the same room and the same saying without mapping."""
-    session.cursor_find()
+    session._cursor_find()
     machine, plain = session.machine, session.machine._step
     walls = {1: (90, 112, 78, 82), 2: (20, 40, 60, 100), 3: (200, 220, 50, 60), 4: (150, 160, 10, 20)}
 
@@ -3175,7 +3006,7 @@ def test_events_says_where_an_event_waits_and_expedition_walks_there_first(sessi
     its flag (a byte at 0x7F1) is clear. The script's `events` function gives that place while the flag is
     clear; the `events` tool says it, and expedition with `events` walks there before any door and stops at
     the scene's saying. Once the flag is set, no place is given and expedition goes on to the door."""
-    session.cursor_find()
+    session._cursor_find()
     machine, plain = session.machine, session.machine._step
 
     def room(buttons, stick):
@@ -3320,7 +3151,7 @@ def test_replay_plays_the_way_to_a_saved_state_and_goes_on_from_what_it_kept(ses
 def test_explore_keeps_the_nearest_place_when_its_time_runs_out(session):
     """explore towards a place, its time running out on the way: with keep, the nearest place it got to is saved
     as a state, from which a second explore goes on."""
-    session.cursor_find()
+    session._cursor_find()
     ticks, late = [0], session._late
     def soon():
         ticks[0] += 1
@@ -3607,16 +3438,16 @@ def test_meet_walks_to_the_nearest_people_and_finds_who_answers(session):
             m[0x100:0x120] = line + bytes(0x20 - len(line))
     machine._step = walked
     player = {"x_address": f"0x{BASE + 0x400:X}", "z_address": f"0x{BASE + 0x408:X}"}
-    listed = session.meet(**player, near=100, look=True)
+    listed = session._meet(**player, near=100, look=True)
     assert listed["stride"] == 0x40 and [(t["x"], t["z"]) for t in listed["things"]] == [(15.0, 1.0), (-17.0, 26.0)]
     assert session.script_try(SCRIPT, "GXXJ01.lua")["loaded"]
-    out = session.meet(**player, near=100, reach=2.0, keep="met-k")
+    out = session._meet(**player, near=100, reach=2.0, keep="met-k")
     assert out["met"]["x"] == -17.0 and out["said"] == ["おはなし"] and out["kept"] == "met-k", out
     assert out["tried"][0]["said"] == 0 and out["tried"][0]["reached"]
     x, _, z = struct.unpack_from(">3f", machine.memory, 0x400)
     assert ((x + 17) ** 2 + (z - 26) ** 2) ** 0.5 <= 3.0                          # left where it was answered
     with pytest.raises(HarnessError, match="hex"):
-        session.meet(x_address="nowhere", z_address="0x0")
+        session._meet(x_address="nowhere", z_address="0x0")
     # Actors in no list (here, one moved out of it): loose finds every place with the player's spacing; least
     # leaves out what stands nearer than it (a sword the player carries).
     struct.pack_into(">3f", machine.memory, 0x400, 3.0, 1.0, -4.0)
@@ -3624,16 +3455,16 @@ def test_meet_walks_to_the_nearest_people_and_finds_who_answers(session):
     struct.pack_into(">3f", machine.memory, 0x700, 3.5, 1.0, -4.5)          # the sword
     # Given the people's places (as read off the disc), meet goes to them without looking in memory.
     struct.pack_into(">3f", machine.memory, 0x400, 3.0, 1.0, -4.0)
-    given = session.meet(**player, targets=[{"x": -17.0, "z": 26.0, "name": "Ab1"}, {"x": 15.0, "z": 1.0, "name": "Cd2"}],
+    given = session._meet(**player, targets=[{"x": -17.0, "z": 26.0, "name": "Ab1"}, {"x": 15.0, "z": 1.0, "name": "Cd2"}],
                          reach=2.0, walk={"limit": 1500})
     assert given["met"]["address"] == "Ab1" and given["said"] == ["おはなし"], given
     # A target's way is walked to it; a walk that doesn't get there says where it stopped.
     struct.pack_into(">3f", machine.memory, 0x400, 3.0, 1.0, -4.0)
-    short = session.meet(**player, targets=[{"x": -17.0, "z": 26.0, "name": "Ab1", "way": [[3.0, 20.0, 0.0]]}],
+    short = session._meet(**player, targets=[{"x": -17.0, "z": 26.0, "name": "Ab1", "way": [[3.0, 20.0, 0.0]]}],
                          reach=2.0, walk={"limit": 8})
     assert short["met"] is None and len(short["tried"][0]["at"]) == 2, short
     struct.pack_into(">3f", machine.memory, 0x400, 3.0, 1.0, -4.0)
-    by_way = session.meet(**player, targets=[{"x": -17.0, "z": 26.0, "name": "Ab1", "way": [[3.0, 20.0, 0.0]]}],
+    by_way = session._meet(**player, targets=[{"x": -17.0, "z": 26.0, "name": "Ab1", "way": [[3.0, 20.0, 0.0]]}],
                           reach=2.0, walk={"limit": 1500, "way_near": 2.0})
     assert by_way["met"]["address"] == "Ab1", by_way
     # One who speaks as the player comes near, without the press (a talk that starts on its own): an answer, by
@@ -3648,19 +3479,19 @@ def test_meet_walks_to_the_nearest_people_and_finds_who_answers(session):
     machine._step = nearby
     struct.pack_into(">3f", machine.memory, 0x400, 3.0, 1.0, -4.0)
     machine.memory[0x100:0x100 + 0x20] = bytes(0x20)
-    hello = session.meet(**player, targets=[{"x": 15.0, "z": 1.0, "name": "Cd2"}], reach=2.0, walk={"limit": 1500})
+    hello = session._meet(**player, targets=[{"x": 15.0, "z": 1.0, "name": "Cd2"}], reach=2.0, walk={"limit": 1500})
     assert hello["met"] and hello["met"].get("by") == "arrival" and hello["said"] == ["やあ"], json.dumps(hello, ensure_ascii=False)
     machine._step = walked
     # No one answers (Cd2 says nothing), with keep: the game is kept where the walk got to, not put back.
     struct.pack_into(">3f", machine.memory, 0x400, 3.0, 1.0, -4.0)
-    silent = session.meet(**player, targets=[{"x": 15.0, "z": 1.0, "name": "Cd2"}], reach=2.0, walk={"limit": 1500},
+    silent = session._meet(**player, targets=[{"x": 15.0, "z": 1.0, "name": "Cd2"}], reach=2.0, walk={"limit": 1500},
                           keep="nobody-k")
     x, _, z = struct.unpack_from(">3f", machine.memory, 0x400)
     assert silent["met"] is None and silent["kept"] == "nobody-k" and ((x - 15) ** 2 + (z - 1) ** 2) ** 0.5 <= 2.5, silent
     with pytest.raises(HarnessError, match="walk takes"):
-        session.meet(**player, targets=[{"x": 1.0, "z": 1.0}], walk={"fly": True})
+        session._meet(**player, targets=[{"x": 1.0, "z": 1.0}], walk={"fly": True})
     struct.pack_into(">3f", machine.memory, 0x400, 3.0, 1.0, -4.0)            # back where the sword is beside
-    loose = session.meet(**player, near=100, look=True, loose=True, least=2.0)
+    loose = session._meet(**player, near=100, look=True, loose=True, least=2.0)
     assert (40.0, 7.0) in [(t["x"], t["z"]) for t in loose["things"]] and loose["stride"] is None
     assert (3.5, -4.5) not in [(t["x"], t["z"]) for t in loose["things"]]
 
@@ -3718,15 +3549,15 @@ def test_walk_3d_keeps_to_a_pier_and_steers_by_the_camera(session):
     struct.pack_into(">3f", mem, 0x300, 2.0, 10.0, 0.0)
     start = machine.save_state()
     place = {"x_address": f"0x{BASE + 0x300:08X}", "z_address": f"0x{BASE + 0x308:08X}", "x": 40.0, "z": 38.0, "near": 2.0}
-    blind = session.walk_3d(**place)
+    blind = session._walk_3d(**place)
     assert not blind["reached"]
     machine.load_state(start)
-    guarded = session.walk_3d(**place, height=f"0x{BASE + 0x304:08X}", fall=3.0, limit=3000)
+    guarded = session._walk_3d(**place, height=f"0x{BASE + 0x304:08X}", fall=3.0, limit=3000)
     assert guarded["reached"] and guarded["refused"] and all(r["why"] == "fell" for r in guarded["refused"]), guarded
     assert struct.unpack_from(">f", machine.memory, 0x304)[0] == 10.0                 # still on the pier
     # A floor: no push ends below it, however small the step down (here none falls 3 at once but all go below 5).
     machine.load_state(start)
-    low = session.walk_3d(**place, height=f"0x{BASE + 0x304:08X}", fall=100.0, floor=5.0, settle=4, limit=3000)
+    low = session._walk_3d(**place, height=f"0x{BASE + 0x304:08X}", fall=100.0, floor=5.0, settle=4, limit=3000)
     assert low["reached"] and low["refused"], low
     # A step up the character hops onto: for 25 frames after, its height reads the top of the hop (30), above
     # where it lands (12). Read mid-hop, every next push lands "lower" than that, and each is refused; the guard
@@ -3749,7 +3580,7 @@ def test_walk_3d_keeps_to_a_pier_and_steers_by_the_camera(session):
     machine._step = hop
     struct.pack_into(">3f", machine.memory, 0x300, 2.0, 10.0, 0.0)
     struct.pack_into(">H", machine.memory, 0x330, 0)
-    hopped = session.walk_3d(**{**place, "x": 40.0, "z": 0.0}, height=f"0x{BASE + 0x304:08X}", fall=10.0, limit=3000)
+    hopped = session._walk_3d(**{**place, "x": 40.0, "z": 0.0}, height=f"0x{BASE + 0x304:08X}", fall=10.0, limit=3000)
     assert hopped["reached"] and any(r.get("height", [0, 0])[0] == 30.0 for r in hopped["refused"]), hopped
     # A character that runs on air a moment past the edge (15 frames) before it drops: the push over the edge
     # is let through; then every way falls. The guard backs to before that push and waits longer after each.
@@ -3768,7 +3599,7 @@ def test_walk_3d_keeps_to_a_pier_and_steers_by_the_camera(session):
     machine._step = air
     struct.pack_into(">3f", machine.memory, 0x300, 2.0, 10.0, 0.0)
     struct.pack_into(">H", machine.memory, 0x330, 0)
-    aired = session.walk_3d(**place, height=f"0x{BASE + 0x304:08X}", fall=3.0, settle=4, limit=4000)
+    aired = session._walk_3d(**place, height=f"0x{BASE + 0x304:08X}", fall=3.0, settle=4, limit=4000)
     assert aired["reached"] and struct.unpack_from(">f", machine.memory, 0x304)[0] == 10.0, aired
     machine._step = pier
     # The camera turns 1/256 of a turn a frame; the stick moves the character by the camera's ways.
@@ -3787,11 +3618,11 @@ def test_walk_3d_keeps_to_a_pier_and_steers_by_the_camera(session):
     machine._step = turning
     struct.pack_into(">3f", machine.memory, 0x300, 0.0, 1.0, 0.0)
     struct.pack_into(">h", machine.memory, 0x320, 0)
-    out = session.walk_3d(x_address=place["x_address"], z_address=place["z_address"], x=60.0, z=-25.0, near=2.0,
+    out = session._walk_3d(x_address=place["x_address"], z_address=place["z_address"], x=60.0, z=-25.0, near=2.0,
                           yaw=f"0x{BASE + 0x320:08X}", limit=2000)
     assert out["reached"], out
     with pytest.raises(HarnessError, match="yaw_kind"):
-        session.walk_3d(x_address=place["x_address"], z_address=place["z_address"], yaw_kind="degrees")
+        session._walk_3d(x_address=place["x_address"], z_address=place["z_address"], yaw_kind="degrees")
 
 
 def test_place_find_and_explore_by_whole_numbers(session):
@@ -3954,12 +3785,12 @@ def test_steady_finds_what_goes_by_the_same_amount_from_snap_to_snap(session):
         session.run(5)
         session.snap(f"st-{i}")
     names = [f"st-{i}" for i in range(4)]
-    found = session.steady(names, within=[f"0x{BASE + 0x300:08X}", f"0x{BASE + 0x400:08X}"])
+    found = session._steady(names, within=[f"0x{BASE + 0x300:08X}", f"0x{BASE + 0x400:08X}"])
     assert [p["address"] for p in found["places"]] == [f"0x{BASE + 0x360:08X}"] and found["places"][0]["step"] == 22.5
-    found = session.steady(names, kind="u16", within=[f"0x{BASE + 0x300:08X}", f"0x{BASE + 0x400:08X}"])
+    found = session._steady(names, kind="u16", within=[f"0x{BASE + 0x300:08X}", f"0x{BASE + 0x400:08X}"])
     assert [(p["address"], p["step"]) for p in found["places"]] == [(f"0x{BASE + 0x368:08X}", -15.0)]
     with pytest.raises(HarnessError):
-        session.steady(names[:2])
+        session._steady(names[:2])
 
 
 def test_find_says_when_what_it_found_is_the_middle_of_a_line(session):
@@ -4043,14 +3874,14 @@ def test_advancing_finds_the_pointer_that_walks_while_a_line_types(session):
         session.snap(f"ty-{i:02d}")
         names.append(f"ty-{i:02d}")
     span = [f"0x{BASE + 0x300:08X}", f"0x{BASE + 0x400:08X}"]
-    found = session.advancing(names[:9], rest=names[9:], within=span)
+    found = session._advancing_snaps(names[:9], rest=names[9:], within=span)
     assert [(p["address"], p["from"], p["to"]) for p in found["places"]] == [(f"0x{BASE + 0x380:08X}", "0xB356", "0xB360")]
-    assert session.advancing(names[:9], within=span)["count"] == 1                    # without the rest: still only it
+    assert session._advancing_snaps(names[:9], within=span)["count"] == 1                    # without the rest: still only it
     assert "nothing_advances" not in found
-    none = session.advancing(names[:9], rest=names[9:], most=1, within=span)          # a step of two is too much
+    none = session._advancing_snaps(names[:9], rest=names[9:], most=1, within=span)          # a step of two is too much
     assert none["count"] == 0 and "spaces: true" in none["nothing_advances"]          # and it says where to look instead
     with pytest.raises(HarnessError):
-        session.advancing(names[:3])
+        session._advancing_snaps(names[:3])
 
 
 def test_advancing_finds_a_pointer_at_an_odd_address_with_unit_2(session):
@@ -4072,7 +3903,7 @@ def test_advancing_finds_a_pointer_at_an_odd_address_with_unit_2(session):
         session.snap(f"od-{i:02d}")
         names.append(f"od-{i:02d}")
     span = [f"0x{BASE + 0x300:08X}", f"0x{BASE + 0x400:08X}"]
-    found = session.advancing(names[:8], rest=names[8:], within=span)
+    found = session._advancing_snaps(names[:8], rest=names[8:], within=span)
     assert [p["address"] for p in found["places"]] == [f"0x{BASE + 0x381:08X}"]
 
 
@@ -4090,10 +3921,10 @@ def test_advancing_looks_in_a_consoles_other_memory_and_takes_slow_typing(sessio
         session.run(1)
         session.snap(f"sl-{i:02d}")
         names.append(f"sl-{i:02d}")
-    assert session.advancing(names[:12], rest=names[12:], unit=4)["count"] == 0
-    found = session.advancing(names[:12], rest=names[12:], unit=4, least=2)
+    assert session._advancing_snaps(names[:12], rest=names[12:], unit=4)["count"] == 0
+    found = session._advancing_snaps(names[:12], rest=names[12:], unit=4, least=2)
     assert [(p["address"], p["from"], p["to"]) for p in found["places"]] == [("0x03000074", "0x02012400", "0x02012404")]
-    assert "least" in session.advancing(names[:12], rest=names[12:], unit=4)["nothing_advances"]
+    assert "least" in session._advancing_snaps(names[:12], rest=names[12:], unit=4)["nothing_advances"]
 
 
 def test_read_says_when_it_cut_a_size_past_the_most(session):
@@ -4798,18 +4629,18 @@ def test_walk_3d_learns_the_camera_follows_it_turning_and_stops_at_a_wall(tmp_pa
     s.load("wii/Made Up (Japan).iso", "fake_libretro.so", "wii")
     xa, za = f"0x{BASE + 0x1000:X}", f"0x{BASE + 0x1008:X}"
     s.machine.run(1, set(), (0.0, 0.0))
-    assert s.walk_3d(xa, za)["at"] == [100.0, -50.0]
-    out = s.walk_3d(xa, za, x=400.0, z=250.0)
+    assert s._walk_3d(xa, za)["at"] == [100.0, -50.0]
+    out = s._walk_3d(xa, za, x=400.0, z=250.0)
     assert out["reached"] and abs(s.machine.x - 400) <= 12 and abs(s.machine.z - 250) <= 12, out
     assert s.machine.angle > 0.7                                          # the camera turned on the way
     s.machine.wall = 450.0
-    out = s.walk_3d(xa, za, x=900.0, z=250.0)
+    out = s._walk_3d(xa, za, x=900.0, z=250.0)
     assert not out["reached"] and "nearer" in out["stopped"] and s.machine.x == 450.0, out
-    patient = s.walk_3d(xa, za, x=900.0, z=250.0, patience=12)
+    patient = s._walk_3d(xa, za, x=900.0, z=250.0, patience=12)
     assert "nearer" in patient["stopped"] and patient["frames"] > out["frames"], (out, patient)
     with pytest.raises(HarnessError):
-        s.walk_3d("0xZZ", za, x=1.0, z=1.0)
-    still = s.walk_3d(f"0x{BASE + 0x1004:X}", za, x=1.0, z=1.0)           # the height: a push moves only z
+        s._walk_3d("0xZZ", za, x=1.0, z=1.0)
+    still = s._walk_3d(f"0x{BASE + 0x1004:X}", za, x=1.0, z=1.0)           # the height: a push moves only z
     assert not still["reached"] and "one line" in still["stopped"], still
     s.close()
 
@@ -4886,25 +4717,25 @@ def test_walk_3d_learns_a_swimmer_s_way_after_its_lag_and_follows_waypoints(tmp_
         s.machine.vx, s.machine.vz = 0.0, -3.0
         return s
     s = fresh()
-    blind = s.walk_3d(xa, za, x=100.0, z=400.0, near=20, limit=1500)
+    blind = s._walk_3d(xa, za, x=100.0, z=400.0, near=20, limit=1500)
     s.close()
     s = fresh()
-    out = s.walk_3d(xa, za, x=100.0, z=400.0, near=20, limit=1500, lag=30)
+    out = s._walk_3d(xa, za, x=100.0, z=400.0, near=20, limit=1500, lag=30)
     assert out["reached"] and not blind["reached"], (blind, out)
     s.close()
     s = Session(Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch"), Walker)
     s.load("wii/Made Up (Japan).iso", "fake_libretro.so", "wii")
     s.machine.run(1, set(), (0.0, 0.0))
     s.machine.turn = 0.0
-    out = s.walk_3d(xa, za, way=[[300.0, -50.0], [300.0, 200.0]], near=6, way_near=10)
+    out = s._walk_3d(xa, za, way=[[300.0, -50.0], [300.0, 200.0]], near=6, way_near=10)
     assert out["reached"] and out["waypoints"] == 1 and abs(s.machine.z - 200) <= 6, out
     # The place within near: done, though a waypoint is left (it stands where the walk can't get).
     s.machine.x, s.machine.z = 300.0, 150.0
     s.machine.run(1, set(), (0.0, 0.0))
-    done = s.walk_3d(xa, za, x=300.0, z=200.0, near=60, way=[[300.0, 199.0]], way_near=1)
+    done = s._walk_3d(xa, za, x=300.0, z=200.0, near=60, way=[[300.0, 199.0]], way_near=1)
     assert done["reached"] and done["frames"] <= 20, done
     with pytest.raises(HarnessError):
-        s.walk_3d(xa, za, way=[["a"]])
+        s._walk_3d(xa, za, way=[["a"]])
     s.close()
 
 
@@ -4950,7 +4781,7 @@ def test_walk_3d_learns_again_with_longer_pushes_when_a_turning_character_seems_
     it gets there, saying it learnt again."""
     xa, za = f"0x{BASE + 0x1000:X}", f"0x{BASE + 0x1008:X}"
     s = turner_session(tmp_path)
-    out = s.walk_3d(xa, za, x=-300.0, z=400.0, near=20, limit=3000)
+    out = s._walk_3d(xa, za, x=-300.0, z=400.0, near=20, limit=3000)
     assert out["reached"] and out["relearnt"] == {"lag": 10, "push": 30}, out
     assert abs(s.machine.x + 300) <= 20 and abs(s.machine.z - 400) <= 20
     s.close()
@@ -5101,38 +4932,31 @@ def test_a_memory_map_sent_again_replaces_the_one_before():
     assert [m[0] for m in core.maps] == [0x08000000] and core.read(0x0FFC0000, 2) == b""
 
 
-def test_old_tool_names_answer_but_are_not_listed_and_say_so_each_time(session, capsys):
-    """The tools merged into others keep their old names for recorded scripts and the nightly check: a call under
-    one is answered as before and logs a line naming the tool that took its place; the tool list never shows
-    them, nor names them in a description."""
+def test_old_tool_names_and_unused_tools_are_gone(session):
+    """The names of tools merged into others, and the tools no one called, are no longer answered: the list is
+    shorter for every call, and a call under one of them says there is no such tool."""
     from yomikata.harness.session import aliases
-    old = aliases()
-    assert {"run_until", "differs", "text_runs", "on_disc", "code_rule", "advancing", "steady", "follows",
+    assert aliases() == {}
+    gone = ("run_until", "differs", "text_runs", "on_disc", "code_rule", "advancing", "steady", "follows",
             "pointed", "vram_picture", "vram_tilemap", "core_options", "cursor_find", "cursor_to", "walk_3d",
-            "meet", "visit", "waypoint_save", "waypoints", "waypoint_go", "overlay"} == set(old)
-    listed = mcp.describe(session)
-    names = {t["name"] for t in listed}
-    assert not names & set(old) and {"trend", "vram"} <= names and all(new in names for new in old.values())
-    assert len(names) <= 45
-    seen = json.dumps(listed, ensure_ascii=False)
-    for name in ("run_until", "text_runs", "on_disc", "code_rule", "advancing", "vram_picture", "vram_tilemap",
-                 "core_options", "cursor_find", "cursor_to", "walk_3d", "waypoint_save", "waypoint_go", "overlay"):
-        assert name not in seen, name
-    answer = mcp.call(session, "run_until", {"limit": 3, "address": "0x80000000", "equals": "0x1FF", "size": 2})
-    assert not answer.get("isError") and json.loads(answer["content"][0]["text"])["ran"] == 3
-    assert "deprecated tool name: run_until (use steps)" in capsys.readouterr().err
-    assert mcp.call(session, "steps", {"steps": [{"wait": 1}]}).get("isError") is None
-    assert "deprecated" not in capsys.readouterr().err
+            "meet", "visit", "waypoint_save", "waypoints", "waypoint_go", "overlay",
+            "find_picture", "glyph_pairs", "page_buffer", "poke")
+    names = {t["name"] for t in mcp.describe(session)}
+    assert not names & set(gone) and {"trend", "vram", "steps", "state_save", "state_load", "walk_to"} <= names
+    assert len(names) <= 42
+    for name in gone:
+        answer = mcp.call(session, name, {})
+        assert answer.get("isError") and "no such tool" in answer["content"][0]["text"], name
 
 
 def test_the_merged_tools_hand_on_to_what_they_took_in(session, monkeypatch):
     """Each tool that took in another passes the call on with its arguments: by kind, form, mover, how, or the
     argument that marks the other use."""
     took = []
-    for name in ("differs", "text_runs", "on_disc", "code_rule", "advancing", "steady", "follows", "pointed",
+    for name in ("differs", "text_runs", "on_disc", "code_rule", "advancing_snaps", "steady", "follows", "pointed",
                  "vram_picture", "vram_tilemap", "cursor_find", "cursor_to", "walk_3d", "meet", "visit",
                  "waypoint_save", "waypoint_go"):
-        monkeypatch.setattr(session, name, lambda *a, _n=name, **k: took.append((_n, a, k)) or {"by": _n})
+        monkeypatch.setattr(session, "_" + name, lambda *a, _n=name, **k: took.append((_n, a, k)) or {"by": _n})
     assert session.changed(against="s1") == {"by": "differs"} and took[-1][1] == ("s1",)
     assert session.find()["by"] == "text_runs" and took[-1][1] == (8, None)
     assert session.find(where="disc", address="0x80001000", size=64)["by"] == "on_disc"
@@ -5140,7 +4964,7 @@ def test_the_merged_tools_hand_on_to_what_they_took_in(session, monkeypatch):
     with pytest.raises(HarnessError, match="where"):
         session.find(where="disc")
     assert session.find_relative(codes={"あ": 1})["by"] == "code_rule"
-    assert session.trend("up", ["a"] * 6, rest=["r"])["by"] == "advancing" and took[-1][1][2] == 2
+    assert session.trend("up", ["a"] * 6, rest=["r"])["by"] == "advancing_snaps" and took[-1][1][2] == 2
     assert session.trend("even", ["a"] * 3, number="u16")["by"] == "steady" and took[-1][1][1] == "u16"
     assert session.trend("sequence", ["a"] * 4, pattern="abca")["by"] == "follows" and took[-1][1][2] == 1
     with pytest.raises(HarnessError, match="kind"):
@@ -5383,7 +5207,6 @@ def test_load_refuses_a_missing_or_empty_ps2_bios(tmp_path):
     s.close()
 
 
-
 def test_load_with_discs_writes_their_playlist_in_scratch_and_keeps_it(tmp_path):
     """A game of several discs with no playlist in the (read-only) library: `load` with `discs` writes one in scratch,
     loads it, and keeps the discs with the options, so a load from them again (as a repeat or waypoint does) has it."""
@@ -5454,4 +5277,27 @@ def test_load_links_a_bios_from_the_librarys_bios_folder(tmp_path):
     s = Session(bare, machine)
     with pytest.raises(HarnessError, match="empty"):
         s.load("ps2/Made Up (Japan).iso", "pcsx2_libretro.so", "ps2", options={"pcsx2_bios": "ps2-0230a-20080220.bin"})
+    s.close()
+
+
+def test_load_refuses_a_playlist_for_ppsspp(tmp_path):
+    """PPSSPP's core can't open a playlist (the harness's process died in the load): `load` refuses `discs`, or an
+    .m3u, for it, before the core is started."""
+    for name in ("games/psp/Made Up", "cores", "inbox", "scratch"):
+        (tmp_path / name).mkdir(parents=True)
+    for n in (1, 2):
+        (tmp_path / f"games/psp/Made Up/Made Up (Disc {n}).chd").write_bytes(b"not a disc")
+    (tmp_path / "games/psp/Made Up/Made Up.m3u").write_text("Made Up (Disc 1).chd\n")
+    (tmp_path / "cores/ppsspp_libretro.so").write_bytes(b"not a core")
+    roots = Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch")
+    made = []
+    def machine(*args):
+        made.append(args)
+        return FakeMachine(*args)
+    s = Session(roots, machine)
+    with pytest.raises(HarnessError, match="can't open a playlist"):
+        s.load("psp/Made Up/Made Up (Disc 1).chd", "ppsspp_libretro.so", "psp", discs=["psp/Made Up/Made Up (Disc 2).chd"])
+    with pytest.raises(HarnessError, match="can't open a playlist"):
+        s.load("psp/Made Up/Made Up.m3u", "ppsspp_libretro.so", "psp")
+    assert made == []
     s.close()
