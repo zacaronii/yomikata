@@ -1,0 +1,26 @@
+{
+  "id": "GXCJ01",
+  "platform": "gc",
+  "title": "カスタムロボ バトルレボリューション",
+  "title_romaji": "Custom Robo: Battle Revolution",
+  "versions": [
+    {
+      "header_crc32": "c1a3f849",
+      "note": "disc version 0 (the build GXCJ01-00)"
+    }
+  ],
+  "encoding": "shift_jis",
+  "status": "partial",
+  "sources": [
+    "The harness alone, from the game's file (an RVZ image, read with yomikata rvz offline): no reader's snapshots, no memory written",
+    "Boots only with Dolphin's Sys folder in the harness (its console fonts): before, it stood at a black screen",
+    "The scenario's text: scenario_jp/snr_*.bmg (Shift-JIS BMG) with a script for each scene (scenario/snr_*.bin), both loaded whole; the talk command and where the script has got to found in snaps of the first two pages",
+    "A reader check before the bar, one run from state crb-first-page: the opening pressed through to free control in the room (state crb-room-control); 37 of 38 screens agreeing over 2 scenes (the call and the father share one black dream)",
+    "The way on: the room's door is at its bottom edge, below what the camera shows; outside, the neighbour by the next door talks when walked up to (state crb-neighbour-talk)",
+    "The bar, one run with this script in one harness session: from state crb-first-page, replayed to crb-neighbour-talk and her talk pressed on: every said screen",
+    "What the script said in play agreed with the rows read off 42 of 43 pictures over 3 scenes (a dream on a black ground 31, the room 7, outside the building 5), compared live",
+    "The one that didn't: the first page, said as the run began, had its picture taken after the press, on the next page (as in the check)",
+    "Calls: 68 of a ceiling of 70 (8 for the black screen, 18 to the story and the reader, 12 for the check, 22 to find the way out and the talk, 8 for the bar's run, 3 of them a second load Dolphin refused)"
+  ],
+  "notes": "Read by the script games/gc/GXCJ01.lua: the scenario's message the talk shows, by the scene's script. Who speaks, furigana, choices, menus and battles aren't read."
+}
