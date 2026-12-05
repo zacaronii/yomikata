@@ -4,6 +4,17 @@ What was found in a game that was begun and not taken to its bar, so that it can
 finding it twice. Addresses and codes only: no lines of the games' text, no names. A state's name is one kept in
 the harness's scratch (`states/`), where it may or may not still be.
 
+## Grisaia no Kajitsu (PSP, ULJM06232)
+
+- **Blocked by the core (2026-12-05, 4 of a ceiling of 80):** on its first boot disc 1 installs data and then
+  asks for disc 2; `b` doesn't skip it. `load` with `discs` writes the two discs' playlist in scratch, but PPSSPP's
+  libretro core doesn't open a playlist (the harness's process died inside the load, with nothing said), so it
+  has no way to change the disc, and the install can't be answered.
+- **What's known:** the reader would be a memory one: the entry's hook shows the text in memory as Shift-JIS with
+  half-width katakana standing for hiragana (its remap table is in the entry) and `$t…@` tags; the script is
+  packed on the disc.
+- **Next:** a core or a build of PPSSPP that changes UMDs, or the installed data made some other way; not before.
+
 ## Fire Emblem: Rekka no Ken (Game Boy Advance, AGB-AE7J)
 
 - **One run tried for the bar (2026-12-05, record 61 to 64):** `load` fk-a, `script_try`, `replay` to fk-e (the
