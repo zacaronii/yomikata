@@ -11,6 +11,7 @@ import gzip
 import hashlib
 import io
 import json
+import shutil
 import struct
 import re
 import time
@@ -92,6 +93,11 @@ CORE_SYSTEM = {"dolphin_libretro.so": ("dolphin-emu/Sys/GC", "dolphin-emu/Sys/Ga
 # it, read-only) is refused before the core is started: LRPS2 given none crashes inside its first frame, with
 # nothing said.
 CORE_BIOS = {"pcsx2_libretro.so": ("pcsx2/bios", "pcsx2_bios")}
+# The BIOS a core wants, where it looks for it under the system folder, the file in the library's BIOS folder that is
+# it, and the option that names it (if any). A file missing from the system folder, or the empty one a real one used
+# to be mounted over, is linked from the library's for the load: never copied, the system folder left as it is.
+BIOS_FILES = {"pcsx2_libretro.so": [("pcsx2/bios/ps2-0230a-20080220.bin", "ps2/ps2-0230a-20080220.bin", "pcsx2_bios")],
+              "pcsx_rearmed_libretro.so": [("scph5500.bin", "psx/ps-30j.bin", None)]}  # the Japanese one
 MAX_POKE = 256                  # bytes in one write
 WARM_FRAMES = 30                # frames a core runs from power-on before `load` takes it to a state
 # Cores that load the game on a thread of their own, in the host's time, not the game's: until they have, a frame
@@ -132,6 +138,7 @@ class Roots:
     scratch: Path
     system: Path | None = None      # where a core looks for a BIOS, when it isn't scratch's own system/
     built: Path | None = None       # cores built into the image (patched ones), for a name the cores folder hasn't got
+    bios: Path | None = None        # the library's BIOS folder (read): a core's BIOS is linked from it when needed
 
     def core(self, name: str) -> Path:
         """A core's file: in the cores folder, or else among the image's own built cores (tools/cores)."""
@@ -664,6 +671,7 @@ class Session:
                                "file without `discs`")
         play_path = self._playlist(game_path, listed) if listed else self._unpacked(game_path)
         system_dir = self.roots.system or self.roots.scratch / "system"
+        system_dir, linked, absent = self._with_bios(Path(core).name, system_dir, options)
         missing = [f for f in CORE_SYSTEM.get(Path(core).name, ()) if not (system_dir / f).is_dir()]
         if Path(core).name in CORE_BIOS:
             folder, option = CORE_BIOS[Path(core).name]
@@ -681,6 +689,10 @@ class Session:
         booted = self._boot(platform)
         warned = {"missing": [f"system/{f}: not there (tools/scripts/get-core.sh installs it); a game may stop "
                               "at boot without it" for f in missing]} if missing else {}
+        if linked:
+            warned["bios"] = linked
+        if absent:
+            warned["no_bios"] = absent
         self.game, self.loaded = game, (game, core, platform, dict(options or {}))
         self.route = {"base": "power-on", "moves": []}
         self.core_hash = hashlib.sha256(core_path.read_bytes()).hexdigest()
@@ -721,6 +733,46 @@ class Session:
                                    f"the core's log, nothing at {sign['address']:#x}): see `status` with `core`")
             self.machine.run(1, set(), (0.0, 0.0))
             time.sleep(BOOT_PAUSE)
+
+    def _with_bios(self, core: str, system_dir: Path, options: dict) -> tuple[Path, list, list]:
+        """The system folder to give the core: the one given, or, where it lacks a BIOS the core wants (or has
+        only the empty file a real one used to be mounted over) and the library's BIOS folder has it, a folder in
+        scratch of links to the given one's entries with the BIOS linked in. Also gives what was linked, and
+        what the core wants that neither has."""
+        wanted = BIOS_FILES.get(core, [])
+        need = [(rel, src, option) for rel, src, option in wanted
+                if not ((system_dir / rel).is_file() and (system_dir / rel).stat().st_size > 0)]
+        found = [(rel, self.roots.bios / src, option) for rel, src, option in need
+                 if self.roots.bios is not None and (self.roots.bios / src).is_file()
+                 and (self.roots.bios / src).stat().st_size > 0]
+        absent = [f"system/{rel} (or {src} in the library's BIOS folder)" for rel, src, _ in need
+                  if rel not in {r for r, _, _ in found}]
+        for rel, _, option in found:
+            if option and not options.get(option):
+                options[option] = Path(rel).name
+        if not found:
+            return system_dir, [], absent
+        overlay = self.roots.scratch / "work" / "system"
+        if overlay.is_symlink() or overlay.is_file():
+            overlay.unlink()
+        if overlay.exists():
+            shutil.rmtree(overlay)
+        links = {Path(rel): source for rel, source, _ in found}
+
+        def mirror(real: Path, here: Path, rel: Path) -> None:
+            here.mkdir(parents=True, exist_ok=True)
+            inside = {p.parts[len(rel.parts)] for p in links if p.parts[:len(rel.parts)] == rel.parts}
+            for entry in (real.iterdir() if real.is_dir() else ()):
+                if entry.name not in inside:
+                    (here / entry.name).symlink_to(entry.resolve())
+            for name in inside:
+                if rel / name in links:
+                    (here / name).symlink_to(links[rel / name])
+                else:
+                    mirror(real / name, here / name, rel / name)
+
+        mirror(system_dir, overlay, Path())
+        return overlay, [f"system/{rel}: linked from the library's {source.name}" for rel, source, _ in found], absent
 
     def _playlist(self, first: Path, others: list) -> Path:
         """A playlist (.m3u) in scratch of a game's discs, `first` and then `others` (paths under the library), for

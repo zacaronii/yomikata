@@ -325,6 +325,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--inbox", type=Path, default=Path("/inbox"), help="an inbox's snapshots folder, for readers' savestates (read)")
     p.add_argument("--scratch", type=Path, default=Path("/scratch"), help="states, snaps and the cores' own files (written)")
     p.add_argument("--system", type=Path, help="where a core looks for a BIOS (read; default: system/ under scratch)")
+    p.add_argument("--bios", type=Path, default=Path("/bios"),
+                   help="the library's BIOS folder (read): a BIOS a core wants and the system folder lacks is linked from it")
     p.add_argument("--allow-poke", action="store_true",
                    help="offer the poke tool: writes into the game's memory, to reach a moment (docs/harness.md)")
     p.add_argument("--call-seconds", type=float, default=120.0,
@@ -337,6 +339,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--inbox", type=Path, default=Path("/inbox"), help="an inbox's snapshots folder (read)")
     p.add_argument("--scratch", type=Path, default=Path("/scratch"), help="states, snaps and the record (written)")
     p.add_argument("--system", type=Path, help="where a core looks for a BIOS (read; default: system/ under scratch)")
+    p.add_argument("--bios", type=Path, default=Path("/bios"),
+                   help="the library's BIOS folder (read): a BIOS a core wants and the system folder lacks is linked from it")
     p.add_argument("--out", type=Path, help="a folder for the pictures the tools answer with")
     p.add_argument("--call-seconds", type=float, default=120.0, help="how long one of the plan's calls may run the game (default 120)")
     p = sub.add_parser("calls", help="the harness's record of calls summed by game: calls, runs of the harness, failures, by tool (JSON lines)")
@@ -358,7 +362,8 @@ def main(argv: list[str] | None = None) -> int:
         from .harness import mcp
         from .harness.machine import Machine
         from .harness.session import Roots, Session
-        session = Session(Roots(args.games, args.cores, args.inbox, args.scratch, args.system, built_cores()), Machine)
+        session = Session(Roots(args.games, args.cores, args.inbox, args.scratch, args.system, built_cores(),
+                                args.bios if getattr(args, "bios", None) and args.bios.is_dir() else None), Machine)
         session.call_seconds = max(1.0, args.call_seconds)
         session.allow_poke = args.allow_poke
         mcp.serve(session)
@@ -372,7 +377,8 @@ def main(argv: list[str] | None = None) -> int:
         from .harness import play
         from .harness.machine import Machine
         from .harness.session import HarnessError, Roots, Session
-        session = Session(Roots(args.games, args.cores, args.inbox, args.scratch, args.system, built_cores()), Machine)
+        session = Session(Roots(args.games, args.cores, args.inbox, args.scratch, args.system, built_cores(),
+                                args.bios if getattr(args, "bios", None) and args.bios.is_dir() else None), Machine)
         session.call_seconds = max(1.0, args.call_seconds)
         from .harness.mcp import finish
         try:
