@@ -4943,7 +4943,7 @@ def test_old_tool_names_and_unused_tools_are_gone(session):
             "find_picture", "glyph_pairs", "page_buffer", "poke")
     names = {t["name"] for t in mcp.describe(session)}
     assert not names & set(gone) and {"trend", "vram", "steps", "state_save", "state_load", "walk_to"} <= names
-    assert len(names) <= 42
+    assert len(names) <= 43   # with exits
     for name in gone:
         answer = mcp.call(session, name, {})
         assert answer.get("isError") and "no such tool" in answer["content"][0]["text"], name

@@ -2282,6 +2282,87 @@ class Session:
             machine.frames, self.route, self.reader = frames, json.loads(way), reader
         return {"tried": len(rows), "rows": rows, "frames": machine.frames}
 
+    @tool("Which ways lead out of here: from where the game is, each way is pushed in turn for up to `frames` "
+          "frames, from this same moment each time and off the record, and a way that changes the place is kept as "
+          "a state <prefix>-<way> (the moves to it on its route). The place has changed when `room` (an address) "
+          "changes, or the picture fades to black or white, or it cuts (most of it changes at once). Gives each "
+          "way's outcome and a sheet of where each push ended; the game is left where it was.",
+          ways=("array", "the ways to try: up, down, left, right, up-left, up-right, down-left, down-right "
+                         "(default the four straight ones)", False),
+          stick=("boolean", "push the left stick instead of the d-pad", False),
+          frames=("integer", "frames to push each way at most (default 240)", False),
+          room=("string", "an address, hex, whose value names the place (the most certain sign)", False),
+          room_size=("integer", "its bytes: 1, 2 or 4 (default 1)", False),
+          settle=("integer", "frames run after a change before the state is kept (default 60)", False),
+          prefix=("string", "names the states <prefix>-<way> (default exit)", False))
+    def exits(self, ways: list | None = None, stick: bool = False, frames: int = 240, room: str = "",
+              room_size: int = 1, settle: int = 60, prefix: str = "exit") -> tuple:
+        import numpy as np
+        machine = self._need()
+        dirs = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0), "up-left": (-1, -1),
+                "up-right": (1, -1), "down-left": (-1, 1), "down-right": (1, 1)}
+        ways = list(ways or ["up", "down", "left", "right"])
+        if not ways or any(w not in dirs for w in ways):
+            raise HarnessError(f"ways are: {', '.join(dirs)}")
+        frames, settle = max(1, min(int(frames), 3600)), max(0, min(int(settle), 600))
+        self._name(f"{prefix}-up-left")
+        at = int(room, 16) if room else None
+
+        def place():
+            return self._cell(at, int(room_size)) if at is not None else None
+
+        def light(image):
+            return float(np.asarray(image, dtype=np.float32).mean())
+
+        start, start_frames, start_route = machine.save_state(), machine.frames, json.dumps(self.route)
+        reader, self.reader = self.reader, None
+        rows, shots = [], []
+        try:
+            for way in ways:
+                machine.load_state(start)
+                machine.frames, self.route = start_frames, json.loads(start_route)
+                dx, dy = dirs[way]
+                held = set() if stick else {name for name, d in (("left", -dx), ("right", dx), ("up", -dy),
+                                                                 ("down", dy)) if d > 0}
+                where = (float(dx), float(dy)) if stick else (0.0, 0.0)
+                first, before = place(), machine.picture()
+                bright = light(before)
+                why, pushed = None, 0
+                while pushed < frames and why is None:
+                    step = min(4, frames - pushed)
+                    ran, late = self._advance(step, held, where, [])
+                    pushed += ran
+                    if late:
+                        why = "time"
+                        break
+                    now = machine.picture()
+                    if at is not None and place() != first:
+                        why = "room"
+                    elif bright > 24 and light(now) < 8:
+                        why = "fade"
+                    elif bright < 232 and light(now) > 248:
+                        why = "fade"
+                    elif now.shape == before.shape and np.mean(np.abs(now.astype(np.int16) - before.astype(
+                            np.int16)).max(axis=2) > 64) > 0.85:
+                        why = "cut"
+                    before = now
+                row = {"way": way, "changed": why not in (None, "time"), "frames": pushed}
+                if why == "time":
+                    row["stopped"] = "time"
+                if row["changed"]:
+                    self._advance(settle, set(), (0.0, 0.0), [])
+                    row.update({"how": why, "state": self.state_save(f"{prefix}-{way}")["state"]})
+                    if at is not None:
+                        row["room"] = place()
+                rows.append(row)
+                shots.append((f"{way}{' *' if row['changed'] else ''}", self._picture()))
+                if why == "time":
+                    break
+        finally:
+            machine.load_state(start)
+            machine.frames, self.route, self.reader = start_frames, json.loads(start_route), reader
+        return ("both", {"ways": rows, "frames": machine.frames}, self._png(self._sheet(shots, len(shots), 1.0)))
+
     @tool("Numbers over snaps taken in order, by how they go. `kind` up: whole numbers that only ever go up, by a "
           "little at a time, while a line types and stand still after (a pointer walking the script: give `rest`, "
           "snaps after the typing). even: numbers that go up or down by the same amount from snap to snap (a "
