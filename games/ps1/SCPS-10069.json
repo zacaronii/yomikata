@@ -192,9 +192,16 @@
       }
     }
   ],
-  "status": "auto",
+  "status": "partial",
   "sources": [
-    "yomikata scan 0.2.0 of the disc files: shift_jis 24,112, utf16le 112 characters of prose-like text, 14,108 of them hiragana stored as single bytes"
+    "yomikata scan 0.2.0 of the disc files: shift_jis 24,112, utf16le 112 characters of prose-like text, 14,108 of them hiragana stored as single bytes",
+    "The harness, from the game's file (PCSX ReARMed): the script games/ps1/SCPS-10069.lua, Vol. 3's engine with this game's TOKEN, build words and choice ring (the ring and the two calls also matched offline in the executable against Vol. 3's code)",
+    "Played from power-on (disc 1): Start, Start in the film, Start, the top menu item, past the controls, No at the renaming prompt; then paced on the script (a press once a line is said and snapped, or after 300 frames with nothing said; stopping at a choice or after 15 presses with nothing said)",
+    "The bar, in one session with the final script (choices said with their answers): the way replayed from the first line through two choices (their top answers), then paced on; a save prompt answered No",
+    "What the script said in play agreed with the rows read off 36 of the 37 screens it said, over 3 scenes (the town at night 15 of 15, the hospital 10 of 11, the apartment building 11 of 11), compared live: met by the compare",
+    "Choices among them, read with their answers (records found offline in four choices' snaps); the screen turns the answers round, and their rows were read in its order",
+    "The one that doesn't agree: the save prompt, whose question isn't read (only its answers). Each snap was taken 60 frames after its saying, the next press waiting for it",
+    "Calls: 69 of a ceiling of 72 (by the record): three bar sessions of 8 calls (31 of 37 with choices said only as \"[choice]\"; 34 of 37 with two snaps taken after a press had cleared the line; then this one); 45 went to three earlier sessions on 2026-11-29"
   ],
-  "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are ordinary two-byte Shift-JIS. `cleanup` turns it back."
+  "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are ordinary two-byte Shift-JIS. `cleanup` turns it back. In the harness: a choice is said (channel choice, its answers a row each) when the game's mode says one is up (lib/yarudora_choice.lua), so a run can stop before answering it. Only the narration and the hero's lines are typed and read; the others are only spoken. Disc 1 only."
 }
