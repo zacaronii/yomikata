@@ -5381,3 +5381,33 @@ def test_load_refuses_a_missing_or_empty_ps2_bios(tmp_path):
     s = Session(roots, FakeMachine)
     assert s.load("ps2/Made Up (Japan).iso", "pcsx2_libretro.so", "ps2", options={"pcsx2_bios": "ps2.bin"})["game"]
     s.close()
+
+
+
+def test_load_with_discs_writes_their_playlist_in_scratch_and_keeps_it(tmp_path):
+    """A game of several discs with no playlist in the (read-only) library: `load` with `discs` writes one in scratch,
+    loads it, and keeps the discs with the options, so a load from them again (as a repeat or waypoint does) has it."""
+    for name in ("games/ps1/Made Up", "cores", "inbox", "scratch"):
+        (tmp_path / name).mkdir(parents=True)
+    for n in (1, 2):
+        (tmp_path / f"games/ps1/Made Up/Made Up (Disc {n}).chd").write_bytes(b"not a disc")
+    (tmp_path / "cores/fake_libretro.so").write_bytes(b"not a core")
+    roots = Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch")
+    made = []
+    def machine(*args):
+        made.append(args)
+        return FakeMachine(*args)
+    s = Session(roots, machine)
+    s.load("ps1/Made Up/Made Up (Disc 1).chd", "fake_libretro.so", "ps1", discs=["ps1/Made Up/Made Up (Disc 2).chd"])
+    playlist = made[0][1]
+    assert playlist.suffix == ".m3u" and playlist.is_relative_to(tmp_path / "scratch")
+    assert [Path(line).name for line in playlist.read_text().splitlines()] == ["Made Up (Disc 1).chd", "Made Up (Disc 2).chd"]
+    assert "yomikata_discs" not in made[0][4]                                # the core isn't told of it
+    kept = s.loaded[3]
+    s.close()
+    s = Session(roots, machine)
+    s.load("ps1/Made Up/Made Up (Disc 1).chd", "fake_libretro.so", "ps1", options=kept)
+    assert made[1][1] == playlist
+    with pytest.raises(HarnessError, match="no such disc"):
+        s.load("ps1/Made Up/Made Up (Disc 1).chd", "fake_libretro.so", "ps1", discs=["ps1/Made Up/Disc 3.chd"])
+    s.close()
