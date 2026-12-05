@@ -411,16 +411,20 @@ opening's dialogue).
 
 ## Eiyuu Densetsu: Sora no Kiseki the 3rd (PSP, ULJM05353)
 
-- **Where it stands:** scouted only (7 calls of 8), no script yet. The same engine as FC and SC: its scena are
-  packed and compressed on the disc (data_3rd/map5/*.dat, joutyu.dat), but loaded whole they read as FC's do
-  (an "@FileName" list at the end, the talk commands before each line). From power-on: the title (START is
-  above LOAD), NORMAL, SC's clear data not carried over, then narration and the opening on an airship. State
-  sk3-opening, the captions up just before the first page.
-- **The count:** the opening's loaded event scena (E1100) holds 24 lines, about 22 pages, all on the airship;
-  the next events aren't loaded until it ends. One place before the player's first control, as far as can be
-  seen: not 3 scenes.
-- **Next:** the reader (SC's at this game's places: one find and three page snaps), then a bar run that goes on
-  past the airship, once a walk on ED6's field is proven or the next events are read (Falcom's decompressor).
+- **Where it stands (2026-12-05, 21 of a ceiling of 36, parked at the half line):** the script games/psp/ULJM05353.lua
+  (SC's reader at this game's places, found offline) reads in play. One session from sk3-opening: 41 sayings over
+  the airship's party hall, each matching its picture, speakers too. One place, not three.
+- **The places:** the windows' word 0x08BD5C14 (a pointer to the window's object while a window is up, else 0); the
+  object keeps the page at +0x64 (start) and +0x60 (end) in the line's copy, 0x18 bytes earlier than SC's. The scena
+  word 0x08BFE138 and the names word 0x08C7334C (record 1's name at +34, as SC's). Found by comparing eight snaps with
+  a window up against seven without (`contrast`'s way), then the object between pages.
+- **The way:** from sk3-opening, wait for the first saying (about 3,200 frames of the fly-by and the title), then `a`
+  paced on sayings (`until` a saying, limit 600, `said.after` 60, as SC's bar). The talk in the hall is 39 pages,
+  then a quiet stretch (state sk3r-hall), two more thoughts of the masked gentleman, and a second quiet stretch:
+  his line says the private room is past the deck, so the player likely has control there.
+- **Next:** one session from sk3-opening (the bar must be one run): replay to sk3r-hall with `said`, press on through
+  the two thoughts, then walk across the deck toward the private room (a new place) with a look at each stop, then
+  a third place and snap_lines and compare. About 10 to 12 calls.
 
 ## Tools to build when needed
 

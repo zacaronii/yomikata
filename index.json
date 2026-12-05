@@ -982,7 +982,7 @@
   },
   "ULJM05353": {
    "path": "games/psp/ULJM05353.json",
-   "sha256": "72fa7ca490845b4c28643fb526a7d3960a1b137e0d57844140fda2bc95c098c6",
+   "sha256": "9d95ce7f2194b08f3e54dd61c0d06f15303dfdd846691bf1676be6a71e5d30eb",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "auto"

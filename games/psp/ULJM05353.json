@@ -13,7 +13,8 @@
   "status": "auto",
   "sources": [
     "yomikata scan 0.2.0 of the disc files: shift_jis 135,696, utf16le 8, utf8 9 characters of prose-like text",
-    "The same engine as Sora no Kiseki FC and SC: SC's reader at this game's places, found offline in snaps of the opening's first pages on the airship (the window's object keeps its page 0x18 bytes earlier than SC's); read right on those snaps, not yet in play"
+    "The same engine as Sora no Kiseki FC and SC: SC's reader at this game's places, found offline in snaps of the opening's first pages on the airship (the window's object keeps its page 0x18 bytes earlier than SC's); read right on those snaps",
+    "The harness, one session from the opening's state: 41 sayings in the airship's party hall, each matching its picture by eye (not yet compared; one place, the bar wants three)"
   ],
   "notes": "Read by the script games/psp/ULJM05353.lua, Sora no Kiseki SC's reader at this game's places: the message windows' pages and their speakers. Choices, menus and battles aren't read."
 }
