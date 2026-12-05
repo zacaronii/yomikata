@@ -641,11 +641,23 @@ def test_memories_off_rows_cut_by_their_lengths_and_the_name_plate():
 
 # ---- games/ps1/SLPS-03050.lua ----
 
-def toe_memory(line: bytes = b"", name="", state=3, word=0x0C02131F):
+def toe_end(line: bytes) -> int:
+    """Where the script finds the line's end: the first zero that isn't a code's second byte."""
+    i = 0
+    while i < len(line):
+        b = line[i]
+        if b == 0:
+            return i
+        i += 2 if b in (3, 7) or 0x81 <= b <= 0x9F or 0xE0 <= b <= 0xFC else 1
+    return len(line)
+
+
+def toe_memory(line: bytes = b"", name="", state=3, word=0x0C02131F, typed=None):
+    typed = toe_end(line) if typed is None else typed  # by default typed whole: the cursor at the line's end
     return sparse({0x8002BA74: struct.pack("<I", word), 0x8003D020: struct.pack("<I", 0x0C00CE26),
                    0x8004A060: struct.pack("<I", 0x0C0126DF), 0x801F7878: line + bytes(512 - len(line)),
                    0x800D3686: struct.pack("<H", state), 0x800D367C: struct.pack("<I", 0x801E0000),
-                   0x801E0000: name.encode("cp932") + bytes(8)})
+                   0x800D3678: struct.pack("<I", 0x801F7878 + typed), 0x801E0000: name.encode("cp932") + bytes(8)})
 
 
 def test_tales_of_eternia_a_line_with_codes_whose_second_byte_is_zero():
@@ -666,6 +678,22 @@ def test_tales_of_eternia_a_line_with_codes_whose_second_byte_is_zero():
     with rd.Reader(toe_memory(word=1), platform="ps1", game_id="SLPS-03050") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps1/SLPS-03050.lua"))
+
+
+def test_tales_of_eternia_a_line_is_said_once_typed_whole():
+    sj = lambda s: s.encode("cp932")        # noqa: E731
+    line = sj("みじかいぎょう") + b"\x00"
+    with rd.Reader(toe_memory(), platform="ps1", game_id="SLPS-03050") as r:
+        r.load(bundle(ROOT / "games/ps1/SLPS-03050.lua"), "SLPS-03050.lua")
+        r.take()
+        steps = [toe_memory(line, "だれか", typed=0), toe_memory(line, "だれか", typed=6),
+                 toe_memory(line, "だれか", typed=12), toe_memory(line, "だれか"), toe_memory(line, "だれか", state=2)]
+        seen = []
+        for frame, read in enumerate(steps, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["text"]) for e in r.take("text")]
+        assert seen == [(4, "みじかいぎょう")]
 
 
 # ---- games/psp/NPJH50372.lua ----
