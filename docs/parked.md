@@ -157,6 +157,17 @@ pages, but the next talk is past the mines' fights, further than the calls went.
   - **Next, offline first:** run the reader over the house snaps (and that run's step snaps, if kept) to settle
     it; then the house map's event places from the C4 table, as with the cave. The bar needs 19 more screens; 8
     calls are kept.
+- **The house (2026-12-05, record 367 to 380 of a ceiling of 407).** From `ff-e7`, `events` gives two places
+  still waiting: (66, 35) and (79, 17). Walking toward the first got the hero out of bed at once (she stands by
+  the old man at (63, 28)); right then `a` beside him says nothing. Reaching (66, 35) (the room below, by the
+  fireplace) said nothing and showed no window. Toward (79, 17) the walk stops at (68, 28), and the back door of
+  the upper room, one tile left of there, doesn't let her through with `up`. Nothing was said all stretch.
+- **What that suggests:** the waking talk most likely played in the presses after the scripted battle, unseen
+  (as the note above feared), and the house now waits on something the two places alone don't start. (79, 17)
+  is past the back door.
+- **Next, offline first:** the two places' events in the cartridge (CA + their addresses, as with the cave):
+  what each checks before it runs, and what opens the back door. Then a run from `ff-e6` with pictures every few
+  presses to see whether the waking talk is there and whether the reader says it.
 
 ## Chrono Cross (PlayStation, SLPS-02364)
 
