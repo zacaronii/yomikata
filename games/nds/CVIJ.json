@@ -17,7 +17,8 @@
     "The bar, one run with this script in one harness session: from the title, NEW GAME, the opening pressed on (each press waiting for a saying, or 300 frames), names given, then the first day's street: every said screen",
     "What the script said in play agreed with the rows read off 41 of 45 pictures over 3 scenes (warm-lit rooms 5, a green-lit place 2, the street 38), compared live",
     "The four that didn't are the choices: the script says the question, and the picture shows the answers under it",
-    "Calls: 49 of a ceiling of 80"
+    "Calls: 49 of a ceiling of 80",
+    "After the bar: a choice's answers (their count at +0xA0 of the window's object, their pointers from +0xB0) found in a snap of a choice, said with the question; checked live from state dsv-choice-1, 1 of 1 agreeing (calls 49 to 54)"
   ],
-  "notes": "Read by the script games/nds/CVIJ.lua: the talk window's line and its speaker once a page has typed out, a line of several pages a page at a time. The opening's narration, names put in by tag, choices' answers, menus and battles aren't read."
+  "notes": "Read by the script games/nds/CVIJ.lua: the talk window's line and its speaker once a page has typed out, a line of several pages a page at a time, a choice with its answers. The opening's narration, names put in by tag, which answer the cursor is on, menus and battles aren't read."
 }
