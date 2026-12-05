@@ -4,6 +4,24 @@ What was found in a game that was begun and not taken to its bar, so that it can
 finding it twice. Addresses and codes only: no lines of the games' text, no names. A state's name is one kept in
 the harness's scratch (`states/`), where it may or may not still be.
 
+## Gensou Suikoden II (PlayStation, SLPM-86168)
+
+- **Where it stands (2026-12-05, 38 of a ceiling of 80):** the script (games/ps1/SLPM-86168.lua, unchanged) says
+  the tent's talk in play: 14 sayings, all in the brigade's tent at night (the friend's talk, the sleep prompt,
+  the attack's first lines). One place; the bar wants three.
+- **The way:** power-on, START skips the film; at the title START then **up** (the cursor opens on CONTINUE,
+  which asks for a memory card's save), `a` on NEW GAME; the name entry starts empty: `a` enters あ, `up` wraps
+  to the bottom row, `right` three times to 決定, `a`, then はい; "load the first game's data?" stands on いいえ:
+  `a`. The story opens in the tent (state gs2-camp, gs2-tent); outside is the camp at night (gs2-camp-out).
+  Walking back into the tent brings the friend's prompt with two answers, going out or sleeping (`down`, `a`
+  to sleep);
+  then the night attack (state gs2-attack: the party notice up).
+- **Stuck:** after the attack's lines and the notice, the hero has control in the tent but `down` at the bottom
+  edge doesn't take him out (tried at the left, middle and right of the bottom row). Whether the exit moved, or
+  something in the tent must come first, isn't known.
+- **Next:** a picture after each single step along the tent's bottom edge, and the party's place in memory
+  (two snaps a step apart), to walk out with `walk_to`; then the camp under attack and the flight are new places.
+
 ## Final Fantasy VI (Super Famicom, SFC-0ACC8D36)
 
 Parked at 111 of its 300 calls, resumed and parked again at 153 and at 180, and again at 220 (a stretch of 60,
