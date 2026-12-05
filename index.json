@@ -982,7 +982,7 @@
   },
   "ULJM05353": {
    "path": "games/psp/ULJM05353.json",
-   "sha256": "a7080bab88200c8faecf57633487b5b81a6f2c89ba209295f097ae49c260b5b5",
+   "sha256": "72fa7ca490845b4c28643fb526a7d3960a1b137e0d57844140fda2bc95c098c6",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "auto"
@@ -2547,6 +2547,19 @@
    "reads": "the message window's line once it is up",
    "builds": [
     "ULJM05338"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "ULJM05353": {
+   "path": "scripts/psp/ULJM05353.lua",
+   "sha256": "2ddb0a60060b76edfec8bca32d94697ce58a7a1d774add5920527fc15a66684e",
+   "platform": "psp",
+   "runtime": 1,
+   "title": "英雄伝説 空の軌跡 the 3rd (Eiyuu Densetsu: Sora no Kiseki the 3rd)",
+   "reads": "the message window's page as it stands",
+   "builds": [
+    "ULJM05353"
    ],
    "needs": [],
    "data": {}
