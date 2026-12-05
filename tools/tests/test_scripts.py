@@ -3508,3 +3508,24 @@ def test_devil_survivor_2_reads_as_the_first_game_at_its_own_window_word():
     with rd.Reader(sparse({0x023FFE00: b"D_SURVIVOR\0\0CVIJ"}), platform="nds", game_id="TDVJ") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/nds/TDVJ.lua"))
+
+
+
+def test_devil_survivor_says_a_choice_with_its_answers():
+    def memory(state):
+        w = 0x02301000
+        return sparse({0x023FFE00: b"D_SURVIVOR\0\0CVIJ", 0x02198040: struct.pack("<I", w), w + 0x94: bytes([state]),
+                       w + 0xA0: bytes([2]), w + 0xA8: struct.pack("<I", 0x02246000),
+                       w + 0xAC: struct.pack("<I", 0x02245000), w + 0xB0: struct.pack("<II", 0x02245020, 0x02245030),
+                       0x02245000: "どうする？".encode("cp932") + b"\0", 0x02245020: "いく".encode("cp932") + b"\0",
+                       0x02245030: "やめる".encode("cp932") + b"\0", 0x02246000: "だれか".encode("cp932") + b"\0"})
+    with rd.Reader(memory(4), platform="nds", game_id="CVIJ") as r:
+        r.load(bundle(ROOT / "games/nds/CVIJ.lua"), "CVIJ.lua")
+        r.take()
+        seen = []
+        for frame, read in enumerate([memory(9)] * 10 + [memory(8)] * 12, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["text"]) for e in r.take("text")]
+        # The question once typed, then, the answers up, the question with them as rows once they have stood.
+        assert seen == [(10, "どうする？"), (20, "どうする？\nいく\nやめる")]

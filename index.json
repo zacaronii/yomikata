@@ -157,7 +157,7 @@
   },
   "CVIJ": {
    "path": "games/nds/CVIJ.json",
-   "sha256": "09eee23fc0552a199dd1cf2d09b0ff40f4f38f89f1123c7cec4a842470012842",
+   "sha256": "a8bca2396a26959798fcaa260be75d5ea9fe9599f2821f45cbe28463ed18c4d9",
    "platform": "nds",
    "encoding": "shift_jis",
    "status": "partial"
@@ -924,7 +924,7 @@
   },
   "TDVJ": {
    "path": "games/nds/TDVJ.json",
-   "sha256": "dfffb9161449606b87579738b5d0300944df6a16605ecd5a036de409c311c922",
+   "sha256": "8288f9a32eff1b29033b6df43f2ce999b0c694c0538d96ca72dde1b246118e14",
    "platform": "nds",
    "encoding": "shift_jis",
    "status": "partial"
@@ -1391,7 +1391,7 @@
   },
   "CVIJ": {
    "path": "scripts/nds/CVIJ.lua",
-   "sha256": "b95832ce04559158b82b4cb730e2e719f93a935266b4e08f11c485e6adbea7a5",
+   "sha256": "6394f676fd14209fb729fad7fdfa1f487e059deb7f87e3e19e3bfb18984a8fe8",
    "platform": "nds",
    "runtime": 1,
    "title": "女神異聞録デビルサバイバー (Megami Ibunroku Devil Survivor)",
@@ -2457,7 +2457,7 @@
   },
   "TDVJ": {
    "path": "scripts/nds/TDVJ.lua",
-   "sha256": "d94a5fad39a70fa721e310afac94e85311f6270bee7ad3293b3610fd04a1da2e",
+   "sha256": "13eee5c2dced44fc13052097bc0f5c51dab1eb1ce8bceb49b09a433e02e67561",
    "platform": "nds",
    "runtime": 1,
    "title": "デビルサバイバー2 (Devil Survivor 2)",
