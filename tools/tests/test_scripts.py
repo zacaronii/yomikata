@@ -3465,3 +3465,21 @@ def test_devil_survivor_says_a_typed_page_with_its_rows_and_speaker():
     with rd.Reader(dsv_memory(header=b"D_SURVIVOR\0\0XXXX"), platform="nds", game_id="CVIJ") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/nds/CVIJ.lua"))
+
+
+def test_devil_survivor_says_each_page_of_a_line_of_several():
+    line = "いちまいめ<br>だよ<p>にまいめ<p>さんまいめ"
+    with rd.Reader(dsv_memory(), platform="nds", game_id="CVIJ") as r:
+        r.load(bundle(ROOT / "games/nds/CVIJ.lua"), "CVIJ.lua")
+        r.take()
+        steps = ([dsv_memory(line, "だれか", state=4)] + [dsv_memory(line, "だれか", state=9)] * 10
+                 + [dsv_memory(line, "だれか", state=7)] * 3 + [dsv_memory(line, "だれか", state=9)] * 10
+                 + [dsv_memory(line, "だれか", state=4)] + [dsv_memory(line, "だれか", state=9)] * 10
+                 + [dsv_memory(line, "だれか", state=8)] * 3)
+        seen = []
+        for frame, read in enumerate(steps, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["text"]) for e in r.take("text")]
+        # A page each time the window types out again on the same line; a choice waiting (8) says nothing.
+        assert seen == [(11, "いちまいめ\nだよ"), (24, "にまいめ"), (35, "さんまいめ")]
