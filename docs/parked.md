@@ -168,6 +168,17 @@ message after the opening), n3-station-2 (on the platform after the classmate's 
   Booting from power-on and loading a state both need it. Six calls went to finding that.
 - **Next:** read f011_001's FLD2 for the way to the door, walk out to the park (event 602) and save a state there;
   then one bar run: load n3-first-line, replay to that state, the park's pages, compare (about 8 calls).
+- **Out of the station (2026-12-05, record 119 to 129 of 136).** `explore` from n3-gate-done with the floats at
+  0x002E2230 and 0x002E2238, `grid` 100, `step` 30, `stick`, `to` the door's cell [-38, 8]: reached in one call
+  (72 cells, past the ticket machines). It ran with the harness's `--call-seconds` raised, since PS2 pushes are slow.
+  At the exit stairs (state n3-exit) the "go outside?" field message was said in play. Its yes/no
+  choice (cursor on yes) was not said, the same gap as the opening's choice. Yes leads to the city map (state
+  n3-city), the park the green just north of the station. Stopped there with 7 calls left: the park's pages, two
+  choices and a name entry, snap_lines and compare would have used every one.
+- **Next (about 10 calls):** load n3-city, script_try, the city map's place (`place_find`; whether it is the
+  floats above is not known), walk or explore into the park, a look, the park's pages paced on sayings with a look
+  at each choice and the name entry, snap_lines, then compare with the earlier run's 36 screens (the same script,
+  nocturne-bar 267ac3c).
 
 ## Final Fantasy VI (Super Famicom, SFC-0ACC8D36)
 
