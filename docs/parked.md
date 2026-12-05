@@ -457,6 +457,14 @@ opening's dialogue).
 - **Next:** one session from sk3-opening (the bar must be one run): replay to sk3r-hall with `said`, press on through
   the two thoughts, then walk across the deck toward the private room (a new place) with a look at each stop, then
   a third place and snap_lines and compare. About 10 to 12 calls.
+- **Tried (2026-12-05, record 21 to 29 of 36, stopped):** one session from sk3-opening replayed to sk3r-hall with the
+  script (the 39 pages said again), then the two thoughts and control in the hall (state sk3s-control). `exits` in eight
+  ways, 300 frames each: none leaves the hall. The way down ends at a red carpet with a dark doorway past its right
+  end. Pushes down, then down and right together, then right moved nothing visible; the left stick moved nothing at all
+  (this game takes the d-pad). The hall's door wasn't found; stopped with 7 calls left, too few for two more places
+  and the comparison.
+- **Next:** the hall's exits from the map's data offline (data_3rd's map files, or the scena's door events), or
+  `place_find` with `cursor` and `explore` (it lists doors) from sk3s-control; then one session for the bar.
 
 ## Tools to build when needed
 
