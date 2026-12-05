@@ -266,6 +266,11 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("dds3", help="Atlus's DDS3 discs (Nocturne, Digital Devil Saga): a DDS3.DDT's file tree, or a field pack's (.LB) entries (JSON lines), unpacked into a scratch folder on asking")
     p.add_argument("file", type=Path, help="DDS3.DDT, an .LB pack taken off the disc, or an F2 entry unpacked (FLD2: its nodes and their places)")
     p.add_argument("--extract", type=Path, help="with a pack: a scratch folder to write each entry into, unpacked, as <number>.<tag>")
+    p = sub.add_parser("ed6", help="a Falcom ED6 scena (Sora no Kiseki) as loaded in memory: its tables, triggers (each box and the function it runs) and people (JSON); a function's strings on asking (to look at, never to keep)")
+    p.add_argument("file", type=Path, help="the scena's bytes, or a memory snapshot with --at")
+    p.add_argument("--at", help="with a snapshot: the scena's address (hex)")
+    p.add_argument("--base", default="0x08000000", help="the snapshot's first address (hex; default the PSP's user memory)")
+    p.add_argument("--function", type=int, action="append", default=[], help="print this function's strings; several may be given")
     p = sub.add_parser("garc", help="Game Freak's GARC archives (the RomFS's a/0/0/0 … of Pokémon X and Y): each file listed with its size and packing (JSON lines), taken out, unpacked on asking")
     p.add_argument("file", help="an archive on disk, or with --card the path of one in the card (romfs/a/0/1/2)")
     p.add_argument("--card", type=Path, help="a decrypted 3DS card image to read the archive from")
@@ -747,6 +752,24 @@ def main(argv: list[str] | None = None) -> int:
                     (args.extract / f"{k}.{e.tag or 'bin'}").write_bytes(e.data(data))
         except (OSError, dds3.Dds3Error) as e:
             print(f"dds3: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if args.cmd == "ed6":
+        from . import ed6
+        try:
+            data = args.file.read_bytes()
+            if args.at:
+                data = data[int(args.at, 16) - int(args.base, 16):]
+            scena = ed6.parse(data)
+            print(json.dumps({"map": scena.map_name, "file": scena.file, "tables": scena.tables,
+                              "functions": len(scena.functions)}))
+            for k, t in enumerate(scena.triggers):
+                print(json.dumps({"trigger": k, "corner": t.corner, "other": t.other, "middle": t.middle,
+                                  "off": t.off, "function": t.function}))
+            for n in args.function:
+                print(json.dumps({"function": n, "strings": scena.strings(n)}, ensure_ascii=False))
+        except (OSError, ValueError, ed6.Ed6Error) as e:
+            print(f"ed6: {e}", file=sys.stderr)
             return 1
         return 0
     if args.cmd == "l5":
