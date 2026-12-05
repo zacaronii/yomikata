@@ -255,7 +255,7 @@
   },
   "NPJH50127": {
    "path": "games/psp/NPJH50127.json",
-   "sha256": "f94f00fe5cf420c93d9bbaf5a3f660f28cf02eb1869a1b7506fd0d907136b447",
+   "sha256": "fc7ddf811356b79001d7673979ed2e863ecf20d44609a269fb952ede6e80d75b",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "partial"
@@ -1601,7 +1601,7 @@
   },
   "NPJH50127": {
    "path": "scripts/psp/NPJH50127.lua",
-   "sha256": "a86e64fc65928f3be5ba6858b0f956b74bf66e95f5fbc3fd762cb31ca4ce9123",
+   "sha256": "82e4355f82db28ed90ba671663b3ffd4e85d12e4644428f42de3cca3c14ef610",
    "platform": "psp",
    "runtime": 1,
    "title": "ときめきメモリアル4 (Tokimeki Memorial 4)",

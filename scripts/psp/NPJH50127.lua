@@ -11,11 +11,15 @@
 -- rows split by line feeds. The speaker's name stands at NAME (Shift-JIS, full-width spaces when no one speaks).
 -- A record at TYPING counts the page's characters (+0x10) and how many have been typed (+0x14); the page is whole
 -- on screen once the two are equal. The window shows the name, then the page between 「 and 」. Found in snaps of
--- the prologue's first pages, each typed and just after the press that began the next.
+-- the prologue's first pages, each typed and just after the press that began the next. The name is written with a
+-- copy of its page just after it (NAMED); on short pages it came after the page was typed, so a page waits for its
+-- copy there (up to LATEST frames) before it is said with the name.
 --
 -- Not covered: choices, the calendar and its menus, mails, and the name entry.
 
 local PAGE, NAME, TYPING = 0x0915C3D8, 0x09FBF80C, 0x0919E244
+local NAMED = NAME + 0x20 -- the page the name was written for, a copy beside it
+local LATEST = 60 -- frames to wait for the name's page before saying without it
 local LONGEST = 600
 local STAND = 6 -- frames a typed page stands before it is said
 
@@ -44,7 +48,7 @@ reader.on_frame(function()
         waiting, stood = page, 0
     end
     stood = stood + 1
-    if stood < STAND then
+    if stood < STAND or (stood < LATEST and mem.cstr(NAMED, LONGEST) ~= page) then
         return
     end
     local name = (mem.cstr(NAME, 32) or ""):gsub("\129\64", "") -- full-width spaces: no one speaks
