@@ -792,7 +792,7 @@
   },
   "SLPS-02296": {
    "path": "games/ps1/SLPS-02296.json",
-   "sha256": "2eeeed1fbc811b9407dc10a4031bc7f2c6e0237fe2b70a63710e0850d9cd695c",
+   "sha256": "fe2a4359a3c9830f79e58300f3ab18d37261e8543ca44edae3a7173c04c622b7",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "verified"
