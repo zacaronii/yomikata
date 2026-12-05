@@ -18,11 +18,16 @@
 -- state was seen at 10 with a new line's pointer before its text was drawn, so a page is said once it has stood
 -- typed, on the same line, for STAND frames.
 --
+-- A choice (the state 8) shows the line's last page with its answers under it: the byte at +0xA0 is how many,
+-- and the words from +0xB0 point at each (Shift-JIS, ending in a zero, just after the line). It is said as the
+-- page with the answers as rows under it.
+--
 -- Not read: the opening's narration (drawn without a line in memory), "<cn=XXXX>" names put in (left out),
--- choices, menus and battles.
+-- which answer the cursor is on, menus and battles.
 
 local WINDOW = 0x02198040
 local STATE, NAME, LINE = 0x94, 0xA8, 0xAC
+local CHOOSING, ANSWERS, ANSWER = 8, 0xA0, 0xB0 -- the state while a choice waits; its answers' count; their pointers
 local TYPED = { [9] = true, [10] = true }
 local STAND = 10 -- frames a typed page stands on the same line before it is said
 local LONGEST = 512
@@ -56,6 +61,7 @@ local function shown(raw)
 end
 
 local waiting, stood, page, typed_before = nil, 0, 0, false -- the line, frames typed, its page, last frame's state
+local choosing_before = false
 
 reader.on_state_loaded(function()
     reader.forget()
@@ -76,7 +82,12 @@ reader.on_frame(function()
     if line ~= waiting then
         waiting, stood, page, typed_before = line, 0, 0, false
     end
-    local typed = TYPED[mem.u8(window + STATE)] == true
+    local state = mem.u8(window + STATE)
+    local typed = TYPED[state] == true or state == CHOOSING
+    if state == CHOOSING and not choosing_before then
+        stood = 0 -- the answers come up on a page already typed: let them stand too
+    end
+    choosing_before = state == CHOOSING
     if typed and not typed_before then
         page, stood = page + 1, 0 -- typed out again on the same line: its next page
     end
@@ -93,8 +104,17 @@ reader.on_frame(function()
     local pages = pages_of(raw)
     local at = math.min(page, #pages)
     local text_of = pages[at] or ""
+    if state == CHOOSING then
+        at, text_of = #pages .. "?", pages[#pages] or ""
+        for k = 0, math.min(mem.u8(window + ANSWERS) or 0, 8) - 1 do
+            local answer = mem.u32(window + ANSWER + 4 * k)
+            if in_ram(answer) then
+                text_of = text_of .. "<br>" .. (mem.cstr(answer, 64) or "")
+            end
+        end
+    end
     local speaker = in_ram(name) and (mem.cstr(name, 32) or "") or ""
-    if text_of ~= "" and reader.changed("line", string.format("%08X:%d", line, at) .. raw) then
+    if text_of ~= "" and reader.changed("line", string.format("%08X:%s", line, at) .. raw) then
         reader.emit{ text = text.sjis(shown(text_of)), speaker = text.sjis(speaker), id = text.hash(raw .. at) }
     end
 end)
