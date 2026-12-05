@@ -2348,11 +2348,11 @@
   },
   "SLPS-02296": {
    "path": "scripts/ps1/SLPS-02296.lua",
-   "sha256": "269a096d7e504a8c0cd1c9006b69e1e3cb0bf73d7ce872bb6b9c6c8ff5191913",
+   "sha256": "75fa00706db7ba119da4c8f5d83fa0346d1647e2a9bb5df9fbf88a58e67677d6",
    "platform": "ps1",
    "runtime": 1,
    "title": "メモリーズオフ (Memories Off)",
-   "reads": "the message window's three rows and the speaker's name",
+   "reads": "the message window's three rows and the speaker's name, once the page has typed out",
    "builds": [
     "e1db7cdd3b84deab40fe330d4d98451f52faf589"
    ],
