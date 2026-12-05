@@ -196,6 +196,16 @@ message after the opening), n3-station-2 (on the platform after the classmate's 
   (-7200, -100, -2750), `01d_04` (-10450, -100, -4200), `01d_06` (-9000, -100, -5650), `01d_07` (-5400, -100, -5650).
   Not yet known: which entrance on the city map and which rooms lead to room 006 (the field's warp table, F015.WAP,
   or the script's door procedures).
+- **The way in (F015.WAP, offline):** the warp table's first block is the field's entrances from outside, 0x64 bytes
+  each (the room as a word, then the place to arrive at): entrance 0 room 17, 1 room 2, 2 room 5, 3 room 9, 4 room
+  12, **5 room 6 at `01pos_12` (-4200, 0, 805)**, 6 room 0, 7 room 1, 8 room 0. Entrance 5 puts the party on event
+  602's node. Door records follow (the door's node, its model, the room it leads to, the place to arrive at); doors
+  into room 6 come from several rooms. `006_01eve_04` runs event 602 behind a check of story flag 1105, and
+  `006_start` checks flag 1088. Which city-map spot uses entrance 5 isn't known (the city map's own data wasn't
+  found); the west gate gave "nobody here". The east gate, the park's other red mark, is the first thing to try.
+- **The reader's field windows:** no snap holds the missed message ("nobody here") or the unsaid yes/no choice (those
+  steps took pictures, not snaps), so the fix can't be checked offline. In the next session, a snap while each
+  stands, then the fix, before the bar run.
 
 ## Final Fantasy VI (Super Famicom, SFC-0ACC8D36)
 
