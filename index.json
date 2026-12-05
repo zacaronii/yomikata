@@ -155,6 +155,13 @@
    "encoding": "utf16le",
    "status": "partial"
   },
+  "CVIJ": {
+   "path": "games/nds/CVIJ.json",
+   "sha256": "09eee23fc0552a199dd1cf2d09b0ff40f4f38f89f1123c7cec4a842470012842",
+   "platform": "nds",
+   "encoding": "shift_jis",
+   "status": "partial"
+  },
   "FC-20CC079D": {
    "path": "games/fc/FC-20CC079D.json",
    "sha256": "eaeec44b4af93659063fdd9d3f876f7e9696874deb7304f40466ca11f6302231",
@@ -1371,6 +1378,19 @@
    "reads": "the talk window's page once it has stood",
    "builds": [
     "6c975a16"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "CVIJ": {
+   "path": "scripts/nds/CVIJ.lua",
+   "sha256": "b95832ce04559158b82b4cb730e2e719f93a935266b4e08f11c485e6adbea7a5",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "女神異聞録デビルサバイバー (Megami Ibunroku Devil Survivor)",
+   "reads": "the talk window's line and its speaker once the page has typed out",
+   "builds": [
+    "98d36fbf"
    ],
    "needs": [],
    "data": {}

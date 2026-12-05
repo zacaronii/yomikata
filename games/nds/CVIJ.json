@@ -1,0 +1,23 @@
+{
+  "id": "CVIJ",
+  "platform": "nds",
+  "title": "女神異聞録デビルサバイバー",
+  "title_romaji": "Megami Ibunroku Devil Survivor",
+  "versions": [
+    {
+      "header_crc32": "98d36fbf"
+    }
+  ],
+  "encoding": "shift_jis",
+  "status": "partial",
+  "sources": [
+    "The harness alone, from the game's file: no reader's snapshots, no memory written; the DS core is melonDS DS",
+    "The scene's lines found whole in main memory as Shift-JIS; the talk window's object (by a word at a fixed place), its state, speaker and line found in snaps of the opening's talk, typing and typed, after the window closed, and on the first day's lines of several pages",
+    "Two runs before the bar found what the first script missed: the first day's typed state is 9 where the opening's is 10, a line may hold several pages split by <p>, and timed presses had snapped pages half drawn (both fixed with tests; presses now wait for each saying)",
+    "The bar, one run with this script in one harness session: from the title, NEW GAME, the opening pressed on (each press waiting for a saying, or 300 frames), names given, then the first day's street: every said screen",
+    "What the script said in play agreed with the rows read off 41 of 45 pictures over 3 scenes (warm-lit rooms 5, a green-lit place 2, the street 38), compared live",
+    "The four that didn't are the choices: the script says the question, and the picture shows the answers under it",
+    "Calls: 49 of a ceiling of 80"
+  ],
+  "notes": "Read by the script games/nds/CVIJ.lua: the talk window's line and its speaker once a page has typed out, a line of several pages a page at a time. The opening's narration, names put in by tag, choices' answers, menus and battles aren't read."
+}

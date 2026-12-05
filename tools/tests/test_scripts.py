@@ -3442,3 +3442,53 @@ def test_custom_robo_says_the_message_the_scripts_talk_shows():
     with rd.Reader(crb_memory(0x28, version=1), platform="gc", game_id="GXCJ01") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/gc/GXCJ01.lua"))
+
+
+# ---- games/nds/CVIJ.lua ----
+
+def dsv_memory(line: str = "", name: str = "", state: int = 10, window: int = 0x02301000, header=b"D_SURVIVOR\0\0CVIJ"):
+    parts = {0x023FFE00: header, 0x02198040: struct.pack("<I", window if line else 0)}
+    if line:
+        parts.update({window + 0x94: bytes([state]), window + 0xA8: struct.pack("<I", 0x02246000),
+                      window + 0xAC: struct.pack("<I", 0x02245000),
+                      0x02245000: line.encode("cp932") + b"\0", 0x02246000: name.encode("cp932") + b"\0"})
+    return sparse(parts)
+
+
+def test_devil_survivor_says_a_typed_page_with_its_rows_and_speaker():
+    line = "きょうは<c=09>あめ<c=FF>だね。<br>そうだね、<cn=000D>！"
+    with rd.Reader(dsv_memory(), platform="nds", game_id="CVIJ") as r:
+        r.load(bundle(ROOT / "games/nds/CVIJ.lua"), "CVIJ.lua")
+        r.take()
+        steps = ([dsv_memory(line, "だれか", state=4), dsv_memory(line, "だれか", state=7)]
+                 + [dsv_memory(line, "だれか")] * 3 + [dsv_memory(line, "だれか", state=4)]   # 10 for a moment
+                 + [dsv_memory(line, "だれか")] * 12 + [dsv_memory()] + [dsv_memory(line, "だれか")] * 10)
+        seen = []
+        for frame, read in enumerate(steps, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["speaker"], e["text"]) for e in r.take("text")]
+        # Said once it has stood typed for ten frames (not in a moment at 10, nor while it types), not again while
+        # it stands, and again after the window has closed and come back.
+        assert seen == [(16, "だれか", "きょうはあめだね。\nそうだね、！"), (29, "だれか", "きょうはあめだね。\nそうだね、！")]
+    with rd.Reader(dsv_memory(header=b"D_SURVIVOR\0\0XXXX"), platform="nds", game_id="CVIJ") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/nds/CVIJ.lua"))
+
+
+def test_devil_survivor_says_each_page_of_a_line_of_several():
+    line = "いちまいめ<br>だよ<p>にまいめ<p>さんまいめ"
+    with rd.Reader(dsv_memory(), platform="nds", game_id="CVIJ") as r:
+        r.load(bundle(ROOT / "games/nds/CVIJ.lua"), "CVIJ.lua")
+        r.take()
+        steps = ([dsv_memory(line, "だれか", state=4)] + [dsv_memory(line, "だれか", state=9)] * 10
+                 + [dsv_memory(line, "だれか", state=7)] * 3 + [dsv_memory(line, "だれか", state=9)] * 10
+                 + [dsv_memory(line, "だれか", state=4)] + [dsv_memory(line, "だれか", state=9)] * 10
+                 + [dsv_memory(line, "だれか", state=8)] * 3)
+        seen = []
+        for frame, read in enumerate(steps, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["text"]) for e in r.take("text")]
+        # A page each time the window types out again on the same line; a choice waiting (8) says nothing.
+        assert seen == [(11, "いちまいめ\nだよ"), (24, "にまいめ"), (35, "さんまいめ")]
