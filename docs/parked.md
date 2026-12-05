@@ -51,6 +51,8 @@ the harness's scratch (`states/`), where it may or may not still be.
   brings the same choice. `right` doesn't move; `down` walks away from the gate.
 - **Next:** what the gate scene waits for: perhaps a press at the gate itself, or a walk along the fence with a
   picture every step. States: mls-title, mls-walk-1, mls-walk-2, mls-title-card, mls-gate.
+- **With `exits` (2026-12-05, 29 to 31):** from mls-gate every way ends at the building's door and none changes the
+  place: the gate isn't a way out to find but the story's choice, which comes again at the door with `a`.
 
 ## Gensou Suikoden II (PlayStation, SLPM-86168)
 
@@ -69,6 +71,14 @@ the harness's scratch (`states/`), where it may or may not still be.
   something in the tent must come first, isn't known.
 - **Next:** a picture after each single step along the tent's bottom edge, and the party's place in memory
   (two snaps a step apart), to walk out with `walk_to`; then the camp under attack and the flight are new places.
+- **With `exits` (2026-12-05, record 40 to 58):** from gs2-attack (after the notice is closed) no way out from where
+  the hero stands, nor from the bottom edge left of the table; one step right along the bottom and then down
+  fades out (state gs3-exitc-down: 7 calls, where pushes by hand had found nothing in 10). Outside, the burning
+  camp: five pages of the captain and the friend (to flee by the east forest to the mountain path), then control
+  (state gs3-camp-fire). The camp scrolls, so no way changes the place within 900 frames; east a fire and a tree
+  stand in the way, and from a little further up the way east reaches a soldier of the camp, whose one line comes
+  again at each press. Sayings in all: 14 in the tent, 5 at the burning camp.
+- **Next:** a walk round the camp to its east edge (the party's place in memory and `walk_to`), not more pushes.
 
 ## Shin Megami Tensei III: Nocturne (PlayStation 2, SLPM-65242)
 
