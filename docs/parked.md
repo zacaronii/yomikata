@@ -467,6 +467,20 @@ opening's dialogue).
 - **Next:** the hall's exits from the map's data offline (data_3rd's map files, or the scena's door events), or
   `place_find` with `cursor` and `explore` (it lists doors) from sk3s-control; then one session for the bar.
 
+- **The way out, found offline (2026-12-05, no calls; `yomikata ed6`, branch ed6-scena):** the scena loaded in the hall
+  is the airship's event map E1110, one map for all its rooms (so `exits` sees no change). The party guests stand
+  around x 0, z -10000 to 22000 (the host at the stage, z about 21500). No trigger borders the hall. Trigger 1, a box
+  x -5500 to 6000 at z about -101500, runs a story scene: guards say no one passes, and likely a fight. Trigger 0,
+  z about -141500, runs a function with no text (probably the stairs to the top floor and the private room).
+  Triggers 4 and 5 say "not the way to the venue"; the hall's own two are switched off (flag 64).
+- **Then (record 29 to 32 of 40, stopped):** one session replayed to sk3s-control with the script, then `place_find`
+  with `kind` s32 (pushes of 20 frames on the d-pad): no position, only counters moving by 1 or 2. Either the party's
+  place isn't kept as 32-bit integers, or so short a push doesn't move it (the earlier walks moved nothing visible
+  either). Stopped with 8 calls left: too few for the walk, the guards' scene, a likely fight, a third place and the
+  comparison.
+- **Next:** the party's place offline, from the actors in snaps taken a long walk apart (the hero's object near the
+  people's list), or `place_find` with floats and longer pushes (60 frames); then `explore` to trigger 1's middle.
+
 ## My Merry May with be (PSP, ULJM05603)
 
 Parked at 14 of 26 calls (record), with the reader nearly done: games/psp/ULJM05603.lua on the branch parked-mmw
