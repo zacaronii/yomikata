@@ -198,8 +198,8 @@
     "The harness, from the game's file (PCSX ReARMed): the script games/ps1/SCPS-10069.lua, Vol. 3's engine with this game's TOKEN, build words and choice ring (the ring and the two calls also matched offline in the executable against Vol. 3's code)",
     "Played from power-on (disc 1): Start, Start in the film, Start, the top menu item, past the controls, No at the renaming prompt; then paced on the script (a press each 300 frames, stopping at a choice or after 15 presses with nothing said)",
     "The bar, in one session with the final script: the way replayed from the first line through two choices (their top answers), then paced on; a save prompt answered No",
-    "What the script said in play agreed with the rows read off 31 of 31 pictures, over 3 scenes (the town at night 15, the hospital 10, an apartment 6), compared live",
-    "Left out: three choices (said as \"[choice]\", answers unread) and two lines said less than 60 frames before the next press, whose snaps came after the press had cleared them",
+    "What the script said in play agreed with the rows read off 31 of the 37 screens it said, over 3 scenes (the town at night 15, the hospital 10, an apartment 6), compared live",
+    "The 6 that don't agree: 4 choice screens (one of them the save prompt), said only as \"[choice]\" with their answers unread; and 2 lines said less than 60 frames before the next press, whose snaps came after the press had cleared them",
     "Calls: 53 of a ceiling of 58 (by the record), the bar's session 8 of them; 45 went to three earlier sessions on 2026-11-29"
   ],
   "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are ordinary two-byte Shift-JIS. `cleanup` turns it back. In the harness: a choice is said (channel choice, as \"[choice]\", its answers unread) from the game's mode (lib/yarudora_choice.lua), so a run can stop before answering it. Only the narration and the hero's lines are typed and read; the others are only spoken. Disc 1 only."

@@ -356,14 +356,14 @@
   },
   "SCPS-10069": {
    "path": "games/ps1/SCPS-10069.json",
-   "sha256": "e306f051f4aaeb3109583a1ad5d33c61eac840a5fd127ec0f2fb7b589d1d4676",
+   "sha256": "12bd9f62b5beab9e877e35b1f3fc678f866fff017068ee10eb037033f61edffd",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial"
   },
   "SCPS-10070": {
    "path": "games/ps1/SCPS-10069.json",
-   "sha256": "e306f051f4aaeb3109583a1ad5d33c61eac840a5fd127ec0f2fb7b589d1d4676",
+   "sha256": "12bd9f62b5beab9e877e35b1f3fc678f866fff017068ee10eb037033f61edffd",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial",
