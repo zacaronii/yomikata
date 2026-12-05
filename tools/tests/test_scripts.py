@@ -3537,3 +3537,24 @@ def test_tokimeki_memorial_4_waits_for_the_name_of_a_short_page():
             r.frame(frame)
             seen += [(frame, e["speaker"], e["text"]) for e in r.take("text")]
         assert seen == [(11, "だれか", "だれか「へえ」")]
+
+
+
+def test_tokimeki_memorial_4_takes_the_name_from_the_log_of_pages():
+    page = "ほんとだ。"
+    log = b"\0" * 0x140 + "だれか".encode("cp932") + b"\0" * (0x20 - 6) + page.encode("cp932") + b"\0"
+    log += b"\0" * (0x20000 - len(log))
+    memory = lambda: sparse({0x08804100: struct.pack("<I", 0x03200008), 0x08900000: struct.pack("<I", 0x8C430004),   # noqa: E731
+                             0x08850270: struct.pack("<I", 0x27BDFE60), 0x0915C3D8: page.encode("cp932") + b"\0",
+                             0x09FBF80C: b"\xff\x00", 0x09FBF82C: b"\xff\x00", 0x0919E254: struct.pack("<II", 5, 5),
+                             0x091A0000: log})
+    with rd.Reader(memory(), platform="psp", game_id="NPJH50127") as r:
+        r.load(bundle(ROOT / "games/psp/NPJH50127.lua"), "NPJH50127.lua")
+        r.take()
+        seen = []
+        for frame in range(1, 70):
+            r.read = memory()
+            r.frame(frame)
+            seen += [(e["speaker"], e["text"]) for e in r.take("text")]
+        # The name's own place holds something else: the page's copy in the log has its speaker before it.
+        assert seen == [("だれか", "だれか「ほんとだ。」")]

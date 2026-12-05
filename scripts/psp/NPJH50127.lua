@@ -13,13 +13,16 @@
 -- on screen once the two are equal. The window shows the name, then the page between 「 and 」. Found in snaps of
 -- the prologue's first pages, each typed and just after the press that began the next. The name is written with a
 -- copy of its page just after it (NAMED); on short pages it came after the page was typed, so a page waits for its
--- copy there (up to LATEST frames) before it is said with the name.
+-- copy there (up to LATEST frames) before it is said with the name. Later scenes leave that place alone; there the
+-- name is taken from the log of pages shown (LOG), where each page stands 0x20 bytes after its speaker's name: the
+-- last copy of the page there. Found in snaps of the first day's short pages, said without their names before.
 --
 -- Not covered: choices, the calendar and its menus, mails, and the name entry.
 
 local PAGE, NAME, TYPING = 0x0915C3D8, 0x09FBF80C, 0x0919E244
 local NAMED = NAME + 0x20 -- the page the name was written for, a copy beside it
 local LATEST = 60 -- frames to wait for the name's page before saying without it
+local LOG, LOG_SIZE = 0x091A0000, 0x20000 -- the pages shown so far, each with its speaker's name 0x20 bytes before
 local LONGEST = 600
 local STAND = 6 -- frames a typed page stands before it is said
 
@@ -51,7 +54,21 @@ reader.on_frame(function()
     if stood < STAND or (stood < LATEST and mem.cstr(NAMED, LONGEST) ~= page) then
         return
     end
-    local name = (mem.cstr(NAME, 32) or ""):gsub("\129\64", "") -- full-width spaces: no one speaks
+    local name = mem.cstr(NAME, 32) or ""
+    if mem.cstr(NAMED, LONGEST) ~= page then
+        local log, at, from = mem.read(LOG, LOG_SIZE) or "", nil, 1
+        while true do
+            local found = log:find(page, from, true)
+            if not found then
+                break
+            end
+            at, from = found, found + 1
+        end
+        name = at and at > 0x20 and log:sub(at - 0x20, at - 1):match("^[^%z]*") or ""
+    end
+    if name:gsub("\129\64", "") == "" then
+        name = "" -- only full-width spaces: no one speaks (a name keeps the spaces inside it)
+    end
     if reader.changed("page", page) then
         reader.emit{ text = text.sjis(name .. "\129\117" .. page .. "\129\118"), speaker = text.sjis(name),
                      id = text.hash(page) }
