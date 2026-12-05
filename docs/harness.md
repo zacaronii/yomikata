@@ -92,7 +92,8 @@ Before asking for a new tool, find the wall here: most already have one.
 
 - **Begin:** `identify` the file, `load` it (with a state when there is one), set `budget` once. `status` when
   unsure what is loaded or what the core says.
-- **Before playing:** look offline first. The CLIs (`ctr`, `l5`, `garc`, `nitro`, `rom-font`, `getsnap`, `ed6` for a Falcom scena's triggers) and the
+- **Before playing:** look offline first. The CLIs (`ctr`, `l5`, `garc`, `nitro`, `rom-font`, `getsnap`, `ed6` for a
+  Falcom scena's triggers, `dds3` for Atlus's DDS3 discs and field packs) and the
   game's own tables (a map's triggers, its people, its exits) cost no calls. Find where a scene starts in the
   data before walking to it.
 - **Play:**

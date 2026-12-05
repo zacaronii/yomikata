@@ -263,6 +263,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--extract", type=Path, help="a scratch folder to write the archive's files into, by their paths")
     p.add_argument("--script", help="the path of a script in the archive (or, for a script on disk, any) to list instruction by instruction")
     p.add_argument("--functions", action="append", default=[], help="with --script: only the functions whose names match (fnmatch: plc_case_*)")
+    p = sub.add_parser("dds3", help="Atlus's DDS3 discs (Nocturne, Digital Devil Saga): a DDS3.DDT's file tree, or a field pack's (.LB) entries (JSON lines), unpacked into a scratch folder on asking")
+    p.add_argument("file", type=Path, help="DDS3.DDT, an .LB pack taken off the disc, or an F2 entry unpacked (FLD2: its nodes and their places)")
+    p.add_argument("--extract", type=Path, help="with a pack: a scratch folder to write each entry into, unpacked, as <number>.<tag>")
     p = sub.add_parser("ed6", help="a Falcom ED6 scena (Sora no Kiseki) as loaded in memory: its tables, triggers (each box and the function it runs) and people (JSON); a function's strings on asking (to look at, never to keep)")
     p.add_argument("file", type=Path, help="the scena's bytes, or a memory snapshot with --at")
     p.add_argument("--at", help="with a snapshot: the scena's address (hex)")
@@ -727,6 +730,28 @@ def main(argv: list[str] | None = None) -> int:
                         out.write_bytes(card.read(f))
         except (OSError, ctr.CtrError) as e:
             print(f"ctr: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if args.cmd == "dds3":
+        from . import dds3
+        try:
+            data = args.file.read_bytes()
+            if data[4:8] == b"FLD2":
+                for n in dds3.nodes(data):
+                    print(json.dumps({"node": n.name, "place": [round(v, 1) for v in n.place]}))
+                return 0
+            if args.file.name.upper().endswith(".DDT"):
+                for path, sector, size in dds3.tree(data):
+                    print(json.dumps({"path": path, "sector": sector, "size": size}))
+                return 0
+            for k, e in enumerate(dds3.entries(data)):
+                print(json.dumps({"entry": k, "tag": e.tag, "kind": e.kind, "index": e.index, "packed": e.packed,
+                                  "size": e.size, "unpacked": e.unpacked}))
+                if args.extract:
+                    args.extract.mkdir(parents=True, exist_ok=True)
+                    (args.extract / f"{k}.{e.tag or 'bin'}").write_bytes(e.data(data))
+        except (OSError, dds3.Dds3Error) as e:
+            print(f"dds3: {e}", file=sys.stderr)
             return 1
         return 0
     if args.cmd == "ed6":
