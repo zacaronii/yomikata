@@ -617,7 +617,8 @@ def test_memories_off_2nd_rows_name_and_a_choice():
 
 # ---- games/ps1/SLPS-02296.lua ----
 
-def mo_memory(rows=(), lengths=(), name="", named=0, shown=1, word=0x0C006A04):
+def mo_memory(rows=(), lengths=(), name="", named=0, shown=1, word=0x0C006A04, typed=None):
+    typed = 23 * len([n for n in lengths if n]) if typed is None else typed   # by default typed whole
     block = bytearray(57 * 3)
     for i, row in enumerate(rows):
         raw = row.encode("cp932")
@@ -625,7 +626,23 @@ def mo_memory(rows=(), lengths=(), name="", named=0, shown=1, word=0x0C006A04):
     return sparse({0x800244F4: struct.pack("<I", word), 0x8003B314: struct.pack("<I", 0x0C00FEB1),
                    0x8004AC04: struct.pack("<I", 0x0C012CB3), 0x800F6018: bytes(block),
                    0x800F7220: bytes(list(lengths) + [0] * (3 - len(lengths))), 0x80074BA2: bytes([shown]),
-                   0x800F3750: name.encode("cp932") + bytes(16), 0x8007253D: bytes([named])})
+                   0x800F3750: name.encode("cp932") + bytes(16), 0x8007253D: bytes([named]),
+                   0x80074C64: struct.pack("<H", typed)})
+
+
+def test_memories_off_says_a_page_once_typed():
+    with rd.Reader(mo_memory(), platform="ps1", game_id="SLPS-02296") as r:
+        r.load(bundle(ROOT / "games/ps1/SLPS-02296.lua"), "SLPS-02296.lua")
+        r.take()
+        steps = [mo_memory(["あいうえおか", "きく"], [6, 2], typed=3), mo_memory(["あいうえおか", "きく"], [6, 2], typed=24),
+                 mo_memory(["あいうえおか", "きく"], [6, 2])]
+        seen = []
+        for frame, read in enumerate(steps, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["text"]) for e in r.take("text")]
+        # Typed into its second row (24 of 46 cells) is still typing; said once both rows are typed.
+        assert seen == [(3, "あいうえおか\nきく")]
 
 
 def test_memories_off_rows_cut_by_their_lengths_and_the_name_plate():
