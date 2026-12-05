@@ -1,0 +1,18 @@
+{
+  "id": "TDVJ",
+  "platform": "nds",
+  "title": "デビルサバイバー2",
+  "title_romaji": "Devil Survivor 2",
+  "versions": [
+    {
+      "header_crc32": "a03bf74a"
+    }
+  ],
+  "encoding": "shift_jis",
+  "status": "partial",
+  "sources": [
+    "The harness alone, from the game's file: no reader's snapshots, no memory written; the DS core is melonDS DS",
+    "The first game's engine: the same tags in the card's lines (<br>, <p>), and the talk window's object found in snaps of the opening's first pages at a word of its own, with its state, speaker and line at the first game's places"
+  ],
+  "notes": "Read by the script games/nds/TDVJ.lua: the talk window's line and its speaker once a page has typed out, a line of several pages a page at a time. Choices' answers, names put in by tag, menus and battles aren't read."
+}
