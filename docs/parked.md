@@ -4,6 +4,17 @@ What was found in a game that was begun and not taken to its bar, so that it can
 finding it twice. Addresses and codes only: no lines of the games' text, no names. A state's name is one kept in
 the harness's scratch (`states/`), where it may or may not still be.
 
+## Policenauts (PlayStation, SLPS-00215)
+
+- **Looked at again (2026-12-05, 2 of a ceiling of 80):** state pn-4 (34,719 frames from power-on on disc 1's
+  file, the playlist's first disc) stands in the first room: a desk under the command cursor. The story goes on
+  by pointing at things, each a page of comment in the same room, and which of them leads on isn't known. Parked
+  at once rather than hunted for, as a game led by its hotspots. The script reads the room's pages (16 checked
+  before).
+- **Boot:** the console's Japanese BIOS mounted read-only (the core's own stands black for Memories Off).
+- **Next:** the room's hotspots from the scene's block (its program lists what each spot starts), then the one
+  that leads out, before any more calls.
+
 ## Moonlight Syndrome (PlayStation, SLPS-01001)
 
 - **Where it stands (2026-12-05, 27 of a ceiling of 80):** the script (games/ps1/SLPS-01001.lua, unchanged) says
