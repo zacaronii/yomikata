@@ -189,6 +189,23 @@ message after the opening), n3-station-2 (on the platform after the classmate's 
 - **Next:** find event 602's trigger offline (the park's field and its rooms in DDS3, as for the station's door)
   before any call. Then fix the reader for the city's field windows, checked on a snap of that message, before a
   bar run from n3-first-line.
+- **Event 602's trigger, found offline (2026-12-05, no calls; `yomikata dds3`, branch dds3-lb):** the field script
+  f015.bf's procedure `006_01eve_04` pushes 602 before its call, so the scene is run from field f015 (the park: its
+  script also holds the "nobody here" message), room 006, node `01eve_04`, at (-4200, -100, 850) in the room's FLD2
+  numbers, its place to stand `01pos_04` at (-4200, 0, 650). Room 006's doors: `01d_01` (1487, -100, 0), `01d_02`
+  (-7200, -100, -2750), `01d_04` (-10450, -100, -4200), `01d_06` (-9000, -100, -5650), `01d_07` (-5400, -100, -5650).
+  Not yet known: which entrance on the city map and which rooms lead to room 006 (the field's warp table, F015.WAP,
+  or the script's door procedures).
+- **The way in (F015.WAP, offline):** the warp table's first block is the field's entrances from outside, 0x64 bytes
+  each (the room as a word, then the place to arrive at): entrance 0 room 17, 1 room 2, 2 room 5, 3 room 9, 4 room
+  12, **5 room 6 at `01pos_12` (-4200, 0, 805)**, 6 room 0, 7 room 1, 8 room 0. Entrance 5 puts the party on event
+  602's node. Door records follow (the door's node, its model, the room it leads to, the place to arrive at); doors
+  into room 6 come from several rooms. `006_01eve_04` runs event 602 behind a check of story flag 1105, and
+  `006_start` checks flag 1088. Which city-map spot uses entrance 5 isn't known (the city map's own data wasn't
+  found); the west gate gave "nobody here". The east gate, the park's other red mark, is the first thing to try.
+- **The reader's field windows:** no snap holds the missed message ("nobody here") or the unsaid yes/no choice (those
+  steps took pictures, not snaps), so the fix can't be checked offline. In the next session, a snap while each
+  stands, then the fix, before the bar run.
 
 ## Final Fantasy VI (Super Famicom, SFC-0ACC8D36)
 
@@ -443,16 +460,88 @@ opening's dialogue).
 
 ## Eiyuu Densetsu: Sora no Kiseki the 3rd (PSP, ULJM05353)
 
-- **Where it stands:** scouted only (7 calls of 8), no script yet. The same engine as FC and SC: its scena are
-  packed and compressed on the disc (data_3rd/map5/*.dat, joutyu.dat), but loaded whole they read as FC's do
-  (an "@FileName" list at the end, the talk commands before each line). From power-on: the title (START is
-  above LOAD), NORMAL, SC's clear data not carried over, then narration and the opening on an airship. State
-  sk3-opening, the captions up just before the first page.
-- **The count:** the opening's loaded event scena (E1100) holds 24 lines, about 22 pages, all on the airship;
-  the next events aren't loaded until it ends. One place before the player's first control, as far as can be
-  seen: not 3 scenes.
-- **Next:** the reader (SC's at this game's places: one find and three page snaps), then a bar run that goes on
-  past the airship, once a walk on ED6's field is proven or the next events are read (Falcom's decompressor).
+- **Where it stands (2026-12-05, 21 of a ceiling of 36, parked at the half line):** the script games/psp/ULJM05353.lua on the branch
+  sora-3rd-reader (SC's reader at this game's places, found offline; kept off main until verified)
+  reads in play. One session from sk3-opening: 41 sayings over
+  the airship's party hall, each matching its picture, speakers too. One place, not three.
+- **The places:** the windows' word 0x08BD5C14 (a pointer to the window's object while a window is up, else 0); the
+  object keeps the page at +0x64 (start) and +0x60 (end) in the line's copy, 0x18 bytes earlier than SC's. The scena
+  word 0x08BFE138 and the names word 0x08C7334C (record 1's name at +34, as SC's). Found by comparing eight snaps with
+  a window up against seven without (`contrast`'s way), then the object between pages.
+- **The way:** from sk3-opening, wait for the first saying (about 3,200 frames of the fly-by and the title), then `a`
+  paced on sayings (`until` a saying, limit 600, `said.after` 60, as SC's bar). The talk in the hall is 39 pages,
+  then a quiet stretch (state sk3r-hall), two more thoughts of the masked gentleman, and a second quiet stretch:
+  his line says the private room is past the deck, so the player likely has control there.
+- **Next:** one session from sk3-opening (the bar must be one run): replay to sk3r-hall with `said`, press on through
+  the two thoughts, then walk across the deck toward the private room (a new place) with a look at each stop, then
+  a third place and snap_lines and compare. About 10 to 12 calls.
+- **Tried (2026-12-05, record 21 to 29 of 36, stopped):** one session from sk3-opening replayed to sk3r-hall with the
+  script (the 39 pages said again), then the two thoughts and control in the hall (state sk3s-control). `exits` in eight
+  ways, 300 frames each: none leaves the hall. The way down ends at a red carpet with a dark doorway past its right
+  end. Pushes down, then down and right together, then right moved nothing visible; the left stick moved nothing at all
+  (this game takes the d-pad). The hall's door wasn't found; stopped with 7 calls left, too few for two more places
+  and the comparison.
+- **Next:** the hall's exits from the map's data offline (data_3rd's map files, or the scena's door events), or
+  `place_find` with `cursor` and `explore` (it lists doors) from sk3s-control; then one session for the bar.
+
+- **The way out, found offline (2026-12-05, no calls; `yomikata ed6`, branch ed6-scena):** the scena loaded in the hall
+  is the airship's event map E1110, one map for all its rooms (so `exits` sees no change). The party guests stand
+  around x 0, z -10000 to 22000 (the host at the stage, z about 21500). No trigger borders the hall. Trigger 1, a box
+  x -5500 to 6000 at z about -101500, runs a story scene: guards say no one passes, and likely a fight. Trigger 0,
+  z about -141500, runs a function with no text (probably the stairs to the top floor and the private room).
+  Triggers 4 and 5 say "not the way to the venue"; the hall's own two are switched off (flag 64).
+- **Then (record 29 to 32 of 40, stopped):** one session replayed to sk3s-control with the script, then `place_find`
+  with `kind` s32 (pushes of 20 frames on the d-pad): no position, only counters moving by 1 or 2. Either the party's
+  place isn't kept as 32-bit integers, or so short a push doesn't move it (the earlier walks moved nothing visible
+  either). Stopped with 8 calls left: too few for the walk, the guards' scene, a likely fight, a third place and the
+  comparison.
+- **Next:** the party's place offline, from the actors in snaps taken a long walk apart (the hero's object near the
+  people's list), or `place_find` with floats and longer pushes (60 frames); then `explore` to trigger 1's middle.
+
+## My Merry May with be (PSP, ULJM05603)
+
+Parked at 14 of 26 calls (record), with the reader nearly done: games/psp/ULJM05603.lua on the branch parked-mmw
+(wip). 2026-12-05: two calls (a load and a look at the boot) before the earlier park was noticed.
+
+- **The engine**: Steins;Gate's (5pb's PSP engine). The scenes' script is plain Shift-JIS in
+  `PSP_GAME/USRDIR/FILES/SCENE00.AFS`…`SCENE05.AFS`, with the same marks: %K a wait, %N a row, %P a page,
+  %O and a number a pause, %S and a number a speed, %FS…%FE a set-apart stretch, 【speaker】, {base}[reading].
+- **Route**: power-on to the title in about 4 waits of 240 frames (then the opening film plays); Start, then
+  the menu (New game, Continue, Appended story, System data, Special) with New game first; ○ starts the story,
+  with no dialog. State `mmw-a` (the title, after the film).
+- **Memory**: the page as typed gathers at 0x08A49B5C, after 16 bytes of 0xFF. Each sentence is added whole as it
+  begins to be typed, the whole scene's text, emptied at a new scene. The line being typed has its length at
+  0x08A492EA and the characters typed at 0x08A492F2 (16-bit), equal once it is drawn. Build words: 0x08804108,
+  0x08880000.
+- **What the bar runs found** (no compare spent on them):
+  - Said as the page grows: voiced lines type far slower than any fixed wait (part-typed 500 frames on). After a
+    pause, the next sentence is added before it is drawn.
+  - Said once the counters show a line typed out, from a queue of the sentences added: the voiced scene by the
+    river and the narration's first lines matched their pictures, 15 of 15. In the full-screen narration that
+    follows, each saying came one sentence early, from a pause inside a sentence on, as if the counters finish
+    twice.
+- **Found offline later (2026-11-29, no calls)**: in the bar run's narration snaps (`mmw-g-said-*`, 150 frames after
+  each saying), the first sentence of each page was said right (g-said-18, -23); from the sentence after a press on,
+  each was said one early until the page turned. At g-said-15 and -20 the counters stood equal (LENGTH == TYPED)
+  while the sentence just added wasn't drawn yet (no prompt arrow; the next picture has it after a blank row), and
+  the page buffer ended in a pause mark (`%O030`) after the newest sentence. So the counters read "typed out" during
+  the pause before a sentence is shown, and the queue moves one ahead. Likely fix: don't count a completion while
+  the buffer ends in a pending `%O`; to confirm, watch the counters and the buffer's tail through such a pause.
+- **Why not yet**: the only state is the title (`mmw-a`); the narration is about 280 sayings in, and the prologue's
+  save prompt soon after it. Replaying there is about 5 paced calls before any watching: more than the 8 left.
+- **Next**: `watch` 0x08A492F2 with 0x08A492EA beside it through a narration stretch with an %O pause, then say a
+  queued sentence only if it was added before the typing it completes began.
+- **Careful**: the prologue ends in a prompt to write the system save data, and the paced ○ presses accepted it
+  (`SAVEDATA/ULJM05603SYSTEM_DATA` in scratch's system folder; deleted afterwards, so power-on is as before). Stop
+  a paced run at the first `until` that runs out instead of pressing on.
+- **Checked again offline (2026-12-05, no calls): the pause theory doesn't hold.** In g-said-15 and -20 the page
+  buffer ends in a wait and a row break (`%K%N`), not a pause mark, with the counters equal. What the run shows is
+  sayings in pairs 18 to 24 frames apart right after a press (frames 86541/86559 and 86875/86899): the counters
+  finish twice around a press, the first time without a line typed. A fix to try: count a completion only after the
+  counters have stood typing (some typed, fewer than the length) for a few frames in a row. It needs a watch of the
+  counters frame by frame around a press in the narration (`steps` with `every`) before a bar run.
+- **Why parked again:** the narration is about 280 sayings in; the watch, a fix and a bar run with that many screens
+  to read don't fit the 12 calls left with margin.
 
 ## Tools to build when needed
 
