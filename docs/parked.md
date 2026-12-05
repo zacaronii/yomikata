@@ -4,6 +4,21 @@ What was found in a game that was begun and not taken to its bar, so that it can
 finding it twice. Addresses and codes only: no lines of the games' text, no names. A state's name is one kept in
 the harness's scratch (`states/`), where it may or may not still be.
 
+## Moonlight Syndrome (PlayStation, SLPS-01001)
+
+- **Where it stands (2026-12-05, 27 of a ceiling of 80):** the script (games/ps1/SLPS-01001.lua, unchanged) says
+  the prologue in play: 22 sayings over four places (a street by a stone wall, a street of trees, a man under a
+  light, the school's gate at night), short of the bar's 30.
+- **Boot:** the playlist in the library, `disc` 0; the console's Japanese BIOS mounted read-only (the core's own
+  stands at a black screen in Memories Off; this one was run with it). START skips the film; NEW GAME.
+- **The way:** the prologue alternates talk with side-view walks: at the first walk `right` doesn't move, `left`
+  leads on (a choice: the first answer); at the second, `left` again, through a park to the school (a short film
+  and the title card). In front of the gate (state mls-gate) `up` brings a choice whether to turn round: the first
+  answer shows the road behind and comes back to the gate; the second gives a line and control again; `up` then
+  brings the same choice. `right` doesn't move; `down` walks away from the gate.
+- **Next:** what the gate scene waits for: perhaps a press at the gate itself, or a walk along the fence with a
+  picture every step. States: mls-title, mls-walk-1, mls-walk-2, mls-title-card, mls-gate.
+
 ## Final Fantasy VI (Super Famicom, SFC-0ACC8D36)
 
 Parked at 111 of its 300 calls, resumed and parked again at 153 and at 180, and again at 220 (a stretch of 60,
