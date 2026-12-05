@@ -807,25 +807,25 @@
   },
   "SLPS-03050": {
    "path": "games/ps1/SLPS-03050.json",
-   "sha256": "e3d5f9850cf90717f307c168eb7340567aae6e92f57bcfd1c5a539ff893ba27a",
+   "sha256": "b131ae3aa61fceb91a01d7081ccc03299803ea2c2111c8a71f9dd1d001a15005",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto"
+   "status": "partial"
   },
   "SLPS-03051": {
    "path": "games/ps1/SLPS-03050.json",
-   "sha256": "e3d5f9850cf90717f307c168eb7340567aae6e92f57bcfd1c5a539ff893ba27a",
+   "sha256": "b131ae3aa61fceb91a01d7081ccc03299803ea2c2111c8a71f9dd1d001a15005",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto",
+   "status": "partial",
    "alias_of": "SLPS-03050"
   },
   "SLPS-03052": {
    "path": "games/ps1/SLPS-03050.json",
-   "sha256": "e3d5f9850cf90717f307c168eb7340567aae6e92f57bcfd1c5a539ff893ba27a",
+   "sha256": "b131ae3aa61fceb91a01d7081ccc03299803ea2c2111c8a71f9dd1d001a15005",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto",
+   "status": "partial",
    "alias_of": "SLPS-03050"
   },
   "SLPS-03292": {
@@ -2352,11 +2352,11 @@
   },
   "SLPS-03050": {
    "path": "scripts/ps1/SLPS-03050.lua",
-   "sha256": "4ad28d0beec228b98b5c1b1421e5c417b3b3f7fa3418a8eb8a89d7c83da4f13c",
+   "sha256": "d5ef46d43ed139f960a75127fcac111fa4091c81439c50234cdbdd05537e7e00",
    "platform": "ps1",
    "runtime": 1,
    "title": "テイルズ オブ エターニア (Tales of Eternia)",
-   "reads": "the message window's line and the speaker's name",
+   "reads": "the message window's line and the speaker's name, once the window has typed it whole",
    "builds": [
     "0e461086b49d4bed0a8648d7ab4b841abfae9336"
    ],
