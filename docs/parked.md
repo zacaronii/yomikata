@@ -189,6 +189,13 @@ message after the opening), n3-station-2 (on the platform after the classmate's 
 - **Next:** find event 602's trigger offline (the park's field and its rooms in DDS3, as for the station's door)
   before any call. Then fix the reader for the city's field windows, checked on a snap of that message, before a
   bar run from n3-first-line.
+- **Event 602's trigger, found offline (2026-12-05, no calls; `yomikata dds3`, branch dds3-lb):** the field script
+  f015.bf's procedure `006_01eve_04` pushes 602 before its call, so the scene is run from field f015 (the park: its
+  script also holds the "nobody here" message), room 006, node `01eve_04`, at (-4200, -100, 850) in the room's FLD2
+  numbers, its place to stand `01pos_04` at (-4200, 0, 650). Room 006's doors: `01d_01` (1487, -100, 0), `01d_02`
+  (-7200, -100, -2750), `01d_04` (-10450, -100, -4200), `01d_06` (-9000, -100, -5650), `01d_07` (-5400, -100, -5650).
+  Not yet known: which entrance on the city map and which rooms lead to room 006 (the field's warp table, F015.WAP,
+  or the script's door procedures).
 
 ## Final Fantasy VI (Super Famicom, SFC-0ACC8D36)
 
