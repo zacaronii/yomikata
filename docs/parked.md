@@ -4,6 +4,17 @@ What was found in a game that was begun and not taken to its bar, so that it can
 finding it twice. Addresses and codes only: no lines of the games' text, no names. A state's name is one kept in
 the harness's scratch (`states/`), where it may or may not still be.
 
+## Fire Emblem: Rekka no Ken (Game Boy Advance, AGB-AE7J)
+
+- **One run tried for the bar (2026-12-05, record 61 to 64):** `load` fk-a, `script_try`, `replay` to fk-e (the
+  route goes through fk-a): 30 pages said, every picture whole, but over two places by the pictures (the yurt, 16
+  with its close-up; the first map's tutorial, 13) and one dark screen before them. The check before (33 of 33)
+  came from two stretches and counted the tactician's profile, a screen of questions, as a scene.
+- **Why parked:** the tutorial's talk ends at fk-e; the next place is past the first battle, which the tutorial
+  plays by moving the cursor onto units and enemies, not by pressing on.
+- **Next:** the battle played with `fight`-like steps (the tutorial says each move), or a later chapter's talk
+  reached that way; then one replay from fk-a through it.
+
 ## Policenauts (PlayStation, SLPS-00215)
 
 - **Looked at again (2026-12-05, 2 of a ceiling of 80):** state pn-4 (34,719 frames from power-on on disc 1's
