@@ -3520,3 +3520,27 @@ def test_tokimeki_memorial_4_says_a_page_once_typed_with_its_speaker():
     with rd.Reader(tm4_memory(word=1), platform="psp", game_id="NPJH50127") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/psp/NPJH50127.lua"))
+
+# ---- games/nds/TDVJ.lua (the first game's engine) ----
+
+def test_devil_survivor_2_reads_as_the_first_game_at_its_own_window_word():
+    def memory(line="", state=9):
+        parts = {0x023FFE00: b"D_SURVIVOR2\0TDVJ", 0x021B272C: struct.pack("<I", 0x02301000 if line else 0)}
+        if line:
+            parts.update({0x02301000 + 0x94: bytes([state]), 0x02301000 + 0xA8: struct.pack("<I", 0x02246000),
+                          0x02301000 + 0xAC: struct.pack("<I", 0x02245000), 0x02245000: line.encode("cp932") + b"\0",
+                          0x02246000: "だれか".encode("cp932") + b"\0"})
+        return sparse(parts)
+    with rd.Reader(memory(), platform="nds", game_id="TDVJ") as r:
+        r.load(bundle(ROOT / "games/nds/TDVJ.lua"), "TDVJ.lua")
+        r.take()
+        seen = []
+        for frame, read in enumerate([memory("あいう<p>えお", 4)] + [memory("あいう<p>えお")] * 10
+                                     + [memory("あいう<p>えお", 7)] + [memory("あいう<p>えお")] * 10, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["speaker"], e["text"]) for e in r.take("text")]
+        assert seen == [(11, "だれか", "あいう"), (22, "だれか", "えお")]
+    with rd.Reader(sparse({0x023FFE00: b"D_SURVIVOR\0\0CVIJ"}), platform="nds", game_id="TDVJ") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/nds/TDVJ.lua"))

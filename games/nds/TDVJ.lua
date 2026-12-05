@@ -1,0 +1,101 @@
+-- reader: title デビルサバイバー2 (Devil Survivor 2)
+-- reader: reads the talk window's line and its speaker once the page has typed out
+-- reader: version TDVJ
+-- reader: build a03bf74a
+-- reader: no hooks
+-- reader: no layout the window's place on screen isn't looked into
+
+-- How the game keeps what it shows: as Megami Ibunroku Devil Survivor does (games/nds/CVIJ.lua), the same
+-- engine, the window's object at a word of its own here (found in snaps of the opening's first pages, 0 before
+-- the first window opens, with the object's state, speaker and line at the same places).
+--
+-- A scene's lines are loaded whole into main memory as Shift-JIS, each ending in a zero byte, rows split by
+-- "<br>" and colours by "<c=XX>" tags. While a talk window is up, a word at WINDOW points at its object (0 once
+-- it closes); in the object, the byte at +0x94 is 9 or 10 once a page has typed out (10 in the opening's
+-- scenes, 9 in the first day's; 4 or 7 while it types, 8 while a choice waits), the word at +0xA8 points at the
+-- speaker's name (Shift-JIS, ending in a zero) and the word at +0xAC at the line. A line of several pages has
+-- "<p>" between them and the pointer stays at the line's start: the page shown is counted, one more each time
+-- the window comes back to typed out on the same line.
+-- In the first game the state was seen at 10 with a new line's pointer before its text was drawn, so a page is
+-- said once it has stood typed, on the same line, for STAND frames.
+--
+-- Not read: the opening's narration (drawn without a line in memory), "<cn=XXXX>" names put in (left out),
+-- choices, menus and battles.
+
+local WINDOW = 0x021B272C
+local STATE, NAME, LINE = 0x94, 0xA8, 0xAC
+local TYPED = { [9] = true, [10] = true }
+local STAND = 10 -- frames a typed page stands on the same line before it is said
+local LONGEST = 512
+
+-- The build: the card's header, which the console keeps a copy of at the top of main memory.
+if mem.read(0x023FFE00, 16) ~= "D_SURVIVOR2\0TDVJ" then
+    error("this script is for another build of the game", 0)
+end
+
+local function in_ram(at)
+    return at and at >= 0x02000000 and at < 0x02400000
+end
+
+--- The pages of a line, split at "<p>".
+local function pages_of(raw)
+    local out, from = {}, 1
+    while true do
+        local at = raw:find("<p>", from, true)
+        out[#out + 1] = raw:sub(from, (at or #raw + 1) - 1)
+        if not at then
+            return out
+        end
+        from = at + 3
+    end
+end
+
+--- A page's text: rows at "<br>", other tags left out.
+local function shown(raw)
+    local s = raw:gsub("<br>", "\n"):gsub("<[^>]*>", "")
+    return s
+end
+
+local waiting, stood, page, typed_before = nil, 0, 0, false -- the line, frames typed, its page, last frame's state
+
+reader.on_state_loaded(function()
+    reader.forget()
+    waiting, stood, page, typed_before = nil, 0, 0, false
+end)
+
+reader.on_frame(function()
+    local window = mem.u32(WINDOW)
+    if not in_ram(window) then
+        reader.forget("line")
+        waiting, stood, page, typed_before = nil, 0, 0, false
+        return
+    end
+    local line, name = mem.u32(window + LINE), mem.u32(window + NAME)
+    if not in_ram(line) then
+        return
+    end
+    if line ~= waiting then
+        waiting, stood, page, typed_before = line, 0, 0, false
+    end
+    local typed = TYPED[mem.u8(window + STATE)] == true
+    if typed and not typed_before then
+        page, stood = page + 1, 0 -- typed out again on the same line: its next page
+    end
+    typed_before = typed
+    if not typed then
+        stood = 0
+        return
+    end
+    stood = stood + 1
+    if stood < STAND then
+        return
+    end
+    local raw = mem.cstr(line, LONGEST) or ""
+    local pages = pages_of(raw)
+    local at = math.min(page, #pages)
+    local text_of = pages[at] or ""
+    local speaker = in_ram(name) and (mem.cstr(name, 32) or "") or ""
+    if text_of ~= "" and reader.changed("line", string.format("%08X:%d", line, at) .. raw) then
+        reader.emit{ text = text.sjis(shown(text_of)), speaker = text.sjis(speaker), id = text.hash(raw .. at) }
+    end
+end)
