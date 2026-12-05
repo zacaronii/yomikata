@@ -255,7 +255,7 @@
   },
   "NPJH50127": {
    "path": "games/psp/NPJH50127.json",
-   "sha256": "ff7013c8bf55a06aa5839dd104c81428aa594fab5ef722bd2ec1bae2761e07d0",
+   "sha256": "1305416f5f512c02c1dafb210ec8407ffdd22feb5a08021f08803b3b00d06ee4",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "partial"
@@ -1595,6 +1595,19 @@
    "reads": "the message window's rows once a page has typed out",
    "builds": [
     "7749dd46"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "NPJH50127": {
+   "path": "scripts/psp/NPJH50127.lua",
+   "sha256": "a86e64fc65928f3be5ba6858b0f956b74bf66e95f5fbc3fd762cb31ca4ce9123",
+   "platform": "psp",
+   "runtime": 1,
+   "title": "ときめきメモリアル4 (Tokimeki Memorial 4)",
+   "reads": "the message window's page once it has typed out, with the speaker's name",
+   "builds": [
+    "NPJH50127"
    ],
    "needs": [],
    "data": {}

@@ -3492,3 +3492,31 @@ def test_devil_survivor_says_each_page_of_a_line_of_several():
             seen += [(frame, e["text"]) for e in r.take("text")]
         # A page each time the window types out again on the same line; a choice waiting (8) says nothing.
         assert seen == [(11, "いちまいめ\nだよ"), (24, "にまいめ"), (35, "さんまいめ")]
+
+
+
+# ---- games/psp/NPJH50127.lua ----
+
+def tm4_memory(page="", name="\u3000\u3000\u3000", total=0, typed=0, word=0x03200008):
+    return sparse({0x08804100: struct.pack("<I", word), 0x08900000: struct.pack("<I", 0x8C430004),
+                   0x08850270: struct.pack("<I", 0x27BDFE60), 0x0915C3D8: page.encode("cp932") + b"\0",
+                   0x09FBF80C: name.encode("cp932") + b"\0", 0x0919E254: struct.pack("<II", total, typed)})
+
+
+def test_tokimeki_memorial_4_says_a_page_once_typed_with_its_speaker():
+    page = "きょうは\nいいてんき"
+    with rd.Reader(tm4_memory(), platform="psp", game_id="NPJH50127") as r:
+        r.load(bundle(ROOT / "games/psp/NPJH50127.lua"), "NPJH50127.lua")
+        r.take()
+        steps = ([tm4_memory(page, "だれか", 9, 3)] * 3 + [tm4_memory(page, "だれか", 9, 9)] * 8
+                 + [tm4_memory("ぱーん", total=3, typed=3)] * 8)
+        seen = []
+        for frame, read in enumerate(steps, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["speaker"], e["text"]) for e in r.take("text")]
+        # Said once typed (and stood a few frames), the name before 「; no one speaking gives the quotes alone.
+        assert seen == [(9, "だれか", "だれか「きょうは\nいいてんき」"), (17, "", "「ぱーん」")]
+    with rd.Reader(tm4_memory(word=1), platform="psp", game_id="NPJH50127") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/psp/NPJH50127.lua"))
