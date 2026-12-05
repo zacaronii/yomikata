@@ -263,6 +263,20 @@ message after the opening), n3-station-2 (on the platform after the classmate's 
 - **The opening's choice** wasn't said in play either; no snap caught it, so why is open.
 - **Next, if taken up again:** one run from n3-first-line with this script (about 45 screens over the opening, the
   platform and the gates; 20 calls and some margin), a snap while the announcement stands to check the fix first.
+- **In play (2026-12-05, record 96 to 119 of a ceiling of 136): the window fix works.** One run from n3-first-line
+  with this script, the route replayed to n3-gate-1 and the attendant's talk pressed on: 36 said screens, all 36
+  agreeing with the rows read off the pictures, the gates' field window said on time. But the pictures show two
+  places, not three: the white vision (23) and the station (13; the mails by the ticket gates, the platform and
+  the gates are one station seen from different spots). The station's announcement was still not said.
+- **The way out isn't found.** After the attendant's yes/no (state n3-gate-choice; "no" gives two more pages,
+  then control: state n3-gate-done), `walk_to` toward the door 01d_01 (-3827, 754) runs into the wall of ticket
+  machines (stopped near (-2333, -539) and (-2131, -801)). The path to the door wants the room's FLD2 read
+  offline first (its nodes and the way the earlier walk took), then one walk and a look.
+- **Harness note:** PCSX2 segfaults inside `load` (exit 139, no message) when the BIOS isn't mounted: the file
+  in the harness's system/pcsx2/bios is a placeholder, and RomM's bios/ps2 file is mounted read-only over it.
+  Booting from power-on and loading a state both need it. Six calls went to finding that.
+- **Next:** read f011_001's FLD2 for the way to the door, walk out to the park (event 602) and save a state there;
+  then one bar run: load n3-first-line, replay to that state, the park's pages, compare (about 8 calls).
 
 ## Tools to build when needed
 
