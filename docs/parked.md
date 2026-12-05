@@ -79,6 +79,17 @@ the harness's scratch (`states/`), where it may or may not still be.
   stand in the way, and from a little further up the way east reaches a soldier of the camp, whose one line comes
   again at each press. Sayings in all: 14 in the tent, 5 at the burning camp.
 - **Next:** a walk round the camp to its east edge (the party's place in memory and `walk_to`), not more pushes.
+- **With `explore` (2026-12-05, record 58 to 69, parked at half of the 22 left):** the party's place is
+  0x80023862 (x) and 0x80023864 (y), s16 pixels, the first of a list of objects; `place_find` with `cursor` picked
+  0x8000E23A, which isn't it (found by comparing two earlier snaps offline). `explore` with `grid` 16, `whole`,
+  `step` 24 (12 frames from a standstill move half a cell and round back, so only 9 cells were found) mapped the
+  whole camp and the forest east of it: 600 cells, columns 0 to 40, rows 2 to 42. Its only doors are three
+  tents (cells [12, 33], [23, 26], [26, 36], pushing up). East ends at [39, 32], where a young soldier stands
+  in the forest path and says one line at each press. The top is [20, 2] (state gs5-top), where pushing up
+  was not tried.
+- **Next:** from gs5-top, a push up held long, with a picture after the fade (a door whose fade outlasts a push
+  isn't seen as a door by `explore`). Then the unvisited tent at [23, 26]. Then whether something must be done
+  (the friend, the captain) before the soldier gives way.
 
 ## Shin Megami Tensei III: Nocturne (PlayStation 2, SLPM-65242)
 
