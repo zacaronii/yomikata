@@ -179,6 +179,16 @@ message after the opening), n3-station-2 (on the platform after the classmate's 
   floats above is not known), walk or explore into the park, a look, the park's pages paced on sayings with a look
   at each choice and the name entry, snap_lines, then compare with the earlier run's 36 screens (the same script,
   nocturne-bar 267ac3c).
+- **The park (2026-12-05, record 129 to 139 of 145).** On the city map the place is the floats at 0x002E2760 and
+  0x002E2764 (a push right moves the first by about 136 in 20 frames). Green marks are people ("talk"); the park's
+  way in is the red mark on the road west of it: from n3-city, the stick up for 60 frames (the label turns to the
+  park's name between about 50 and 75 frames; past 100 it is the next district), right for 20, and "go inside".
+  Inside, one field message ("nobody here", in effect) and the game puts you back on the city map. The scene
+  (event 602) didn't start from this way in. That message wasn't said either: with the choices, the
+  second field window this script misses in play.
+- **Next:** find event 602's trigger offline (the park's field and its rooms in DDS3, as for the station's door)
+  before any call. Then fix the reader for the city's field windows, checked on a snap of that message, before a
+  bar run from n3-first-line.
 
 ## Final Fantasy VI (Super Famicom, SFC-0ACC8D36)
 
