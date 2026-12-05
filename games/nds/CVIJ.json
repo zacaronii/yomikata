@@ -1,0 +1,18 @@
+{
+  "id": "CVIJ",
+  "platform": "nds",
+  "title": "女神異聞録デビルサバイバー",
+  "title_romaji": "Megami Ibunroku Devil Survivor",
+  "versions": [
+    {
+      "header_crc32": "98d36fbf"
+    }
+  ],
+  "encoding": "shift_jis",
+  "status": "partial",
+  "sources": [
+    "The harness alone, from the game's file: no reader's snapshots, no memory written; the DS core is melonDS DS",
+    "The scene's lines found whole in main memory as Shift-JIS; the talk window's object, its state, speaker and line found in snaps of two pages of the opening's talk, typing and typed, and after the window closed"
+  ],
+  "notes": "Read by the script games/nds/CVIJ.lua: the talk window's line and its speaker once the page has typed out. The opening's narration, names put in by tag, choices, menus and battles aren't read."
+}
