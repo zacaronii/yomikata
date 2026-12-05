@@ -263,6 +263,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--extract", type=Path, help="a scratch folder to write the archive's files into, by their paths")
     p.add_argument("--script", help="the path of a script in the archive (or, for a script on disk, any) to list instruction by instruction")
     p.add_argument("--functions", action="append", default=[], help="with --script: only the functions whose names match (fnmatch: plc_case_*)")
+    p = sub.add_parser("dds3", help="Atlus's DDS3 discs (Nocturne, Digital Devil Saga): a DDS3.DDT's file tree, or a field pack's (.LB) entries (JSON lines), unpacked into a scratch folder on asking")
+    p.add_argument("file", type=Path, help="DDS3.DDT, or an .LB pack taken off the disc")
+    p.add_argument("--extract", type=Path, help="with a pack: a scratch folder to write each entry into, unpacked, as <number>.<tag>")
     p = sub.add_parser("garc", help="Game Freak's GARC archives (the RomFS's a/0/0/0 … of Pokémon X and Y): each file listed with its size and packing (JSON lines), taken out, unpacked on asking")
     p.add_argument("file", help="an archive on disk, or with --card the path of one in the card (romfs/a/0/1/2)")
     p.add_argument("--card", type=Path, help="a decrypted 3DS card image to read the archive from")
@@ -722,6 +725,24 @@ def main(argv: list[str] | None = None) -> int:
                         out.write_bytes(card.read(f))
         except (OSError, ctr.CtrError) as e:
             print(f"ctr: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if args.cmd == "dds3":
+        from . import dds3
+        try:
+            data = args.file.read_bytes()
+            if args.file.name.upper().endswith(".DDT"):
+                for path, sector, size in dds3.tree(data):
+                    print(json.dumps({"path": path, "sector": sector, "size": size}))
+                return 0
+            for k, e in enumerate(dds3.entries(data)):
+                print(json.dumps({"entry": k, "tag": e.tag, "kind": e.kind, "index": e.index, "packed": e.packed,
+                                  "size": e.size, "unpacked": e.unpacked}))
+                if args.extract:
+                    args.extract.mkdir(parents=True, exist_ok=True)
+                    (args.extract / f"{k}.{e.tag or 'bin'}").write_bytes(e.data(data))
+        except (OSError, dds3.Dds3Error) as e:
+            print(f"dds3: {e}", file=sys.stderr)
             return 1
         return 0
     if args.cmd == "l5":
