@@ -11,7 +11,9 @@
 -- "<br>" and colours by "<c=XX>" tags. While a talk window is up, a word at WINDOW points at its object (0 once
 -- it closes); in the object, the byte at +0x94 is 10 once the page has typed out (4 or 7 while it types), the
 -- word at +0xA8 points at the speaker's name (Shift-JIS, ending in a zero) and the word at +0xAC at the line.
--- Found in snaps of two pages of the opening's talk, typing and typed, and after the window closed.
+-- Found in snaps of two pages of the opening's talk, typing and typed, and after the window closed. In play the
+-- state was seen at 10 with a new line's pointer before its text was drawn, so a page is said once it has stood
+-- typed, on the same line, for STAND frames.
 --
 -- Not read: the opening's narration (drawn without a line in memory), "<cn=XXXX>" names put in (left out),
 -- choices, menus and battles.
@@ -19,6 +21,7 @@
 local WINDOW = 0x02198040
 local STATE, NAME, LINE = 0x94, 0xA8, 0xAC
 local TYPED = 10
+local STAND = 10 -- frames a typed page stands on the same line before it is said
 local LONGEST = 512
 
 -- The build: the card's header, which the console keeps a copy of at the top of main memory.
@@ -36,18 +39,30 @@ local function shown(raw)
     return s
 end
 
+local waiting, stood = nil, 0
+
 reader.on_state_loaded(function()
     reader.forget()
+    waiting, stood = nil, 0
 end)
 
 reader.on_frame(function()
     local window = mem.u32(WINDOW)
     if not in_ram(window) then
         reader.forget("line")
+        waiting, stood = nil, 0
         return
     end
     local line, name = mem.u32(window + LINE), mem.u32(window + NAME)
     if mem.u8(window + STATE) ~= TYPED or not in_ram(line) then
+        waiting, stood = nil, 0
+        return
+    end
+    if line ~= waiting then
+        waiting, stood = line, 0
+    end
+    stood = stood + 1
+    if stood < STAND then
         return
     end
     local raw = mem.cstr(line, LONGEST) or ""

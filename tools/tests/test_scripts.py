@@ -3451,15 +3451,17 @@ def test_devil_survivor_says_a_typed_page_with_its_rows_and_speaker():
     with rd.Reader(dsv_memory(), platform="nds", game_id="CVIJ") as r:
         r.load(bundle(ROOT / "games/nds/CVIJ.lua"), "CVIJ.lua")
         r.take()
-        steps = [dsv_memory(line, "だれか", state=4), dsv_memory(line, "だれか", state=7), dsv_memory(line, "だれか"),
-                 dsv_memory(line, "だれか"), dsv_memory(), dsv_memory(line, "だれか")]
+        steps = ([dsv_memory(line, "だれか", state=4), dsv_memory(line, "だれか", state=7)]
+                 + [dsv_memory(line, "だれか")] * 3 + [dsv_memory(line, "だれか", state=4)]   # 10 for a moment
+                 + [dsv_memory(line, "だれか")] * 12 + [dsv_memory()] + [dsv_memory(line, "だれか")] * 10)
         seen = []
         for frame, read in enumerate(steps, 1):
             r.read = read
             r.frame(frame)
             seen += [(frame, e["speaker"], e["text"]) for e in r.take("text")]
-        # Said once typed (not while it types), not again while it stands, again after the window has closed.
-        assert seen == [(3, "だれか", "きょうはあめだね。\nそうだね、！"), (6, "だれか", "きょうはあめだね。\nそうだね、！")]
+        # Said once it has stood typed for ten frames (not in a moment at 10, nor while it types), not again while
+        # it stands, and again after the window has closed and come back.
+        assert seen == [(16, "だれか", "きょうはあめだね。\nそうだね、！"), (29, "だれか", "きょうはあめだね。\nそうだね、！")]
     with rd.Reader(dsv_memory(header=b"D_SURVIVOR\0\0XXXX"), platform="nds", game_id="CVIJ") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/nds/CVIJ.lua"))
