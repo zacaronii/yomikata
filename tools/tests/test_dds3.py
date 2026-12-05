@@ -56,3 +56,25 @@ def test_a_ddts_tree():
     ddt = struct.pack("<IIi", base + 0, 12, -1) + struct.pack("<IIi", base + 1, 24, -2) \
         + struct.pack("<IIi", base + 5, 100, 7) + struct.pack("<IIi", base + 11, 200, 9) + names
     assert dds3.tree(ddt) == [("top/a.bin", 100, 7), ("top/b.bin", 200, 9)]
+
+
+def made_up_fld2() -> bytes:
+    data = bytearray(0x20) + bytearray(0x60 * 3)
+    data[4:8] = b"FLD2"
+    for k, (name, place) in enumerate(((b"01d_01", (10.0, -100.0, 0.0)), (b"01eve_02", (-42.0, -100.0, 8.5)),
+                                       (b"cam", (1.0, 2.0, 3.0)))):
+        at = 0x20 + 0x60 * k
+        data[at:at + len(name)] = name
+        struct.pack_into("<4f4f4f", data, at + 16, *place, 1.0, 0.0, -1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0)
+    data[0x20 + 0x60 * 2 + 0x1C:0x20 + 0x60 * 2 + 0x20] = struct.pack("<f", 2.0)   # not a node: its w isn't 1
+    return bytes(data)
+
+
+def test_a_rooms_nodes(tmp_path, capsys):
+    found = dds3.nodes(made_up_fld2())
+    assert [(n.name, n.place) for n in found] == [("01d_01", (10.0, -100.0, 0.0)), ("01eve_02", (-42.0, -100.0, 8.5))]
+    with pytest.raises(dds3.Dds3Error):
+        dds3.nodes(b"\0" * 64)
+    (tmp_path / "room.F2").write_bytes(made_up_fld2())
+    assert cli.main(["dds3", str(tmp_path / "room.F2")]) == 0
+    assert json.loads(capsys.readouterr().out.splitlines()[1]) == {"node": "01eve_02", "place": [-42.0, -100.0, 8.5]}

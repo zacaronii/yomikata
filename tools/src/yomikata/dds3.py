@@ -14,10 +14,15 @@ The packing: a control byte whose top three bits are the token's kind and whose 
 that many bytes from a byte's distance back (one byte); 4 the same with a 16-bit distance; 5 that many bytes, each
 followed by a zero. Checked byte for byte against the loose copies of a field's files on Nocturne's disc
 (f011_000.LB's INF, BF, NPL and WAP).
+
+A room's F2 entry (FLD2) holds its nodes, 0x60 bytes each: a name of 16 bytes ("01eve_NN" an event's place,
+"01d_NN" a door, "01pos_NN" a place to stand), then the place (x, y, z and a 1, floats), a turn (a quaternion) and
+a scale. An event's node is run by the field script's procedure "RRR_01eve_NN" (RRR the room's number).
 """
 
 from __future__ import annotations
 
+import re
 import struct
 from dataclasses import dataclass
 
@@ -99,6 +104,29 @@ def entries(pack: bytes) -> list[Entry]:
         out.append(Entry(kind, bool(packed), index, tag, o, size, struct.unpack_from("<I", pack, o + 12)[0]))
         o = (o + size + 63) // 64 * 64
     raise Dds3Error("no END0: not a whole pack")
+
+
+@dataclass
+class Node:
+    name: str
+    at: int                                   # its offset in the FLD2
+    place: tuple[float, float, float]
+
+
+def nodes(fld2: bytes) -> list[Node]:
+    """A room's named nodes in its FLD2 (an F2 entry unpacked): each name with its place."""
+    if fld2[4:8] != b"FLD2":
+        raise Dds3Error("not an FLD2: no magic at +4")
+    out = []
+    for m in re.finditer(rb"[0-9A-Za-z_]{3,15}\0", fld2):
+        at = m.start()
+        if at % 16 or at + 0x40 > len(fld2) or fld2[at + len(m.group()):at + 16].strip(b"\0"):
+            continue
+        x, y, z, w = struct.unpack_from("<4f", fld2, at + 16)
+        scale = struct.unpack_from("<4f", fld2, at + 48)
+        if w == 1.0 and all(abs(v - 1.0) < 1e-6 for v in scale[3:]) and all(abs(v) < 1e7 for v in (x, y, z)):
+            out.append(Node(m.group()[:-1].decode(), at, (x, y, z)))
+    return out
 
 
 def tree(ddt: bytes) -> list[tuple[str, int, int]]:

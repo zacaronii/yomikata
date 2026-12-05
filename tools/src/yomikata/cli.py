@@ -264,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--script", help="the path of a script in the archive (or, for a script on disk, any) to list instruction by instruction")
     p.add_argument("--functions", action="append", default=[], help="with --script: only the functions whose names match (fnmatch: plc_case_*)")
     p = sub.add_parser("dds3", help="Atlus's DDS3 discs (Nocturne, Digital Devil Saga): a DDS3.DDT's file tree, or a field pack's (.LB) entries (JSON lines), unpacked into a scratch folder on asking")
-    p.add_argument("file", type=Path, help="DDS3.DDT, or an .LB pack taken off the disc")
+    p.add_argument("file", type=Path, help="DDS3.DDT, an .LB pack taken off the disc, or an F2 entry unpacked (FLD2: its nodes and their places)")
     p.add_argument("--extract", type=Path, help="with a pack: a scratch folder to write each entry into, unpacked, as <number>.<tag>")
     p = sub.add_parser("garc", help="Game Freak's GARC archives (the RomFS's a/0/0/0 … of Pokémon X and Y): each file listed with its size and packing (JSON lines), taken out, unpacked on asking")
     p.add_argument("file", help="an archive on disk, or with --card the path of one in the card (romfs/a/0/1/2)")
@@ -731,6 +731,10 @@ def main(argv: list[str] | None = None) -> int:
         from . import dds3
         try:
             data = args.file.read_bytes()
+            if data[4:8] == b"FLD2":
+                for n in dds3.nodes(data):
+                    print(json.dumps({"node": n.name, "place": [round(v, 1) for v in n.place]}))
+                return 0
             if args.file.name.upper().endswith(".DDT"):
                 for path, sector, size in dds3.tree(data):
                     print(json.dumps({"path": path, "sector": sector, "size": size}))
