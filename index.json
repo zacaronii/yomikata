@@ -157,7 +157,7 @@
   },
   "CVIJ": {
    "path": "games/nds/CVIJ.json",
-   "sha256": "07dfdcf4ef4ed59cebf2f79b75d00056edff2ad1afe6d3e2a45c257529296cb3",
+   "sha256": "09eee23fc0552a199dd1cf2d09b0ff40f4f38f89f1123c7cec4a842470012842",
    "platform": "nds",
    "encoding": "shift_jis",
    "status": "partial"
