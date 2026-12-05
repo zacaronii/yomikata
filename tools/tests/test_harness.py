@@ -5411,3 +5411,47 @@ def test_load_with_discs_writes_their_playlist_in_scratch_and_keeps_it(tmp_path)
     with pytest.raises(HarnessError, match="no such disc"):
         s.load("ps1/Made Up/Made Up (Disc 1).chd", "fake_libretro.so", "ps1", discs=["ps1/Made Up/Disc 3.chd"])
     s.close()
+
+
+
+def test_load_links_a_bios_from_the_librarys_bios_folder(tmp_path):
+    """A BIOS the core wants that the system folder lacks, or has only as the empty file a real one was mounted
+    over, is linked from the library's BIOS folder into a system folder of links in scratch; the option that names
+    it is set; nothing is copied and the system folder is left as it was. With none to be found, the load says so
+    (a PlayStation core has its own BIOS to fall back on; PCSX2 is refused, as before)."""
+    for name in ("games/ps2", "games/ps1", "cores", "inbox", "scratch/system/pcsx2/bios", "scratch/system/dolphin",
+                 "bios/ps2", "bios/psx"):
+        (tmp_path / name).mkdir(parents=True)
+    (tmp_path / "games/ps2/Made Up (Japan).iso").write_bytes(b"not a game")
+    (tmp_path / "games/ps1/Made Up (Japan).chd").write_bytes(b"not a game")
+    for core in ("pcsx2_libretro.so", "pcsx_rearmed_libretro.so"):
+        (tmp_path / "cores" / core).write_bytes(b"not a core")
+    (tmp_path / "scratch/system/pcsx2/bios/ps2-0230a-20080220.bin").write_bytes(b"")      # the empty one
+    (tmp_path / "bios/ps2/ps2-0230a-20080220.bin").write_bytes(b"a ps2 bios")
+    (tmp_path / "bios/psx/ps-30j.bin").write_bytes(b"a ps1 bios")
+    made = []
+    def machine(*args):
+        made.append(args)
+        return FakeMachine(*args)
+    roots = Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch", bios=tmp_path / "bios")
+    s = Session(roots, machine)
+    out = s.load("ps2/Made Up (Japan).iso", "pcsx2_libretro.so", "ps2")
+    system, options = made[-1][3], made[-1][4]
+    assert options["pcsx2_bios"] == "ps2-0230a-20080220.bin" and out["bios"]
+    assert (system / "pcsx2/bios/ps2-0230a-20080220.bin").read_bytes() == b"a ps2 bios"
+    assert (system / "dolphin").is_symlink()                                     # the rest is linked as it is
+    assert (tmp_path / "scratch/system/pcsx2/bios/ps2-0230a-20080220.bin").read_bytes() == b""  # left alone
+    s.close()
+    s = Session(roots, machine)
+    out = s.load("ps1/Made Up (Japan).chd", "pcsx_rearmed_libretro.so", "ps1")
+    assert (made[-1][3] / "scph5500.bin").read_bytes() == b"a ps1 bios" and "no_bios" not in out
+    s.close()
+    bare = Roots(tmp_path / "games", tmp_path / "cores", tmp_path / "inbox", tmp_path / "scratch")
+    s = Session(bare, machine)
+    out = s.load("ps1/Made Up (Japan).chd", "pcsx_rearmed_libretro.so", "ps1")
+    assert out["no_bios"] and made[-1][3] == tmp_path / "scratch/system"
+    s.close()
+    s = Session(bare, machine)
+    with pytest.raises(HarnessError, match="empty"):
+        s.load("ps2/Made Up (Japan).iso", "pcsx2_libretro.so", "ps2", options={"pcsx2_bios": "ps2-0230a-20080220.bin"})
+    s.close()
