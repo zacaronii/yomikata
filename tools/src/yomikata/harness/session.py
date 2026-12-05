@@ -84,6 +84,7 @@ CORE_OPTIONS = {"mupen64plus_next_libretro.so": {"mupen64plus-rdp-plugin": "angr
 # Folders of the system folder a core needs that the game file doesn't bring: Dolphin's Sys (from its source
 # tree, installed by tools/scripts/get-core.sh), without which it has no per-game settings and, with the IPL
 # skipped, no console fonts, and a game that asks for them stops at boot. `load` says when one is missing.
+DISCS_OPTION = "yomikata_discs"   # a game's further discs (library paths, a line each): load writes their playlist
 CORE_SYSTEM = {"dolphin_libretro.so": ("dolphin-emu/Sys/GC", "dolphin-emu/Sys/GameSettings")}
 # A core that can't start without its BIOS, the folder under the system folder it reads it from, and the option
 # that names the file. A missing or empty file (the harness keeps an empty one where a real one is mounted over
@@ -632,9 +633,14 @@ class Session:
           pace=("string", "fast (the default: frames run as fast as they come) or realtime: no faster than the "
                           "core's own rate, as on a display, for a game that waits on something that takes real "
                           "time. Kept by repeats and waypoints, like options. Realtime calls take that long: 60 "
-                          "frames a second", False))
+                          "frames a second", False),
+          discs=("array", "for a game of several discs with no playlist in the library: its other discs' paths "
+                          "under the library, in order after `game`. A playlist (.m3u) of them is written in "
+                          "scratch and loaded, so `disc` and the disc tool can change them. Kept by repeats and "
+                          "waypoints, like options", False))
     def load(self, game: str, core: str, platform: str, state: str = "", options: dict | None = None,
-             settle: int = 2, log: str = "", pace: str = "", disc: int | None = None) -> dict:
+             settle: int = 2, log: str = "", pace: str = "", disc: int | None = None,
+             discs: list | None = None) -> dict:
         if self.make_machine is None:
             raise HarnessError("this harness has no cores")
         game_path, core_path = self.roots.inside("games", game), self.roots.core(core)
@@ -662,6 +668,10 @@ class Session:
             if pace not in PACES:
                 raise HarnessError(f"pace is one of: {', '.join(PACES)}")
             options[PACE_OPTION] = pace
+        if discs:
+            options[DISCS_OPTION] = "\n".join(str(d) for d in discs)
+        listed = [d for d in str(options.get(DISCS_OPTION, "")).split("\n") if d]
+        play_path = self._playlist(game_path, listed) if listed else self._unpacked(game_path)
         system_dir = self.roots.system or self.roots.scratch / "system"
         missing = [f for f in CORE_SYSTEM.get(Path(core).name, ()) if not (system_dir / f).is_dir()]
         if Path(core).name in CORE_BIOS:
@@ -675,8 +685,8 @@ class Session:
                 raise HarnessError(f"system/{folder}/{named} is {'empty' if bios.is_file() else 'not there'}: the "
                                    "BIOS isn't in place (an empty file is the place a real one is mounted over, "
                                    "read-only); the core would crash without it")
-        self.machine = self.make_machine(core_path, self._unpacked(game_path), platform, system_dir,
-                                         {str(k): str(v) for k, v in (options or {}).items()})
+        self.machine = self.make_machine(core_path, play_path, platform, system_dir,
+                                         {str(k): str(v) for k, v in (options or {}).items() if k != DISCS_OPTION})
         booted = self._boot(platform)
         warned = {"missing": [f"system/{f}: not there (tools/scripts/get-core.sh installs it); a game may stop "
                               "at boot without it" for f in missing]} if missing else {}
@@ -720,6 +730,18 @@ class Session:
                                    f"the core's log, nothing at {sign['address']:#x}): see `status` with `core`")
             self.machine.run(1, set(), (0.0, 0.0))
             time.sleep(BOOT_PAUSE)
+
+    def _playlist(self, first: Path, others: list) -> Path:
+        """A playlist (.m3u) in scratch of a game's discs, `first` and then `others` (paths under the library), for
+        a game whose library folder has none: the library is read-only, scratch is the harness's own."""
+        paths = [first] + [self.roots.inside("games", d) for d in others]
+        missing = [str(d) for d, path in zip(others, paths[1:]) if not path.is_file()]
+        if missing:
+            raise HarnessError(f"no such disc: {', '.join(missing)}")
+        out = self.roots.scratch / "work" / "playlists" / f"{first.stem}.m3u"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("".join(f"{path.resolve()}\n" for path in paths), encoding="utf-8")
+        return out
 
     def _unpacked(self, game_path: Path) -> Path:
         """A game kept as a .zip of one file, unpacked into scratch: not every core opens a zip, and one that
