@@ -17,7 +17,8 @@
 --
 -- In the script, 0x01 and Shift-JIS begin a line's text, which runs to a code 0x02 and a byte: 0x1C begins a
 -- word's reading (left out), 0x1D its kanji (kept), 0x01 goes back to the line, 0x2B and a byte draw "――", 0x43
--- draws "……" and ends the line, and the others end the line. A page is the lines since the last "0x1F 0x00"
+-- draws "……" and ends the line, 0x1E and a byte is a gap within the line (the character 0x8157 after it is drawn
+-- as a space), and the others end the line. A page is the lines since the last "0x1F 0x00"
 -- between lines (a page's end); it is said once it has stood STAND frames and differs from the last said.
 --
 -- Not covered: who speaks (the story's text names them in the line itself or not at all), choices, the TIPs, the
@@ -65,12 +66,18 @@ local function line_at(s, i)
             elseif code == 0x2B then
                 out[#out + 1] = "\x81\x5C\x81\x5C" -- ――, then a byte of its own
                 j = j + 3
+            elseif code == 0x1E then
+                j = j + 3 -- a gap in the line, then a byte of its own; the line goes on (after a 0x01, if one)
+                if s:byte(j) == 0x01 then
+                    j = j + 1
+                end
             else
                 return table.concat(out), j
             end
         elseif lead(c) and j + 1 <= #s then
             if mode ~= "reading" then
-                out[#out + 1] = s:sub(j, j + 1)
+                local ch = s:sub(j, j + 1)
+                out[#out + 1] = ch == "\x81\x57" and "\x81\x40" or ch -- 0x8157 is drawn as a space
             end
             j = j + 2
         elseif c >= 0x20 and c <= 0x7E then
