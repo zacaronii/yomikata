@@ -25,9 +25,17 @@
     }
   ],
   "encoding": "shift_jis",
-  "status": "auto",
+  "status": "partial",
   "sources": [
     "yomikata scan 0.1.0 of the disc files: shift_jis 13,490, utf16le 48 characters of prose-like text",
-    "Headless replay of the opening: 174 samples, 33 lines with their speakers, on two maps"
-  ]
+    "Headless replay of the opening: 174 samples, 33 lines with their speakers, on two maps",
+    "The harness alone, from the game's discs (an .m3u of the three): no reader's snapshots, no memory written",
+    "Said once typed whole: a word in the window's record (0x800D3678) points into the line as it types, at its end once the whole line shows; found in snaps of the same lines 30 and 60 frames after they opened",
+    "The bar, one run with this script: from power-on, disc 1, the route replayed to the collapsed lookout (START skips the opening film), its talk pressed on: every said screen",
+    "What the script said in play agreed with the rows read off 34 of 34 pictures over 3 scenes (the forest path 1, the lookout 29, the collapsed lookout 4), compared live",
+    "The rows were given twice: the first time the game's narrow ! and ? were written wide and the gap after some of them left out (29 of 34); read again off the pictures, all agreed",
+    "Before: two short lines in the meteor's cutscene close by themselves within 60 frames, and a run that said each line as it opened snapped them too late (32 of 32 with text, 2 without): the reason for saying a line once it is typed",
+    "Calls: 57 of a ceiling of 78 (48 before: the opening's replay, two runs and the parking; 9 for the bar's run)"
+  ],
+  "notes": "Read by the script games/ps1/SLPS-03050.lua: the message window's line and the speaker's name, once the window has typed it whole. Talk on a map, shops, battles, menus and choices aren't read."
 }

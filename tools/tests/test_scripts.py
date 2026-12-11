@@ -479,29 +479,38 @@ def test_header_lines_are_read_as_the_runtime_reads_them():
 TOD_TEXT, TOD_READING, TOD_STATE = 0x801C1870, 0x801BEA34, 0x801BEA3A
 
 
-def tod_memory(reading: int | None, state: int = 3, call: int = 0x0C03DFA3):
+def tod_memory(reading: int | None, state: int = 3, call: int = 0x0C03DFA3, typed: bool = False):
+    """The window's stretch of three pages, READING inside page `reading` (four bytes in), or at its end with
+    `typed` (its 0x0C, or the stretch's end for the last), or 0 with None."""
     pages = ["せんいん\n「みまわりも　たいくつですね」", "かんちょう\n「そういうな」", "「もうすぐだ」"]
-    stretch = b"\x0c".join(p.encode("cp932") for p in pages) + b"\0"
-    starts = [0, len(pages[0].encode("cp932")) + 1]
-    at = 0 if reading is None else TOD_TEXT + starts[reading] + 4 if reading < 2 else TOD_TEXT + len(stretch) - 4
+    body = b"\x0c".join(p.encode("cp932") for p in pages)
+    stretch = body + b"\0"
+    starts = [0, len(pages[0].encode("cp932")) + 1, len(pages[0].encode("cp932")) + len(pages[1].encode("cp932")) + 2]
+    ends = [starts[1] - 1, starts[2] - 1, len(body)]
+    if reading is None:
+        at = 0
+    else:
+        at = TOD_TEXT + (ends[reading] if typed else starts[reading] + 4)
     return sparse({0x800B0840: struct.pack("<I", call), 0x80161B20: struct.pack("<I", 0x0C0586CF),
                    0x80123B38: struct.pack("<I", 0x0C04A19D), TOD_TEXT: stretch + bytes(32),
                    TOD_READING: struct.pack("<I", at), TOD_STATE: struct.pack("<H", state)}), pages
 
 
-def test_tales_of_destiny_the_page_the_game_is_on():
+def test_tales_of_destiny_the_page_the_game_is_on_once_typed():
     read, pages = tod_memory(0)
     with rd.Reader(read, platform="ps1", game_id="SLPS-01100") as r:
         r.load(bundle(ROOT / "games/ps1/SLPS-01100.lua"), "SLPS-01100.lua")
         r.take()
         seen = []
-        for frame, (reading, state) in enumerate([(0, 3), (0, 4), (1, 3), (1, 4), (2, 3), (None, 3), (None, 0), (0, 3)], 1):
-            r.read = tod_memory(reading, state)[0]
+        steps = [(0, 3, False), (0, 4, True), (1, 3, False), (1, 4, True), (2, 3, False), (None, 3, False),
+                 (None, 0, False), (0, 3, False), (0, 3, True)]
+        for frame, (reading, state, typed) in enumerate(steps, 1):
+            r.read = tod_memory(reading, state, typed=typed)[0]
             r.frame(frame)
             seen += [(frame, e["text"]) for e in r.take("text")]
-        # Each page once as the window gets to it; with the pointer at 0 the stretch's last page stays; after
-        # the window has gone the first page is said again.
-        assert seen == [(1, pages[0]), (3, pages[1]), (5, pages[2]), (8, pages[0])]
+        # Each page once, when the reading has got to its end (typed whole); with the pointer at 0 the stretch's
+        # last page is whole; after the window has gone the first page is said again, once typed.
+        assert seen == [(2, pages[0]), (4, pages[1]), (6, pages[2]), (9, pages[0])]
     with rd.Reader(tod_memory(0, call=0x0C000000)[0], platform="ps1", game_id="SLPS-01100") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps1/SLPS-01100.lua"))
@@ -608,7 +617,8 @@ def test_memories_off_2nd_rows_name_and_a_choice():
 
 # ---- games/ps1/SLPS-02296.lua ----
 
-def mo_memory(rows=(), lengths=(), name="", named=0, shown=1, word=0x0C006A04):
+def mo_memory(rows=(), lengths=(), name="", named=0, shown=1, word=0x0C006A04, typed=None):
+    typed = 23 * len([n for n in lengths if n]) if typed is None else typed   # by default typed whole
     block = bytearray(57 * 3)
     for i, row in enumerate(rows):
         raw = row.encode("cp932")
@@ -616,7 +626,23 @@ def mo_memory(rows=(), lengths=(), name="", named=0, shown=1, word=0x0C006A04):
     return sparse({0x800244F4: struct.pack("<I", word), 0x8003B314: struct.pack("<I", 0x0C00FEB1),
                    0x8004AC04: struct.pack("<I", 0x0C012CB3), 0x800F6018: bytes(block),
                    0x800F7220: bytes(list(lengths) + [0] * (3 - len(lengths))), 0x80074BA2: bytes([shown]),
-                   0x800F3750: name.encode("cp932") + bytes(16), 0x8007253D: bytes([named])})
+                   0x800F3750: name.encode("cp932") + bytes(16), 0x8007253D: bytes([named]),
+                   0x80074C64: struct.pack("<H", typed)})
+
+
+def test_memories_off_says_a_page_once_typed():
+    with rd.Reader(mo_memory(), platform="ps1", game_id="SLPS-02296") as r:
+        r.load(bundle(ROOT / "games/ps1/SLPS-02296.lua"), "SLPS-02296.lua")
+        r.take()
+        steps = [mo_memory(["あいうえおか", "きく"], [6, 2], typed=3), mo_memory(["あいうえおか", "きく"], [6, 2], typed=24),
+                 mo_memory(["あいうえおか", "きく"], [6, 2])]
+        seen = []
+        for frame, read in enumerate(steps, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["text"]) for e in r.take("text")]
+        # Typed into its second row (24 of 46 cells) is still typing; said once both rows are typed.
+        assert seen == [(3, "あいうえおか\nきく")]
 
 
 def test_memories_off_rows_cut_by_their_lengths_and_the_name_plate():
@@ -641,11 +667,23 @@ def test_memories_off_rows_cut_by_their_lengths_and_the_name_plate():
 
 # ---- games/ps1/SLPS-03050.lua ----
 
-def toe_memory(line: bytes = b"", name="", state=3, word=0x0C02131F):
+def toe_end(line: bytes) -> int:
+    """Where the script finds the line's end: the first zero that isn't a code's second byte."""
+    i = 0
+    while i < len(line):
+        b = line[i]
+        if b == 0:
+            return i
+        i += 2 if b in (3, 7) or 0x81 <= b <= 0x9F or 0xE0 <= b <= 0xFC else 1
+    return len(line)
+
+
+def toe_memory(line: bytes = b"", name="", state=3, word=0x0C02131F, typed=None):
+    typed = toe_end(line) if typed is None else typed  # by default typed whole: the cursor at the line's end
     return sparse({0x8002BA74: struct.pack("<I", word), 0x8003D020: struct.pack("<I", 0x0C00CE26),
                    0x8004A060: struct.pack("<I", 0x0C0126DF), 0x801F7878: line + bytes(512 - len(line)),
                    0x800D3686: struct.pack("<H", state), 0x800D367C: struct.pack("<I", 0x801E0000),
-                   0x801E0000: name.encode("cp932") + bytes(8)})
+                   0x800D3678: struct.pack("<I", 0x801F7878 + typed), 0x801E0000: name.encode("cp932") + bytes(8)})
 
 
 def test_tales_of_eternia_a_line_with_codes_whose_second_byte_is_zero():
@@ -666,6 +704,22 @@ def test_tales_of_eternia_a_line_with_codes_whose_second_byte_is_zero():
     with rd.Reader(toe_memory(word=1), platform="ps1", game_id="SLPS-03050") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps1/SLPS-03050.lua"))
+
+
+def test_tales_of_eternia_a_line_is_said_once_typed_whole():
+    sj = lambda s: s.encode("cp932")        # noqa: E731
+    line = sj("みじかいぎょう") + b"\x00"
+    with rd.Reader(toe_memory(), platform="ps1", game_id="SLPS-03050") as r:
+        r.load(bundle(ROOT / "games/ps1/SLPS-03050.lua"), "SLPS-03050.lua")
+        r.take()
+        steps = [toe_memory(line, "だれか", typed=0), toe_memory(line, "だれか", typed=6),
+                 toe_memory(line, "だれか", typed=12), toe_memory(line, "だれか"), toe_memory(line, "だれか", state=2)]
+        seen = []
+        for frame, read in enumerate(steps, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["text"]) for e in r.take("text")]
+        assert seen == [(4, "みじかいぎょう")]
 
 
 # ---- games/psp/NPJH50372.lua ----
@@ -3409,3 +3463,206 @@ def test_428_says_the_page_the_script_has_got_to():
     with rd.Reader(k428_memory(1, build=False), platform="psp", game_id="ULJS00219") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/psp/ULJS00219.lua"))
+
+
+# ---- games/gc/GXCJ01.lua ----
+
+CRB_BMG, CRB_SCRIPT = 0x808E62E0, 0x808C62E0
+
+
+def crb_memory(pc_at, version=0):
+    """Custom Robo's memory: a made-up BMG of three messages (one with an escape, as furigana are kept, and rows),
+    a script of two talk commands and something else, and the words that point at them and at where the script
+    has got to."""
+    texts = ["あい".encode("shift_jis"),
+             b"\x1a\x08\xff\x00\x02\x01\x82\xa4" + "上\nした".encode("shift_jis"),
+             "えお".encode("shift_jis")]
+    dat, offsets = bytearray(b"\0"), []
+    for t in texts:
+        offsets.append(len(dat))
+        dat += t + b"\0"
+    inf = b"INF1" + struct.pack(">IHH", 16 + 4 * len(texts), len(texts), 4) + b"\0" * 4 + b"".join(struct.pack(">I", o) for o in offsets)
+    dat1 = b"DAT1" + struct.pack(">I", 8 + len(dat)) + bytes(dat)
+    bmg = b"MESGbmg1" + struct.pack(">II", 0x20 + len(inf) + len(dat1), 2) + b"\3" + b"\0" * 15 + inf + dat1
+    script = (b"\0" * 0x20 + struct.pack(">HHHH", 0x3B, 0xCD, 0, 0) + struct.pack(">HHHH", 0x3B, 0xB3, 1, 0)
+              + struct.pack(">HHHH", 0x05, 0, 0, 0))
+    return sparse({0x80000000: b"GXCJ01\x00" + bytes([version]),
+                   0x80450ADC: struct.pack(">III", CRB_BMG, 0, CRB_SCRIPT),
+                   0x80450F50: struct.pack(">I", CRB_SCRIPT + pc_at),
+                   CRB_BMG: bmg, CRB_SCRIPT: script})
+
+
+def test_custom_robo_says_the_message_the_scripts_talk_shows():
+    with rd.Reader(crb_memory(0x28), platform="gc", game_id="GXCJ01") as r:
+        r.load(bundle(ROOT / "games/gc/GXCJ01.lua"), "GXCJ01.lua")
+        said = []
+        # past the first talk, past the second (its escape left out, its rows kept), then past something else
+        for frame, read in enumerate([crb_memory(0x28)] * 15 + [crb_memory(0x30)] * 15 + [crb_memory(0x38)] * 15, 1):
+            r.read = read
+            r.frame(frame)
+            said += [(frame, e["text"]) for e in r.take("text")]
+        assert said == [(10, "あい"), (25, "上\nした")]
+    with rd.Reader(crb_memory(0x28, version=1), platform="gc", game_id="GXCJ01") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/gc/GXCJ01.lua"))
+
+
+# ---- games/nds/CVIJ.lua ----
+
+def dsv_memory(line: str = "", name: str = "", state: int = 10, window: int = 0x02301000, header=b"D_SURVIVOR\0\0CVIJ"):
+    parts = {0x023FFE00: header, 0x02198040: struct.pack("<I", window if line else 0)}
+    if line:
+        parts.update({window + 0x94: bytes([state]), window + 0xA8: struct.pack("<I", 0x02246000),
+                      window + 0xAC: struct.pack("<I", 0x02245000),
+                      0x02245000: line.encode("cp932") + b"\0", 0x02246000: name.encode("cp932") + b"\0"})
+    return sparse(parts)
+
+
+def test_devil_survivor_says_a_typed_page_with_its_rows_and_speaker():
+    line = "きょうは<c=09>あめ<c=FF>だね。<br>そうだね、<cn=000D>！"
+    with rd.Reader(dsv_memory(), platform="nds", game_id="CVIJ") as r:
+        r.load(bundle(ROOT / "games/nds/CVIJ.lua"), "CVIJ.lua")
+        r.take()
+        steps = ([dsv_memory(line, "だれか", state=4), dsv_memory(line, "だれか", state=7)]
+                 + [dsv_memory(line, "だれか")] * 3 + [dsv_memory(line, "だれか", state=4)]   # 10 for a moment
+                 + [dsv_memory(line, "だれか")] * 12 + [dsv_memory()] + [dsv_memory(line, "だれか")] * 10)
+        seen = []
+        for frame, read in enumerate(steps, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["speaker"], e["text"]) for e in r.take("text")]
+        # Said once it has stood typed for ten frames (not in a moment at 10, nor while it types), not again while
+        # it stands, and again after the window has closed and come back.
+        assert seen == [(16, "だれか", "きょうはあめだね。\nそうだね、！"), (29, "だれか", "きょうはあめだね。\nそうだね、！")]
+    with rd.Reader(dsv_memory(header=b"D_SURVIVOR\0\0XXXX"), platform="nds", game_id="CVIJ") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/nds/CVIJ.lua"))
+
+
+def test_devil_survivor_says_each_page_of_a_line_of_several():
+    line = "いちまいめ<br>だよ<p>にまいめ<p>さんまいめ"
+    with rd.Reader(dsv_memory(), platform="nds", game_id="CVIJ") as r:
+        r.load(bundle(ROOT / "games/nds/CVIJ.lua"), "CVIJ.lua")
+        r.take()
+        steps = ([dsv_memory(line, "だれか", state=4)] + [dsv_memory(line, "だれか", state=9)] * 10
+                 + [dsv_memory(line, "だれか", state=7)] * 3 + [dsv_memory(line, "だれか", state=9)] * 10
+                 + [dsv_memory(line, "だれか", state=4)] + [dsv_memory(line, "だれか", state=9)] * 10
+                 + [dsv_memory(line, "だれか", state=8)] * 3)
+        seen = []
+        for frame, read in enumerate(steps, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["text"]) for e in r.take("text")]
+        # A page each time the window types out again on the same line; a choice waiting (8) says nothing.
+        assert seen == [(11, "いちまいめ\nだよ"), (24, "にまいめ"), (35, "さんまいめ")]
+
+
+
+# ---- games/psp/NPJH50127.lua ----
+
+def tm4_memory(page="", name="\u3000\u3000\u3000", total=0, typed=0, word=0x03200008, named=None):
+    named = page if named is None else named   # the page the name was written for
+    return sparse({0x08804100: struct.pack("<I", word), 0x08900000: struct.pack("<I", 0x8C430004),
+                   0x08850270: struct.pack("<I", 0x27BDFE60), 0x0915C3D8: page.encode("cp932") + b"\0",
+                   0x09FBF80C: name.encode("cp932") + b"\0", 0x09FBF82C: named.encode("cp932") + b"\0",
+                   0x0919E254: struct.pack("<II", total, typed)})
+
+
+def test_tokimeki_memorial_4_says_a_page_once_typed_with_its_speaker():
+    page = "きょうは\nいいてんき"
+    with rd.Reader(tm4_memory(), platform="psp", game_id="NPJH50127") as r:
+        r.load(bundle(ROOT / "games/psp/NPJH50127.lua"), "NPJH50127.lua")
+        r.take()
+        steps = ([tm4_memory(page, "だれか", 9, 3)] * 3 + [tm4_memory(page, "だれか", 9, 9)] * 8
+                 + [tm4_memory("ぱーん", total=3, typed=3)] * 8)
+        seen = []
+        for frame, read in enumerate(steps, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["speaker"], e["text"]) for e in r.take("text")]
+        # Said once typed (and stood a few frames), the name before 「; no one speaking gives the quotes alone.
+        assert seen == [(9, "だれか", "だれか「きょうは\nいいてんき」"), (17, "", "「ぱーん」")]
+    with rd.Reader(tm4_memory(word=1), platform="psp", game_id="NPJH50127") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/psp/NPJH50127.lua"))
+
+
+
+def test_tokimeki_memorial_4_waits_for_the_name_of_a_short_page():
+    with rd.Reader(tm4_memory(), platform="psp", game_id="NPJH50127") as r:
+        r.load(bundle(ROOT / "games/psp/NPJH50127.lua"), "NPJH50127.lua")
+        r.take()
+        # Typed at once, the name still the last page's for a while: said with the name once it is written.
+        steps = [tm4_memory("へえ", "\u3000\u3000\u3000", 2, 2, named="まえのぺーじ")] * 10 + [tm4_memory("へえ", "だれか", 2, 2)] * 3
+        seen = []
+        for frame, read in enumerate(steps, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["speaker"], e["text"]) for e in r.take("text")]
+        assert seen == [(11, "だれか", "だれか「へえ」")]
+
+
+
+def test_tokimeki_memorial_4_takes_the_name_from_the_log_of_pages():
+    page = "ほんとだ。"
+    log = b"\0" * 0x140 + "だれか".encode("cp932") + b"\0" * (0x20 - 6) + page.encode("cp932") + b"\0"
+    log += b"\0" * (0x20000 - len(log))
+    memory = lambda: sparse({0x08804100: struct.pack("<I", 0x03200008), 0x08900000: struct.pack("<I", 0x8C430004),   # noqa: E731
+                             0x08850270: struct.pack("<I", 0x27BDFE60), 0x0915C3D8: page.encode("cp932") + b"\0",
+                             0x09FBF80C: b"\xff\x00", 0x09FBF82C: b"\xff\x00", 0x0919E254: struct.pack("<II", 5, 5),
+                             0x091A0000: log})
+    with rd.Reader(memory(), platform="psp", game_id="NPJH50127") as r:
+        r.load(bundle(ROOT / "games/psp/NPJH50127.lua"), "NPJH50127.lua")
+        r.take()
+        seen = []
+        for frame in range(1, 70):
+            r.read = memory()
+            r.frame(frame)
+            seen += [(e["speaker"], e["text"]) for e in r.take("text")]
+        # The name's own place holds something else: the page's copy in the log has its speaker before it.
+        assert seen == [("だれか", "だれか「ほんとだ。」")]
+
+# ---- games/nds/TDVJ.lua (the first game's engine) ----
+
+def test_devil_survivor_2_reads_as_the_first_game_at_its_own_window_word():
+    def memory(line="", state=9):
+        parts = {0x023FFE00: b"D_SURVIVOR2\0TDVJ", 0x021B272C: struct.pack("<I", 0x02301000 if line else 0)}
+        if line:
+            parts.update({0x02301000 + 0x94: bytes([state]), 0x02301000 + 0xA8: struct.pack("<I", 0x02246000),
+                          0x02301000 + 0xAC: struct.pack("<I", 0x02245000), 0x02245000: line.encode("cp932") + b"\0",
+                          0x02246000: "だれか".encode("cp932") + b"\0"})
+        return sparse(parts)
+    with rd.Reader(memory(), platform="nds", game_id="TDVJ") as r:
+        r.load(bundle(ROOT / "games/nds/TDVJ.lua"), "TDVJ.lua")
+        r.take()
+        seen = []
+        for frame, read in enumerate([memory("あいう<p>えお", 4)] + [memory("あいう<p>えお")] * 10
+                                     + [memory("あいう<p>えお", 7)] + [memory("あいう<p>えお")] * 10, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["speaker"], e["text"]) for e in r.take("text")]
+        assert seen == [(11, "だれか", "あいう"), (22, "だれか", "えお")]
+    with rd.Reader(sparse({0x023FFE00: b"D_SURVIVOR\0\0CVIJ"}), platform="nds", game_id="TDVJ") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/nds/TDVJ.lua"))
+
+
+
+def test_devil_survivor_says_a_choice_with_its_answers():
+    def memory(state):
+        w = 0x02301000
+        return sparse({0x023FFE00: b"D_SURVIVOR\0\0CVIJ", 0x02198040: struct.pack("<I", w), w + 0x94: bytes([state]),
+                       w + 0xA0: bytes([2]), w + 0xA8: struct.pack("<I", 0x02246000),
+                       w + 0xAC: struct.pack("<I", 0x02245000), w + 0xB0: struct.pack("<II", 0x02245020, 0x02245030),
+                       0x02245000: "どうする？".encode("cp932") + b"\0", 0x02245020: "いく".encode("cp932") + b"\0",
+                       0x02245030: "やめる".encode("cp932") + b"\0", 0x02246000: "だれか".encode("cp932") + b"\0"})
+    with rd.Reader(memory(4), platform="nds", game_id="CVIJ") as r:
+        r.load(bundle(ROOT / "games/nds/CVIJ.lua"), "CVIJ.lua")
+        r.take()
+        seen = []
+        for frame, read in enumerate([memory(9)] * 10 + [memory(8)] * 12, 1):
+            r.read = read
+            r.frame(frame)
+            seen += [(frame, e["text"]) for e in r.take("text")]
+        # The question once typed, then, the answers up, the question with them as rows once they have stood.
+        assert seen == [(10, "どうする？"), (20, "どうする？\nいく\nやめる")]

@@ -155,6 +155,13 @@
    "encoding": "utf16le",
    "status": "partial"
   },
+  "CVIJ": {
+   "path": "games/nds/CVIJ.json",
+   "sha256": "8c26b0f9ec07e97f94eed99b96a29ce10a043c627804b757be95a48ee265a244",
+   "platform": "nds",
+   "encoding": "shift_jis",
+   "status": "partial"
+  },
   "FC-20CC079D": {
    "path": "games/fc/FC-20CC079D.json",
    "sha256": "eaeec44b4af93659063fdd9d3f876f7e9696874deb7304f40466ca11f6302231",
@@ -211,6 +218,13 @@
    "encoding": "table",
    "status": "partial"
   },
+  "GXCJ01": {
+   "path": "games/gc/GXCJ01.json",
+   "sha256": "7eecfd7a4c53d40bfdb85e268fed10c87928e29915a8b8accdb6c34430b38c7c",
+   "platform": "gc",
+   "encoding": "shift_jis",
+   "status": "partial"
+  },
   "GZLJ01": {
    "path": "games/gc/GZLJ01.json",
    "sha256": "77aace1f1edc4c6d269b91aedca24357728bbb40f065388934262b1c78d46213",
@@ -241,7 +255,7 @@
   },
   "NPJH50127": {
    "path": "games/psp/NPJH50127.json",
-   "sha256": "ff7013c8bf55a06aa5839dd104c81428aa594fab5ef722bd2ec1bae2761e07d0",
+   "sha256": "632ea1044f8d511de895b94bcb3847cc982fbb564b31d24efa00ee762c04490f",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "partial"
@@ -342,17 +356,17 @@
   },
   "SCPS-10069": {
    "path": "games/ps1/SCPS-10069.json",
-   "sha256": "36183a441d2ebc37751c6ed7f8c8a2b7faed06e7068177d4bb1b475aefa9e89c",
+   "sha256": "86e54006df52a67850729fe8d1dccccedce04d4a3a9508a2cb9bb4e2e21b5193",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto"
+   "status": "partial"
   },
   "SCPS-10070": {
    "path": "games/ps1/SCPS-10069.json",
-   "sha256": "36183a441d2ebc37751c6ed7f8c8a2b7faed06e7068177d4bb1b475aefa9e89c",
+   "sha256": "86e54006df52a67850729fe8d1dccccedce04d4a3a9508a2cb9bb4e2e21b5193",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto",
+   "status": "partial",
    "alias_of": "SCPS-10069"
   },
   "SCPS-10088": {
@@ -680,7 +694,7 @@
   },
   "SLPS-01100": {
    "path": "games/ps1/SLPS-01100.json",
-   "sha256": "6805db906c784bc04a7dc16ec6f0584bb74fac182a8dc2c1f3dc6e88094557c9",
+   "sha256": "4270159cfa4447f75c92d74c859887f4ac3fa13c56db1b9c1e1c973f14c07cec",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "verified"
@@ -778,7 +792,7 @@
   },
   "SLPS-02296": {
    "path": "games/ps1/SLPS-02296.json",
-   "sha256": "2eeeed1fbc811b9407dc10a4031bc7f2c6e0237fe2b70a63710e0850d9cd695c",
+   "sha256": "fe2a4359a3c9830f79e58300f3ab18d37261e8543ca44edae3a7173c04c622b7",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "verified"
@@ -800,25 +814,25 @@
   },
   "SLPS-03050": {
    "path": "games/ps1/SLPS-03050.json",
-   "sha256": "e3d5f9850cf90717f307c168eb7340567aae6e92f57bcfd1c5a539ff893ba27a",
+   "sha256": "b131ae3aa61fceb91a01d7081ccc03299803ea2c2111c8a71f9dd1d001a15005",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto"
+   "status": "partial"
   },
   "SLPS-03051": {
    "path": "games/ps1/SLPS-03050.json",
-   "sha256": "e3d5f9850cf90717f307c168eb7340567aae6e92f57bcfd1c5a539ff893ba27a",
+   "sha256": "b131ae3aa61fceb91a01d7081ccc03299803ea2c2111c8a71f9dd1d001a15005",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto",
+   "status": "partial",
    "alias_of": "SLPS-03050"
   },
   "SLPS-03052": {
    "path": "games/ps1/SLPS-03050.json",
-   "sha256": "e3d5f9850cf90717f307c168eb7340567aae6e92f57bcfd1c5a539ff893ba27a",
+   "sha256": "b131ae3aa61fceb91a01d7081ccc03299803ea2c2111c8a71f9dd1d001a15005",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto",
+   "status": "partial",
    "alias_of": "SLPS-03050"
   },
   "SLPS-03292": {
@@ -905,6 +919,13 @@
    "path": "games/saturn/T-28004G-D1.json",
    "sha256": "5fe4d1a293702c7de00530d5f662648527504403b6f13d8f6fbd9e04a903b7d5",
    "platform": "saturn",
+   "encoding": "shift_jis",
+   "status": "partial"
+  },
+  "TDVJ": {
+   "path": "games/nds/TDVJ.json",
+   "sha256": "8288f9a32eff1b29033b6df43f2ce999b0c694c0538d96ca72dde1b246118e14",
+   "platform": "nds",
    "encoding": "shift_jis",
    "status": "partial"
   },
@@ -1368,6 +1389,19 @@
    "needs": [],
    "data": {}
   },
+  "CVIJ": {
+   "path": "scripts/nds/CVIJ.lua",
+   "sha256": "6394f676fd14209fb729fad7fdfa1f487e059deb7f87e3e19e3bfb18984a8fe8",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "女神異聞録デビルサバイバー (Megami Ibunroku Devil Survivor)",
+   "reads": "the talk window's line and its speaker once the page has typed out",
+   "builds": [
+    "98d36fbf"
+   ],
+   "needs": [],
+   "data": {}
+  },
   "FC-20CC079D": {
    "path": "scripts/fc/FC-20CC079D.lua",
    "sha256": "c67022248805722f00269aa3e02e56e94993333e57e8d54b662cbde7d4a15fec",
@@ -1507,6 +1541,19 @@
     }
    }
   },
+  "GXCJ01": {
+   "path": "scripts/gc/GXCJ01.lua",
+   "sha256": "e293cabeabc9a6b3468bba387ccb131d17ee2bc7a1b722b1fb593acff81c6679",
+   "platform": "gc",
+   "runtime": 1,
+   "title": "カスタムロボ バトルレボリューション (Custom Robo: Battle Revolution)",
+   "reads": "the scenario's message the talk is showing, by the scene's script",
+   "builds": [
+    "GXCJ01-00"
+   ],
+   "needs": [],
+   "data": {}
+  },
   "GZLJ01": {
    "path": "scripts/gc/GZLJ01.lua",
    "sha256": "a5c67eeae44732c35af65b7976bb422611e15d7cb54e2bc2eb20f98498dde483",
@@ -1555,6 +1602,19 @@
    "reads": "the message window's rows once a page has typed out",
    "builds": [
     "7749dd46"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "NPJH50127": {
+   "path": "scripts/psp/NPJH50127.lua",
+   "sha256": "79608d5fd8a36eccdfb19d44ab1a03bdeefea6b2d903a8e57c5b9fae522432ad",
+   "platform": "psp",
+   "runtime": 1,
+   "title": "ときめきメモリアル4 (Tokimeki Memorial 4)",
+   "reads": "the message window's page once it has typed out, with the speaker's name",
+   "builds": [
+    "NPJH50127"
    ],
    "needs": [],
    "data": {}
@@ -1664,6 +1724,19 @@
    "reads": "each line under the film as the game starts to type it",
    "builds": [
     "SCPS-10067"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "SCPS-10069": {
+   "path": "scripts/ps1/SCPS-10069.lua",
+   "sha256": "6e5f852a837fc03f46bd9eea52c4f1f08892f7cdf0ed1c311f67cb2b7681f3c1",
+   "platform": "ps1",
+   "runtime": 1,
+   "title": "やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)",
+   "reads": "each line under the film as the game starts to type it",
+   "builds": [
+    "SCPS-10069"
    ],
    "needs": [],
    "data": {}
@@ -2212,11 +2285,11 @@
   },
   "SLPS-01100": {
    "path": "scripts/ps1/SLPS-01100.lua",
-   "sha256": "932957f885fefc577b80ed4c1fe75d4d03361b87c35fde0b75c8bcec389f25e8",
+   "sha256": "3dfbef29e76788d0f1d03b0a525840d6975ddaaed0343741d3cc563b16564380",
    "platform": "ps1",
    "runtime": 1,
    "title": "テイルズ オブ デスティニー (Tales of Destiny)",
-   "reads": "the message window, a page at a time; a page's first row is the speaker's name",
+   "reads": "the message window, a page at a time once it is typed whole; a page's first row is the speaker's name",
    "builds": [
     "eba83e945427714cc1a2c0d8728f5821d5f60bea"
    ],
@@ -2301,11 +2374,11 @@
   },
   "SLPS-02296": {
    "path": "scripts/ps1/SLPS-02296.lua",
-   "sha256": "269a096d7e504a8c0cd1c9006b69e1e3cb0bf73d7ce872bb6b9c6c8ff5191913",
+   "sha256": "75fa00706db7ba119da4c8f5d83fa0346d1647e2a9bb5df9fbf88a58e67677d6",
    "platform": "ps1",
    "runtime": 1,
    "title": "メモリーズオフ (Memories Off)",
-   "reads": "the message window's three rows and the speaker's name",
+   "reads": "the message window's three rows and the speaker's name, once the page has typed out",
    "builds": [
     "e1db7cdd3b84deab40fe330d4d98451f52faf589"
    ],
@@ -2332,11 +2405,11 @@
   },
   "SLPS-03050": {
    "path": "scripts/ps1/SLPS-03050.lua",
-   "sha256": "4ad28d0beec228b98b5c1b1421e5c417b3b3f7fa3418a8eb8a89d7c83da4f13c",
+   "sha256": "d5ef46d43ed139f960a75127fcac111fa4091c81439c50234cdbdd05537e7e00",
    "platform": "ps1",
    "runtime": 1,
    "title": "テイルズ オブ エターニア (Tales of Eternia)",
-   "reads": "the message window's line and the speaker's name",
+   "reads": "the message window's line and the speaker's name, once the window has typed it whole",
    "builds": [
     "0e461086b49d4bed0a8648d7ab4b841abfae9336"
    ],
@@ -2404,6 +2477,19 @@
    "reads": "the message window's page each time it changes, the speaker's name with it",
    "builds": [
     "T-28004G-D1-V1.002"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "TDVJ": {
+   "path": "scripts/nds/TDVJ.lua",
+   "sha256": "13eee5c2dced44fc13052097bc0f5c51dab1eb1ce8bceb49b09a433e02e67561",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "デビルサバイバー2 (Devil Survivor 2)",
+   "reads": "the talk window's line and its speaker once the page has typed out",
+   "builds": [
+    "a03bf74a"
    ],
    "needs": [],
    "data": {}

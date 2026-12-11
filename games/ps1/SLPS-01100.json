@@ -13,6 +13,12 @@
   "status": "verified",
   "sources": [
     "Genkan memory search during play (about 19k characters of script resident in RAM)",
-    "Headless replay of the opening: 69 samples over 20 pages on two maps"
-  ]
+    "Headless replay of the opening: 69 samples over 20 pages on two maps",
+    "The harness alone, from the game's disc: no reader's snapshots, no memory written",
+    "Said once typed whole: the reading pointer stands about a character ahead of what is drawn, so a page is whole when it has got to the page's end (its 0x0C, or the stretch's end) or to 0; found in a snap 60 frames after a page began, which showed it half typed",
+    "The bar, one run in one harness session: from power-on, START past the film, NEW GAME, the default name; the script loaded again with the fix at the first page on the ship (state tod-ship-1), then the talk pressed on: every said screen after that",
+    "What the script said in play agreed with the rows read off 46 of 46 pictures over 3 scenes (the corridor 8, the store-room 13, the captain's cabin 25), compared live; the speaker's name is a page's first row on screen and in what is said",
+    "Calls: 19 of a ceiling of 80"
+  ],
+  "notes": "Read by the script games/ps1/SLPS-01100.lua: the message window a page at a time, once it is typed whole, the speaker's name as its first row. Battles, shops, menus and choices aren't read."
 }
