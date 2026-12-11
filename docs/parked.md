@@ -206,6 +206,14 @@ message after the opening), n3-station-2 (on the platform after the classmate's 
 - **The reader's field windows:** no snap holds the missed message ("nobody here") or the unsaid yes/no choice (those
   steps took pictures, not snaps), so the fix can't be checked offline. In the next session, a snap while each
   stands, then the fix, before the bar run.
+- **The east gate (2026-12-11, record 139 to 148 of 158, parked at the half line):** from n3-city the hero keeps to
+  the city map's roads. Up 60 frames from the start reaches the west gate ("go inside" up; a push right goes no
+  further: the road through the park isn't walked). Right 140 frames along the south road, then the stick up-right
+  70 frames, brings him onto the middle road just east of the park; pushes left (even tilted up) follow the diagonal
+  road back down instead of reaching the east gate, and `a` there does nothing. Not found: where the east gate's
+  "go inside" stands. The city map's own data (its places and gates) wasn't found offline; finding it, or the
+  hero's map coordinates at each gate, comes before more pushes. No field window came up, so no snap for the
+  reader's fix either (n3i-in-* are the city map).
 
 ## Final Fantasy VI (Super Famicom, SFC-0ACC8D36)
 
