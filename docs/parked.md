@@ -506,6 +506,19 @@ opening's dialogue).
 - **Next:** the party's place offline, from the actors in snaps taken a long walk apart (the hero's object near the
   people's list), or `place_find` with floats and longer pushes (60 frames); then `explore` to trigger 1's middle.
 
+- **The hero found and the hall left (2026-12-11, record 32 to 42 of 48, parked):** the party's place is a float pair
+  in metres in the characters' array (objects 0x300 apart; the guests' starting places from the scena turn up there):
+  x at 0x09F15B10, the ground axis at 0x09F15B14 (found offline from two hall snaps, the hero's slot the one that
+  moved). The hall's way out is the red carpet's stairs going down: on stairs a 24-frame push barely moves the
+  ground axis, so `explore` took them for a wall (73 cells, x -8 to 13, z -1 to 8). Holding down 300 frames takes
+  the stairs and starts a short scene (three of the gentleman's thoughts, said in play), then control in a corridor
+  below (a new place by the pictures). `explore` with 48-frame pushes then walked to (2, -104), across trigger 1's
+  box (z about -101.5): no scene started, nothing said, so trigger 1 isn't live yet (its flag). Two of the hall
+  actors are a waiter's talk (function 77) and locked doors (107).
+- **Next:** read trigger 1's and trigger 0's functions for the flags they check, and which story step sets them
+  (offline, the ed6 tool); then one session from sk3-opening: replay to sk3s-control, down the stairs, the corridor,
+  the trigger that's live, snap_lines and compare.
+
 ## My Merry May with be (PSP, ULJM05603)
 
 Parked at 14 of 26 calls (record), with the reader nearly done: games/psp/ULJM05603.lua on the branch parked-mmw
