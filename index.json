@@ -1062,7 +1062,7 @@
  "scripts": {
   "ADMJ": {
    "path": "scripts/nds/ADMJ.lua",
-   "sha256": "c680599bd537dd723c5654ad9d492238696d682622b8d1b8d6b792085fdb6b06",
+   "sha256": "db55ba1deea9afc37a96e513ad53e790c11bfbd547b0f5dad1894f4119fa30f4",
    "platform": "nds",
    "runtime": 1,
    "title": "おいでよ どうぶつの森 (Oide yo Doubutsu no Mori)",

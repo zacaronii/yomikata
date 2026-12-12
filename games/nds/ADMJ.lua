@@ -8,10 +8,12 @@
 -- How the game keeps what it shows.
 --
 -- The game's messages are Shift-JIS in the card's files (script/JPN/*.bmg, packed). The page on screen is copied
--- (Shift-JIS, a new row a 0x0A byte, ending in a zero) into memory the game takes as it needs it, and the word at
--- THERE points at it: found in snaps of the title's greeting and of the taxi's talk, where the page stood at
--- different places and the word pointed at each. A talk's page has the word MARK just before it; the same word at
--- THERE also points, for a moment, at other short texts (a name's tab, a keyboard's labels), which don't. Inside a
+-- (Shift-JIS, a new row a 0x0A byte, ending in a zero) into memory the game takes as it needs it, and a word
+-- points at it: found in snaps of the title's greeting and of the taxi's talk, where the page stood at
+-- different places and the word pointed at each. There are two talk windows, objects 0x94 bytes apart (WINDOWS),
+-- each with the word pointing at its page 0xA4 bytes in (the second is used indoors, the town hall's talk); a
+-- window's page has the window's address just before it. The same word also points, for a moment, at other short
+-- texts (a name's tab, a keyboard's labels), which don't have it. Inside a
 -- page, 0x1A and a length start a command of that many bytes (a colour, a name put in, with zeros among them),
 -- stepped over; the page ends at the first zero outside one.
 --
@@ -20,7 +22,7 @@
 --
 -- Not covered: the choices drawn beside a page, menus, the letters' and the board's texts.
 
-local THERE, MARK = 0x0230ED40, 0x0230EC9C
+local WINDOWS, POINTER = { 0x0230EC9C, 0x0230ED30 }, 0xA4
 local LOW, HIGH = 0x02000000, 0x02400000
 local MOST = 400 -- bytes of a page read at most
 
@@ -29,26 +31,26 @@ if mem.read(0x023FFE0C, 4) ~= "ADMJ" then
     error("this script is for another build of the game", 0)
 end
 
-local said, before, stood = nil, nil, 0
+local said, before, stood = {}, {}, {}
 
 reader.on_state_loaded(function()
     reader.forget()
-    said, before, stood = nil, nil, 0
+    said, before, stood = {}, {}, {}
 end)
 
-reader.on_frame(function()
-    local at = mem.u32(THERE)
+local function look(n, window)
+    local at = mem.u32(window + POINTER)
     if not at or at < LOW or at >= HIGH then
-        before = nil
+        before[n] = nil
         return
     end
-    if mem.u32(at - 4) ~= MARK then
-        before = nil
+    if mem.u32(at - 4) ~= window then
+        before[n] = nil
         return -- not a talk's page (a name's tab, a keyboard's label)
     end
     local bytes = mem.read(at, MOST)
     if not bytes then
-        before = nil
+        before[n] = nil
         return
     end
     local plain, i, ended = {}, 1, false
@@ -69,18 +71,24 @@ reader.on_frame(function()
     end
     local raw = bytes:sub(1, i - 1)
     if not ended or #raw < 2 then
-        before = nil
+        before[n] = nil
         return
     end
     local key = string.format("%08X:", at) .. raw
-    stood = key == before and stood + 1 or 0
-    before = key
-    if said == key or stood < 30 + #raw then
+    stood[n] = key == before[n] and (stood[n] or 0) + 1 or 0
+    before[n] = key
+    if said[n] == key or stood[n] < 30 + #raw then
         return
     end
-    said = key
+    said[n] = key
     local page = text.sjis(table.concat(plain)):gsub("^%s+", ""):gsub("%s+$", "")
     if page:find("%S") then
         reader.emit{ text = page, channel = "dialogue", id = text.hash(key) }
+    end
+end
+
+reader.on_frame(function()
+    for n, window in ipairs(WINDOWS) do
+        look(n, window)
     end
 end)

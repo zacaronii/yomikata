@@ -66,3 +66,19 @@ def test_a_colour_command_is_stepped_over_and_a_label_isnt_said():
             r.frame(frame)
             said += [e["text"] for e in r.take("text")]
     assert said == ["やあ、たろくん"]
+
+
+def test_the_second_window_is_read_too():
+    """Indoors the town hall's talk is in the second window (0x94 bytes on), its page behind that window's address."""
+    second = 0x0230ED30
+    block = struct.pack("<I", second) + "ようこそ".encode("shift_jis") + b"\0" + bytes(20)
+    def read_at(address, size, chunks={0x023FFE00: b"\0" * 12 + b"ADMJ", second + 0xA4: struct.pack("<I", 0x02394900),
+                                       0x02394900 - 4: block}):
+        return sparse(chunks)(address, size)
+    with rd.Reader(read_at, platform="nds", game_id="ADMJ") as r:
+        r.load(bundle(ROOT / "games/nds/ADMJ.lua"), "ADMJ.lua")
+        said = []
+        for frame in range(1, 80):
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+    assert said == ["ようこそ"]
