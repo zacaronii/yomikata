@@ -2,7 +2,11 @@
 # tiles have them. Pocket Monsters Aka's table (tables/gb/GB-29D07340.tbl): this cartridge's font (1 bit a pixel,
 # 8x8, glyph of code c at 0xF7EF2 + 8c) has the same glyphs under the same codes (ユ and ロ drawn a pixel lower).
 # Kin's font is this one, byte for byte. 0x72, 0x74 and 0x75, which aren't in that font, were read in Aka's play.
+# 0x70-0x75 lie together in the cartridge, 2 bits a pixel, as 「」『』・…: 0x70, 0x71 and 0x73 are read from there.
+70=「
+71=」
 72=『
+73=』
 74=・
 75=…
 7F=　

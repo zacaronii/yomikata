@@ -94,7 +94,7 @@
   },
   "BXOJ": {
    "path": "games/nds/BXOJ.json",
-   "sha256": "1c5488d991f97804fc63db8cbc7690634493d055d43af95086b90ac9feea631f",
+   "sha256": "ac22014ff9fa8ba8711ab82ff77c6f2c79fe800c6291853d1522ae03c87d9494",
    "platform": "nds",
    "encoding": "utf16le",
    "status": "partial"
@@ -108,14 +108,14 @@
   },
   "CGB-AAUJ": {
    "path": "games/gbc/CGB-AAUJ.json",
-   "sha256": "e3d1b85c887f110fd743bc59e65bc960a735ef3e37c51d764c2d19c717d022ab",
+   "sha256": "c1e72316cb2ed73861c50c49eb150a82ceaefa131de428ed29b181672feb6f79",
    "platform": "gbc",
    "encoding": "table",
    "status": "partial"
   },
   "CGB-AAXJ": {
    "path": "games/gbc/CGB-AAXJ.json",
-   "sha256": "7bb0bdc05dcd949c7687449f2b767363fdfdf3e55ce9c3b4a59295d08b03c9ce",
+   "sha256": "2a2ed48f9d7d6f0963fcb526239e09939f2643b51085154995582f54b7dfd0ce",
    "platform": "gbc",
    "encoding": "table",
    "status": "partial"
@@ -178,7 +178,7 @@
   },
   "FC-20CC079D": {
    "path": "games/fc/FC-20CC079D.json",
-   "sha256": "eaeec44b4af93659063fdd9d3f876f7e9696874deb7304f40466ca11f6302231",
+   "sha256": "8ec41948bd699df073c0db9891170120c2e1fb4037d69b77fa347a9d01523347",
    "platform": "fc",
    "encoding": "table",
    "status": "partial"
@@ -206,14 +206,14 @@
   },
   "GB-29D07340": {
    "path": "games/gb/GB-29D07340.json",
-   "sha256": "bc0d3b7470fb99f869a15776e5ee6a0bb7024fc7a36b1498de6e33d0547dc6e6",
+   "sha256": "ac756321c75928ad09af5497565d5faf9077d9422e154abe864bc3d01ae0a6b8",
    "platform": "gb",
    "encoding": "table",
    "status": "partial"
   },
   "GB-65EF364B": {
    "path": "games/gb/GB-65EF364B.json",
-   "sha256": "c34d5ce4266d80339509b2e5d3a431ce20577004c5025e34b888c9c247bc58e0",
+   "sha256": "4650086d0b11182bcdb137faf0a2f043b5edc5d2573c38c5068deb0b489b0315",
    "platform": "gb",
    "encoding": "table",
    "status": "partial"
@@ -227,7 +227,7 @@
   },
   "GB-923D46DD": {
    "path": "games/gb/GB-923D46DD.json",
-   "sha256": "370e72dd3fb05fad5c7e2d93c8efe8173637449a89597e19dd0dc55cc776d80f",
+   "sha256": "ac6092db8e4a18cbea6c2559a06df8d1e7a7f692fcdcf9bdda7e75206fd68653",
    "platform": "gb",
    "encoding": "table",
    "status": "partial"
@@ -283,14 +283,14 @@
   },
   "NPJH50127": {
    "path": "games/psp/NPJH50127.json",
-   "sha256": "632ea1044f8d511de895b94bcb3847cc982fbb564b31d24efa00ee762c04490f",
+   "sha256": "75ff2a2897d33200260ea2e8db0bc23e56a43ca7fc1bef4aaa4e999fa5d11cfe",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "partial"
   },
   "NPJH50372": {
    "path": "games/psp/NPJH50372.json",
-   "sha256": "9b2a393b09c9492fe98f09168d0df3406073e4e9841dd5cde460ea3b89aa7336",
+   "sha256": "1c89f6e8974889f3614993cc4a061717dbe114dbf92be5eeddf672a81f92b073",
    "platform": "psp",
    "encoding": "utf16le",
    "status": "partial"
@@ -354,14 +354,14 @@
   },
   "SCPS-10056": {
    "path": "games/ps1/SCPS-10056.json",
-   "sha256": "9c41744d61e7149eda2be0c56017e818fe070c66b91f11f00d1fcf829093e884",
+   "sha256": "d73fafbe95251032ade875d33ba6f6ec59ddafda0840f3d44f82b94a9dfdb6b3",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial"
   },
   "SCPS-10057": {
    "path": "games/ps1/SCPS-10056.json",
-   "sha256": "9c41744d61e7149eda2be0c56017e818fe070c66b91f11f00d1fcf829093e884",
+   "sha256": "d73fafbe95251032ade875d33ba6f6ec59ddafda0840f3d44f82b94a9dfdb6b3",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial",
@@ -477,7 +477,7 @@
   },
   "SHVC-AMXJ": {
    "path": "games/sfc/SHVC-AMXJ.json",
-   "sha256": "65197d0a8365fb7109815880714738cb771ae5106bc3f5c4b9de2d64050d0bca",
+   "sha256": "08e6496aa38a19be8497e1494bc495baa30fcb12d7097fc6911a611642af0673",
    "platform": "sfc",
    "encoding": "compressed",
    "status": "partial"
@@ -554,14 +554,14 @@
   },
   "SLPM-66445": {
    "path": "games/ps2/SLPM-66445.json",
-   "sha256": "9ce76dc5af2adef8b2ff6f0c3aac49cd4b80111b7a6d4265c7b1abe4e2f4f090",
+   "sha256": "15b1c40285dba620143553e6b7ae31a905d224968b675b5c6d8648d6c9e8d232",
    "platform": "ps2",
    "encoding": "table",
    "status": "partial"
   },
   "SLPM-66513": {
    "path": "games/ps2/SLPM-66513.json",
-   "sha256": "5576b88449922916b035c27074e82b3e4586862b6b5a7c66c01a21ad1e7d0452",
+   "sha256": "2e1540e8784c1cebcbfedb98f0cf22343cb17d36a5384cd5e5a0c8847fff63c6",
    "platform": "ps2",
    "encoding": "shift_jis",
    "status": "partial"
@@ -575,28 +575,28 @@
   },
   "SLPM-66620": {
    "path": "games/ps2/SLPM-66620.json",
-   "sha256": "510753fdeff856376e80f345ed3902729fa52a32af64196c689bdb3c7cea6eda",
+   "sha256": "ae6aa5fc369e18128598072f16720e72d9564fe1919a947122092885e9d350d3",
    "platform": "ps2",
    "encoding": "shift_jis",
    "status": "partial"
   },
   "SLPM-66978": {
    "path": "games/ps2/SLPM-66978.json",
-   "sha256": "9714ce31d880c2f90c24f225c71f29e6f1a6fa03bfd0e6d4b9d72f2f3da19d0f",
+   "sha256": "4ec1461dc4523414905aa631f63903276a84e265bb21c6d0562422ff17ea8d3a",
    "platform": "ps2",
    "encoding": "table",
    "status": "partial"
   },
   "SLPM-86111": {
    "path": "games/ps1/SLPM-86111.json",
-   "sha256": "378262aac755a0d8b20480c55116df02cd58996f2ed04da2ea779e19a4d3e3f8",
+   "sha256": "c5856279bfb86c9cc373c5dc185e3d68191661dc945e3f2d4e6d6e72739ffa0e",
    "platform": "ps1",
    "encoding": "table",
    "status": "partial"
   },
   "SLPM-86112": {
    "path": "games/ps1/SLPM-86111.json",
-   "sha256": "378262aac755a0d8b20480c55116df02cd58996f2ed04da2ea779e19a4d3e3f8",
+   "sha256": "c5856279bfb86c9cc373c5dc185e3d68191661dc945e3f2d4e6d6e72739ffa0e",
    "platform": "ps1",
    "encoding": "table",
    "status": "partial",
@@ -908,7 +908,7 @@
   },
   "SLPS-25149": {
    "path": "games/ps2/SLPS-25149.json",
-   "sha256": "21f4beb9a16f13c55ab8c5fd15b045437c88f916b7813c6493cdaf51d113d45d",
+   "sha256": "f51eb00cce81f7d751b9638bfa7101072eefda803707e56c4d7db98c39197353",
    "platform": "ps2",
    "encoding": "shift_jis",
    "status": "partial"
@@ -1045,7 +1045,7 @@
   },
   "ULJM05887": {
    "path": "games/psp/ULJM05887.json",
-   "sha256": "6aa0ca966c5320fd627460e6d79dccf9b67619649990925d796a4499ad818c79",
+   "sha256": "d353a101d1eacb0fa1c4cad5df9b5a2a88d026914a0de1f9c7ff49285200066e",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "partial"
@@ -1299,7 +1299,7 @@
   },
   "BXOJ": {
    "path": "scripts/nds/BXOJ.lua",
-   "sha256": "aab6ef1bdda71e900e5ddb99c6cfb787701654b49d0b7ea0688c681ae7669e3c",
+   "sha256": "d32fc337f7eb5782f35bdbcaf71bea8770432f43fe6acd74671a2f3e47b2b474",
    "platform": "nds",
    "runtime": 1,
    "title": "逆転検事2 (Gyakuten Kenji 2)",
@@ -1342,7 +1342,7 @@
    "data": {
     "tbl": {
      "path": "games/gbc/CGB-AAUJ.tbl",
-     "sha256": "986430b079ad654ebcc11f2c9d2201471316bbf718248329e7338eea5a528e37"
+     "sha256": "37b019dc7aafdae2d351cf6b6780ca05ac6b168c5308ece606a90a97f8407701"
     }
    }
   },
@@ -1360,7 +1360,7 @@
    "data": {
     "tbl": {
      "path": "games/gbc/CGB-AAXJ.tbl",
-     "sha256": "f104fcc42138ccc8263b679bd3ad4d730528bae9d9e5e67b5584682e4f2800d4"
+     "sha256": "209c479314de68b284eb1e619a3d9e4168f2d5a3a6ade62c9b126acd19d5b414"
     }
    }
   },
@@ -1563,7 +1563,7 @@
    "data": {
     "tbl": {
      "path": "games/gb/GB-29D07340.tbl",
-     "sha256": "79476b8b75c9049026e132294bc2cb68fd3117f846476b11c34b1da89557261f"
+     "sha256": "bd5ba22ba78a3e54700aa3cdfa6c53ad6c4b6f52fab928ae6c25da4575d799d9"
     }
    }
   },
@@ -1581,7 +1581,7 @@
    "data": {
     "tbl": {
      "path": "games/gb/GB-65EF364B.tbl",
-     "sha256": "3a5789f93cf34851165e6c274b3e75a1e12511eb9ae01e79226db76d5161b63f"
+     "sha256": "d43616daf152481c1f4f2e2e21fb1eecf3e4bcba0fa20e935c421743e94670fd"
     }
    }
   },
@@ -1617,7 +1617,7 @@
    "data": {
     "tbl": {
      "path": "games/gb/GB-923D46DD.tbl",
-     "sha256": "90554ff4ec279a2f1e836508064d9f0a7a3a54f3d3cbf891e15a3d25b1b1d1c7"
+     "sha256": "f82038818d04a41230c0598d59bda52974ca1c1fac86d1ed5bab743b53d2eadb"
     }
    }
   },
@@ -1714,7 +1714,7 @@
   },
   "NPJH50127": {
    "path": "scripts/psp/NPJH50127.lua",
-   "sha256": "79608d5fd8a36eccdfb19d44ab1a03bdeefea6b2d903a8e57c5b9fae522432ad",
+   "sha256": "dc1740b5d89c343234a910e4b6aa4436913a60f0ce68d62fdaa4012208ce3c16",
    "platform": "psp",
    "runtime": 1,
    "title": "ときめきメモリアル4 (Tokimeki Memorial 4)",
@@ -1810,7 +1810,7 @@
   },
   "SCPS-10056": {
    "path": "scripts/ps1/SCPS-10056.lua",
-   "sha256": "e086e7ac73bf0719e677732b26fb063ebc572b4511c14bb8a62c27a299e5dd8a",
+   "sha256": "4c58f0f0e2186f845243f1b98da499c4e3ebd83d36b04f28022f4cd6cf7db977",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.2 季節を抱きしめて (Yarudora Series Vol. 2: Kisetsu o Dakishimete)",
@@ -2092,7 +2092,7 @@
    "data": {
     "tbl": {
      "path": "games/ps2/SLPM-66445.tbl",
-     "sha256": "96b4c8f72a5b2137dbb28a55d8bc0dd72dffe2527f3f1aed26bcd214124ebd29"
+     "sha256": "79e2971b7ef03de26e37a0a960463455923097002365630051c06954049806bc"
     }
    }
   },
@@ -2154,7 +2154,7 @@
    "data": {
     "tbl": {
      "path": "games/ps2/SLPM-66978.tbl",
-     "sha256": "0f182e007e8c1c1fd7b1968ae9426e4d6d07fa03365df0b4e769fc4b7d6888fd"
+     "sha256": "c4ee6a8a05b7f176303bdedef8d8594e44ce4162915bc52d05de4592a612a923"
     }
    }
   },

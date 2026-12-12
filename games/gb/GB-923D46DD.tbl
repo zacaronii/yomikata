@@ -4,7 +4,11 @@
 # a space; 0xE4 and 0xE5 are the marks ゜ and ゛ drawn over a kana on the row above, and 0xEC-0xEE the prompt's
 # arrows: the script has those. Katakana ヘ and リ share hiragana へ and り's glyphs (0xCD, 0xD8). 0x72, 0x74
 # and 0x75 (their pictures not in that font) were read in Aka's play, a page's codes beside what it showed.
+# 0x70-0x75 lie together in the cartridge, 2 bits a pixel, as 「」『』・…: 0x70, 0x71 and 0x73 are read from there.
+70=「
+71=」
 72=『
+73=』
 74=・
 75=…
 7F=　
