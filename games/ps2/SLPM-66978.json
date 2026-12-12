@@ -17,6 +17,7 @@
   "The harness, from power-on (PCSX2): the window found in snaps of the difficulty's question and pages, the opening played to the Velvet Room; the script said Igor's pages as shown, with the speaker",
   "Played from power-on: no memory card, the normal difficulty, the Velvet Room's name entry (two kana a field, the game refusing one), the station, the gas station, the house and the first evening; choices answered with their first answer",
   "What the script said in play agreed with the rows read off 39 of 41 pictures over 3 scenes (2, 21 and 18: the arrival, dinner, the evening), compared live, a page snapped 40 frames after it was said",
+  "Corrected after that run: the code 8082 is drawn as ”, and was given as a plain quote mark (6 of the pictures kept, read by a reader who did not see the said text). Checked on the kept snaps, not in play",
   "The two that didn't: a choice drawn over the page before it, dimmed, of which the script says only the answers",
   "Calls: 61 of a ceiling of 65 (35, then 20, then 10): the window found by call 11, a name screen that wants two kana a field, and a replay whose recorded presses outran later sayings"
  ],

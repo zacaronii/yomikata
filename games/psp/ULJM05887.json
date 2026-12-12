@@ -18,7 +18,8 @@
   "Played from power-on: the title, START, the prologue (its lines aren't in memory as text, and aren't read), the street, the event hall and the rooftop",
   "What the script said in play agreed with the rows read off 53 of 53 pictures, over 3 scenes (21, 13 and 19), compared live; the snaps were taken 250 frames after each saying, as the game types a page slowly",
   "Calls: 26 of a budget of 28 (by the record; 20, raised once for a long look), 3 of them on a run whose reader said each page twice and was fixed",
-  "Fixed after that run and checked on its 53 kept snaps, not in play: a line kept in pieces no longer says what older pages left after it (1 snap), and the parts of a long dash are read as a dash (3); the other 49 read as before"
+  "Fixed after that run and checked on its 53 kept snaps, not in play: a line kept in pieces no longer says what older pages left after it (1 snap), and the parts of a long dash are read as a dash (3); the other 49 read as before",
+  "Rechecked 2026-12-12, the rows read by a reader who didn't see the said text: what is drawn agrees but for the faults fixed above and one speaker, drawn as 女 and said by the script's own name; 5 of the 53 pictures were taken while the game was still typing and bear out only the start of the page"
  ],
  "notes": "Read by the script games/psp/ULJM05887.lua: the page buffer at 0x08C9747C (the script's Shift-JIS, to its %K%P), said when the page count before it moves on. A speaker's name is the script's own (a character not yet introduced may show as another name on screen). Not read: the prologue before the first scene, choices, the phone's mails, menus."
 }
