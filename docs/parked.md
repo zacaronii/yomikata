@@ -448,7 +448,7 @@ Parked at 18 of 80 calls (2026-12-12): the text is found, what points at the pag
 
 ## Subarashiki Kono Sekai: It's a Wonderful World (DS, AWLJ)
 
-Parked at 15 of 50 calls (2026-12-12): the font and the codes read; the scene's text found in memory, briefly.
+Parked at 20 of 50 calls (2026-12-12): the font and the codes read, a reader drafted (branch twewy-reader, wip); which bubble is up not found.
 
 - **The way:** power-on; at the title, touch the red emblem on the lower screen (`touch` at about (-0.71, 0.24));
   START does nothing. The opening film, a caption, the title, then `a` on to the crossing: the first speech
@@ -471,9 +471,17 @@ Parked at 15 of 50 calls (2026-12-12): the font and the codes read; the scene's 
   parts) for some bubbles, not all (a thought bubble's never). Snaps every 6 frames after a press (twd-003-00 to -24)
   show the scene's whole text, every bubble of it (0xFFFF ends a bubble, 0xFFFE breaks a row, 0xFFBC/0xFFBE marks,
   290 ‥/…, 264 、), at about 0x02080D40 for only some 24 frames as a new bubble starts, then gone.
-- **Next:** what says which bubble of the scene's text is up (a counter or pointer that steps with each bubble: two
-  snaps a bubble apart, compared at the moments the block is there); a reader that keeps the block when it appears
-  and says the bubble that counter names; kana by rule, kanji by a table labelled from pictures.
+- **A reader drafted (record 15 to 20, branch twewy-reader, not for merging):** it keeps the scene's text when the
+  buffer holds it and says the bubble a counter names, with kana by rule and a first table (signs, six kanji read off
+  pictures). In play it said real lines, but not the ones up: the counter it uses (0x0206D1DA) steps 1 to 4 a bubble.
+- **What was tried for "which bubble is up"** (snaps every 4 to 6 frames over two bubbles' text windows, twd-003-* and
+  twf-004-*, and six snaps with a known bubble up): no byte, half-word or word steps with the bubble in all of them;
+  no word points into the bubble being drawn while the text is there; a thought bubble's text is never anywhere in
+  memory outside that window (not as codes, Shift-JIS, nor any JIS-ordered numbering). A word at 0x0207E904 counts
+  the scene script's steps (the bubble up is that less 78 in the later snaps, one off in the earlier, a jump of two
+  once): bubbles are among other steps.
+- **Next:** the scene's script (which step is which bubble), to turn that step count into a bubble; or say each bubble
+  of the scene's text as its window opens, in order from the scene's start (if a window opens once a bubble).
 
 ## Eternal Arcadia Legends (GameCube, GEAJ8P)
 
