@@ -45,6 +45,7 @@
   "The harness, from the game's file: no reader's snapshots, no memory written; the PSP core is PPSSPP (docs/harness.md, PSP), which the harness waits for to start the game",
   "Played from power-on: the title, NEW GAME, no to loading the trial version's save data, the default difficulty (down twice to OK), and the prologue",
   "What the script said in play agreed with the rows read off 54 of 54 pictures, over 3 scenes (20, 10 and 24), compared live",
+  "Rechecked 2026-12-12, the rows read by a reader who didn't see the said text: the message agrees on all 54, but 6 were taken while the game was still typing and bear out only the start of the page. The speaker's name is drawn on every one, and isn't said",
   "The script says a line as the game puts it in the buffer, a moment before it is drawn: the bar's snaps were taken 45 frames after each saying. Once, a line the game shows unchanged was said a second time, its first row alone",
   "Calls: 20 of a budget of 22 (by the record; 12 approved, then raised twice for the menus), 4 of them before the harness waited for PPSSPP to start the game"
  ],
