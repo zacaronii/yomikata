@@ -29,9 +29,10 @@ def sparse(chunks):
     return read
 
 
-def memory(page: str, code=b"ADMJ"):
-    raw = page.encode("shift_jis") + b"\0" + bytes(40)
-    return sparse({0x023FFE00: b"\0" * 12 + code, THERE: struct.pack("<I", PAGE), PAGE: raw})
+def memory(page, code=b"ADMJ", mark=0x0230EC9C):
+    raw = page if isinstance(page, bytes) else page.encode("shift_jis")
+    block = struct.pack("<I", mark) + raw + b"\0" + bytes(40)
+    return sparse({0x023FFE00: b"\0" * 12 + code, THERE: struct.pack("<I", PAGE), PAGE - 4: block})
 
 
 def test_a_page_is_said_once_it_has_stood():
@@ -51,3 +52,17 @@ def test_another_build_is_refused():
     with rd.Reader(memory("", code=b"ADMX"), platform="nds", game_id="ADMJ") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/nds/ADMJ.lua"))
+
+
+def test_a_colour_command_is_stepped_over_and_a_label_isnt_said():
+    named = "やあ、".encode("shift_jis") + b"\x1a\x06\xff\x00\x00\x05" + "たろ".encode("shift_jis") \
+        + b"\x1a\x06\xff\x00\x00\x00" + "くん".encode("shift_jis")
+    moments = [memory("")] * 3 + [memory("ラベル", mark=0)] * 80 + [memory(named)] * 80
+    with rd.Reader(moments[0], platform="nds", game_id="ADMJ") as r:
+        r.load(bundle(ROOT / "games/nds/ADMJ.lua"), "ADMJ.lua")
+        said = []
+        for frame, read in enumerate(moments, 1):
+            r.read = read
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+    assert said == ["やあ、たろくん"]
