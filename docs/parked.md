@@ -577,21 +577,53 @@ load"); snes9x does, and boots into the cartridge's own SPC7110 check program, e
 
 ## Tomodachi Collection Shin Seikatsu (3DS, CTR-P-EC6J)
 
-Parked at 26 of 40 calls (2026-12-12): the reader works (branch `tomodachi-reader`), said every page met in play
-(4) and the opening's two read offline; the bar's 30 pages lie past the Mii maker, further than the calls went.
+Parked at 67 of 75 calls (2026-12-12, five times): the reader (branch `tomodachi-reader`, not for merging yet) reads
+the talk windows and the Miis' lines, but leaves out the names the player gave; no bar.
 
 - **The core:** `azahar_fcram_libretro.so` (the FCRAM shown at 0x14000000); the plain `azahar_libretro.so` shows only
   VRAM, and the two cores refuse each other's states. States on the FCRAM core: `tdf-island-name` (the opening's
-  second page) and `tdf-mii-maker` (the Mii maker's second tutorial page).
+  second page), `tdf-mii-maker` (the Mii maker's second tutorial page), `tdf-profile` (the Mii's profile form,
+  empty, the default face kept), `tdf-registered` (just after the Mii is registered: its personality shown) and `tdf-room` (the Mii at room 101, the
+  room's tutorial page up).
 - **The way:** power-on; the setup prompts are touched, not pressed (`touch` with the stick's place): いいえ at
   (-0.42, 0.85) twice (a demo's data, the DS game), OK at (0, 0.85), then the date's 次へ at (0, 0.86), the time's
   決定 and はい at (0.36, 0.86). The opening's pages take OK at (0, 0.85); the island keeps a default name (the
   console's user name, "AZAHAR"), and its reading is chosen at (0, 0.546). Then the Mii maker: from scratch at
   (0, 0.34), a figure at (-0.3, 0.47), the tutorial's OK at (0, 0.86).
-- **The page:** each talk window copies its page whole (UTF-16 with LMS tags, ended by a zero) to a buffer 0x14 past
-  a header (a float 0.8, 0x5544, 0x0404, two heap pointers); four windows, 0x3F800 apart, the first at 0x1A0A82C4.
-- **Next:** the Mii maker to its end (the face's tabs, the profile with a generic name), then the islanders' talk;
-  one bar session from `tdf-island-name` with `state_load` to the later states as they are made.
+- **The page:** every box of text has its text whole (UTF-16 with LMS tags, ended by a zero) 0x14 past a header: a
+  float 0.8, 0x5544, the buffer's size in characters and 4, two heap pointers. Size 0x404: the four talk windows,
+  0x3F800 apart from 0x1A0A82C4; 0x204: four boxes for a Mii's line along the bottom, the one seen at 0x1A07DDC8;
+  smaller ones are buttons and labels.
+- **Up or not:** a box keeps its text once closed and may hold it before it opens. It is up while the byte 0x77 before
+  its header (opacity) isn't 0 and bit 0 of the one 0x75 before (flags) is set: right in all 13 snaps held against
+  their pictures.
+- **Correction:** earlier notes here said every page said in play matched its picture. They didn't: two were said over
+  a screen with no window (fixed by the rule above), and the pages with a name in them were said without it. The
+  fixed reader has run on snaps only, not in play.
+- **Names:** tags in the buffer (group 1, type 0 and 8 a Mii's; group 4, type 11 the island's, type 17 its 島), filled in
+  only as drawn: no line with a name in it stands anywhere. The island's name is at 0x19D01000 (absent in the two
+  snaps before it is given, there in the rest); the Mii's record has two at 0x19DF1294 and 0x19DF1314, from its
+  registering on. Which of the two a tag means can't be told while every name is the console's "AZAHAR": it needs
+  a Mii with names that differ.
+- **The Mii maker's touch points** (the stick's place over the whole picture, the lower screen the lower half): the
+  tutorial's OK (0, 0.86); the editor's lower tabs: back (-0.9, 0.943), face (-0.48, 0.943), profile (-0.26, 0.943),
+  register 登録 (0.5, 0.943); the profile's explanation OK (0, 0.86). The profile form's fields, each opening a
+  keyboard or a picker: surname (-0.4, 0.285) and name (0.4, 0.285), nickname (-0.4, 0.455), birthday (-0.1, 0.634),
+  adult or child (0.55, 0.634); all five are required.
+- **Filling the profile (record 33 to 50):** the console's keyboard gives back its default text at once, so a touch
+  on surname, name or nickname fills it with "AZAHAR" (the emulator's user name: generic); the year picker opens on
+  1990 and its OK is at (0.36, 0.86), which also set adult and the creator; the month/day box (0.075, 0.634) opens
+  01/01, OK at (0, 0.86). Then a third tab (voice, (-0.06, 0.943)): its tutorial's OK, then the first preset voice
+  (-0.5, 0.285); a fourth (personality, (0.14, 0.943)): its tutorial's OK, the five sliders' middles at x -0.02,
+  y 0.13, 0.297, 0.459, 0.626, 0.793; register (0.5, 0.943) and はい (0.36, 0.86).
+- **After registering (record 50 to 57):** the result's OK (0, 0.935), two narration pages (OK at (0, 0.86)), the
+  island map with the apartment building (入る at (0, 0.935)), then room 101 and its tutorial pages: three places
+  so far with pages (the island's narration, the Mii maker, the room).
+- **Room 101 (record 57 to 67):** its page's OK (0, 0.86), 入る (0, 0.935), a page in the room (it comes some 900 frames
+  later), OK, then the Mii's bubble (-0.39, 0.32): its line along the bottom (state `tdf-mii-talk`), then a page asking
+  for a second Mii. One page a step: 3 in 7 calls, so 30 pages want more Miis on the island first.
+- **Next:** a second Mii (the maker's touch points above) with names that differ, if the keyboard can be made to give
+  them; the names' tags filled in and tested; the fixed reader seen in play; then the bar.
 
 ## Tools to build when needed
 
