@@ -185,7 +185,7 @@
   },
   "G-5512": {
    "path": "games/md/G-5512.json",
-   "sha256": "9d25e9e7908012c69c4af8c908fbb2626bb10c5bed8a18b9f31be186ad131d04",
+   "sha256": "0ac41c5212fd8df12fb71b32379ae40ba5382051eeeeab510c93463af8dd6042",
    "platform": "md",
    "encoding": "compressed",
    "status": "partial"

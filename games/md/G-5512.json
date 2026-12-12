@@ -21,7 +21,8 @@
   "The first bar run used a dictionary with the touching pairs as entries of two characters, which the catalog doesn't take; with them cut into single pieces the same routes were run again live, said the same at all 44 snaps, and met the bar again",
   "Known limits: a page is left unsaid while a row is cut by the window's scroll",
   "Calls: 64 of a budget of 150",
-  "Fixed after the bar and checked on its 88 kept snaps, not in play: カ and 力 are one picture in the font and both read as カ; it is now カ beside katakana or ー and 力 anywhere else. 4 snaps (the one page with 力) changed and the other 84 read as before. It can still be wrong for 力 right against a katakana word, カ alone, and カ whose only neighbour is on another row or unread"
+  "Fixed after the bar and checked on its 88 kept snaps, not in play: カ and 力 are one picture in the font and both read as カ; it is now カ beside katakana or ー and 力 anywhere else. 4 snaps (the one page with 力) changed and the other 84 read as before",
+  "The カ and 力 rule can still be wrong for 力 right against a katakana word, カ alone, and カ whose only neighbour is on another row or unread"
  ],
  "notes": "Read by the script games/md/G-5512.lua: the talk window's rows and the opening's narration, each glyph by its picture, said once the page stands. It needs a host that gives the VDP's video memory (the harness image's genesis_plus_gx_vram_libretro.so). Not read: menus, fights' messages. A glyph not met in play comes out as U+FFFD."
 }
