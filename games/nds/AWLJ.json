@@ -1,0 +1,22 @@
+{
+ "id": "AWLJ",
+ "platform": "nds",
+ "title": "すばらしきこのせかい",
+ "title_romaji": "Subarashiki Kono Sekai: It's a Wonderful World",
+ "versions": [
+  {
+   "header_crc32": "787c9bf2"
+  }
+ ],
+ "encoding": "table",
+ "tables": [
+  "tables/nds/AWLJ.tbl"
+ ],
+ "unit": 2,
+ "status": "auto",
+ "sources": [
+  "The card's font (Static/Font_Funakosi.bin, LZ10 0x20 into its pack's entry) and text (Apl_Fuk/mestxt.bin): 16-bit codes of the game's own",
+  "The harness, from the first talk at the crossing: the scene's text unpacked for a moment as each bubble begins, and a counter that steps with the bubbles"
+ ],
+ "notes": "Read by the script games/nds/AWLJ.lua: each speech bubble's text from the scene's text as the game unpacks it; kana by rule, signs and kanji by the table beside it. Not looked at: menus, the phone's mails, battles. The id AWLJ is the card's game code."
+}

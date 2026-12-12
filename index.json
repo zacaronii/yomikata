@@ -71,6 +71,13 @@
    "encoding": "table",
    "status": "partial"
   },
+  "AWLJ": {
+   "path": "games/nds/AWLJ.json",
+   "sha256": "65d79ab3bc1dd688fdd57c8a3801c4975fc08f4725ebe9b27517c8b6920adfd5",
+   "platform": "nds",
+   "encoding": "table",
+   "status": "auto"
+  },
   "BGTJ": {
    "path": "games/nds/BGTJ.json",
    "sha256": "24c4b5c9fe7d473827b6c71064f57ff387e1df6efe1b945ee8bad0f30b346a19",
@@ -1245,6 +1252,24 @@
     "tbl": {
      "path": "games/nds/AGCJ.tbl",
      "sha256": "32b0e47bfe930a33c4b609862227a87d6c6c43e4d2a9b00789f95d7742ff52b1"
+    }
+   }
+  },
+  "AWLJ": {
+   "path": "scripts/nds/AWLJ.lua",
+   "sha256": "9ad401119253ddc11bb9eff6fe960f42863d5125913e50408ae6770ce899bab1",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "すばらしきこのせかい (Subarashiki Kono Sekai: It's a Wonderful World)",
+   "reads": "each speech bubble's text, from the scene's text as the game unpacks it",
+   "builds": [
+    "787c9bf2"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/nds/AWLJ.tbl",
+     "sha256": "2c3f08828309c77c2b111a4a39c08104559a743cfc0ce1127d002c4d46367678"
     }
    }
   },
