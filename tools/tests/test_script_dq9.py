@@ -66,3 +66,16 @@ def test_a_line_without_a_talk_mark_is_not_said():
             r.frame(frame)
             said += [e["text"] for e in r.take("text")]
     assert said == ["「にゃあ。"]
+
+
+def test_only_a_messages_first_page_is_said():
+    """The buffer keeps a talk's pages together, parted by <PAGE>; which is on screen isn't known: the first is said."""
+    moments = [memory("")] * 3 + [memory("「いち。<PAGE>「に。")] * 120
+    with rd.Reader(moments[0], platform="nds", game_id="YDQJ") as r:
+        r.load(bundle(ROOT / "games/nds/YDQJ.lua"), "YDQJ.lua")
+        said = []
+        for frame, read in enumerate(moments, 1):
+            r.read = read
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+    assert said == ["「いち。"]

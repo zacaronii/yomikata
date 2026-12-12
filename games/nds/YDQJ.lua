@@ -20,8 +20,11 @@
 -- buffer, but they go on by themselves, some faster than they can be waited for (a beaten monster's line can be
 -- gone from the screen in under 20 frames while the buffer keeps it), and two pages can stand in it at once.
 -- The speaker's name on the window's tab is in the page before its 「, and comes out with it.
+-- A talk of several pages stands in the buffer whole, its pages parted by <PAGE>, and nothing found in memory
+-- says which of them is on screen (snaps of a page and the next differ in no pointer or offset into it): so only
+-- a message's first page is said, when the message comes.
 --
--- Not covered: battles and the game's own messages (above), choices, menus.
+-- Not covered: a message's later pages (above), battles and the game's own messages (above), choices, menus.
 
 local PAGE = 0x02118F44
 local MOST = 600 -- bytes of a page read at most
@@ -75,7 +78,8 @@ reader.on_frame(function()
         return
     end
     said = raw
-    local page = shown(raw)
+    local first = raw:find("<PAGE>", 1, true)
+    local page = shown(first and raw:sub(1, first - 1) or raw)
     if page:find("%S") then
         reader.emit{ text = page, channel = "dialogue", id = text.hash(raw) }
     end
