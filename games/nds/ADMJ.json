@@ -10,6 +10,7 @@
  ],
  "encoding": "shift_jis",
  "status": "partial",
+ "regress": {"nothing_to_read": {"admj-live7-said-07": "the page has stopped partway and types on by itself: the script says it once it is whole"}},
  "sources": [
   "The card's messages (script/JPN/*.bmg): Shift-JIS, packed",
   "The harness, from power-on: the page's copy and the word pointing at it found in snaps of the title's greeting and the taxi's talk",

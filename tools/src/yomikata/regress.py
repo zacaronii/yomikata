@@ -51,6 +51,7 @@ class Row:
     beside: float | None = None  # its agreement with blind rows kept beside those (`ocr_beside`), where it has some
     cause: str = ""              # and why they differ, as their writer told it
     after: str = ""              # the kept snap ticked first, where it was read after another
+    nothing: str = ""            # why there is nothing to read on it, where its entry says so
 
 
 @dataclass
@@ -64,10 +65,11 @@ class Report:
 
     @property
     def silent(self) -> dict[str, list[Row]]:
-        """The bar screens over which the script said nothing, by game: never a pass, whatever the baseline says."""
+        """The bar screens over which the script said nothing, by game: never a pass, whatever the baseline says.
+        Not those whose entry says there is nothing to read on them."""
         out: dict[str, list[Row]] = {}
         for row in self.rows:
-            if row.length == 0:
+            if row.length == 0 and not (row.nothing and row.error is None):
                 out.setdefault(row.id, []).append(row)
         return out
 
@@ -106,6 +108,15 @@ def asked(entry: Path) -> tuple[bool, list[str]]:
     except (OSError, ValueError):
         return False, []
     return how == "sequence", list(how.get("after_another") or []) if isinstance(how, dict) else []
+
+
+def nothing_on(entry: Path) -> dict[str, str]:
+    """The bar snaps an entry says there is nothing to read on (`regress`'s nothing_to_read), each with why."""
+    try:
+        how = json.loads(entry.read_text(encoding="utf-8")).get("regress")
+    except (OSError, ValueError):
+        return {}
+    return dict(how.get("nothing_to_read") or {}) if isinstance(how, dict) else {}
 
 
 def _script(catalog: Path, release) -> Path | None:
@@ -195,6 +206,7 @@ def reread(scratch: Path, games: Path, catalog: Path, frames: int = FRAMES) -> l
         script = catalog / "games" / platform / f"{gid}.lua"
         stems = sorted(p.name[:-len(".json")] for p in into.glob("*.json") if "-seq-" not in p.name)
         sequence_entry, others = asked(script.with_suffix(".json"))
+        nothing = nothing_on(script.with_suffix(".json"))
         if not script.is_file() or not stems:
             continue
         try:
@@ -244,7 +256,7 @@ def reread(scratch: Path, games: Path, catalog: Path, frames: int = FRAMES) -> l
                             meta.get("ocr_source") or "unknown",
                             round(agreement(said, beside.get("rows") or []), 2) if beside else None,
                             (beside.get("cause") if beside.get("cause") in CAUSES else CAUSES[-1]) if beside else "",
-                            first.get(stem, "")))
+                            first.get(stem, ""), nothing.get(stem, "")))
     return rows
 
 
@@ -279,10 +291,12 @@ def markdown(report: Report, day: str) -> str:
     fell = {(r.id, r.snap) for r, _ in report.fell}
     changed = {(r.id, r.snap) for r, _ in report.changed}
     silent = report.silent
+    blank = [r for r in report.rows if r.nothing and r.length == 0 and r.error is None]
+    blanks = f" {len(blank)} more have nothing to read, as their entries say." if blank else ""
     lines = [f"# Regression check, {day}", "",
              f"{len(report.rows)} bar screens of {len(games)} games read again; {len(report.fell)} fell, "
              f"{len(report.changed)} changed, {len(report.new)} new; {report.kept} snaps newly kept. "
-             f"{sum(len(r) for r in silent.values())} screens of {len(silent)} games read nothing, and aren't checked.", "",
+             f"{sum(len(r) for r in silent.values())} screens of {len(silent)} games read nothing, and aren't checked.{blanks}", "",
              "Agreeing with blind rows: the script's text agrees (80% or more) with rows read off the picture by "
              "someone who hadn't seen it. Unchanged only: it agrees with rows typed, copied or of unknown source, "
              "which says that it reads as it did, not that it is correct.", "",
@@ -311,6 +325,10 @@ def markdown(report: Report, day: str) -> str:
             some = "" if len(rows) == len(games[gid]) else \
                 f" ({', '.join(r.snap for r in rows[:5])}{' …' if len(rows) > 5 else ''})"
             lines.append(f"- {gid}: {len(rows)} of {len(games[gid])} screens: {why}{some}")
+    spoken = [r for r in report.rows if r.nothing and r.length]
+    if spoken:
+        lines += ["", "## Read, though the entry says there is nothing to", ""]
+        lines += [f"- {r.id} {r.snap}: {r.nothing}" for r in spoken]
     beside = {gid: [r for r in rows if r.beside is not None] for gid, rows in sorted(games.items())}
     if any(beside.values()):
         lines += ["", "## Blind rows show text the script doesn't say", "",
