@@ -422,7 +422,7 @@ and into the school's hallway, whose way on wasn't found.
 
 ## Another Code: Futatsu no Kioku (DS)
 
-Parked at 16 of 80 calls (2026-12-11): the text is found, what points at the page shown isn't.
+Parked at 18 of 80 calls (2026-12-12): the text is found, what points at the page shown isn't, in main memory or the DTCM.
 
 - **The way:** power-on, about 4,800 frames of the opening film (captions), START at the title, `a` on はじめから
   (the top answer): the narration on the boat (state `anc-first`). Pressing `a` goes on; the DAS asks for a touch
@@ -437,6 +437,14 @@ Parked at 16 of 80 calls (2026-12-11): the text is found, what points at the pag
   script's place is likely in the DS's fast memory (DTCM) or registers, which snaps don't hold.
 - **Next, if taken up:** a snap of DTCM as well (the harness's regions), or reading the caption's glyphs from video
   memory; both cost more than the reading-heavy games still open.
+- **With the DTCM (2026-12-12, record 16 to 18):** DS snaps now keep the ARM9's DTCM (16 KB at 0x0E000000). Four snaps
+  from `anc-boat` a press apart (the captain's narration: a page, two between, the next page typing): no word in main
+  memory or the DTCM points into either pool of the lines and moves with the page, and no 16- or 32-bit offset grows
+  by the pages' distance (one did by chance: a resource table's count). The page isn't anywhere else as text either
+  (Shift-JIS, UTF-16, EUC). The DTCM holds the stack: its pointers there are into the heap's pictures.
+- **So:** the script's place is likely in the ARM9's ITCM or registers, which no snap holds, or the caption is drawn
+  from glyphs no copy of the text is kept for. Reading the drawn glyphs would need the DS's video memory, which no DS
+  core gives the harness. Not worth more calls until one of those exists.
 
 ## Tools to build when needed
 
