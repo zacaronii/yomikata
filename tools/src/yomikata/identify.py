@@ -329,8 +329,20 @@ def identify_md(data: bytes) -> Release:
     return Release("md", ident, header_crc32=crc, build=ident)
 
 
+def _first_listed(path: Path) -> Path:
+    """A playlist's (.m3u) first entry: a line that isn't blank or a comment, beside the list unless absolute."""
+    for line in path.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            entry = Path(line)
+            return entry if entry.is_absolute() else path.parent / entry
+    raise DiscError("the playlist names no disc")
+
+
 def identify(path: Path, scratch: Path | None = None) -> Release:
     path = Path(path)
+    if path.suffix.lower() == ".m3u":
+        return identify(_first_listed(path), scratch)  # a game on several discs: the first disc names it
     if _cart_name(path).lower().endswith(".pce"):
         return identify_hucard(_cart_bytes(path, 0x800000))
     if _cart_name(path).lower().endswith(".nes"):
