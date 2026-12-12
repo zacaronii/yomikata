@@ -490,8 +490,8 @@ bar's 30 screens weren't reached with what it can say, and the walk to the elder
 
 ## Eternal Arcadia Legends (GameCube, GEAJ8P)
 
-Parked at 49 of 80 calls (2026-12-12): the reader works on every talk page met (branch `eal-reader`); the bar's
-run reached 24 pages over 5 places, and the walk on through the enemy ship from the hall stalled.
+Parked at 76 of 110 calls (2026-12-12, second time): the reader works on every talk page met (branch `eal-reader`);
+the bar's run reached 24 pages over 5 places, and two walks on through the enemy ship from the hall stalled.
 
 - **The way:** power-on, Start twice at the title, `a` on the menu's first item (a new game), `a` on rumble (state `eal-setup`); the setting
   pages, then the opening on the enemy ship's bridge (state `eal-opening`), the lookout, the deck, a fight pressed
@@ -507,8 +507,24 @@ run reached 24 pages over 5 places, and the walk on through the enemy ship from 
 - **The walk (record 35 to 49):** after `eal-hall` the hall is under alarm light; `exits` with `stick` from the wall
   ahead: up-left and right fade into random fights (states `geaj-x1-up-left`, `geaj-x1-right`); right from the
   machine climbs stairs to a shutter that `a` doesn't open, and no way from there leaves within 500 frames.
-- **Next:** the ship's map offline (field files beside the scripts, or the script's door and event commands), then
-  one bar session from `eal-opening` with the walk known; random fights cost a call each (fast `a` presses).
+- **The scripts in order (offline):** each field script names the next by file: me201a (24 pages, the opening),
+  me200a (9, the deck), me101b (18, the ship's inside: map a101b with a side piece a101ba04), me101c (29, the
+  scene the walk is after), then me028e. The pages already met at the hall are me101b's side piece; still unmet in
+  me101b are a crew member's three at a passage and seven after the hall's fight (the commander leaving, a door
+  locked behind him, the hero finding it shut), and me101c is loaded at the end of those.
+- **Places (offline and in play):** the hero's place is three floats at 0x803029a4 (across, height, along); the
+  stick's up raises along, right lowers across (camera as at `eal-hall`). Start (-69, 16, 283). me101b's code holds
+  (-32, 16, -104) facing 180 three times (the crew member, it seems) and (-63, 53, 226) with 15 (a spot one floor
+  up, over the start). a101b.ect and a101b_ep.enp are the random fights' tables, not events.
+- **The walk (record 61 to 76):** straight up from `eal-hall` ends at a wall (state `eal-wall`); `walk_to` (3d) to
+  the crew member's place stops at a rail at (-70, 213); `explore` (grid 20, stick) found only a strip across
+  -100..-60, along 200..360 before its time ran out (25 places a call). Back, left and up from `eal-wall` reaches
+  the foot of the stairs up, where a random fight starts every time; 60 `a` presses don't finish it (it sits on the
+  command ring).
+- **Next:** the fight's mode address (for `explore`'s and `steps`' `fight`), found from a snap in a fight against
+  one on the field; then `explore` from the stairs' foot with `to` the spot one floor up, and `a` at the shutter
+  again facing it. The bar then: `eal-opening` to the hall, `state_load` at the new start, recorded as other
+  state-based bars.
 
 ## Tengai Makyou Zero (Super Famicom): its clock check fails under snes9x
 
