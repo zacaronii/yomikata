@@ -80,7 +80,7 @@
   },
   "BMTJ": {
    "path": "games/nds/BMTJ.json",
-   "sha256": "3a77e00cd2c098431e9e0c67728e988c37b71e4ef7a70306a44e787757e8f6f1",
+   "sha256": "f70e51c24c4f2c115287c1c2ec3e8cad9da11c98cdfe31baad088b0c111d3d7b",
    "platform": "nds",
    "encoding": "table",
    "status": "partial"
@@ -171,7 +171,7 @@
   },
   "CVIJ": {
    "path": "games/nds/CVIJ.json",
-   "sha256": "8c26b0f9ec07e97f94eed99b96a29ce10a043c627804b757be95a48ee265a244",
+   "sha256": "e5ccef1d33ff301f13565f7a0e2b462d195d6c7a32ec482cd0dce2f53284471d",
    "platform": "nds",
    "encoding": "shift_jis",
    "status": "partial"
@@ -185,7 +185,7 @@
   },
   "G-5512": {
    "path": "games/md/G-5512.json",
-   "sha256": "163f1c267643cad879eaff72303972f2c4dae68ff757839f29d7f597f28ad4f1",
+   "sha256": "0ac41c5212fd8df12fb71b32379ae40ba5382051eeeeab510c93463af8dd6042",
    "platform": "md",
    "encoding": "compressed",
    "status": "partial"
@@ -966,7 +966,7 @@
   },
   "TDVJ": {
    "path": "games/nds/TDVJ.json",
-   "sha256": "8288f9a32eff1b29033b6df43f2ce999b0c694c0538d96ca72dde1b246118e14",
+   "sha256": "0cf7c87e1bdea24fe177cb24a15e268c53a77249de1799b85b2e8a54f952a97b",
    "platform": "nds",
    "encoding": "shift_jis",
    "status": "partial"
@@ -1045,7 +1045,7 @@
   },
   "ULJM05887": {
    "path": "games/psp/ULJM05887.json",
-   "sha256": "1217108a0010142edd1501c91eb0b4d0a62dad3b6870ef63c2800b72cce1b2dd",
+   "sha256": "6aa0ca966c5320fd627460e6d79dccf9b67619649990925d796a4499ad818c79",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "partial"
@@ -1074,7 +1074,7 @@
   },
   "ULJS00219": {
    "path": "games/psp/ULJS00219.json",
-   "sha256": "7f4a510977ee0c0690b09ba25d1813a5fc490d66edd89caf6a3f95ede6a1058f",
+   "sha256": "3af0123421c22ee5bb9c0d25f780e45c75920af7674611090b92785e9dd9d617",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "partial"
@@ -1280,7 +1280,7 @@
    "data": {
     "tbl": {
      "path": "games/nds/BMTJ.tbl",
-     "sha256": "a746c997b49573ec264b19ec908a5f4cf432b6670664b9b5ac692c1f21521a26"
+     "sha256": "1edcf450a89eb0a97ca11bd392663c4a5d4aa095431790a3206316eb94650cca"
     }
    }
   },
@@ -1471,7 +1471,7 @@
   },
   "CVIJ": {
    "path": "scripts/nds/CVIJ.lua",
-   "sha256": "6394f676fd14209fb729fad7fdfa1f487e059deb7f87e3e19e3bfb18984a8fe8",
+   "sha256": "ce0ced6cb9e7990dc49e8118245975cbcf1cfba64952ab425adc9e201256ea53",
    "platform": "nds",
    "runtime": 1,
    "title": "女神異聞録デビルサバイバー (Megami Ibunroku Devil Survivor)",
@@ -1502,7 +1502,7 @@
   },
   "G-5512": {
    "path": "scripts/md/G-5512.lua",
-   "sha256": "7f2a455e9621369fd7732fb4ea30641c8398383c4638689149119071c318083c",
+   "sha256": "e4276dee432d4e746a8529c3f0d6ed627d8ae48dd6f25734c2e475ecc3a1f6c0",
    "platform": "md",
    "runtime": 1,
    "title": "シャイニング・フォース 神々の遺産 (Shining Force: Kamigami no Isan, Mega Drive)",
@@ -2645,7 +2645,7 @@
   },
   "TDVJ": {
    "path": "scripts/nds/TDVJ.lua",
-   "sha256": "13eee5c2dced44fc13052097bc0f5c51dab1eb1ce8bceb49b09a433e02e67561",
+   "sha256": "1cce7587138a922f1b91178981509643fb66f80a39273894253085b832f1ad7b",
    "platform": "nds",
    "runtime": 1,
    "title": "デビルサバイバー2 (Devil Survivor 2)",
@@ -2741,7 +2741,7 @@
   },
   "ULJM05887": {
    "path": "scripts/psp/ULJM05887.lua",
-   "sha256": "3ac3aed99d3726f4f8f93cf91c4afd7dd4b4f255a60ab9491c56729642dc8718",
+   "sha256": "743f696263280ad5e8252c01f816f5cb731fd375b11defe9c69f263e4a1c99fd",
    "platform": "psp",
    "runtime": 1,
    "title": "STEINS;GATE (Steins;Gate)",
@@ -2754,7 +2754,7 @@
   },
   "ULJS00219": {
    "path": "scripts/psp/ULJS00219.lua",
-   "sha256": "e8deb84d20da496eea0f24759c6dbdb26cf789322a396a975b03d8d157ac37e3",
+   "sha256": "ff6a2068c09503b070bb652cd4d5672dd7311beae73c9aa8c3fa68c15e0f87b9",
    "platform": "psp",
    "runtime": 1,
    "title": "428 ～封鎖された渋谷で～ (428: Fuusa Sareta Shibuya de)",
