@@ -1,0 +1,53 @@
+"""Oide yo Doubutsu no Mori's script (games/nds/ADMJ.lua) on made-up memory. The lines are written for the test."""
+
+import os
+import struct
+from pathlib import Path
+
+import pytest
+
+from yomikata import reader as rd
+from yomikata.bundle import bundle
+
+try:
+    rd.library()
+except rd.ReaderUnavailable as e:        # pragma: no cover
+    if os.environ.get("YOMIKATA_REQUIRE_READER"):
+        raise
+    pytest.skip(str(e), allow_module_level=True)
+
+ROOT = Path(__file__).resolve().parents[2]
+THERE, PAGE = 0x0230ED40, 0x02370FD4
+
+
+def sparse(chunks):
+    def read(address, size):
+        for start, data in chunks.items():
+            if start <= address < start + len(data):
+                return data[address - start:address - start + size]
+        return b""
+    return read
+
+
+def memory(page: str, code=b"ADMJ"):
+    raw = page.encode("shift_jis") + b"\0" + bytes(40)
+    return sparse({0x023FFE00: b"\0" * 12 + code, THERE: struct.pack("<I", PAGE), PAGE: raw})
+
+
+def test_a_page_is_said_once_it_has_stood():
+    moments = [memory("")] * 3 + [memory("やあ、\nそらは　あおいね")] * 80 + [memory("うみも　ひろいね")] * 80
+    with rd.Reader(moments[0], platform="nds", game_id="ADMJ") as r:
+        r.load(bundle(ROOT / "games/nds/ADMJ.lua"), "ADMJ.lua")
+        said = []
+        for frame, read in enumerate(moments, 1):
+            r.read = read
+            r.frame(frame)
+            said += [(frame, e["text"]) for e in r.take("text")]
+    assert [t for _, t in said] == ["やあ、\nそらは　あおいね", "うみも　ひろいね"]
+    assert said[0][0] > 3 + 30
+
+
+def test_another_build_is_refused():
+    with rd.Reader(memory("", code=b"ADMX"), platform="nds", game_id="ADMJ") as r:
+        with pytest.raises(rd.ScriptError, match="another build"):
+            r.load(bundle(ROOT / "games/nds/ADMJ.lua"))

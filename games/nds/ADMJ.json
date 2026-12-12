@@ -1,0 +1,18 @@
+{
+ "id": "ADMJ",
+ "platform": "nds",
+ "title": "おいでよ どうぶつの森",
+ "title_romaji": "Oide yo Doubutsu no Mori",
+ "versions": [
+  {
+   "header_crc32": "20a59b76"
+  }
+ ],
+ "encoding": "shift_jis",
+ "status": "auto",
+ "sources": [
+  "The card's messages (script/JPN/*.bmg): Shift-JIS, packed",
+  "The harness, from power-on: the page's copy and the word pointing at it found in snaps of the title's greeting and the taxi's talk"
+ ],
+ "notes": "Read by the script games/nds/ADMJ.lua: the talk window's page from the copy the game makes of it. Not looked at: the choices beside a page, menus, letters, the board. The id ADMJ is the card's game code."
+}
