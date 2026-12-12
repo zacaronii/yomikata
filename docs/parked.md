@@ -446,6 +446,22 @@ Parked at 18 of 80 calls (2026-12-12): the text is found, what points at the pag
   from glyphs no copy of the text is kept for. Reading the drawn glyphs would need the DS's video memory, which no DS
   core gives the harness. Not worth more calls until one of those exists.
 
+## Subarashiki Kono Sekai: It's a Wonderful World (DS, AWLJ)
+
+Parked at 11 of 80 calls (2026-12-12): the text's form and the font aren't read yet.
+
+- **The way:** power-on; at the title, touch the red emblem on the lower screen (`touch` at about (-0.71, 0.24));
+  START does nothing. The opening film, a caption, the title, then `a` on to the crossing: the first speech
+  bubbles on the top screen (state `twewy-first-talk`).
+- **The text:** Apl_Fuk/mestxt.bin (953 KB) with mestable.bin (its index, found loaded at 0x022A2430): 16-bit codes
+  of the game's own (0xFFFF, 0xFFFE ends), no Shift-JIS on the card. The text isn't loaded whole, and no 16-byte
+  stretch of it was found in three snaps a page apart: the bubbles' lines may come from each scene's script instead.
+- **The font:** Apl_Fuk/Grp_Font.bin and Static/Font_Funakosi.bin are "pack" archives (entries of offset and size)
+  whose glyph entries are packed by a scheme that isn't the DS's LZ (no 0x10/0x11 header; few zero bytes).
+- **Next, if taken up:** the font's packing (or the glyphs as the game unpacks them, if a snap holds them), then a
+  table as Strange Journey's (`yomikata gfnt`'s way; OCR in /home/claude/ocr-venv), then the bubbles' codes in
+  memory.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
