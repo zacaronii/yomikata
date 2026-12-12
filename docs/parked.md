@@ -446,6 +446,28 @@ Parked at 18 of 80 calls (2026-12-12): the text is found, what points at the pag
   from glyphs no copy of the text is kept for. Reading the drawn glyphs would need the DS's video memory, which no DS
   core gives the harness. Not worth more calls until one of those exists.
 
+## Dragon Quest IX: Hoshizora no Mamoribito (DS, YDQJ)
+
+Parked at 33 of 80 calls (2026-12-12): the reader works on talk pages and the narration (branch `dq9-reader`); the
+bar's 30 screens weren't reached with what it can say.
+
+- **The way:** power-on, `a` at the title, `a` on making an adventure log, `a` through the eight character items
+  (the defaults), one kana and Start on the name, `a` on yes; the opening narration (five lines over the stars),
+  then the first talk (state `dq9-first-talk`), the walk with the villagers, a forced battle, the return to the
+  angels' world and control in its 1F hall (state `dq9-heaven`).
+- **The page:** the scenario's messages are plain Shift-JIS (data/scenario/*.msg) with marks ([base/reading], \n,
+  <ADD>, <PAGE>, <CEN>); the message on screen is copied, marks and all, to 0x02118F44. A talk's page is said once
+  it has stood long enough to type out. Read right in play on every talk page of the opening (22) and the narration.
+- **What it can't say:** battle lines and the game's own messages go through the same buffer but go on by themselves,
+  some gone from the screen within 20 frames while the buffer keeps them, and two pages can stand there at once: not
+  said. A talk of several pages stands in the buffer whole; nothing found in memory says which page is up (two snaps
+  a page apart: no pointer or offset into it moves; 70 one-step counters, likely the sprites'), so only a message's
+  first page is said.
+- **Counts:** from power-on to `dq9-heaven`, about 27 screens would be said (5 narration, 22 talk), plus one first
+  page from the hall's angels (left of the start; `down` from the start doesn't always reach the garden's angel).
+- **Next:** the page on screen of a long talk (more snaps a page apart across two talks, to thin the counters), or
+  the elder's room (長老の間, where the story goes next: more talk); then one bar session from power-on.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
