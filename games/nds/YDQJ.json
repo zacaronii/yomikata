@@ -1,0 +1,18 @@
+{
+ "id": "YDQJ",
+ "platform": "nds",
+ "title": "ドラゴンクエストIX 星空の守り人",
+ "title_romaji": "Dragon Quest IX: Hoshizora no Mamoribito",
+ "versions": [
+  {
+   "header_crc32": "4891ace3"
+  }
+ ],
+ "encoding": "shift_jis",
+ "status": "auto",
+ "sources": [
+  "The card's scenario messages (data/scenario/*.msg): plain Shift-JIS with marks of their own",
+  "The harness, from power-on: the page buffer found in snaps of the opening's narration and of the first talk, a page apart"
+ ],
+ "notes": "Read by the script games/nds/YDQJ.lua: the message window's page from the buffer the game copies it to, the readings left out. Not looked at: choices, menus, battles, the names on the window's tab. The id YDQJ is the card's game code."
+}
