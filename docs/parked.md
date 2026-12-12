@@ -357,7 +357,7 @@ opening's dialogue).
 
 ## My Merry May with be (PSP, ULJM05603)
 
-Parked at 14 of 26 calls (record), with the reader nearly done: games/psp/ULJM05603.lua on the branch parked-mmw
+Parked at 28 of 45 calls (2026-12-12; earlier at 14 of 26), with the reader nearly done: games/psp/ULJM05603.lua on the branch parked-mmw
 (wip). 2026-12-05: two calls (a load and a look at the boot) before the earlier park was noticed.
 
 - **The engine**: Steins;Gate's (5pb's PSP engine). The scenes' script is plain Shift-JIS in
@@ -399,6 +399,20 @@ Parked at 14 of 26 calls (record), with the reader nearly done: games/psp/ULJM05
   counters frame by frame around a press in the narration (`steps` with `every`) before a bar run.
 - **Why parked again:** the narration is about 280 sayings in; the watch, a fix and a bar run with that many screens
   to read don't fit the 12 calls left with margin.
+- **2026-12-12 (record 14 to 28 of 45, branch mmw-reader):** the title's menu needs Start twice (the first ends the
+  attract film, the second opens the menu), then `a` (○) on New game; state `mmw-prologue` is the prologue's card.
+  A `watch` of the counters (0x08A492F2 typed, 0x08A492EA length) through presses: a line types from (0, 0) to
+  (n, n); at its end the length grows by one and they meet again 2 frames later; a press resets both to 0. The
+  length is the sentence's visible characters plus one (plus its row breaks).
+- **Two rules tried, both wrong:** (1) a meeting counts after 2 frames mid-line: drops a line a press finishes at once
+  (46 sayings, the first page's second sentence and a page's last missing). (2) a meeting counts after a frame with
+  none typed (branch head): drops every sentence after a page's first (131 sayings, 2 places by the pictures plus two
+  sky backdrops). Also, after `state_load` the first saying carried three sentences of another page, said over the
+  prologue's picture: what the buffer held when the script loaded isn't all taken as said.
+- **Next:** match by length, not order: say the queued sentence whose visible length + 1 (or + 2, the grown end) is
+  the length counter, when typed reaches it; take the whole buffer as said at load. Check it offline on the bar5
+  snaps (`mmw-bar5-said-*`, the buffer and counters at each), then one bar run from `mmw-prologue` (pressing on to
+  the sky backdrops and past them for a third real place).
 
 ## Tales of Symphonia (GameCube, GTOJAF)
 
