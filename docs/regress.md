@@ -65,6 +65,8 @@ fell, 0 otherwise; with `--summary <file>` a fall also writes one line of counts
 
 ## Limits
 
+The screens it keeps but can't check, by game and cause, are in [regress-gaps.md](regress-gaps.md).
+
 A script reads a still snap only as well as the snap lets it. Some read nothing at all over one, and the
 report lists them: a Game Boy or LoROM Super Famicom script that checks its build through the core's map of the
 cartridge (a snap keeps memory, and gives the cartridge only where docs/script-api.md places it), and snaps
