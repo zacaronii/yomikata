@@ -577,13 +577,13 @@ load"); snes9x does, and boots into the cartridge's own SPC7110 check program, e
 
 ## Tomodachi Collection Shin Seikatsu (3DS, CTR-P-EC6J)
 
-Parked at 33 of 51 calls (2026-12-12, twice): the reader works (branch `tomodachi-reader`), said every page met in
+Parked at 50 of 58 calls (2026-12-12, three times): the reader works (branch `tomodachi-reader`), said every page met in
 play (6) and the opening's two read offline; the bar's 30 pages lie past the Mii maker, further than the calls went.
 
 - **The core:** `azahar_fcram_libretro.so` (the FCRAM shown at 0x14000000); the plain `azahar_libretro.so` shows only
   VRAM, and the two cores refuse each other's states. States on the FCRAM core: `tdf-island-name` (the opening's
-  second page), `tdf-mii-maker` (the Mii maker's second tutorial page) and `tdf-profile` (the Mii's profile form,
-  empty, the default face kept).
+  second page), `tdf-mii-maker` (the Mii maker's second tutorial page) `tdf-profile` (the Mii's profile form,
+  empty, the default face kept) and `tdf-registered` (just after the Mii is registered: its personality shown).
 - **The way:** power-on; the setup prompts are touched, not pressed (`touch` with the stick's place): いいえ at
   (-0.42, 0.85) twice (a demo's data, the DS game), OK at (0, 0.85), then the date's 次へ at (0, 0.86), the time's
   決定 and はい at (0.36, 0.86). The opening's pages take OK at (0, 0.85); the island keeps a default name (the
@@ -596,7 +596,13 @@ play (6) and the opening's two read offline; the bar's 30 pages lie past the Mii
   register 登録 (0.5, 0.943); the profile's explanation OK (0, 0.86). The profile form's fields, each opening a
   keyboard or a picker: surname (-0.4, 0.285) and name (0.4, 0.285), nickname (-0.4, 0.455), birthday (-0.1, 0.634),
   adult or child (0.55, 0.634); all five are required.
-- **Next:** the Mii maker to its end (the face's tabs, the profile with a generic name), then the islanders' talk;
+- **Filling the profile (record 33 to 50):** the console's keyboard gives back its default text at once, so a touch
+  on surname, name or nickname fills it with "AZAHAR" (the emulator's user name: generic); the year picker opens on
+  1990 and its OK is at (0.36, 0.86), which also set adult and the creator; the month/day box (0.075, 0.634) opens
+  01/01, OK at (0, 0.86). Then a third tab (voice, (-0.06, 0.943)): its tutorial's OK, then the first preset voice
+  (-0.5, 0.285); a fourth (personality, (0.14, 0.943)): its tutorial's OK, the five sliders' middles at x -0.02,
+  y 0.13, 0.297, 0.459, 0.626, 0.793; register (0.5, 0.943) and はい (0.36, 0.86).
+- **Next:** from `tdf-registered`, on to the islanders' talk (the face's tabs, the profile with a generic name), then the islanders' talk;
   one bar session from `tdf-island-name` with `state_load` to the later states as they are made.
 
 ## Tools to build when needed
