@@ -41,5 +41,5 @@ def test_no_section_where_all_speak():
     assert "## Read nothing" not in markdown(Report(rows=ROWS[:2]), "d")
 
 
-def test_a_script_that_waits_a_second_for_a_name_has_the_time():
-    assert FRAMES > 60
+def test_a_script_that_waits_seconds_for_the_page_to_stand_has_the_time():
+    assert FRAMES >= 300

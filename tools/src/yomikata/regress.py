@@ -31,7 +31,7 @@ from .check import agreement
 from .romfont import text_hash
 
 AGREE = 0.8
-FRAMES = 90                  # ticks over each snap: some scripts wait past 40 (for a name, or for the page to stand)
+FRAMES = 300                 # ticks over each snap: some scripts wait past 150 for the page to stand (docs/regress.md)
 KEEP, BASELINE, IDS = "keep", "baseline.json", "ids.json"
 
 
