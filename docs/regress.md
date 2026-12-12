@@ -77,7 +77,8 @@ live at the bar.
 
 `tools/scripts/regress-job.sh` is the Unraid User Scripts job: it brings a clone of the catalog at main up to
 date (the one step with the network), runs `regress` in the tools image with `--network none`, and on a fall
-sends one Unraid notification with the summary line. A clean night is silent. To install it:
+sends one Unraid notification with the summary line. Any other end but a clean one sends "the check didn't run",
+with the step that failed and its last error line: silence means a clean night. To install it:
 
 ```sh
 mkdir -p /boot/config/plugins/user.scripts/scripts/yomikata-regress && \
@@ -88,3 +89,8 @@ echo "Yomikata regression check" > /boot/config/plugins/user.scripts/scripts/yom
 
 then, in Settings → User Scripts, set its schedule to Custom `30 3 * * *` (or another hour). Its paths are at the
 top of the script, overridable in the environment.
+
+**Nights it didn't run.** The last nightly report is that of 28 November 2026. The nights from 29 November to 12 December
+have none (the report of 12 December is from a run in the day), and that gap is not a run of clean nights. The job's log shows it failing every night from 7 to 12 December (earlier nights aren't in the log):
+the clone belongs to 99:100, root's git refused it ("dubious ownership"), and the job ended with status 2, which
+notified nobody. A night with neither a report nor a notification is one to look into.
