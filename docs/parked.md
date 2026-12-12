@@ -448,8 +448,8 @@ Parked at 18 of 80 calls (2026-12-12): the text is found, what points at the pag
 
 ## Dragon Quest IX: Hoshizora no Mamoribito (DS, YDQJ)
 
-Parked at 33 of 80 calls (2026-12-12): the reader works on talk pages and the narration (branch `dq9-reader`); the
-bar's 30 screens weren't reached with what it can say.
+Parked at 41 of 80 calls (2026-12-12): the reader works on talk pages and the narration (branch `dq9-reader`); the
+bar's 30 screens weren't reached with what it can say, and the walk to the elder's room wasn't found by 40.
 
 - **The way:** power-on, `a` at the title, `a` on making an adventure log, `a` through the eight character items
   (the defaults), one kana and Start on the name, `a` on yes; the opening narration (five lines over the stars),
@@ -465,6 +465,10 @@ bar's 30 screens weren't reached with what it can say.
   first page is said.
 - **Counts:** from power-on to `dq9-heaven`, about 27 screens would be said (5 narration, 22 talk), plus one first
   page from the hall's angels (left of the start; `down` from the start doesn't always reach the garden's angel).
+- **The walk (record 33 to 41):** in the angels' world the hero's place is 32-bit whole numbers at 0x0235E078 (x)
+  and 0x0235E080 (z) (`place_find` with `kind` s32; several copies move alike); the d-pad walks, and a step is
+  counted only after a 60-frame push. `explore` from `dq9-heaven` (grid 600, step 60) mapped 17 cells and no doors:
+  the hall's ways out (stairs to the elder's room) want longer pushes or a map read offline.
 - **Next:** the page on screen of a long talk (more snaps a page apart across two talks, to thin the counters), or
   the elder's room (長老の間, where the story goes next: more talk); then one bar session from power-on.
 
