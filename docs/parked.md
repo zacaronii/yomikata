@@ -602,7 +602,7 @@ play (6) and the opening's two read offline; the bar's 30 pages lie past the Mii
   01/01, OK at (0, 0.86). Then a third tab (voice, (-0.06, 0.943)): its tutorial's OK, then the first preset voice
   (-0.5, 0.285); a fourth (personality, (0.14, 0.943)): its tutorial's OK, the five sliders' middles at x -0.02,
   y 0.13, 0.297, 0.459, 0.626, 0.793; register (0.5, 0.943) and はい (0.36, 0.86).
-- **Next:** from `tdf-registered`, on to the islanders' talk (the face's tabs, the profile with a generic name), then the islanders' talk;
+- **Next:** from `tdf-registered`, the personality result's OK and on to the islanders' talk;
   one bar session from `tdf-island-name` with `state_load` to the later states as they are made.
 
 ## Tools to build when needed
