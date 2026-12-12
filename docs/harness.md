@@ -1134,7 +1134,7 @@ get past both.
 The core for a DS is melonDS DS (`melondsds_libretro.so`, the official nightly build). Of the three DS cores it is
 the one kept up, and the one that describes a memory map: the main memory (4 MB at 0x02000000, as scripts read
 a DS's, layout.py), the ARM9's ITCM at 0 and its DTCM, which the core puts at 0x0E000000 (the DTCM moves; a
-script reads the main memory). It needs no BIOS or firmware (it has its own) and draws in software by default
+script reads the main memory; a snap keeps the DTCM beside it as the region `dtcm`, for a pointer kept there). It needs no BIOS or firmware (it has its own) and draws in software by default
 (`melonds_render_mode` `software`), so it runs in the tools image as well; the two screens come one above the
 other, 256x384 (`melonds_screen_layout1` `top-bottom`, no gap). DeSmuME and the older melonDS give the main memory
 alone and no map. None of the three gives the video memory out: a game whose text is only in its screens' tiles
