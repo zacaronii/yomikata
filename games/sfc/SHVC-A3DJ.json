@@ -1,0 +1,24 @@
+{
+ "id": "SHVC-A3DJ",
+ "platform": "sfc",
+ "title": "聖剣伝説3",
+ "title_romaji": "Seiken Densetsu 3",
+ "versions": [
+  {
+   "header_crc32": "8530b0da",
+   "note": "the Japanese cartridge (HiROM, checksum 0xEF19)"
+  }
+ ],
+ "encoding": "compressed",
+ "status": "partial",
+ "sources": [
+  "The harness alone, from the game's cartridge on bsnes-mercury: the cartridge studied offline (its script and font are packed: no plain codes, rom-font --find gives only stray pieces)",
+  "The window's text found in snaps of the arena's first two lines: each character a 16x16 cell (four tiles from 0x100 on, both planes alike), the window's tilemap kept in work RAM from 0x7E3C00; two bytes say the window is up, and a line-loading buffer that it is typed",
+  "The dictionary (SHVC-A3DJ.glyphs): every cell picture of 26 windows read off their pictures by eye and lined up cell by cell, none in conflict; look-alike katakana and kanji chosen by their neighbours",
+  "The bar, in one session with this script: four leads' openings from their states (the healer's, the fighter's to the duel, the princess's training twice, the thief's first line)",
+  "What the script said in play agreed with the rows read off 30 of 30 pictures over 8 scenes (the dream field 3, the bedroom 1, the temple corridor 3, the priest's hall 7, the dark before the arena 2, the arena 6, the cliffs 7, the fortress 1), compared live",
+  "Three of the cliffs' screens are the same pages shown again, on the second pass through that opening",
+  "Calls: 67 of a ceiling of 80 (by the record)"
+ ],
+ "notes": "Read by the script games/sfc/SHVC-A3DJ.lua off the message window's cells in video memory, each known by its picture in games/sfc/SHVC-A3DJ.glyphs. Pictures not met in play come out as U+FFFD and are logged for yomikata unread. A page that waits for a button partway is said up to the wait, then whole. Not read: menus, the ring menu, the prologue's scrolling text, names entered. Names chosen in play come out as drawn."
+}
