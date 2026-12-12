@@ -20,9 +20,11 @@
 -- The page is copied as it types, so it is said once it has stood long enough to have typed out (30 frames and one
 -- a byte). A page may stop partway for a while (a command 0x1A 7 1 0 0 and a length, in the card's messages) and
 -- then type on: the copy stands then too. The message itself is kept in an object a word points at (MESSAGE), and
--- a word CURSOR bytes into it points at where the typing has got to in the message: while it points at such a
--- stop, the page isn't whole and isn't said. (Found in snaps of four pages taken while they typed on after the
--- stop, against 42 of whole pages; the word holds something else, outside the object, at times, and is let be.)
+-- a word CURSOR bytes into it points at where the typing has got to in the message: at such a stop for a moment,
+-- then just past it while the stop lasts. Then the page isn't whole and isn't said (unless the message ends there).
+-- (Found in snaps of four pages taken while they typed on after the stop, against 42 of whole pages, and in play:
+-- a stop at the cursor alone held a page back 2 frames. The word holds something else, outside the object, at
+-- times, and is let be.)
 --
 -- Not covered: the choices drawn beside a page, menus, the letters' and the board's texts.
 
@@ -51,7 +53,15 @@ local function stopped()
         return false
     end
     local at = mem.u32(message + CURSOR)
-    return at ~= nil and at >= message and at < message + SIZE and mem.read(at, 3) == STOP
+    if not at or at < message + 7 or at >= message + SIZE then
+        return false
+    end
+    -- At the stop for a moment, then just past it while it waits (unless the message ends there).
+    local near = mem.read(at - 7, 10)
+    if not near or #near < 10 then
+        return false
+    end
+    return near:sub(8, 10) == STOP or near:sub(1, 5) == STOP .. "\0\0" and near:byte(7) == 0 and near:byte(8) ~= 0
 end
 
 local function look(n, window)

@@ -94,7 +94,13 @@ def test_a_page_stopped_partway_is_said_only_whole():
         extra = sparse({0x0230EBF4: struct.pack("<I", message), message + 0x8FC: struct.pack("<I", message + 0x140),
                         message + 0x140: text})
         return lambda address, size: read(address, size) or extra(address, size)
-    moments = [memory("")] * 3 + [moment("そうか", True)] * 120 + [moment("そうか\nうみへ　いくのか", False)] * 80
+    def waiting(page):                            # just past the stop, while it lasts
+        read = memory(page)
+        extra = sparse({0x0230EBF4: struct.pack("<I", message), message + 0x8FC: struct.pack("<I", message + 0x147),
+                        message + 0x140: b"\x1a\x07\x01\x00\x00\x14\x00\x0a\x82\xa0"})
+        return lambda address, size: read(address, size) or extra(address, size)
+    moments = [memory("")] * 3 + [moment("そうか", True)] * 2 + [waiting("そうか")] * 120 \
+        + [moment("そうか\nうみへ　いくのか", False)] * 80
     with rd.Reader(moments[0], platform="nds", game_id="ADMJ") as r:
         r.load(bundle(ROOT / "games/nds/ADMJ.lua"), "ADMJ.lua")
         said = []
@@ -103,3 +109,19 @@ def test_a_page_stopped_partway_is_said_only_whole():
             r.frame(frame)
             said += [e["text"] for e in r.take("text")]
     assert said == ["そうか\nうみへ　いくのか"]
+
+
+def test_a_message_ending_on_a_stop_is_still_said():
+    message = 0x02371410
+    read = memory("それじゃ")
+    extra = sparse({0x0230EBF4: struct.pack("<I", message), message + 0x8FC: struct.pack("<I", message + 0x147),
+                    message + 0x140: b"\x1a\x07\x01\x00\x00\x14\x00\x00\x00"})
+    moments = [memory("")] * 3 + [lambda address, size: read(address, size) or extra(address, size)] * 80
+    with rd.Reader(moments[0], platform="nds", game_id="ADMJ") as r:
+        r.load(bundle(ROOT / "games/nds/ADMJ.lua"), "ADMJ.lua")
+        said = []
+        for frame, read_at in enumerate(moments, 1):
+            r.read = read_at
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+    assert said == ["それじゃ"]
