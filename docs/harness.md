@@ -45,7 +45,7 @@ catalog's rule stands, nothing of a game goes into the repository.
 | `identify` | Which release a game file is: platform, id, and what names its build |
 | `suggest_build_words` | Places that hold the same in snaps from power-on, the title and play, and the Lua lines that check them: a script's build check |
 | `snap` | Keeps a moment under a name, and writes it to scratch as an inbox-style snapshot for `yomikata run` and `check` |
-| `snap_lines` | Says what a snap's screen showed, once read off its picture: its lines, or that it has no text; with `ruby`, its furigana as [base, reading] pairs, for `compare` to score. With `screens`, a whole route's in one call |
+| `snap_lines` | Says what a snap's screen showed, once read off its picture: its lines, or that it has no text; with `ruby`, its furigana as [base, reading] pairs, for `compare` to score. With `screens`, a whole route's in one call. Rows given so are kept as typed; with `blind`, what a reader of `sheet`'s blind set wrote, kept as blind: what a bar wants |
 | `sheet` | The pictures of several snaps as one image, each under its name; with `crop`, only the part the text is in, and with `number` each numbered: a route's screens read by the dozen |
 | `repeat` | Does the same frames or steps again and says whether the game ended up the same: whether the core repeats itself |
 | `changed` | Places that differ between two snaps, the same as the first in some others and as the second in others: a flag, a counter, a cursor. Or places that go as a pattern says over snaps in order: `abab`, or `aAaA` for one value and anything else in turn. With `against` alone: how this moment's memory differs from a snap's, also one another harness wrote |
@@ -69,7 +69,7 @@ catalog's rule stands, nothing of a game goes into the repository.
 | `vram` | Video memory. `form` picture: a rectangle as a picture, frames, textures, a glyph cache (PlayStation), all of it as tiles, 64 across (Super Famicom). `form` tilemap: a Super Famicom tilemap as tile numbers, a row a line |
 | `state_save`, `state_load` | States by name, in scratch. A state keeps the way to it beside it. With `waypoint`: kept also with every move that leads to it from power-on, and gone back to by its state, or by playing the moves again when the core is another build |
 | `script_try` | Loads a script on the running game: its load error (another build, a missing region), or its header |
-| `compare` | Runs a script over snaps and counts: what it reads against the lines given with `snap_lines`, and, given an entry, against that entry's layout (as `yomikata compare`). Counts hold no text |
+| `compare` | Runs a script over snaps and counts: what it reads against the lines given with `snap_lines`, and, given an entry, against that entry's layout (as `yomikata compare`). Counts hold no text. `text` counts the screens the same, with only punctuation differing, with a character wrong, and where less was said than the rows; `differs` lists each with the characters |
 | `lua` | One line with the script functions on live memory |
 
 ### Which tool when
@@ -148,6 +148,15 @@ it emits and read what it says, `compare`. Then the check: `steps` through a str
 each, `sheet` to read the snaps' screens, `snap_lines` for each, and `compare`.
 
 docs/first-script.md walks through all of it, from a game file to a pull request.
+
+**A bar's rows are read blind.** Whoever wrote the script has seen its text, and reads the pictures with it in mind;
+rows copied from what was said agree with it always. So for a bar: `sheet` with `blind` (a new set's name) writes the pictures as numbered
+sheets to scratch's `blind/<set>/` and the key to `blind-keys/`; someone who has seen neither the script's text nor
+the key (another session, told to open nothing else) writes each number's rows as JSON; `snap_lines` takes them
+with `blind`, `readings` (or the file `blind/<set>/readings.json`) and `reader`, who it was. Every screen of the bar
+is wanted so, those without text too. The harness can't see who read: `reader` is that person's word. Then look at
+`differs`, on the picture, one by one: a bar passes a screen at 80%, and a wrong kanji in a long line passes with it.
+A row corrected afterwards with `ocr` or `screens` counts as typed again.
 
 The check's own cost: `sheet` with `crop` and `number` puts two dozen screens on one picture, and `snap_lines`
 with `screens` takes what you read off them in one call (a snap's name to its lines, or to false for a

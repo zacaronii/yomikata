@@ -9,6 +9,11 @@ its regions beside it, the cartridge from the game's file where the platform has
 with the rows read off its picture, and its text's hash, are held against a baseline (regress/baseline.json):
 the first reading of each. Only names, numbers and hashes are written: never the game's text.
 
+Where a screen's rows come from is in its .json (`ocr_source`). Only rows read blind, by a reader who saw the picture
+and not the script's text, say whether the script is right. Rows typed by whoever wrote the script, copied from what
+it said, or of unknown source (every bar from before this was kept) say only that it reads as it did: the report
+counts those screens as unchanged, never as correct.
+
 A screen that agreed (AGREE or more) and no longer does, or a script that no longer loads over a snap, is a
 fall: the report says which and the exit status is 1. A reading that changed but agrees as well as before or
 better is noted and becomes the baseline; a fall stays out of it until it is accepted (`--accept <id>`)."""
@@ -40,6 +45,7 @@ class Row:
     length: int
     error: str | None = None
     how: str = "still"           # still, or sequence (read across its page's typing)
+    source: str = "unknown"      # where its rows come from: blind, typed, copied, or unknown
 
 
 @dataclass
@@ -202,7 +208,8 @@ def reread(scratch: Path, games: Path, catalog: Path, frames: int = FRAMES) -> l
             said = "\n".join(part for e in story for part in (e.get("speaker") or "", e["text"]) if part)
             how = "sequence" if groups[stem] else ("still, sequence wanted" if sequence_entry else "still")
             rows.append(Row(gid, stem, None if reading.error else round(agreement(said, meta.get("ocr") or []), 2),
-                            text_hash(said.encode("utf-8")), len(said), reading.error, how))
+                            text_hash(said.encode("utf-8")), len(said), reading.error, how,
+                            meta.get("ocr_source") or "unknown"))
     return rows
 
 
@@ -239,10 +246,15 @@ def markdown(report: Report, day: str) -> str:
     lines = [f"# Regression check, {day}", "",
              f"{len(report.rows)} bar screens of {len(games)} games read again; {len(report.fell)} fell, "
              f"{len(report.changed)} changed, {len(report.new)} new; {report.kept} snaps newly kept.", "",
-             "| Game | Screens | Agreeing | Changed | Fell |", "|---|---|---|---|---|"]
+             "Agreeing with blind rows: the script's text agrees (80% or more) with rows read off the picture by "
+             "someone who hadn't seen it. Unchanged only: it agrees with rows typed, copied or of unknown source, "
+             "which says that it reads as it did, not that it is correct.", "",
+             "| Game | Screens | Agreeing with blind rows | Unchanged only | Changed | Fell |", "|---|---|---|---|---|---|"]
     for gid, rows in sorted(games.items()):
-        agreeing = sum(1 for r in rows if r.agreement is not None and r.agreement >= AGREE)
-        lines.append(f"| {gid} | {len(rows)} | {agreeing} | {sum((r.id, r.snap) in changed for r in rows)} "
+        agreeing = [r for r in rows if r.agreement is not None and r.agreement >= AGREE]
+        blind_rows = sum(1 for r in agreeing if r.source == "blind")
+        unchanged = sum(1 for r in agreeing if r.source != "blind" and (r.id, r.snap) not in changed)
+        lines.append(f"| {gid} | {len(rows)} | {blind_rows} | {unchanged} | {sum((r.id, r.snap) in changed for r in rows)} "
                      f"| {sum((r.id, r.snap) in fell for r in rows)} |")
     for title, items in (("Fell", report.fell), ("Changed", report.changed)):
         if items:
