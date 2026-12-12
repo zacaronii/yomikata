@@ -33,6 +33,8 @@ from .romfont import text_hash
 AGREE = 0.8
 FRAMES = 300                 # ticks over each snap: some scripts wait past 150 for the page to stand (docs/regress.md)
 KEEP, BASELINE, IDS = "keep", "baseline.json", "ids.json"
+# Why a screen's blind rows hold text the script doesn't say (`ocr_beside`'s cause), as far as it is known.
+CAUSES = ("older lines still in the window", "marks only", "not known")
 
 
 @dataclass
@@ -46,6 +48,8 @@ class Row:
     error: str | None = None
     how: str = "still"           # still, sequence (read across its page's typing), or after another (below)
     source: str = "unknown"      # where its rows come from: blind, typed, copied, or unknown
+    beside: float | None = None  # its agreement with blind rows kept beside those (`ocr_beside`), where it has some
+    cause: str = ""              # and why they differ, as their writer told it
     after: str = ""              # the kept snap ticked first, where it was read after another
 
 
@@ -234,9 +238,13 @@ def reread(scratch: Path, games: Path, catalog: Path, frames: int = FRAMES) -> l
             said = "\n".join(part for e in story for part in (e.get("speaker") or "", e["text"]) if part)
             how = "sequence" if groups[stem] else "after another" if stem in first else \
                 "still, sequence wanted" if sequence_entry else "still, another wanted" if others else "still"
+            beside = meta.get("ocr_beside") or {}
             rows.append(Row(gid, stem, None if reading.error else round(agreement(said, meta.get("ocr") or []), 2),
                             text_hash(said.encode("utf-8")), len(said), reading.error, how,
-                            meta.get("ocr_source") or "unknown", first.get(stem, "")))
+                            meta.get("ocr_source") or "unknown",
+                            round(agreement(said, beside.get("rows") or []), 2) if beside else None,
+                            (beside.get("cause") if beside.get("cause") in CAUSES else CAUSES[-1]) if beside else "",
+                            first.get(stem, "")))
     return rows
 
 
@@ -303,6 +311,19 @@ def markdown(report: Report, day: str) -> str:
             some = "" if len(rows) == len(games[gid]) else \
                 f" ({', '.join(r.snap for r in rows[:5])}{' …' if len(rows) > 5 else ''})"
             lines.append(f"- {gid}: {len(rows)} of {len(games[gid])} screens: {why}{some}")
+    beside = {gid: [r for r in rows if r.beside is not None] for gid, rows in sorted(games.items())}
+    if any(beside.values()):
+        lines += ["", "## Blind rows show text the script doesn't say", "",
+                  "Screens whose blind rows are kept beside the rows they are held to, as the two differ: the picture "
+                  "shows more than the script says there. None is counted as agreeing with blind rows.", ""]
+        for gid, rows in beside.items():
+            apart = [r for r in rows if r.beside < AGREE]
+            causes = ", ".join(f"{cause} {n}" for cause in CAUSES if (n := sum(r.cause == cause for r in apart)))
+            if apart:
+                lines.append(f"- {gid}: {len(apart)} of {len(games[gid])} screens ({causes})")
+            if len(rows) > len(apart):
+                lines.append(f"- {gid}: {len(rows) - len(apart)} screens now agree with their blind rows, which can "
+                             f"become the rows they are held to")
     sequences = {gid: sum(r.how == "sequence" for r in rows) for gid, rows in sorted(games.items())}
     wanted = {gid: sum(r.how == "still, sequence wanted" for r in rows) for gid, rows in sorted(games.items())}
     if any(sequences.values()) or any(wanted.values()):

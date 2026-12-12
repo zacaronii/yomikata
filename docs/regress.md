@@ -35,6 +35,21 @@ the script's text. A snap's `.json` says where its rows come from (`ocr_source`:
 kept, is unknown). The report counts the screens agreeing with blind rows apart; the others are **unchanged only**:
 the script reads them as it did, right or wrong.
 
+## Blind rows beside the others
+
+A picture may show more than the script says on that screen: older lines still in the window, marks the script leaves
+out. Held to blind rows such a screen would fall, though it reads as it did; left with its old rows alone, what the
+blind reader saw would be lost. So both are kept. The screen's `ocr` stays what a fall is judged by, and the blind
+rows stand beside it in its `.json`, as
+
+```json
+"ocr_beside": {"rows": ["…"], "source": "blind", "set": "set-01", "cause": "older lines still in the window"}
+```
+
+`cause` is `older lines still in the window` (each was said before, word for word), `marks only` (the letters agree)
+or `not known`. The report names these screens by game, count and cause, and never counts one as agreeing with blind
+rows; it says so when a screen has come to agree with them.
+
 ## Sequences: a script that says a page as it types
 
 Some scripts say a page only once they have watched it type: its typing position moving, then standing (Kaeru
@@ -80,6 +95,8 @@ fell, 0 otherwise; with `--summary <file>` a fall also writes one line of counts
 
 ## Limits
 
+The screens it keeps but can't check, by game and cause, are in [regress-gaps.md](regress-gaps.md).
+
 A script reads a still snap only as well as the snap lets it. Some read nothing at all over one, and the
 report lists them: a Game Boy or LoROM Super Famicom script that checks its build through the core's map of the
 cartridge (a snap keeps memory, and gives the cartridge only where docs/script-api.md places it), and snaps
@@ -95,7 +112,8 @@ frames, 600 at 90, 426 at 150 and 393 at 300, and 600 frames gave no more. No sc
 
 `tools/scripts/regress-job.sh` is the Unraid User Scripts job: it brings a clone of the catalog at main up to
 date (the one step with the network), runs `regress` in the tools image with `--network none`, and on a fall
-sends one Unraid notification with the summary line. A clean night is silent. To install it:
+sends one Unraid notification with the summary line. Any other end but a clean one sends "the check didn't run",
+with the step that failed and its last error line: silence means a clean night. To install it:
 
 ```sh
 mkdir -p /boot/config/plugins/user.scripts/scripts/yomikata-regress && \
@@ -106,3 +124,8 @@ echo "Yomikata regression check" > /boot/config/plugins/user.scripts/scripts/yom
 
 then, in Settings → User Scripts, set its schedule to Custom `30 3 * * *` (or another hour). Its paths are at the
 top of the script, overridable in the environment.
+
+**Nights it didn't run.** The last nightly report is that of 28 November 2026. The nights from 29 November to 12 December
+have none (the report of 12 December is from a run in the day), and that gap is not a run of clean nights. The job's log shows it failing every night from 7 to 12 December (earlier nights aren't in the log):
+the clone belongs to 99:100, root's git refused it ("dubious ownership"), and the job ended with status 2, which
+notified nobody. A night with neither a report nor a notification is one to look into.
