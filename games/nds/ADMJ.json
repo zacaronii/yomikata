@@ -9,10 +9,14 @@
   }
  ],
  "encoding": "shift_jis",
- "status": "auto",
+ "status": "partial",
  "sources": [
   "The card's messages (script/JPN/*.bmg): Shift-JIS, packed",
-  "The harness, from power-on: the page's copy and the word pointing at it found in snaps of the title's greeting and the taxi's talk"
+  "The harness, from power-on: the page's copy and the word pointing at it found in snaps of the title's greeting and the taxi's talk",
+  "The bar, in one session with this script, played live and paced by its own sayings: from power-on the title's greeting, the taxi's talk (the name typed in), the walk out at the town gate and the town hall's talk indoors",
+  "What the script said in play agreed with the rows read off 42 of 46 pictures, over 4 scenes (the title town 1 of 1, the taxi 27 of 29, the town gate 4 of 4, the town hall 10 of 12), compared live",
+  "The 4 others: pages that stop for a button partway, the part before the stop said once it stood, the picture already typed on into the rest",
+  "Calls: 39 of a ceiling of 80 (by the record)"
  ],
- "notes": "Read by the script games/nds/ADMJ.lua: the talk window's page from the copy the game makes of it. Not looked at: the choices beside a page, menus, letters, the board. The id ADMJ is the card's game code."
+ "notes": "Read by the script games/nds/ADMJ.lua: the talk window's page from the copy the game makes of it. A page that stops for a button partway is said in two: the part before the stop, then the whole page. Not looked at: the choices beside a page, menus, letters, the board. The id ADMJ is the card's game code."
 }

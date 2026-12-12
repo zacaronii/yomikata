@@ -3,10 +3,10 @@
  "entries": {
   "ADMJ": {
    "path": "games/nds/ADMJ.json",
-   "sha256": "53fe77cc72fae043f8b27df62813e6fb90be0913de84a5c5d1e0f467b95ef35d",
+   "sha256": "b75a73c2e433e09f8514b359619ec38e7aa1b07b86201b1119c4679528684155",
    "platform": "nds",
    "encoding": "shift_jis",
-   "status": "auto"
+   "status": "partial"
   },
   "AGB-A3GJ": {
    "path": "games/gba/AGB-A3GJ.json",
