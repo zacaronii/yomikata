@@ -1045,7 +1045,9 @@ class Session:
                           "every (with wait and snap: a snap each so many frames of the wait, to catch what "
                           "is there only while something happens), state (a saved state loaded before the step: "
                           "segments of a run, each from its own state, in one call; the script starts over as "
-                          "after any load)", True),
+                          "after any load), reset (true: the console's reset button pressed before the step, "
+                          "save RAM and a cartridge's clock kept, for a game that asks to be switched off and on; "
+                          "kept in the way, so waypoints press it again)", True),
           on=("object", "what to do when the script says something: a kind of event (text, dialogue, choice, "
                         "any) and the steps to do right after the step it came in, e.g. {\"choice\": [{\"buttons\": "
                         "[\"down\"]}, {\"buttons\": [\"a\"], \"wait\": 30}]}. A step with times and "
@@ -1077,7 +1079,7 @@ class Session:
                 raise HarnessError("said is an object: after (frames, 0 or more), shot, and before")
         if not isinstance(steps, list) or not steps or not all(isinstance(s, dict) for s in steps):
             raise HarnessError("steps is a list of objects")
-        known = {"buttons", "stick", "hold", "wait", "until", "times", "snap", "shot", "every", "until_event",
+        known = {"buttons", "stick", "reset", "hold", "wait", "until", "times", "snap", "shot", "every", "until_event",
                  "until_quiet", "state"}
         kinds = ("text", "any", *STORY)
         on = dict(on or {})
@@ -1163,6 +1165,13 @@ class Session:
                     skipping = None
                 if "state" in step:
                     self.state_load(str(step["state"]))         # the reader starts over, as after any load
+                if step.get("reset"):
+                    # The console's reset button: the game starts again, what a battery keeps (save RAM, a
+                    # cartridge's clock) stays. Kept in the way, so a waypoint presses it again here.
+                    if not hasattr(machine, "reset"):
+                        raise HarnessError("this core gave no reset")
+                    machine.reset()
+                    self.route["moves"].append({"reset": True})
                 held, where, before = self._buttons(step.get("buttons")), self._stick(step.get("stick")), len(events)
                 row, why = {"step": number, **({"on": answer} if answer else {}),
                             **({"state": str(step["state"])} if "state" in step else {})}, None
@@ -4791,6 +4800,9 @@ class Session:
             for move in point["moves"]:
                 if isinstance(move, dict) and "disc" in move:
                     self.machine.disc(int(move["disc"]), int(move.get("frames", DISC_FRAMES)))
+                    continue
+                if isinstance(move, dict) and move.get("reset"):
+                    self.machine.reset()
                     continue
                 if isinstance(move, dict):
                     if not self.allow_poke:

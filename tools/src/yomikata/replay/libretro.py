@@ -539,6 +539,11 @@ class Core:
             raise RuntimeError("the core couldn't save its state")
         return buf.raw
 
+    def reset(self) -> None:
+        """The console's reset (retro_reset): the game starts again, memory a battery keeps (save RAM, a clock)
+        kept as it is."""
+        self.lib.retro_reset()
+
     def run(self, frames: int = 1, hold: set[str] | None = None, stick: tuple[float, float] = (0.0, 0.0)) -> None:
         self.held, self.stick = set(hold or ()), stick
         for _ in range(frames):

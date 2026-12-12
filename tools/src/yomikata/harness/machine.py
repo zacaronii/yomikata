@@ -222,6 +222,10 @@ class Machine:
             return None
         return {"count": core.disc_count(), "index": core.disc_index(), "labels": core.disc_labels()}
 
+    def reset(self) -> None:
+        """The console's reset button: the game starts again; save RAM and a cartridge's clock are kept."""
+        self.core.reset()
+
     def disc(self, index: int, frames: int) -> None:
         """Changes discs as a player does: the tray open for `frames` frames, the disc put in, `frames` more before it
         is closed."""
