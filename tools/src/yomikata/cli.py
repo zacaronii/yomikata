@@ -367,7 +367,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--games", type=Path, default=Path("/games"), help="the library (read)")
     p.add_argument("--scratch", type=Path, default=Path("/scratch"), help="the harness's scratch: its snaps, and regress/ for what this keeps")
     p.add_argument("--accept", action="append", default=[], metavar="ID", help="take this entry's fallen readings as its new baseline (after checking them)")
-    p.add_argument("--frames", type=int, default=40, help="ticks over each snap (as compare's)")
+    p.add_argument("--frames", type=int, default=300, help="ticks over each snap (default 300: some scripts wait past 150 for the page to stand)")
     p.add_argument("--summary", type=Path, help="on a fall, write one line for a notifier here (counts and snap names)")
     p = sub.add_parser("serve", help="run the sample inbox (needs the server extra; settings from YOMIKATA_* env)")
     p.add_argument("--port", type=int, default=8080)

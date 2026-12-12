@@ -15,8 +15,8 @@ what a bar was measured on. Each night:
    regions and picture. One already kept is never written over. The harness never writes there (a snap's name
    is a plain name in `snaps/`), so a snap written later under the same name, or `snaps/` cleared, can't take a
    bar away: **the kept folder is what the check reads, and what must be kept** (about 1 GB for 27 games).
-2. **Read again.** Each kept snap is read as `compare` with `reread` reads one: the script ticked 40 frames over
-   the still snap, its regions beside it, the cartridge from the game's file where the platform has one. Its
+2. **Read again.** Each kept snap is read as `compare` with `reread` reads one, for longer: the script ticked 300
+   frames over the still snap (`--frames`), its regions beside it, the cartridge from the game's file where the platform has one. Its
    agreement with the rows read off the picture, and the hash and length of what it said, are its reading. A bar
    snap kept with a **sequence** is read as in play instead (below).
 3. **Judge.** Against `regress/baseline.json` (the first reading of each snap):
@@ -47,7 +47,7 @@ saying and writes it as the saying's snap's sequence; or a `steps` wait with `ev
 takes one every frame or few (as many as come to 512 MB of memory in a call: frame by frame on a console with
 little memory); `replay`'s `marks` place snaps at given frames of a recorded route. The check
 keeps the group with its bar, and reads it as a run: one reader, the group's snaps one tick each, then the bar
-snap held 40 ticks; what is judged is the last page it says. Still offline, with no core: only memory, a frame
+snap held 300 ticks; what is judged is the last page it says. Still offline, with no core: only memory, a frame
 at a time. A sequence entry's bar kept still is named in the report, to be taken again with its sequence.
 
 How many snaps a page needs is the script's: every frame where it follows each character drawn, a couple (one
@@ -56,9 +56,10 @@ small: memory changes little across a page's typing.
 
 ## What it reports
 
-`regress/<date>.md` (and the same on stdout): per game, its screens, how many agree, how many changed or fell;
-then each fallen and changed snap by name with its agreement before and after; the games whose scripts read
-nothing over a still snap; the screens read as sequences, and a sequence entry's screens still kept still; bar
+`regress/<date>.md` (and the same on stdout): per game, its screens, how many agree, how many read nothing, how
+many changed or fell; then each fallen and changed snap by name with its agreement before and after; **every game
+with bar screens its script says nothing over**, with how many of its screens and (where not all) which, since
+those are not checked and not a pass; the screens read as sequences, and a sequence entry's screens still kept still; bar
 snaps that can't be read (kept as a difference from a snap that is gone); and games with bar snaps but no
 merged script. The exit status is 1 when anything
 fell, 0 otherwise; with `--summary <file>` a fall also writes one line of counts and snap names there.
@@ -72,6 +73,16 @@ taken before the regions their script reads were kept. Scripts that say a page a
 a still snap: their bars are kept with sequences (above). Over a screen that reads nothing a fall can't show,
 but a change still does. The check holds the catalog to what it read before, not to what was said
 live at the bar.
+
+How long the script is ticked was measured over the 4,398 kept screens of 2026-12-12: 714 read nothing at 40
+frames, 600 at 90, 426 at 150 and 393 at 300, and 600 frames gave no more. No screen read worse for the wait.
+
+**Proposed, not built: a page that was already up.** Strange Journey's script (BMTJ) takes the page up when it starts
+as said, as it must for a player who loads a state, so all its 118 screens read nothing however long they are held. The
+script needn't change: ticked first over another of the game's kept snaps and then over the bar's (a run of two snaps,
+as a sequence is read), it sees a new page come, and all 118 speak and agree. An entry would ask for this with
+`"regress": "after another"`. Of the other screens silent at 90 frames, one spoke this way and none agreed, so it
+would stay a thing an entry asks for, not the rule.
 
 ## The nightly job
 

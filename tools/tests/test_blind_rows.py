@@ -138,5 +138,5 @@ def test_the_nightly_report_calls_only_blind_rows_agreeing():
     row = lambda snap, source: Row("GXXJ01", snap, 1.0, "h", 5, None, "still", source)               # noqa: E731
     rows = [row("a", "blind"), row("b", "typed"), row("c", "copied"), row("d", "unknown")]
     told = markdown(Report(rows=rows, changed=[(rows[1], {"agreement": 1.0, "hash": "g"})]), "d")
-    assert "| GXXJ01 | 4 | 1 | 2 | 1 | 0 |" in told and "not that it is correct" in told
+    assert "| GXXJ01 | 4 | 1 | 2 | 0 | 1 | 0 |" in told and "not that it is correct" in told
     assert Row("GXXJ01", "e", 1.0, "h", 5).source == "unknown"
