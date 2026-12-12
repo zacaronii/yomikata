@@ -90,6 +90,10 @@ the harness's scratch (`states/`), where it may or may not still be.
 - **Next:** from gs5-top, a push up held long, with a picture after the fade (a door whose fade outlasts a push
   isn't seen as a door by `explore`). Then the unvisited tent at [23, 26]. Then whether something must be done
   (the friend, the captain) before the soldier gives way.
+- **2026-12-11 (record 69 to 71 of 80):** two calls lost to a load of gs5-top, a state that was never saved (`explore`'s
+  `keep` writes one only when it stops on time). Not tried, then: a push up held long from the camp's top (cell
+  [20, 2]). With 9 calls left, no bar run fits; parked. Next time, walk to [20, 2] with `walk_to` on the party's place
+  (0x80023862, 0x80023864) and save a state there first.
 
 ## Shin Megami Tensei III: Nocturne (PlayStation 2, SLPM-65242)
 
