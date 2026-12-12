@@ -46,10 +46,11 @@ class Row:
     hash: str
     length: int
     error: str | None = None
-    how: str = "still"           # still, or sequence (read across its page's typing)
+    how: str = "still"           # still, sequence (read across its page's typing), or after another (below)
     source: str = "unknown"      # where its rows come from: blind, typed, copied, or unknown
     beside: float | None = None  # its agreement with blind rows kept beside those (`ocr_beside`), where it has some
     cause: str = ""              # and why they differ, as their writer told it
+    after: str = ""              # the kept snap ticked first, where it was read after another
 
 
 @dataclass
@@ -95,6 +96,16 @@ def sequence_of(folder: Path, stem: str) -> list[str]:
     at = len(stem) + len("-seq-")
     names = [p.name[:-len(".ram.gz")] for p in folder.glob(f"{stem}-seq-*.ram.gz")]
     return sorted((n for n in names if n[at:].isdigit()), key=lambda n: int(n[at:]))
+
+
+def asked(entry: Path) -> tuple[bool, list[str]]:
+    """How an entry asks for its bar screens to be read (its `regress`): by sequence; or after another, with the
+    two bar snaps it names, for a script that takes the page already up when it starts as said."""
+    try:
+        how = json.loads(entry.read_text(encoding="utf-8")).get("regress")
+    except (OSError, ValueError):
+        return False, []
+    return how == "sequence", list(how.get("after_another") or []) if isinstance(how, dict) else []
 
 
 def _script(catalog: Path, release) -> Path | None:
@@ -183,11 +194,7 @@ def reread(scratch: Path, games: Path, catalog: Path, frames: int = FRAMES) -> l
         game, platform = by_id[gid]
         script = catalog / "games" / platform / f"{gid}.lua"
         stems = sorted(p.name[:-len(".json")] for p in into.glob("*.json") if "-seq-" not in p.name)
-        entry = script.with_suffix(".json")
-        try:
-            sequence_entry = json.loads(entry.read_text(encoding="utf-8")).get("regress") == "sequence"
-        except (OSError, ValueError):
-            sequence_entry = False
+        sequence_entry, others = asked(script.with_suffix(".json"))
         if not script.is_file() or not stems:
             continue
         try:
@@ -195,7 +202,11 @@ def reread(scratch: Path, games: Path, catalog: Path, frames: int = FRAMES) -> l
         except OSError:
             rom = None
         groups = {s: sequence_of(into, s) for s in stems}
-        still = [s for s in stems if not groups[s]]
+        # The snap each still one is read after: the first the entry names, and that one after the second. None
+        # where either isn't kept: every screen is then read still, and the report says so.
+        first = {s: others[s == others[0]] for s in stems if not groups[s]} \
+            if len(others) == 2 and all(o in stems for o in others) else {}
+        still = [s for s in stems if not groups[s] and s not in first]
         try:
             readings = dict(zip(still, run(script, [into / f"{s}.ram.gz" for s in still], frames=frames, rom=rom)))
             for s in stems:
@@ -206,6 +217,11 @@ def reread(scratch: Path, games: Path, catalog: Path, frames: int = FRAMES) -> l
                     whole = Reading(s, events=[e for r in seq for e in r.events],
                                     error=next((r.error for r in seq if r.error), None))
                     readings[s] = whole
+                elif s in first:
+                    # The other snap one tick, then this one held: only what is said over this one is its reading.
+                    two = run(script, [into / f"{x}.ram.gz" for x in (first[s], s)], sequence=True, hold=frames, rom=rom)
+                    readings[s] = Reading(s, events=two[-1].events if len(two) == 2 else [],
+                                          error=next((r.error for r in two if r.error), None))
         except Exception as e:                    # the script can't be made ready (a module missing): each falls
             readings = {s: Reading(s, error=f"the script can't run: {e}") for s in stems}
         readings = [readings[s] for s in stems]
@@ -220,13 +236,15 @@ def reread(scratch: Path, games: Path, catalog: Path, frames: int = FRAMES) -> l
                 upto = [e for e in story if e.get("frame", 0) <= at]
                 story = upto[-1:] or story[:1]
             said = "\n".join(part for e in story for part in (e.get("speaker") or "", e["text"]) if part)
-            how = "sequence" if groups[stem] else ("still, sequence wanted" if sequence_entry else "still")
+            how = "sequence" if groups[stem] else "after another" if stem in first else \
+                "still, sequence wanted" if sequence_entry else "still, another wanted" if others else "still"
             beside = meta.get("ocr_beside") or {}
             rows.append(Row(gid, stem, None if reading.error else round(agreement(said, meta.get("ocr") or []), 2),
                             text_hash(said.encode("utf-8")), len(said), reading.error, how,
                             meta.get("ocr_source") or "unknown",
                             round(agreement(said, beside.get("rows") or []), 2) if beside else None,
-                            (beside.get("cause") if beside.get("cause") in CAUSES else CAUSES[-1]) if beside else ""))
+                            (beside.get("cause") if beside.get("cause") in CAUSES else CAUSES[-1]) if beside else "",
+                            first.get(stem, "")))
     return rows
 
 
@@ -313,6 +331,18 @@ def markdown(report: Report, day: str) -> str:
         lines += [f"- {gid}: {n} of {len(games[gid])} screens read across their typing" for gid, n in sequences.items() if n]
         lines += [f"- {gid}: {n} screens kept still, though the entry reads by sequence: take them again with "
                   f"their sequences" for gid, n in wanted.items() if n]
+    after = {gid: [r for r in rows if r.how == "after another"] for gid, rows in sorted(games.items())}
+    lacking = {gid: sum(r.how == "still, another wanted" for r in rows) for gid, rows in sorted(games.items())}
+    if any(after.values()) or any(lacking.values()):
+        lines += ["", "## Read after another snap", "",
+                  "Their scripts take the page already up when they start as said: another kept snap was ticked first, "
+                  "so that the screen's page comes as a new one.", ""]
+        for gid, rows in after.items():
+            for other in dict.fromkeys(r.after for r in rows):
+                snaps = [r.snap for r in rows if r.after == other]
+                lines.append(f"- {gid}, after {other}: {len(snaps)} of {len(games[gid])} screens: {', '.join(snaps)}")
+        lines += [f"- {gid}: {n} screens read still, as a snap the entry names to tick first isn't kept"
+                  for gid, n in lacking.items() if n]
     if report.skipped:
         lines += ["", "## Not checked", ""] + [f"- {Path(g).name}: {why}" for g, why in sorted(report.skipped.items())]
     return "\n".join(lines) + "\n"
