@@ -218,6 +218,14 @@ message after the opening), n3-station-2 (on the platform after the classmate's 
   "go inside" stands. The city map's own data (its places and gates) wasn't found offline; finding it, or the
   hero's map coordinates at each gate, comes before more pushes. No field window came up, so no snap for the
   reader's fix either (n3i-in-* are the city map).
+- **The park's script, read offline (2026-12-12, no calls):** in f015.bf, `006_01eve_04` (event 602) runs only
+  while story flag 1105 is clear (a bit check, function 7), and `006_01eve_10`, another node of the same room, sets
+  1105 (function 8), so the scene plays the first time the party stands on its node; 1088 is `006_start`'s own
+  first-visit flag. No other field script touches either flag: nothing outside the park has to happen first.
+- **The city map isn't a field.** f001 is Shibuya (its rooms and buildings; its warp table links only its own rooms),
+  and no field script holds the city map's gates; lmap/ holds only its pictures and labels. The gates are likely in
+  the program itself. The way to find the one that uses entrance 5 is live: `explore` on the city map from n3-city
+  (the floats at 0x002E2760 / 0x002E2764), which lists the places where a push changes the map as doors.
 
 ## Final Fantasy VI (Super Famicom, SFC-0ACC8D36)
 
