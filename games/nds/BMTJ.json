@@ -1,0 +1,22 @@
+{
+ "id": "BMTJ",
+ "platform": "nds",
+ "title": "真・女神転生 STRANGE JOURNEY",
+ "title_romaji": "Shin Megami Tensei: Strange Journey",
+ "versions": [
+  {
+   "header_crc32": "2d78dfc4"
+  }
+ ],
+ "encoding": "table",
+ "tables": [
+  "tables/nds/BMTJ.tbl"
+ ],
+ "unit": 2,
+ "status": "auto",
+ "sources": [
+  "The table: the card's font (Data/Tex/Font/Font10x10_00.cmp, a GFNT texture) read cell by cell, kanji by manga-ocr and by one reader on sheets beside the readings (418 corrected); messages decoded with it read as sentences",
+  "The harness, from power-on: the message window's object found in two snaps of the opening's first message, a page apart"
+ ],
+ "notes": "Read by the script games/nds/BMTJ.lua: the message window's page, from the copy of the message the game makes and its window's object (where the page begins and ends, and how far it has typed). Not looked at: choices, menus, battles, the opening film's captions. The id BMTJ is the card's game code."
+}
