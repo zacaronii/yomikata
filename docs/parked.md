@@ -448,7 +448,7 @@ Parked at 18 of 80 calls (2026-12-12): the text is found, what points at the pag
 
 ## Subarashiki Kono Sekai: It's a Wonderful World (DS, AWLJ)
 
-Parked at 11 of 50 calls (2026-12-12): the font and the codes read offline; where the bubbles are kept not yet found.
+Parked at 15 of 50 calls (2026-12-12): the font and the codes read; the scene's text found in memory, briefly.
 
 - **The way:** power-on; at the title, touch the red emblem on the lower screen (`touch` at about (-0.71, 0.24));
   START does nothing. The opening film, a caption, the title, then `a` on to the crossing: the first speech
@@ -467,11 +467,13 @@ Parked at 11 of 50 calls (2026-12-12): the font and the codes read offline; wher
   kanji (264 on, by the codes met) are not in JIS order, so they are labelled from pictures, as Live A Live's were.
   No table of the codes to Shift-JIS or Unicode was found on the card or in the unpacked program and overlays
   (backward LZ).
-- **In memory:** the first bubble's codes stand at 0x02254640 (a 16-bit string, 0xFFFF between parts), in snaps
-  twewy-s-000 and -001; in -002 the buffer still holds the bubble before, and the newest bubble's codes are nowhere
-  in main memory as such.
-- **Next:** snaps while a bubble types and while two stand, to find where every bubble's codes (or a pointer into
-  the loaded message) are kept; then a reader with kana by rule and kanji by a table labelled from pictures.
+- **In memory (record 11 to 15, 2026-12-12):** a 16-bit string at 0x02254640 holds a bubble's codes (0xFFFF between
+  parts) for some bubbles, not all (a thought bubble's never). Snaps every 6 frames after a press (twd-003-00 to -24)
+  show the scene's whole text, every bubble of it (0xFFFF ends a bubble, 0xFFFE breaks a row, 0xFFBC/0xFFBE marks,
+  290 ‥/…, 264 、), at about 0x02080D40 for only some 24 frames as a new bubble starts, then gone.
+- **Next:** what says which bubble of the scene's text is up (a counter or pointer that steps with each bubble: two
+  snaps a bubble apart, compared at the moments the block is there); a reader that keeps the block when it appears
+  and says the bubble that counter names; kana by rule, kanji by a table labelled from pictures.
 
 ## Eternal Arcadia Legends (GameCube, GEAJ8P)
 
