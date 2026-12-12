@@ -3428,7 +3428,7 @@ def k428_memory(script_until, build=True, holder=0x08912340):
     def sj(t):
         return t.encode("shift_jis")
     script = (b"\0" * 0x20 + b"K01A_0010_0010\0" + b"\x23\x01\x03\x01" + sj("あと") + b"\x02\x1b\x00\x1e\x00"
-              + b"\x01" + sj("たかぶった") + b"\x02\x1c\x01" + sj("かのう") + b"\x02\x1d\x01" + sj("加納")
+              + b"\x01" + sj("たかぶった") + b"\x02\x1c\x01" + sj("くもの") + b"\x02\x1d\x01" + sj("雲野")
               + b"\x02\x01" + sj("の") + b"\x02\x1f\x00"
               + b"\x23\x01\x02\x01" + sj("いつ") + b"\x02\x2b\x01\x02\x1b\x00\x1e\x00")
     marks = {1: script.index(sj("あと")) + 9, 2: script.index(sj("の") + b"\x02\x1f") + 5, 3: len(script)}
@@ -3450,7 +3450,7 @@ def test_428_says_the_page_the_script_has_got_to():
             r.frame(frame)
             said += [(frame, e["text"]) for e in r.take("text")]
         # the reading left out and the kanji kept; a new page after the page's end; the dash drawn
-        assert [t for _, t in said] == ["あと", "あと\nたかぶった加納の", "いつ――"]
+        assert [t for _, t in said] == ["あと", "あと\nたかぶった雲野の", "いつ――"]
     # the object somewhere else (another way of play) is found as well
     with rd.Reader(k428_memory(3, holder=0x089F0000), platform="psp", game_id="ULJS00219") as r:
         r.load(bundle(ROOT / "games/psp/ULJS00219.lua"), "ULJS00219.lua")
