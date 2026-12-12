@@ -96,6 +96,21 @@ def _lorom(image: bytes):
     return read
 
 
+def spc7110_clock(now: float | None = None) -> bytes:
+    """An SPC7110 cartridge's clock (the Epson RTC-4513) as snes9x keeps it (RETRO_MEMORY_RTC, 20 bytes): a digit a
+    byte for seconds, minutes, hours, day, month and year (each ones then tens), the weekday, three control
+    registers left clear (the clock running), then the moment it was set as a 32-bit time, low byte first; set to
+    `now` (UTC)."""
+    import time as _time
+    now = _time.time() if now is None else now
+    t = _time.gmtime(now)
+    digits = []
+    for value in (t.tm_sec, t.tm_min, t.tm_hour, t.tm_mday, t.tm_mon, t.tm_year % 100):
+        digits += [value % 10, value // 10]
+    weekday = (t.tm_wday + 1) % 7                         # Sunday 0
+    return bytes(digits + [weekday, 0, 0, 0]) + (int(now) & 0xFFFFFFFF).to_bytes(4, "little")
+
+
 def with_rom(read, rom):
     """A read over a snap's memory that answers from the cartridge (rom_reader) where the memory has nothing."""
     if rom is None:
@@ -222,6 +237,10 @@ class Machine:
             return None
         return {"count": core.disc_count(), "index": core.disc_index(), "labels": core.disc_labels()}
 
+    def reset(self) -> None:
+        """The console's reset button: the game starts again; save RAM and a cartridge's clock are kept."""
+        self.core.reset()
+
     def disc(self, index: int, frames: int) -> None:
         """Changes discs as a player does: the tray open for `frames` frames, the disc put in, `frames` more before it
         is closed."""
@@ -236,6 +255,30 @@ class Machine:
             raise RuntimeError(f"the core didn't take disc {index}")
         self.run(frames, set(), (0.0, 0.0))
         core.eject(False)
+
+    def saves(self) -> dict[str, bytes]:
+        """What a battery keeps, as a frontend writes it to files: save RAM ("srm") and a cartridge's clock
+        ("rtc"), where the core gives them."""
+        from ..replay.libretro import MEMORY_RTC, MEMORY_SAVE_RAM
+        out = {"srm": self.core.memory(MEMORY_SAVE_RAM), "rtc": self.core.memory(MEMORY_RTC)}
+        return {k: v for k, v in out.items() if v}
+
+    def restore_saves(self, kept: dict[str, bytes], now: float | None = None) -> dict[str, int]:
+        """Puts kept save RAM and clock back, as a frontend does after loading the game. A Super Famicom SPC7110
+        cartridge with its clock (Tengai Makyou Zero) and no clock kept gets one set to `now` (the host's time):
+        all zeros is a day 0 of month 0, which the game's own check calls broken."""
+        from ..replay.libretro import MEMORY_RTC, MEMORY_SAVE_RAM
+        put = {}
+        if kept.get("srm"):
+            put["srm"] = self.core.set_memory(MEMORY_SAVE_RAM, kept["srm"])
+        clock = kept.get("rtc") or (spc7110_clock(now) if self._spc7110_clock() else b"")
+        if clock:
+            put["rtc"] = self.core.set_memory(MEMORY_RTC, clock)
+        return put
+
+    def _spc7110_clock(self) -> bool:
+        rom = getattr(self, "rom", None)
+        return self.platform == "sfc" and rom is not None and rom(0xC0FFD6, 1) == b"\xF9"
 
     def close(self) -> None:
         """Ends the core (unload, deinit)."""
@@ -287,7 +330,10 @@ class Machine:
             at = address - start
             if ptr and 0 <= at < length:
                 return C.string_at(ptr + at, max(0, min(size, length - at)))
-        return b""
+        # A core that gives no map of the cartridge (snes9x gives none at all): the cartridge from the game's
+        # file, at the addresses a script reads it at (rom_reader), as over a snap.
+        rom = getattr(self, "rom", None)
+        return rom(address, size) if rom is not None else b""
 
     def write(self, address: int, data: bytes) -> int:
         """Puts bytes at one of the console's addresses, in main memory; gives how many fitted."""

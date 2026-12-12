@@ -645,6 +645,7 @@ class Session:
             raise HarnessError("the core loaded before can't be followed by another load in the same harness: "
                                "start the harness again (states and snaps in scratch are kept)")
         self._close_reader()
+        self._keep_saves()
         self.machine, self.snaps, self.pokes, self.first_snap = None, {}, 0, None
         platform = PLATFORM_ALIASES.get(platform, platform)         # ngc is the catalog's gc
         options = {**CORE_OPTIONS.get(Path(core).name, {}), **(options or {})}
@@ -686,11 +687,15 @@ class Session:
                                    "read-only); the core would crash without it")
         self.machine = self.make_machine(core_path, play_path, platform, system_dir,
                                          {str(k): str(v) for k, v in (options or {}).items() if k != DISCS_OPTION})
+        self.saves_at = self._saves_place(core, game)
+        restored = self._restore_saves()
         booted = self._boot(platform)
         warned = {"missing": [f"system/{f}: not there (tools/scripts/get-core.sh installs it); a game may stop "
                               "at boot without it" for f in missing]} if missing else {}
         if linked:
             warned["bios"] = linked
+        if restored:
+            warned["saves"] = restored                  # bytes of save RAM and clock put back (a clock set: rtc)
         if absent:
             warned["no_bios"] = absent
         self.game, self.loaded = game, (game, core, platform, dict(options or {}))
@@ -1045,7 +1050,9 @@ class Session:
                           "every (with wait and snap: a snap each so many frames of the wait, to catch what "
                           "is there only while something happens), state (a saved state loaded before the step: "
                           "segments of a run, each from its own state, in one call; the script starts over as "
-                          "after any load)", True),
+                          "after any load), reset (true: the console's reset button pressed before the step, "
+                          "save RAM and a cartridge's clock kept, for a game that asks to be switched off and on; "
+                          "kept in the way, so waypoints press it again)", True),
           on=("object", "what to do when the script says something: a kind of event (text, dialogue, choice, "
                         "any) and the steps to do right after the step it came in, e.g. {\"choice\": [{\"buttons\": "
                         "[\"down\"]}, {\"buttons\": [\"a\"], \"wait\": 30}]}. A step with times and "
@@ -1077,7 +1084,7 @@ class Session:
                 raise HarnessError("said is an object: after (frames, 0 or more), shot, and before")
         if not isinstance(steps, list) or not steps or not all(isinstance(s, dict) for s in steps):
             raise HarnessError("steps is a list of objects")
-        known = {"buttons", "stick", "hold", "wait", "until", "times", "snap", "shot", "every", "until_event",
+        known = {"buttons", "stick", "reset", "hold", "wait", "until", "times", "snap", "shot", "every", "until_event",
                  "until_quiet", "state"}
         kinds = ("text", "any", *STORY)
         on = dict(on or {})
@@ -1163,6 +1170,13 @@ class Session:
                     skipping = None
                 if "state" in step:
                     self.state_load(str(step["state"]))         # the reader starts over, as after any load
+                if step.get("reset"):
+                    # The console's reset button: the game starts again, what a battery keeps (save RAM, a
+                    # cartridge's clock) stays. Kept in the way, so a waypoint presses it again here.
+                    if not hasattr(machine, "reset"):
+                        raise HarnessError("this core gave no reset")
+                    machine.reset()
+                    self.route["moves"].append({"reset": True})
                 held, where, before = self._buttons(step.get("buttons")), self._stick(step.get("stick")), len(events)
                 row, why = {"step": number, **({"on": answer} if answer else {}),
                             **({"state": str(step["state"])} if "state" in step else {})}, None
@@ -4792,6 +4806,9 @@ class Session:
                 if isinstance(move, dict) and "disc" in move:
                     self.machine.disc(int(move["disc"]), int(move.get("frames", DISC_FRAMES)))
                     continue
+                if isinstance(move, dict) and move.get("reset"):
+                    self.machine.reset()
+                    continue
                 if isinstance(move, dict):
                     if not self.allow_poke:
                         raise HarnessError("this waypoint's way writes memory: the harness must be started with --allow-poke")
@@ -5047,9 +5064,36 @@ class Session:
                 reader.close()
 
 
+    def _saves_place(self, core: str, game: str) -> Path:
+        """Where a game's save RAM and clock are kept between loads: scratch/saves/<core>/<game's path>, the
+        extension the kind (.srm, .rtc). Kept per core: each keeps its own form."""
+        stem = Path(core).name.removesuffix(".so").removesuffix("_libretro")
+        return self.roots.scratch / "saves" / stem / game.replace("/", "__")
+
+    def _restore_saves(self) -> dict:
+        """After a load: the game's kept save RAM and clock put back, as a frontend does (a clock set to now where
+        a cartridge has one and none is kept)."""
+        machine, at = self.machine, getattr(self, "saves_at", None)
+        if machine is None or at is None or not hasattr(machine, "restore_saves"):
+            return {}
+        kept = {kind: at.with_name(at.name + "." + kind).read_bytes()
+                for kind in ("srm", "rtc") if at.with_name(at.name + "." + kind).is_file()}
+        return machine.restore_saves(kept)
+
+    def _keep_saves(self) -> None:
+        """Before the core goes (a close, another load): its save RAM and clock written out for the next load."""
+        machine, at = self.machine, getattr(self, "saves_at", None)
+        if machine is None or at is None or not hasattr(machine, "saves"):
+            return
+        for kind, data in machine.saves().items():
+            if any(data):
+                at.parent.mkdir(parents=True, exist_ok=True)
+                at.with_name(at.name + "." + kind).write_bytes(data)
+
     def close(self) -> None:
         """Closes the script's reader and ends the core. A core's end may never come back: see mcp.finish."""
         self._close_reader()
+        self._keep_saves()
         machine, self.machine = self.machine, None
         if machine is not None and hasattr(machine, "close"):
             machine.close()

@@ -1,0 +1,22 @@
+{
+  "id": "GEAJ8P",
+  "platform": "gc",
+  "title": "エターナルアルカディア レジェンド",
+  "title_romaji": "Eternal Arcadia Legends",
+  "versions": [
+    {
+      "header_crc32": "7aad892f",
+      "note": "disc version 0 (the build GEAJ8P-00)"
+    }
+  ],
+  "encoding": "shift_jis",
+  "status": "auto",
+  "sources": [
+    "The harness alone, from the game's file (an RVZ image, read with yomikata rvz offline): no reader's snapshots, no memory written",
+    "The field scripts (field/*.sct): AKLZ-packed (Sega's LZSS), plain Shift-JIS inside with escapes; unpacked offline to read their form",
+    "The running tasks' table and a script task's message word found in snaps of the setting pages after the title and of the opening's first talk",
+    "A first run from state eal-opening: 24 pages said over 5 places (the bridge, the lookout, the deck, the hold, the hall), each picture whole; the walk on through the ship not found (docs/parked.md)",
+    "Calls: 49 of a ceiling of 80 (by the record)"
+  ],
+  "notes": "Read by the script games/gc/GEAJ8P.lua: the page a script task's talk window shows, from the field's script in memory, with who speaks as its first row. Not looked at: choices, menus, battles. The id GEAJ8P is the disc's id."
+}

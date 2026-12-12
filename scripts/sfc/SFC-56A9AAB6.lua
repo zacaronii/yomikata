@@ -181,6 +181,13 @@ reader.on_frame(function()
     if string.unpack("<I2", over, 1) == where - 0x20 and string.unpack("<I2", over, 3) == cells then
         marks = over:sub(5)
     end
+    -- A row of text has its cells' attributes set (in front, a palette): the publisher's logo at power-on goes
+    -- through the same list with none, and a core that leaves other bytes in memory at power-on (snes9x) shows it.
+    for i = 1, #bytes, 2 do
+        if string.unpack("<I2", bytes, i) >> 10 == 0 then
+            return
+        end
+    end
     local key = where .. ":" .. bytes .. (marks or "")
     if key ~= waiting then -- taken on the second tick it is there, so that a row half put down isn't said
         waiting = key

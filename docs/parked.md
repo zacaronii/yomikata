@@ -446,6 +446,22 @@ Parked at 18 of 80 calls (2026-12-12): the text is found, what points at the pag
   from glyphs no copy of the text is kept for. Reading the drawn glyphs would need the DS's video memory, which no DS
   core gives the harness. Not worth more calls until one of those exists.
 
+## Subarashiki Kono Sekai: It's a Wonderful World (DS, AWLJ)
+
+Parked at 11 of 80 calls (2026-12-12): the text's form and the font aren't read yet.
+
+- **The way:** power-on; at the title, touch the red emblem on the lower screen (`touch` at about (-0.71, 0.24));
+  START does nothing. The opening film, a caption, the title, then `a` on to the crossing: the first speech
+  bubbles on the top screen (state `twewy-first-talk`).
+- **The text:** Apl_Fuk/mestxt.bin (953 KB) with mestable.bin (its index, found loaded at 0x022A2430): 16-bit codes
+  of the game's own (0xFFFF, 0xFFFE ends), no Shift-JIS on the card. The text isn't loaded whole, and no 16-byte
+  stretch of it was found in three snaps a page apart: the bubbles' lines may come from each scene's script instead.
+- **The font:** Apl_Fuk/Grp_Font.bin and Static/Font_Funakosi.bin are "pack" archives (entries of offset and size)
+  whose glyph entries are packed by a scheme that isn't the DS's LZ (no 0x10/0x11 header; few zero bytes).
+- **Next, if taken up:** the font's packing (or the glyphs as the game unpacks them, if a snap holds them), then a
+  table as Strange Journey's (`yomikata gfnt`'s way; OCR in /home/claude/ocr-venv), then the bubbles' codes in
+  memory.
+
 ## Dragon Quest IX: Hoshizora no Mamoribito (DS, YDQJ)
 
 Parked at 41 of 80 calls (2026-12-12): the reader works on talk pages and the narration (branch `dq9-reader`); the
@@ -471,6 +487,53 @@ bar's 30 screens weren't reached with what it can say, and the walk to the elder
   the hall's ways out (stairs to the elder's room) want longer pushes or a map read offline.
 - **Next:** the page on screen of a long talk (more snaps a page apart across two talks, to thin the counters), or
   the elder's room (長老の間, where the story goes next: more talk); then one bar session from power-on.
+
+## Eternal Arcadia Legends (GameCube, GEAJ8P)
+
+Parked at 49 of 80 calls (2026-12-12): the reader works on every talk page met (branch `eal-reader`); the bar's
+run reached 24 pages over 5 places, and the walk on through the enemy ship from the hall stalled.
+
+- **The way:** power-on, Start twice at the title, `a` on the menu's first item (a new game), `a` on rumble (state `eal-setup`); the setting
+  pages, then the opening on the enemy ship's bridge (state `eal-opening`), the lookout, the deck, a fight pressed
+  through with `a`, a chest in the hold (state `eal-hold`), the door ahead (`a` opens doors) and the corridor to the
+  hall: the commander's talk and a second fight (state `eal-hall`).
+- **The page:** field scripts (field/*.sct) are AKLZ-packed (Sega's LZSS: a 16-byte header, size big-endian at +12,
+  Okumura LZSS with a 4 KB ring from 0xFEE) and plain Shift-JIS inside: `\h(header)`, `\n`, `\e`/`\c` ending a
+  message, one message a page. Running tasks are 16-byte records (table at [0x80305588], count at 0x80305594, last
+  word = task+0x80); a script task has 0x004D5F00 at +0x7C and the page's message at +0x88 (a choice's at +0x8C).
+  Typing is about 4 frames a character: the stand is 30 frames and 2 a byte.
+- **Counts:** from `eal-opening` to the hall, 24 pages, every picture whole, places: the bridge, the lookout, the
+  deck, the hold (a chest's message), the hall.
+- **The walk (record 35 to 49):** after `eal-hall` the hall is under alarm light; `exits` with `stick` from the wall
+  ahead: up-left and right fade into random fights (states `geaj-x1-up-left`, `geaj-x1-right`); right from the
+  machine climbs stairs to a shutter that `a` doesn't open, and no way from there leaves within 500 frames.
+- **Next:** the ship's map offline (field files beside the scripts, or the script's door and event commands), then
+  one bar session from `eal-opening` with the walk known; random fights cost a call each (fast `a` presses).
+
+## Tengai Makyou Zero (Super Famicom): its clock check fails under snes9x
+
+Parked at 17 of 80 calls (2026-12-12). bsnes-mercury (balanced) doesn't load the cartridge at all ("the core couldn't
+load"); snes9x does, and boots into the cartridge's own SPC7110 check program, every test OK but RTC TIME NG.
+
+- **The file:** 5,242,880 bytes (5 MB exactly), no copier header; HiROM header at 0xFFC0: map 0x3A, type 0xF9
+  (SPC7110 with its RTC), ROM size 0x0D, RAM 0x03; the 16-bit sum of the file (0xDE89) matches the header's
+  checksum. The usual No-Intro layout: 1 MB of program ROM, then the 4 MB data ROM. bsnes-mercury's binary has the
+  SPC7110 and the Epson RTC compiled in; why it refuses the file wasn't looked into.
+- **snes9x's clock (from its source, master):** RETRO_MEMORY_RTC is 20 bytes, all zero after a load (a day 0 of
+  month 0): a BCD digit a byte (seconds to year), the weekday, control registers CR0-CR2, a little-endian time_t of
+  when it was last brought up to date. The digits move on from the host's clock only when the game writes certain
+  registers (the latch turned off, CR0 or CR2), never on a read, and not while CR0's HOLD bit is set.
+- **Tried (the harness now keeps save RAM and the clock between loads, and sets an SPC7110 clock to the host's time
+  when none is kept):** a clock set to now, at fast pace and at realtime pace; the save RAM and clock the check
+  program itself wrote put back on the next load (it sets the clock to 2000-01-01 with HOLD set, 24-hour, and fills
+  save RAM with 0xAA, then says "backup broken" again); save RAM zero-filled, so its last 16 bytes aren't the 0x11s
+  that TCRF says start the test mode; a reset (a step with `reset`) after the check. Every time: RTC TIME NG.
+- **So:** the check wants to see the clock count, and snes9x's clock doesn't count through the check's reads. A
+  RetroAchievements set exists for the game (played in RetroArch), so some core gets past it: likely one whose RTC
+  ticks with emulated time (bsnes/higan), or another snes9x build. Which core the harness uses follows Genkan's
+  emulators: the owner's call.
+- **Next:** with a core that gets past the check, the text: the script is in the SPC7110's packed data ROM (no plain
+  Shift-JIS in the file), so look for the page in work RAM first.
 
 ## Tools to build when needed
 

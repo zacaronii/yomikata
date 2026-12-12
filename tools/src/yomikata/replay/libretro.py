@@ -117,7 +117,7 @@ DEVICE_JOYPAD, DEVICE_ANALOG, DEVICE_POINTER, JOYPAD_MASK = 1, 5, 6, 256
 # pointer is pressed at the stick's place, -1 to 1 across the core's whole picture each way (as the pointer's
 # -0x7FFF to 0x7FFF), so a touch goes into the record of the way as a button and a place, as a push does.
 TOUCH = "touch"
-MEMORY_SYSTEM_RAM, MEMORY_VIDEO_RAM = 2, 3
+MEMORY_SAVE_RAM, MEMORY_RTC, MEMORY_SYSTEM_RAM, MEMORY_VIDEO_RAM = 0, 1, 2, 3
 JOYPAD = {"b": 0, "y": 1, "select": 2, "start": 3, "up": 4, "down": 5, "left": 6, "right": 7,
           "a": 8, "x": 9, "l": 10, "r": 11,       # libretro RetroPad ids (PS1: a = circle, b = cross)
           "l2": 12, "r2": 13, "l3": 14, "r3": 15}  # the second shoulder buttons, and the sticks pressed in
@@ -524,6 +524,22 @@ class Core:
         if self.gl is not None:
             self.gl.close()
 
+    def memory(self, kind: int) -> bytes:
+        """A stretch of the core's memory by libretro's kind (MEMORY_SAVE_RAM, MEMORY_RTC, …): b"" where it has
+        none."""
+        ptr, size = self.lib.retro_get_memory_data(kind), self.lib.retro_get_memory_size(kind)
+        return C.string_at(ptr, size) if ptr and size else b""
+
+    def set_memory(self, kind: int, data: bytes) -> int:
+        """Puts `data` at the start of the core's memory of that kind, as a frontend puts a save file back after
+        loading the game; gives how many bytes went in (none where the core has no such memory)."""
+        ptr, size = self.lib.retro_get_memory_data(kind), self.lib.retro_get_memory_size(kind)
+        if not ptr or not size:
+            return 0
+        n = min(size, len(data))
+        C.memmove(ptr, data, n)
+        return n
+
     def state_size(self) -> int:
         return int(self.lib.retro_serialize_size())
 
@@ -538,6 +554,11 @@ class Core:
         if not self.lib.retro_serialize(buf, n):
             raise RuntimeError("the core couldn't save its state")
         return buf.raw
+
+    def reset(self) -> None:
+        """The console's reset (retro_reset): the game starts again, memory a battery keeps (save RAM, a clock)
+        kept as it is."""
+        self.lib.retro_reset()
 
     def run(self, frames: int = 1, hold: set[str] | None = None, stick: tuple[float, float] = (0.0, 0.0)) -> None:
         self.held, self.stick = set(hold or ()), stick
