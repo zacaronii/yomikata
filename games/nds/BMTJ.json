@@ -21,7 +21,9 @@
   "The live compare passed 118 of 118 over 4 scenes (the conference hall 30, the command room 86, the medical room 1, the lab 1), a screen passing at 80%: 54 of them had a wrong or missing character (audited 2026-12-12)",
   "The table corrected after the bar (43 characters, each by its glyph and the words around it; 著 by its glyph alone) and checked on the 118 kept snaps, not in play: all 118 now read the same as their rows",
   "Of those 118, 108 are checked only against rows typed by the script's own author; 10 were also read by a reader shown nothing but the pictures, and agree",
-  "Still in the table: 202 characters that stand at two cells, and 70 cells with no reading",
+  "Every kanji cell the card's messages use then read in those messages (47 files, 9,395 messages) and on its glyph: 272 cells corrected, 43 given a first reading",
+  "That change checked on the 118 kept snaps, not in play: all 118 read as before, so none of the corrected cells has been seen on screen with this table",
+  "Still in the table: わ at two cells (one only in a row of random signs), 壺 that may be meant as 壷; 63 characters also at cells no message uses, and 28 unused cells with no reading",
   "Calls: 46 of a ceiling of 80 (by the record)"
  ],
  "notes": "Read by the script games/nds/BMTJ.lua: the message window's page, from the copy of the message the game makes and its window's object (where the page begins and ends, and how far it has typed). After a state is loaded the page already up isn't said (the game doesn't draw it again). Not looked at: choices, menus, battles, the opening film's captions. The id BMTJ is the card's game code."
