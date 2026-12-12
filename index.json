@@ -1045,7 +1045,7 @@
   },
   "ULJM05887": {
    "path": "games/psp/ULJM05887.json",
-   "sha256": "1217108a0010142edd1501c91eb0b4d0a62dad3b6870ef63c2800b72cce1b2dd",
+   "sha256": "6aa0ca966c5320fd627460e6d79dccf9b67619649990925d796a4499ad818c79",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "partial"
@@ -2741,7 +2741,7 @@
   },
   "ULJM05887": {
    "path": "scripts/psp/ULJM05887.lua",
-   "sha256": "3ac3aed99d3726f4f8f93cf91c4afd7dd4b4f255a60ab9491c56729642dc8718",
+   "sha256": "743f696263280ad5e8252c01f816f5cb731fd375b11defe9c69f263e4a1c99fd",
    "platform": "psp",
    "runtime": 1,
    "title": "STEINS;GATE (Steins;Gate)",
