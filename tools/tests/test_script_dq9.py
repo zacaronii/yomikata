@@ -68,8 +68,9 @@ def test_a_line_without_a_talk_mark_is_not_said():
     assert said == ["「にゃあ。"]
 
 
-def test_only_a_messages_first_page_is_said():
-    """The buffer keeps a talk's pages together, parted by <PAGE>; which is on screen isn't known: the first is said."""
+def test_a_talks_first_page_is_said_when_no_later_page_is_up():
+    """The buffer keeps a talk's pages together, parted by <PAGE>; with the window's place at no later page (here
+    none at all), the first is said. Later pages: test_script_dq9_pages.py."""
     moments = [memory("")] * 3 + [memory("「いち。<PAGE>「に。")] * 120
     with rd.Reader(moments[0], platform="nds", game_id="YDQJ") as r:
         r.load(bundle(ROOT / "games/nds/YDQJ.lua"), "YDQJ.lua")

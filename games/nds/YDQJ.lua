@@ -15,18 +15,23 @@
 -- apart: the buffer held each page in turn.
 --
 -- The buffer is filled when the page begins to type, so a page is said once it has stood long enough to have
--- typed out (30 frames and one a byte), the readings left out. Only a talk's page (it has a 「) and the narration
+-- typed out (30 frames and one a byte of it), the readings left out. Only a talk's page (it has a 「) and the narration
 -- (<CEN>) are said: a battle's lines and the game's own messages (found treasure, gold) go through the same
 -- buffer, but they go on by themselves, some faster than they can be waited for (a beaten monster's line can be
 -- gone from the screen in under 20 frames while the buffer keeps it), and two pages can stand in it at once.
 -- The speaker's name on the window's tab is in the page before its 「, and comes out with it.
--- A talk of several pages stands in the buffer whole, its pages parted by <PAGE>, and nothing found in memory
--- says which of them is on screen (snaps of a page and the next differ in no pointer or offset into it): so only
--- a message's first page is said, when the message comes.
+-- A talk of several pages stands in the buffer whole, its pages parted by <PAGE>. The window types from a copy
+-- of the message at COPY (the readings as codes, each page ended by \r and 0xFF), and a word at AT holds where in
+-- that copy the page on screen starts: at COPY on the first page, past the first end on the second, and so on.
+-- So the page up is the buffer's page numbered by the ends before that place, and it is said once it has stood
+-- long enough to type out from when it came up. (Found in snaps of a talk of two pages, taken twice over: the
+-- word stood at each page's start in the copy, the same both times, and at COPY in every first page snapped.)
 --
--- Not covered: a message's later pages (above), battles and the game's own messages (above), choices, menus.
+-- Not covered: battles and the game's own messages (above), choices, menus.
 
 local PAGE = 0x02118F44
+local COPY, AT = 0x02117CC4, 0x02114FB4 -- the message as the window types it, and where its page on screen starts
+local PAGE_END = "\r\xFF"
 local MOST = 600 -- bytes of a page read at most
 
 -- The build: the card's header, which the console keeps a copy of at the top of main memory.
@@ -34,11 +39,11 @@ if mem.read(0x023FFE00, 16) ~= "DRAGONQUEST9YDQJ" then
     error("this script is for another build of the game", 0)
 end
 
-local said, before, stood = nil, nil, 0
+local said, before, stood, keyed = nil, nil, 0, nil
 
 reader.on_state_loaded(function()
     reader.forget()
-    said, before, stood = nil, nil, 0
+    said, before, stood, keyed = nil, nil, 0, nil
 end)
 
 --- The page as shown: the marks taken out, a word with a reading kept as the word.
@@ -74,13 +79,39 @@ reader.on_frame(function()
     if not (raw:find("\x81\x75", 1, true) or raw:find("<CEN>", 1, true)) then
         return -- a battle's line or the game's own message: not read (above)
     end
-    if said == raw or stood < 30 + #raw then
+    -- Which of the message's pages is up: the window types from a copy of the message (pages ended by \r 0xFF)
+    -- and a word holds where in it the page on screen starts; the pages before it are the ends passed.
+    local n = 0
+    local at = mem.u32(AT)
+    if at and at > COPY and at < COPY + MOST then
+        local passed = mem.read(COPY, at - COPY) or ""
+        local from = 1
+        while true do
+            local i = passed:find(PAGE_END, from, true)
+            if not i then break end
+            n, from = n + 1, i + #PAGE_END
+        end
+    end
+    local pages, from = {}, 1
+    while true do
+        local i = raw:find("<PAGE>", from, true)
+        pages[#pages + 1] = raw:sub(from, (i or 0) - 1)
+        if not i then break end
+        from = i + #"<PAGE>"
+    end
+    local chunk = pages[n + 1]
+    if not chunk then
         return
     end
-    said = raw
-    local first = raw:find("<PAGE>", 1, true)
-    local page = shown(first and raw:sub(1, first - 1) or raw)
+    local key = n .. ":" .. raw
+    stood = key == keyed and stood or 0
+    keyed = key
+    if said == key or stood < 30 + #chunk then
+        return
+    end
+    said = key
+    local page = shown(chunk)
     if page:find("%S") then
-        reader.emit{ text = page, channel = "dialogue", id = text.hash(raw) }
+        reader.emit{ text = page, channel = "dialogue", id = text.hash(key) }
     end
 end)
