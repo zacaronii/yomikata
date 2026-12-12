@@ -462,6 +462,19 @@ Parked at 11 of 80 calls (2026-12-12): the text's form and the font aren't read 
   table as Strange Journey's (`yomikata gfnt`'s way; OCR in /home/claude/ocr-venv), then the bubbles' codes in
   memory.
 
+## Vagrant Story (PlayStation, SLPS-02377): groundwork only
+
+No calls yet (2026-12-12). The disc has no Shift-JIS: the game has its own codes, and a table is needed first.
+
+- **The font:** MENU/FONT14.BIN (112,896 bytes), a 4-bit texture 256 pixels wide in which each pixel's two low bits
+  and two high bits are two glyph layers (the even characters in the low bits, the odd in the high: one texture
+  page holds two 2-bit fonts, told apart by the palette). Glyphs stand in 14-pixel columns, 18 to a row; letters
+  and digits come first in code order (0, 1, 2, … then A, B, …), then kana and kanji. The two halves of a row hold
+  the same letters but different kanji: likely two sets, whose order in the codes isn't worked out yet.
+- **The text:** EVENT/*.EVT (512 scripts) and the MENU/*.BIN tables (ITEMNAME, ITEMHELP, NAMEDIC).
+- **Next, if taken up:** the glyphs in code order (the layers and halves interleaved), read into a table as Strange
+  Journey's (OCR then corrections on sheets), checked by decoding ITEMNAME.BIN's names; then the page in memory.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
