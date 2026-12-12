@@ -21,6 +21,7 @@
   "The window was found in the game's copy of the screen's tiles in work RAM, and when a page waits in its arrow; whether it shows, in the LCD's window registers (LCDC, WY), read live. Probe scripts followed rows, arrow and registers frame by frame",
   "Played from the opening's talk through the rival's naming and the end of the opening, the hero's mother at home, and the professor in the grass and his lab: four stretches, each replayed from a state with the script loaded",
   "What the script said agreed with the rows read off 45 of 45 pictures, over 4 scenes; it said nothing on the 2 screens without text",
+  "Added after that run: 「, 」 and 』 (0x70, 0x71, 0x73), from their pictures in the cartridge beside 『; none was on a page played, so they are not checked on screen",
   "The rows were the script's pages, each held against its picture. In the lab the presses came 300 frames apart, as a reader reading: at 150 the game hides one page without an arrow 23 frames after it has typed, and the script says it then, when no picture can show it",
   "168 harness calls in all (by the record), none failed: 122 to the first bar, 46 for the window's registers and the bar again with them"
  ],

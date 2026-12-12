@@ -28,7 +28,7 @@ def test_every_game_with_a_silent_screen_is_named_with_how_many():
 def test_the_counts_keep_them_apart_from_those_that_agree():
     text = markdown(Report(rows=ROWS), "d")
     assert "4 screens of 3 games read nothing, and aren't checked." in text
-    assert "| HALF | 2 | 1 | 1 | 0 | 0 |" in text and "| MUTE | 2 | 0 | 2 | 0 | 0 |" in text
+    assert "| HALF | 2 | 0 | 1 | 1 | 0 | 0 |" in text and "| MUTE | 2 | 0 | 0 | 2 | 0 | 0 |" in text
 
 
 def test_silent_before_and_silent_now_is_still_named():

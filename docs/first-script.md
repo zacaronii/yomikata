@@ -87,7 +87,7 @@ Play with the script loaded, and let it say when to take a picture:
 Each time the script says something, the game runs on a little and a snap and a picture are taken: the
 pictures come back as a sheet. `on` comes after the step the text came in, so a page that gives way to the next
 within a step (a shout, a line that closes by itself) is gone by then: `"said": {"after": 2, "shot": true}`
-beside the steps snaps the moment the script says it instead, mid-wait, as `<prefix>-said-00` on. Read each, and give each snap its lines with `snap_lines` (or `no_text`). Take
+beside the steps snaps the moment the script says it instead, mid-wait, as `<prefix>-said-00` on. The rows of each come from someone who hasn't seen the script's text: `sheet` with `blind`, then `snap_lines` with `blind` (docs/harness.md, "A bar's rows are read blind"). Take
 snaps where there is no text too (the title, a menu, a walk): a script must read nothing there. Do this in
 each scene: another room, a battle, a film, after a save is loaded. Then
 
@@ -97,7 +97,7 @@ each scene: another room, a battle, a film, after a save is loaded. Then
 
 to `compare` (with the script) counts the agreement and says whether the bar is met: thirty screens with text
 from play (those that show none are counted beside them, not among the thirty), three scenes or more, nine in
-ten of those with text read as shown, nothing read where there is none, and no snap taken after a memory write. Where the game has an entry with a layout, give `compare` the entry as well.
+ten of those with text read as shown, nothing read where there is none, no snap taken after a memory write, and every screen's rows read blind. Where the game has an entry with a layout, give `compare` the entry as well.
 
 A game with furigana has them measured too: give `snap_lines` each screen's furigana as they stand on its
 picture, `"ruby": {"<snap>": [["<base>", "<reading>"], …]}` beside `screens` (each reading with exactly the

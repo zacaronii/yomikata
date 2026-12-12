@@ -213,9 +213,9 @@ reader.on_frame(function()
         return
     end
     said = at
-    -- The game draws a note and a heart where its codes are 0x81CB and 0x81B8 (in Shift-JIS an arrow and the
+    -- The game draws a drop of sweat and a heart where its codes are 0x81CB and 0x81B8 (in Shift-JIS an arrow and the
     -- sign for "is in"): they are given as it draws them.
-    local line = halfkana.fold(text.sjis(bytes)):gsub("^\u{3000}+", ""):gsub("\u{21D2}", "\u{266A}"):gsub("\u{2208}", "\u{2661}")
+    local line = halfkana.fold(text.sjis(bytes)):gsub("^\u{3000}+", ""):gsub("\u{21D2}", "\u{1F4A7}"):gsub("\u{2208}", "\u{2661}")
     if line ~= "" then
         reader.emit{ text = line, id = text.hash(line) }
     end

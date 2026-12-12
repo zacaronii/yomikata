@@ -23,6 +23,7 @@
   "Read in play: 14 signs and 112 kanji, each against the picture of its page; a kanji cut apart by a gap inside it found as the one glyph whose picture begins and ends with the pieces",
   "Played from the fortune-teller's questions through the dream to the classroom and the corridor: one stretch from a state with the script loaded, its pages in three scenes",
   "What the script said agreed with the rows read off 37 of 37 pictures (9, 8 and 20); 1 page said inside a press has no picture. No screen without text was among them",
+  "The game draws the dash of 2-D with the very picture of the long vowel mark, so the script says ー there too (1 of the pictures)",
   "The kanji's readings came from the same pages, so the comparison checks the cutting, the pages and their order more than the kanji; one kanji (願) was added after run 1, and run 1's record of that page made to match: the reader doesn't change play, and run 2 then said the same pages",
   "48 harness calls in all (by the record), none failed; the tools it needed (lib/cells.lua, rom-font --glyphs) are #220"
  ],

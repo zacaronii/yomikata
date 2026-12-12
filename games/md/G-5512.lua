@@ -19,7 +19,7 @@
 --
 -- The font is proportional, and two glyphs may touch. So each row is read off the window's picture (lib/cells.lua):
 -- from each glyph's first column with ink, the widest picture the dictionary beside this script has (a hash to a
--- character, read in play: each page's glyphs beside its picture). A glyph it hasn't got comes out as U+FFFD and is
+-- character: the cartridge's whole font). A glyph it hasn't got comes out as U+FFFD and is
 -- logged for `yomikata unread`. A gap of SPACE blank columns or more is a space.
 --
 -- A page is said once the window's cells (or the text sprites) and their tiles have stood the same for STILL

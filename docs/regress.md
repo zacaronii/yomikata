@@ -27,6 +27,14 @@ what a bar was measured on. Each night:
 
 `--accept <id>` takes an entry's fallen readings as its baseline, once they have been looked at.
 
+## What it doesn't say
+
+Agreement with rows says a script is **right** only if the rows were read off the picture by someone who hadn't seen
+the script's text. A snap's `.json` says where its rows come from (`ocr_source`: `blind`, from `snap_lines` with
+`blind`; `typed`, given by whoever played; `copied`, taken from what the script said; none, from before this was
+kept, is unknown). The report counts the screens agreeing with blind rows apart; the others are **unchanged only**:
+the script reads them as it did, right or wrong.
+
 ## Sequences: a script that says a page as it types
 
 Some scripts say a page only once they have watched it type: its typing position moving, then standing (Kaeru

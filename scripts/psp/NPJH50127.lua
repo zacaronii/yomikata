@@ -10,7 +10,9 @@
 -- The page being shown is copied whole, as it begins, to a buffer at a fixed place (PAGE): Shift-JIS up to a zero,
 -- rows split by line feeds. The speaker's name stands at NAME (Shift-JIS, full-width spaces when no one speaks).
 -- A record at TYPING counts the page's characters (+0x10) and how many have been typed (+0x14); the page is whole
--- on screen once the two are equal. The window shows the name, then the page between 「 and 」. Found in snaps of
+-- on screen once the two are equal. The window shows the name, then the page between 「 and 」, or between （ and ）
+-- for a thought: THOUGHT is 1 then, and 0 for speech (a match over 49 kept pages, 5 of them thoughts; the code that
+-- reads it was not looked at). Found in snaps of
 -- the prologue's first pages, each typed and just after the press that began the next. The name is written with a
 -- copy of its page just after it (NAMED); on short pages it came after the page was typed, so a page waits for its
 -- copy there (up to LATEST frames) before it is said with the name. Later scenes leave that place alone; there the
@@ -20,6 +22,7 @@
 -- Not covered: choices, the calendar and its menus, mails, and the name entry.
 
 local PAGE, NAME, TYPING = 0x0915C3D8, 0x09FBF80C, 0x0919E244
+local THOUGHT = 0x0915BE94 -- 1 while the page is a thought
 local NAMED = NAME + 0x20 -- the page the name was written for, a copy beside it
 local LATEST = 60 -- frames to wait for the name's page before saying without it
 local LOG, LOG_SIZE = 0x091A0000, 0x20000 -- the pages shown so far, each with its speaker's name 0x20 bytes before
@@ -70,7 +73,11 @@ reader.on_frame(function()
         name = "" -- only full-width spaces: no one speaks (a name keeps the spaces inside it)
     end
     if reader.changed("page", page) then
-        reader.emit{ text = text.sjis(name .. "\129\117" .. page .. "\129\118"), speaker = text.sjis(name),
+        local opens, closes = "\129\117", "\129\118" -- 「 」
+        if mem.u32(THOUGHT) == 1 then
+            opens, closes = "\129\105", "\129\106" -- （ ）
+        end
+        reader.emit{ text = text.sjis(name .. opens .. page .. closes), speaker = text.sjis(name),
                      id = text.hash(page) }
     end
 end)

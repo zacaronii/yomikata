@@ -47,7 +47,8 @@
     "What the script said in play agreed with the rows read off 45 of 49 pictures over 9 scenes (waking in the dark 4, the bedroom 18, the front door 2, the school gate 4, the class lists 11, the hall 3, a corridor 1, the classroom 2, the tree from the window 4), compared live",
     "The misses: on some short pages the speaker's name was not yet written when the page was said, so the line came without it; thoughts are shown in （） where the script puts 「」",
     "Calls: 28 of a ceiling of 80",
-    "After the bar: a live rerun (calls 28 to 34) still lost the speaker on short pages; the name now comes from the log of pages shown, checked offline on that rerun's snaps; not yet in play"
+    "After the bar: a live rerun (calls 28 to 34) still lost the speaker on short pages; the name now comes from the log of pages shown, checked offline on that rerun's snaps; not yet in play",
+    "Thoughts are said in （） since 2026-12-12, by the word at 0x0915BE94: 1 on the 5 thoughts and 0 on the other 44 of the 49 kept pages. It rests on that match alone (13 other words split the same way); not yet in play"
   ],
   "notes": "Dialogue, mail and choices come through three calls. Dialogue also passes the third; only lines without closing punctuation there are choices, so the rest is cleaned to empty and dropped. Ported into Genkan from a published hook; not yet confirmed in play with Genkan. In the harness: read by the script games/psp/NPJH50127.lua, the window's page once typed, with the speaker."
 }

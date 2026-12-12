@@ -200,6 +200,7 @@
     "Each choice stopped the run before any press, looked at, and answered with its top answer (highlighted); six choices on the way",
     "Checked again with the script as it is now (the line after an answer looked at, the note and heart as drawn): the same way from the first line, the same six choices each looked at and answered with its top answer",
     "What the script said in play agreed with the rows read off 32 of 32 pictures, over 3 scenes (7, 10 and 15), compared live; one line more than the first check (after the sixth choice)",
+    "Corrected 2026-12-12: the code 0x81CB, given as a note in that run, is drawn as a drop of sweat (4 of the pictures, read by a reader who didn't see the said text), and is given as one now. Tested on made-up lines, not in play: a line is read only while it types, so the kept snaps can't show it",
     "Calls: 46 of a budget of 46 (by the record, budget calls not counted), over eight sessions, 11 of them the check again",
     "Then the choice from lib/yarudora_choice.lua: said when the count of the mode's 64 records holding the choice goes up. Replayed over every snap of both bar sessions, in order: each choice said once, the first among them (13 records), and nothing else"
   ],
