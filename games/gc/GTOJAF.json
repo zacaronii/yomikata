@@ -1,0 +1,23 @@
+{
+  "id": "GTOJAF",
+  "platform": "gc",
+  "title": "テイルズ オブ シンフォニア",
+  "title_romaji": "Tales of Symphonia",
+  "versions": [
+    {
+      "header_crc32": "8291fcfc",
+      "note": "disc 1, version 0 (the build GTOJAF-00)"
+    },
+    {
+      "header_crc32": "8e82a3ed",
+      "note": "disc 2, version 0 (the build GTOJAF-00)"
+    }
+  ],
+  "encoding": "shift_jis",
+  "status": "partial",
+  "sources": [
+    "The harness alone, from the game's file (an RVZ image): no reader's snapshots, no memory written",
+    "The talk's page found in snaps of the first talk (the black screen and the classroom): a buffer at a fixed place holding the page as shown, the speaker's name just before it; checked on 5 snaps offline, not yet in play"
+  ],
+  "notes": "Read by the script games/gc/GTOJAF.lua: the talk window's page and its speaker. Not read: the prologue's captions, skits, choices, menus, battles."
+}
