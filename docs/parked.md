@@ -523,6 +523,22 @@ run reached 24 pages over 5 places, and the walk on through the enemy ship from 
 - **Next:** the ship's map offline (field files beside the scripts, or the script's door and event commands), then
   one bar session from `eal-opening` with the walk known; random fights cost a call each (fast `a` presses).
 
+## Tengai Makyou Zero (Super Famicom): won't load
+
+Stopped at 1 of 80 calls (2026-12-12): `load` with bsnes-mercury (balanced) fails, "the core couldn't load" the
+unzipped cartridge. Nothing else tried.
+
+- **The file:** 5,242,880 bytes (5 MB exactly), no copier header; HiROM header at 0xFFC0: map 0x3A, type 0xF9
+  (SPC7110 with its RTC), ROM size 0x0D, RAM 0x03; the 16-bit sum of the file (0xDE89) matches the header's
+  checksum. The usual No-Intro layout: 1 MB of program ROM, then the 4 MB data ROM.
+- **The core:** the harness's bsnes_mercury_balanced_libretro.so has the SPC7110 (data ROM reads, decompression)
+  and the Epson RTC compiled in (their classes are in the binary). No .info file ships beside it to say more.
+- **So:** the file and the core's chip support look right; the failure is likely in how the cartridge is handed
+  to the core (the board's manifest for a 5 MB SPC7110 + RTC image, or the RTC's save file). Which core the
+  harness should use for this board follows Genkan's emulators: the owner's call.
+- **Next:** once the load works, the text: the script is in the SPC7110's packed data ROM (no plain Shift-JIS in
+  the file), so look for the page in work RAM first.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
