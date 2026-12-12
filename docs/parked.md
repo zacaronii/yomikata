@@ -577,12 +577,13 @@ load"); snes9x does, and boots into the cartridge's own SPC7110 check program, e
 
 ## Tomodachi Collection Shin Seikatsu (3DS, CTR-P-EC6J)
 
-Parked at 26 of 40 calls (2026-12-12): the reader works (branch `tomodachi-reader`), said every page met in play
-(4) and the opening's two read offline; the bar's 30 pages lie past the Mii maker, further than the calls went.
+Parked at 33 of 51 calls (2026-12-12, twice): the reader works (branch `tomodachi-reader`), said every page met in
+play (6) and the opening's two read offline; the bar's 30 pages lie past the Mii maker, further than the calls went.
 
 - **The core:** `azahar_fcram_libretro.so` (the FCRAM shown at 0x14000000); the plain `azahar_libretro.so` shows only
   VRAM, and the two cores refuse each other's states. States on the FCRAM core: `tdf-island-name` (the opening's
-  second page) and `tdf-mii-maker` (the Mii maker's second tutorial page).
+  second page), `tdf-mii-maker` (the Mii maker's second tutorial page) and `tdf-profile` (the Mii's profile form,
+  empty, the default face kept).
 - **The way:** power-on; the setup prompts are touched, not pressed (`touch` with the stick's place): いいえ at
   (-0.42, 0.85) twice (a demo's data, the DS game), OK at (0, 0.85), then the date's 次へ at (0, 0.86), the time's
   決定 and はい at (0.36, 0.86). The opening's pages take OK at (0, 0.85); the island keeps a default name (the
@@ -590,6 +591,11 @@ Parked at 26 of 40 calls (2026-12-12): the reader works (branch `tomodachi-reade
   (0, 0.34), a figure at (-0.3, 0.47), the tutorial's OK at (0, 0.86).
 - **The page:** each talk window copies its page whole (UTF-16 with LMS tags, ended by a zero) to a buffer 0x14 past
   a header (a float 0.8, 0x5544, 0x0404, two heap pointers); four windows, 0x3F800 apart, the first at 0x1A0A82C4.
+- **The Mii maker's touch points** (the stick's place over the whole picture, the lower screen the lower half): the
+  tutorial's OK (0, 0.86); the editor's lower tabs: back (-0.9, 0.943), face (-0.48, 0.943), profile (-0.26, 0.943),
+  register 登録 (0.5, 0.943); the profile's explanation OK (0, 0.86). The profile form's fields, each opening a
+  keyboard or a picker: surname (-0.4, 0.285) and name (0.4, 0.285), nickname (-0.4, 0.455), birthday (-0.1, 0.634),
+  adult or child (0.55, 0.634); all five are required.
 - **Next:** the Mii maker to its end (the face's tabs, the profile with a generic name), then the islanders' talk;
   one bar session from `tdf-island-name` with `state_load` to the later states as they are made.
 
