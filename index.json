@@ -185,7 +185,7 @@
   },
   "G-5512": {
    "path": "games/md/G-5512.json",
-   "sha256": "163f1c267643cad879eaff72303972f2c4dae68ff757839f29d7f597f28ad4f1",
+   "sha256": "9d25e9e7908012c69c4af8c908fbb2626bb10c5bed8a18b9f31be186ad131d04",
    "platform": "md",
    "encoding": "compressed",
    "status": "partial"
@@ -1502,7 +1502,7 @@
   },
   "G-5512": {
    "path": "scripts/md/G-5512.lua",
-   "sha256": "7f2a455e9621369fd7732fb4ea30641c8398383c4638689149119071c318083c",
+   "sha256": "e4276dee432d4e746a8529c3f0d6ed627d8ae48dd6f25734c2e475ecc3a1f6c0",
    "platform": "md",
    "runtime": 1,
    "title": "シャイニング・フォース 神々の遺産 (Shining Force: Kamigami no Isan, Mega Drive)",
