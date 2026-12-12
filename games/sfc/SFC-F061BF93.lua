@@ -40,7 +40,13 @@ local HERO, HERO_TOO = 0x1011, 0x1012 -- the hero's name
 local NAME = 0x7E2001  -- where it is kept: 4 codes of the menus' font, 0x01 where it is shorter
 local NAME_MOST = 8    -- characters of a speaker's name
 
-if mem.read(0x7EB7D1, 16) ~= "\xB1\x05\xB1\x0A\xB1\x0F\xB1\x14\xB1\x1B\xB1\x22\xB1\x29\xB1\x30" then
+-- The cartridge's own header, where a host gives the cartridge; else a table the game writes into work RAM.
+local title, sums = mem.read(0x00FFC0, 8), mem.read(0x00FFDC, 4)
+local other = mem.read(0x7EB7D1, 16) ~= "\xB1\x05\xB1\x0A\xB1\x0F\xB1\x14\xB1\x1B\xB1\x22\xB1\x29\xB1\x30"
+if title and #title == 8 then
+    other = title ~= "DRAGONQU" or sums ~= "\x06\x45\xF9\xBA"
+end
+if other then
     error("this script is for another build of the game", 0)
 end
 

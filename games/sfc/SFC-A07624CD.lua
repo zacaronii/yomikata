@@ -25,7 +25,8 @@
 -- This script reads the cartridge, at the addresses the game itself uses for it (0xC00000 on). A host that
 -- gives a script work RAM only can't run it: it says so, and reads nothing.
 --
--- The build: a table the game writes into work RAM as it starts is checked, there from the first second on.
+-- The build: the cartridge's own header (its title's start, and its checksum with its complement), where a host
+-- gives the cartridge. Where it doesn't, a table in work RAM, which isn't the same in every chapter.
 --
 -- Not covered: who speaks (the window's shape and tail show it, no name); menus, fights, the chapter select.
 
@@ -36,7 +37,12 @@ local STILL = 4 -- ticks AT stands before what was gathered is said
 local MOST = 512 -- bytes of script in one text
 local WAITS = { [0x00] = true, [0x02] = true } -- codes that wait for a button and show nothing
 
-if mem.read(0x7F7618, 16) ~= "\x11\x01\x29\x01\x2F\x01\x35\x01\x3B\x01\x50\x01\x62\x01\x77\x01" then
+local title, sums = mem.read(0xC0FFC0, 8), mem.read(0xC0FFDC, 4)
+local other = mem.read(0x7F7618, 16) ~= "\x11\x01\x29\x01\x2F\x01\x35\x01\x3B\x01\x50\x01\x62\x01\x77\x01"
+if title and #title == 8 then
+    other = title ~= "LIVE A L" or sums ~= "\x27\x5C\xD8\xA3"
+end
+if other then
     error("this script is for another build of the game", 0)
 end
 
