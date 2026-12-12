@@ -461,6 +461,13 @@
    "encoding": "table",
    "status": "partial"
   },
+  "SHVC-A3DJ": {
+   "path": "games/sfc/SHVC-A3DJ.json",
+   "sha256": "bd1945562fc16c5b552ca5eb56e4a6267c05db780a1360633daef241911feceb",
+   "platform": "sfc",
+   "encoding": "compressed",
+   "status": "partial"
+  },
   "SHVC-ACTJ": {
    "path": "games/sfc/SHVC-ACTJ.json",
    "sha256": "ab0b5807c447edd9bcc210b849c3a150d87ed3fa4f29a49133007eaea9e06c53",
@@ -1938,6 +1945,26 @@
     "tbl": {
      "path": "games/sfc/SFC-F061BF93.tbl",
      "sha256": "cc1ed5d6c9cdd146364d6fd32d0812cd149884e690a80afec408986aaf2fe454"
+    }
+   }
+  },
+  "SHVC-A3DJ": {
+   "path": "scripts/sfc/SHVC-A3DJ.lua",
+   "sha256": "868908cf5b1789cbe9ca617c3792e3f601ad7f356f5386d3a71a421d1ec8a8e3",
+   "platform": "sfc",
+   "runtime": 1,
+   "title": "聖剣伝説3 (Seiken Densetsu 3)",
+   "reads": "the message window's characters off their pictures once the page stands, each by its picture",
+   "builds": [
+    "863ed0b8"
+   ],
+   "needs": [
+    "vram"
+   ],
+   "data": {
+    "glyphs": {
+     "path": "games/sfc/SHVC-A3DJ.glyphs",
+     "sha256": "3f7cb6915d6056376bec4583d553fdb6cf48edf19eb02a4ff342102caba5b64b"
     }
    }
   },

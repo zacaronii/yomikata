@@ -385,7 +385,8 @@ def test_the_catalog_has_scripts_and_they_are_in_order():
 @pytest.mark.parametrize("path", SCRIPTS, ids=lambda p: p.stem)
 def test_each_script_bundles_and_loads(path):
     """On memory with nothing in it a script must stop with its own "another build" error: so it parses, its
-    modules and data files are found, it gets as far as its build check, and that check works."""
+    modules and data files are found, it gets as far as its build check, and that check works. The regions it
+    says it needs are given, empty."""
     index = json.loads((ROOT / "index.json").read_text(encoding="utf-8"))["scripts"][path.stem]
     published = (ROOT / index["path"]).read_text(encoding="utf-8")
     assert published == bundle(path, ROOT)
@@ -399,7 +400,9 @@ def test_each_script_bundles_and_loads(path):
         raw = (ROOT / entry["path"]).read_bytes()
         assert hashlib.sha256(raw).hexdigest() == entry["sha256"]
         data[name] = raw
-    with rd.Reader(sparse({}), platform=path.parent.name, game_id=path.stem, data=data) as r:
+    needs = [name for key, value in header(published) if key == "needs" for name in value.split()]
+    regions = {name: bytes(0x10000) for name in needs}            # the regions it needs, given empty
+    with rd.Reader(sparse({}), platform=path.parent.name, game_id=path.stem, data=data, regions=regions) as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(published, path.name)
         r.frame(1)
