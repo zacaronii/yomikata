@@ -287,7 +287,10 @@ class Machine:
             at = address - start
             if ptr and 0 <= at < length:
                 return C.string_at(ptr + at, max(0, min(size, length - at)))
-        return b""
+        # A core that gives no map of the cartridge (snes9x gives none at all): the cartridge from the game's
+        # file, at the addresses a script reads it at (rom_reader), as over a snap.
+        rom = getattr(self, "rom", None)
+        return rom(address, size) if rom is not None else b""
 
     def write(self, address: int, data: bytes) -> int:
         """Puts bytes at one of the console's addresses, in main memory; gives how many fitted."""

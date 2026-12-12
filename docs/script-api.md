@@ -364,7 +364,8 @@ cartridge, so a script may read the cartridge at the addresses the game itself u
 - a script that needs the cartridge checks a read, and where it gets nothing says so once in the log and
   reads nothing. It must not fail: a host may give work RAM alone.
 
-`games/sfc/SFC-A07624CD.lua` is the first to do this.
+`games/sfc/SFC-A07624CD.lua` is the first to do this. The harness gives these addresses whatever the core: from
+the core's map where it has one (bsnes-mercury's does), else from the game's file (snes9x gives no map at all).
 
 **A PC Engine CD's card RAM.** Beetle PCE's map gives the Super System Card's 192 KB with the select bits
 `0xFFFD0000`, which by the libretro rule match `0x0D0000`-`0x0DFFFF` and `0x0F0000`-`0x0FFFFF` (its first and third

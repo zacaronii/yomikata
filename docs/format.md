@@ -91,7 +91,7 @@ that the app starts the game there next time, on any device.
 ```
 
 The key is the core's id as the player app names it: lower case, the libretro core's name without `_libretro`
-(`dolphin`, `ppsspp`, `melonds`, `bsnes_mercury`, `pcsx_rearmed`, `mgba`). `step` is one of the steps the
+(`dolphin`, `ppsspp`, `melonds`, `bsnes_mercury`, `snes9x`, `pcsx_rearmed`, `mgba`). `step` is one of the steps the
 player app defines for that core, from its fastest to its best-looking: the names are the app's own, a free
 string here, and the catalog doesn't check them against any list.
 
