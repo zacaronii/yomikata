@@ -426,7 +426,8 @@ and into the school's hallway, whose way on wasn't found.
 - **The page:** a buffer at a fixed place, 0x806A1478, holds the talk's page as shown (Shift-JIS, names filled in,
   a tab and 4 bytes a pause, 0x02 and a byte a code, 0x0C a page of the same message); the speaker's name at
   0x806A1460. The prologue's captions come from a timeline of their own (a table at 0x801EF658) and aren't read.
-- **In play:** 25 pages of the classroom said, each matching its picture. Then control in the classroom (state
+- **In play:** 25 pages of the classroom said (audited 2026-12-12 on 6 of them, by a reader who hadn't seen what was
+  said: 4 the same, 2 said whole while the picture still typed; the rest not checked). Then control in the classroom (state
   `tos-class-free`): the hero is at 0x802BA908 / 0x802BA910 (floats).
 - **Offline:** the map files (MAP/isa_i06.bin, the classroom) are Microsoft CAB archives, LZX compressed; the
   scenes are in EV/sce_*.afs (AFS, each entry compressed). No door or trigger was read from them.
@@ -440,8 +441,10 @@ and into the school's hallway, whose way on wasn't found.
   doorway; `exits` there (8 ways, 300 frames): none. Toward the camera and the far end's left: walls. The door on
   the hallway's right near the camera goes back into the classroom.
 - **Second try (record 55 to 63):** from `tos-party`, the last walk's moves replayed end at the hallway's near door on
-  the right, back into the classroom; the classroom's pupils talk (three pages and an item's message said, each
-  matching its picture: more pages for a bar, in the same place). `walk_to` (3d) with the place at 0x80E56F94 /
+  the right, back into the classroom; the classroom's pupils talk (three pages and an item's message said; audited
+  2026-12-12: the same text, or the picture still typing it). The first saying after the state loads was wrong: a
+  tutorial's page, its window gone, said over the empty hallway. The buffer keeps a page after its window closes, so
+  the reader needs to know whether a window is up. `walk_to` (3d) with the place at 0x80E56F94 /
   0x80E56F9C stops at once in the classroom ("the stick doesn't move the two numbers"): that place holds in the
   hallway (where `place_find` found it) but not, it seems, in the classroom; and an `a` pressed near a pupil starts
   their talk again, so pushes between presses don't walk.

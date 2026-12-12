@@ -3,7 +3,7 @@
  "entries": {
   "ADMJ": {
    "path": "games/nds/ADMJ.json",
-   "sha256": "2634b16707636b764882eaf38dd0f12fb32473a7dbb368d704048ca615fbab42",
+   "sha256": "6c0ace127c9338e667e360dd2a8a7e6828227498dc24c7130d87b19e67f73c07",
    "platform": "nds",
    "encoding": "shift_jis",
    "status": "partial"
@@ -80,7 +80,7 @@
   },
   "BMTJ": {
    "path": "games/nds/BMTJ.json",
-   "sha256": "a25128f368c8f93d3027c4aa2ebdbde4efefd4841b26dd6ec05e79119f34168f",
+   "sha256": "3a77e00cd2c098431e9e0c67728e988c37b71e4ef7a70306a44e787757e8f6f1",
    "platform": "nds",
    "encoding": "table",
    "status": "partial"
@@ -463,7 +463,7 @@
   },
   "SHVC-A3DJ": {
    "path": "games/sfc/SHVC-A3DJ.json",
-   "sha256": "bd1945562fc16c5b552ca5eb56e4a6267c05db780a1360633daef241911feceb",
+   "sha256": "a10d0a3b9029037698e5cd69774d0504a0e5d0c8f0e906aebf43d1e8526ef923",
    "platform": "sfc",
    "encoding": "compressed",
    "status": "partial"
@@ -834,7 +834,7 @@
   },
   "SLPS-02377": {
    "path": "games/ps1/SLPS-02377.json",
-   "sha256": "6da24763fde262b086fc8597de6f2c7a94961503323f26645b80ec6741b5504d",
+   "sha256": "3b8ec382a5d6627b564fab7238dda50c20aead26afe35261f471169118cb40de",
    "platform": "ps1",
    "encoding": "table",
    "status": "partial"
@@ -1081,7 +1081,7 @@
   },
   "YDQJ": {
    "path": "games/nds/YDQJ.json",
-   "sha256": "8644e14afbfef5cd247de65704dd4eca3abe9287152e7ef317a3eba51ff58c7e",
+   "sha256": "05f154070921a4b1b63390c10a64d9a31f708988a34f12e7dcd670216549a49d",
    "platform": "nds",
    "encoding": "shift_jis",
    "status": "partial"

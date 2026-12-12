@@ -18,7 +18,8 @@
   "The table: the card's font (Data/Tex/Font/Font10x10_00.cmp, a GFNT texture) read cell by cell, kanji by manga-ocr and by one reader on sheets beside the readings (418 corrected); messages decoded with it read as sentences",
   "The harness, from power-on: the message window's object found in two snaps of the opening's first message, a page apart; the page said once it is typed whole (its last word the page's end)",
   "The bar, in one session with this script: from sj-first-page the route replayed to control in the command room with its sayings, then the move menu to the medical room and to the lab, a page in each",
-  "What the script said in play agreed with the rows read off 118 of 118 pictures, over 4 scenes (the conference hall 30, the command room 86, the medical room 1, the lab 1), compared live",
+  "The live compare passed 118 of 118 over 4 scenes (the conference hall 30, the command room 86, the medical room 1, the lab 1), a screen passing at 80%: 54 of them had a wrong or missing character (audited 2026-12-12)",
+  "The table still reads some kanji wrong, by the rows typed from the pictures: 艦 as 脂 (13 screens), 員 as 負 (6), 続 as unknown (6), 分 as 今, 告 as 吉, 管 as 皆 (3 each), some 30 more",
   "Calls: 46 of a ceiling of 80 (by the record)"
  ],
  "notes": "Read by the script games/nds/BMTJ.lua: the message window's page, from the copy of the message the game makes and its window's object (where the page begins and ends, and how far it has typed). After a state is loaded the page already up isn't said (the game doesn't draw it again). Not looked at: choices, menus, battles, the opening film's captions. The id BMTJ is the card's game code."
