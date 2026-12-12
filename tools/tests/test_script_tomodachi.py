@@ -19,21 +19,31 @@ except rd.ReaderUnavailable as e:        # pragma: no cover
 
 ROOT = Path(__file__).resolve().parents[2]
 WINDOW = 0x1A0A82C4
-MARK = b"\xCD\xCC\x4C\x3F\x44\x55\0\0\x04\x04\0\0"
+MARK = b"\xCD\xCC\x4C\x3F\x44\x55\0\0"
+BUILD = {0x1B46C400: b"affinityTesterScn"}
 
 
-def memory(page: str, build=b"affinityTesterScn", window=WINDOW):
-    placed = {0x1B46C400: build,
-              window: MARK + struct.pack("<II", 0x084A8188, 0x084A86DC) + page.encode("utf-16-le") + b"\0\0"}
+def box(at, page, size=0x404, opacity=255, flags=3):
+    """A box of text: its opacity and flags before the header, its text after."""
+    return {at - 0x77: bytes([opacity, 0, flags]),
+            at: MARK + struct.pack("<III", size, 0x084A8188, 0x084A86DC) + page.encode("utf-16-le") + b"\0\0"}
+
+
+def placed(*parts):
+    pieces = {k: v for part in (BUILD, *parts) for k, v in part.items()}
 
     def read(address, size):
         out = bytearray(size)
-        for start, data in placed.items():
+        for start, data in pieces.items():
             lo, hi = max(address, start), min(address + size, start + len(data))
             if lo < hi:
                 out[lo - address:hi - address] = data[lo - start:hi - start]
         return bytes(out)
     return read
+
+
+def memory(page: str, window=WINDOW, **how):
+    return placed(box(window, page, **how))
 
 
 def run(moments):
@@ -63,6 +73,32 @@ def test_a_window_elsewhere_is_found():
 
 
 def test_another_build_is_refused():
-    with rd.Reader(memory("", build=b"somethingElseScnX"), platform="3ds", game_id="CTR-P-EC6J") as r:
+    with rd.Reader(placed({0x1B46C400: b"somethingElseScnX"}), platform="3ds", game_id="CTR-P-EC6J") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/3ds/CTR-P-EC6J.lua"))
+
+
+def test_a_page_left_in_a_closed_window_is_not_said():
+    """The window closes before the page has stood, and keeps its text."""
+    moments = [memory("そらが　あおい。")] * 60 + [memory("そらが　あおい。", opacity=0)] * 200
+    assert run(moments) == []
+
+
+def test_what_a_mii_says_is_said_once_its_box_is_shown():
+    """The box has the line before it is shown; a talk window closed beside it keeps its page."""
+    mii = 0x1A07DDC8
+    old = box(WINDOW, "うみが　ひろい。", opacity=0)
+    hidden = placed(old, box(mii, "かぜが　つよい。", size=0x204, flags=0))
+    shown = placed(old, box(mii, "かぜが　つよい。", size=0x204, flags=1))
+    assert run([hidden] * 200) == []
+    assert run([hidden] * 200 + [shown] * 200) == ["かぜが　つよい。"]
+
+
+def test_a_button_is_not_said():
+    assert run([memory("けってい", size=0x44)] * 200) == []
+
+
+def test_a_page_is_not_said_again_when_the_boxes_are_looked_for_again():
+    """Another box goes away: the boxes are looked for again, and the page still up isn't said twice."""
+    page, other = box(WINDOW, "そらが　あおい。"), box(0x1A65F250, "", size=0x204)
+    assert run([placed(page, other)] * 200 + [placed(page)] * 300) == ["そらが　あおい。"]
