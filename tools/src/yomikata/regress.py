@@ -72,9 +72,10 @@ def bar_snaps(snaps: Path) -> dict[str, list[str]]:
 
 def sequence_of(folder: Path, stem: str) -> list[str]:
     """A bar snap's sequence: the snaps taken across its page's typing, <stem>-seq-00, -01, …, in order (none for
-    a bar read as a still snap)."""
-    return sorted(p.name[:-len(".ram.gz")] for p in folder.glob(f"{stem}-seq-*.ram.gz")
-                  if p.name[len(stem) + len("-seq-"):-len(".ram.gz")].isdigit())
+    a bar read as a still snap). In order by number: by name, frame 100 would come before frame 11."""
+    at = len(stem) + len("-seq-")
+    names = [p.name[:-len(".ram.gz")] for p in folder.glob(f"{stem}-seq-*.ram.gz")]
+    return sorted((n for n in names if n[at:].isdigit()), key=lambda n: int(n[at:]))
 
 
 def _script(catalog: Path, release) -> Path | None:
