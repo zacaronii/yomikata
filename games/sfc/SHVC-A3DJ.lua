@@ -1,7 +1,7 @@
 -- reader: title 聖剣伝説3 (Seiken Densetsu 3)
 -- reader: reads the message window's characters off their pictures once the page stands, each by its picture
 -- reader: version SHVC-A3DJ
--- reader: build 863ed0b8
+-- reader: build 8530b0da
 -- reader: needs vram
 -- reader: no hooks
 -- reader: no layout the window's place on screen isn't looked into
