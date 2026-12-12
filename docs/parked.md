@@ -564,6 +564,24 @@ Parked at 14 of 26 calls (record), with the reader nearly done: games/psp/ULJM05
 - **Why parked again:** the narration is about 280 sayings in; the watch, a fix and a bar run with that many screens
   to read don't fit the 12 calls left with margin.
 
+## Tales of Symphonia (GameCube, GTOJAF)
+
+Parked at 31 of 80 calls (2026-12-11): the reader works in play (branch `symphonia`), one place reached.
+
+- **The way:** disc 1 (dolphin_libretro.so, `dolphin_main_cpu_thread` disabled). The title's menu shows after the
+  film; START during the film brings it back, and `a` on NEW GAME only once the menu has settled. Then settings
+  pages, each answered with `a` (battles set to Auto: `up` first). The prologue's captions over the map
+  (state `tos-first`), then the classroom's talk, pressed on with `a` (each page waits).
+- **The page:** a buffer at a fixed place, 0x806A1478, holds the talk's page as shown (Shift-JIS, names filled in,
+  a tab and 4 bytes a pause, 0x02 and a byte a code, 0x0C a page of the same message); the speaker's name at
+  0x806A1460. The prologue's captions come from a timeline of their own (a table at 0x801EF658) and aren't read.
+- **In play:** 25 pages of the classroom said, each matching its picture. Then control in the classroom (state
+  `tos-class-free`): the hero is at 0x802BA908 / 0x802BA910 (floats), moves slowly (about 10 units in 40 frames),
+  and `explore` found him boxed in (6 cells at grid 4). Not known: whether something must be done first (a talk)
+  or where the door is.
+- **Next:** the classroom's map and events offline (FIELD / MAP files on disc 1) for the way out and the next
+  scenes; then one bar session from `tos-first`.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into

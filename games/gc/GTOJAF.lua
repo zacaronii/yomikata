@@ -15,6 +15,9 @@
 -- text differs from the last said and has stood STAND frames. Found in snaps of the first talk in the classroom and
 -- the black screen before it, a page or two apart.
 --
+-- A message of several pages may stand in the buffer whole, its pages split by 0x0C: it is said whole, a page a
+-- row (which page is up isn't known). Just after a state is loaded, what the buffer holds is taken as said.
+--
 -- Not covered: the prologue's captions over the map (drawn from a timeline of their own), skits, choices, menus
 -- and battles.
 
@@ -45,6 +48,9 @@ local function clean(raw)
         elseif b == 0x0A then
             out[#out + 1] = "\n"
             i = i + 1
+        elseif b == 0x0C then
+            out[#out + 1] = "\n" -- a new page of the same message
+            i = i + 1
         elseif b == 0x09 then
             i = i + 5 -- a pause: the tab and four bytes
         elseif b == 0x02 then
@@ -59,11 +65,11 @@ local function clean(raw)
     return table.concat(out)
 end
 
-local said, waiting, stood = nil, nil, 0
+local said, waiting, stood, fresh = nil, nil, 0, false
 
 reader.on_state_loaded(function()
     reader.forget()
-    said, waiting, stood = nil, nil, 0
+    said, waiting, stood, fresh = nil, nil, 0, true
 end)
 
 reader.on_frame(function()
@@ -74,6 +80,12 @@ reader.on_frame(function()
     end
     local name = clean(mem.read(SPEAKER, NAME_MOST) or "")
     local key = name .. "\0" .. page
+    if fresh then
+        -- Just after a state is loaded the buffer may hold a page from well before (a menu's title): it is taken
+        -- as said.
+        said, fresh = key, false
+        return
+    end
     if key == said then
         waiting, stood = nil, 0
         return

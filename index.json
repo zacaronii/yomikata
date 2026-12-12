@@ -220,7 +220,7 @@
   },
   "GTOJAF": {
    "path": "games/gc/GTOJAF.json",
-   "sha256": "1dd6d8f4a5e6d80492b3572f070681cd072aa8e1e9cb1f7a1f16427850cf4dd6",
+   "sha256": "367bbb0002102fe485a692989cc18d98b7f6313f1cb9a4d78f6b27e2f4d998b5",
    "platform": "gc",
    "encoding": "shift_jis",
    "status": "partial"
@@ -1550,7 +1550,7 @@
   },
   "GTOJAF": {
    "path": "scripts/gc/GTOJAF.lua",
-   "sha256": "d282eeaf14cb9ada91ff05a3b5ee52566a20703cea3d5029a0649177c5daafc6",
+   "sha256": "089e78114747f70c92ee369fb4083207e2846a905ea60f3106cecd7daf658c4a",
    "platform": "gc",
    "runtime": 1,
    "title": "テイルズ オブ シンフォニア (Tales of Symphonia)",
