@@ -90,6 +90,10 @@ the harness's scratch (`states/`), where it may or may not still be.
 - **Next:** from gs5-top, a push up held long, with a picture after the fade (a door whose fade outlasts a push
   isn't seen as a door by `explore`). Then the unvisited tent at [23, 26]. Then whether something must be done
   (the friend, the captain) before the soldier gives way.
+- **2026-12-11 (record 69 to 71 of 80):** two calls lost to a load of gs5-top, a state that was never saved (`explore`'s
+  `keep` writes one only when it stops on time). Not tried, then: a push up held long from the camp's top (cell
+  [20, 2]). With 9 calls left, no bar run fits; parked. Next time, walk to [20, 2] with `walk_to` on the party's place
+  (0x80023862, 0x80023864) and save a state there first.
 
 ## Shin Megami Tensei III: Nocturne (PlayStation 2, SLPM-65242)
 
@@ -577,17 +581,33 @@ won't walk under the harness's input.
   a tab and 4 bytes a pause, 0x02 and a byte a code, 0x0C a page of the same message); the speaker's name at
   0x806A1460. The prologue's captions come from a timeline of their own (a table at 0x801EF658) and aren't read.
 - **In play:** 25 pages of the classroom said, each matching its picture. Then control in the classroom (state
-  `tos-class-free`): the hero is at 0x802BA908 / 0x802BA910 (floats), moves slowly (about 10 units in 40 frames),
-  and `explore` found him boxed in (6 cells at grid 4). Not known: whether something must - **Offline (2026-12-11):** the map files (MAP/isa_i06.bin, the classroom) are Microsoft CAB archives, LZX
-  compressed; the scenes are in EV/sce_*.afs (AFS, each entry compressed). No door or trigger was read from them.
+  `tos-class-free`): the hero is at 0x802BA908 / 0x802BA910 (floats).
+- **Offline:** the map files (MAP/isa_i06.bin, the classroom) are Microsoft CAB archives, LZX compressed; the
+  scenes are in EV/sce_*.afs (AFS, each entry compressed). No door or trigger was read from them.
 - **The input, not a wall:** from `tos-class-free`, the d-pad held 120 frames each way doesn't move him at all, and
-  the stick held 90 frames only turns him (he creeps about 0.25 units a frame). The harness sends the stick at full
-  range (0x7FFF), and the core has no deadzone or sensitivity option. Not known: whether the core reads the stick
-  through a mapping the harness doesn't fill, or the game wants something else first.
-- **Next:** find how dolphin_libretro reads the GameCube stick (which device and index it asks for, and whether it
-  needs a controller type set) before more calls; then one bar session from `tos-first`.
+  the stick held 90 frames only turns him (he creeps about 0.25 units a frame, so `explore` saw 6 cells at grid 4).
+  The harness sends the stick at full range (0x7FFF), and the core has no deadzone or sensitivity option.
+- **Next:** compare the inputs of Custom Robo's run (GXCJ01, the same core, whose hero walked: stick values, hold
+  lengths, analog or d-pad) before Dolphin's source; the game may want the stick held longer or a run button.
+  Then one bar session from `tos-first`.
 
-cenes; then one bar session from `tos-first`.
+## Another Code: Futatsu no Kioku (DS)
+
+Parked at 16 of 80 calls (2026-12-11): the text is found, what points at the page shown isn't.
+
+- **The way:** power-on, about 4,800 frames of the opening film (captions), START at the title, `a` on はじめから
+  (the top answer): the narration on the boat (state `anc-first`). Pressing `a` goes on; the DAS asks for a touch
+  on its ring: `touch` at (0.0, 0.81) held 60 frames. Then the DAS's own window pages, a flashback, and the talk with
+  the captain on the boat (state `anc-boat`).
+- **The text:** plain Shift-JIS in the code overlays (overlay9/*.bin), loaded with them: each scene's lines in a pool
+  of strings with marks (`%w(n)` a wait, `%r` and `%h` a new caption line, `%k`, `%e` the end, `%m(n)`, `%o(n)`),
+  a table of the strings' addresses before them, and the same lines again in a second pool split by `%k%h`.
+- **What wasn't found:** in the narration, a word in the overlay's own data counts the page (0x02168E48: 1, then 2,
+  a table at 0x02168A4C), but it is the overlay's, at a place that changes with the overlay. In the talk, nothing
+  in main memory moves with the line shown: no pointer, index or offset (checked three snaps a page apart). The
+  script's place is likely in the DS's fast memory (DTCM) or registers, which snaps don't hold.
+- **Next, if taken up:** a snap of DTCM as well (the harness's regions), or reading the caption's glyphs from video
+  memory; both cost more than the reading-heavy games still open.
 
 ## Tools to build when needed
 
