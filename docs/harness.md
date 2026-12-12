@@ -86,13 +86,15 @@ Before asking for a new tool, find the wall here: most already have one.
 | Random fights mid-walk | `fight` on `steps` or `explore` |
 | Menus, plain fights | `advance_through` |
 | A press that must land in time | `press_at` |
-| A scene that won't start | the game's map/event tables, offline |
+| A scene that won't start | the game's map/event tables, offline (`ed6` for a Falcom scena's trigger boxes) |
 | A line said early or late | `said`'s `after`, or a typed signal in the script |
 | Going back to a met bar | `recipe`, `replay` with `to` |
 
 - **Begin:** `identify` the file, `load` it (with a state when there is one), set `budget` once. `status` when
   unsure what is loaded or what the core says.
-- **Before playing:** look offline first. The CLIs (`ctr`, `l5`, `garc`, `nitro`, `rom-font`, `getsnap`) and the
+- **Before playing:** look offline first. The CLIs (`ctr`, `l5`, `garc`, `nitro`, `rom-font`, `getsnap`, `ed6` for a
+  Falcom scena's triggers, `dds3` for Atlus's DDS3 discs and field packs,
+  `cpk` for CRI's CPK archives) and the
   game's own tables (a map's triggers, its people, its exits) cost no calls. Find where a scene starts in the
   data before walking to it.
 - **Play:**

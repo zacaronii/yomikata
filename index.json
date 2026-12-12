@@ -218,6 +218,13 @@
    "encoding": "table",
    "status": "partial"
   },
+  "GTOJAF": {
+   "path": "games/gc/GTOJAF.json",
+   "sha256": "367bbb0002102fe485a692989cc18d98b7f6313f1cb9a4d78f6b27e2f4d998b5",
+   "platform": "gc",
+   "encoding": "shift_jis",
+   "status": "partial"
+  },
   "GXCJ01": {
    "path": "games/gc/GXCJ01.json",
    "sha256": "7eecfd7a4c53d40bfdb85e268fed10c87928e29915a8b8accdb6c34430b38c7c",
@@ -356,17 +363,17 @@
   },
   "SCPS-10069": {
    "path": "games/ps1/SCPS-10069.json",
-   "sha256": "36183a441d2ebc37751c6ed7f8c8a2b7faed06e7068177d4bb1b475aefa9e89c",
+   "sha256": "86e54006df52a67850729fe8d1dccccedce04d4a3a9508a2cb9bb4e2e21b5193",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto"
+   "status": "partial"
   },
   "SCPS-10070": {
    "path": "games/ps1/SCPS-10069.json",
-   "sha256": "36183a441d2ebc37751c6ed7f8c8a2b7faed06e7068177d4bb1b475aefa9e89c",
+   "sha256": "86e54006df52a67850729fe8d1dccccedce04d4a3a9508a2cb9bb4e2e21b5193",
    "platform": "ps1",
    "encoding": "shift_jis",
-   "status": "auto",
+   "status": "partial",
    "alias_of": "SCPS-10069"
   },
   "SCPS-10088": {
@@ -982,10 +989,10 @@
   },
   "ULJM05353": {
    "path": "games/psp/ULJM05353.json",
-   "sha256": "9d95ce7f2194b08f3e54dd61c0d06f15303dfdd846691bf1676be6a71e5d30eb",
+   "sha256": "d4bd18a4e5d7c9bdfa1cea7d34753d94ada68bbe1d306f0388c5534fc387c816",
    "platform": "psp",
    "encoding": "shift_jis",
-   "status": "auto"
+   "status": "partial"
   },
   "ULJM05603": {
    "path": "games/psp/ULJM05603.json",
@@ -1032,10 +1039,10 @@
   },
   "ULJS00219": {
    "path": "games/psp/ULJS00219.json",
-   "sha256": "c0036b8f0b19dcb910a4f6567a26ae32360d336469e8ed31f1670289c234d9fb",
+   "sha256": "7f4a510977ee0c0690b09ba25d1813a5fc490d66edd89caf6a3f95ede6a1058f",
    "platform": "psp",
-   "encoding": "unknown",
-   "status": "auto"
+   "encoding": "shift_jis",
+   "status": "partial"
   }
  },
  "scripts": {
@@ -1541,6 +1548,19 @@
     }
    }
   },
+  "GTOJAF": {
+   "path": "scripts/gc/GTOJAF.lua",
+   "sha256": "089e78114747f70c92ee369fb4083207e2846a905ea60f3106cecd7daf658c4a",
+   "platform": "gc",
+   "runtime": 1,
+   "title": "テイルズ オブ シンフォニア (Tales of Symphonia)",
+   "reads": "the page the talk window shows, with its speaker, once it has stood",
+   "builds": [
+    "GTOJAF-00"
+   ],
+   "needs": [],
+   "data": {}
+  },
   "GXCJ01": {
    "path": "scripts/gc/GXCJ01.lua",
    "sha256": "e293cabeabc9a6b3468bba387ccb131d17ee2bc7a1b722b1fb593acff81c6679",
@@ -1724,6 +1744,19 @@
    "reads": "each line under the film as the game starts to type it",
    "builds": [
     "SCPS-10067"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "SCPS-10069": {
+   "path": "scripts/ps1/SCPS-10069.lua",
+   "sha256": "6e5f852a837fc03f46bd9eea52c4f1f08892f7cdf0ed1c311f67cb2b7681f3c1",
+   "platform": "ps1",
+   "runtime": 1,
+   "title": "やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)",
+   "reads": "each line under the film as the game starts to type it",
+   "builds": [
+    "SCPS-10069"
    ],
    "needs": [],
    "data": {}
@@ -2573,6 +2606,19 @@
    "reads": "the message window's page as it begins, with the speaker's name and the script's furigana",
    "builds": [
     "ULJM05887"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "ULJS00219": {
+   "path": "scripts/psp/ULJS00219.lua",
+   "sha256": "e8deb84d20da496eea0f24759c6dbdb26cf789322a396a975b03d8d157ac37e3",
+   "platform": "psp",
+   "runtime": 1,
+   "title": "428 ～封鎖された渋谷で～ (428: Fuusa Sareta Shibuya de)",
+   "reads": "the page of the story the scene's script has got to",
+   "builds": [
+    "ULJS00219"
    ],
    "needs": [],
    "data": {}
