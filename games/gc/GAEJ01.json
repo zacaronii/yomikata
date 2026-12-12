@@ -1,0 +1,25 @@
+{
+  "id": "GAEJ01",
+  "platform": "gc",
+  "title": "どうぶつの森e+",
+  "title_romaji": "Doubutsu no Mori e+",
+  "versions": [
+    {
+      "header_crc32": "0acf7af8",
+      "note": "disc version 1 (the build GAEJ01-01)"
+    }
+  ],
+  "encoding": "table",
+  "status": "partial",
+  "sources": [
+    "The harness alone, from the game's file (an RVZ image, read with yomikata rvz offline): no reader's snapshots, no memory written",
+    "The table: the game's own of its 256 codes to Shift-JIS (the one its memory card's comments use), found by the disc's linker map of its module; the tags' lengths are in the messages themselves",
+    "Where the page is: mMsg_window and mMsg_data, named in the same map and found in snaps of the opening's pages, typed and typing",
+    "Three reader checks before the bar found a page before a choice, a message's last page and a name put in (its colour said as characters); each fixed with a test: 17 of 17, 24 of 24 and 26 of 26 screens agreeing, 2 scenes each",
+    "The bar, one run from power-on with this script: route replayed to the town's keyboard, names of one letter, first answers, through the train and the telephone call: every said screen",
+    "What the script said in play agreed with the rows read off 45 of 45 pictures over 3 scenes (the stage 13, the train 25, the telephone call 7), compared live",
+    "One page was said twice, while it typed (its first two rows) and whole (four): both pictures show what was said at their moment",
+    "Calls: 77 of a ceiling of 77 (14 for the reader, 47 for the three checks and a run ended for a fix, 16 for the bar's run)"
+  ],
+  "notes": "Read by the script games/gc/GAEJ01.lua with its table: a speech bubble's page once the game has typed it whole, readings kept where the game writes a word in kanji. Who speaks, names put in, choices and the keyboard aren't read."
+}

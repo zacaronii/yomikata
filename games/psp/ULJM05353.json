@@ -10,8 +10,15 @@
     }
   ],
   "encoding": "shift_jis",
-  "status": "auto",
+  "status": "partial",
   "sources": [
-    "yomikata scan 0.2.0 of the disc files: shift_jis 135,696, utf16le 8, utf8 9 characters of prose-like text"
-  ]
+    "yomikata scan 0.2.0 of the disc files: shift_jis 135,696, utf16le 8, utf8 9 characters of prose-like text",
+    "The same engine as Sora no Kiseki FC and SC: SC's reader at this game's places, found offline in snaps of the opening's first pages on the airship (the window's object keeps its page 0x18 bytes earlier than SC's); read right on those snaps",
+    "The harness, one session from the opening's state: 41 sayings in the airship's party hall, each matching its picture by eye",
+    "The way out of the hall found offline with `yomikata ed6` on the scena in memory: the hall's two story triggers wait on a later chapter's flag, so the bar's other places came from the people's talks and the rooms they stand in",
+    "The bar, in one session with this script: from sk3-opening, the hall replayed with its sayings, the stairs down, a guard's talk in the corridor below, and the staff's talk in the library, each page's snap before the next press",
+    "What the script said in play agreed with the rows read off 73 of 73 pictures, over 3 scenes (the party hall 48, the lower corridor 18, the library 7), compared live",
+    "Calls: 58 of a ceiling of 58 (by the record)"
+  ],
+  "notes": "Read by the script games/psp/ULJM05353.lua, Sora no Kiseki SC's reader at this game's places: the message windows' pages and their speakers. Choices, menus and battles aren't read."
 }

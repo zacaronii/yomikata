@@ -77,7 +77,7 @@ def entries(text: str) -> list[dict]:
 
 def counts(scratch: Path) -> tuple[int, dict]:
     """The record's size and its calls by game (`entries`): a call is counted once, whether it finished or
-    died, whatever wrote it."""
+    died, whatever wrote it; `budget` calls aren't counted."""
     record = path(scratch)
     try:
         size = record.stat().st_size
@@ -86,6 +86,8 @@ def counts(scratch: Path) -> tuple[int, dict]:
         return 0, {}
     out: dict = {}
     for entry in entries(text):
+        if entry.get("tool") == "budget":        # bookkeeping, not play: setting a budget never spends it
+            continue
         out[entry.get("game")] = out.get(entry.get("game"), 0) + 1
     return size, out
 

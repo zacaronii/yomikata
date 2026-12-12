@@ -1,0 +1,29 @@
+{
+ "id": "SLPS-02377",
+ "platform": "ps1",
+ "title": "ベイグラントストーリー",
+ "title_romaji": "Vagrant Story",
+ "versions": [
+  {
+   "id": "SLPS-02377",
+   "exe": "SLPS_023.77",
+   "exe_sha1": "9ad16bd401d589d613437d4ce27985b2e89ebaa6"
+  }
+ ],
+ "encoding": "table",
+ "tables": [
+  "tables/ps1/SLPS-02377.tbl"
+ ],
+ "unit": 1,
+ "status": "partial",
+ "sources": [
+  "The harness alone, from the game's disc (pcsx_rearmed): the disc's files read offline (MENU/FONT14.BIN, MENU/ITEMHELP.BIN), no memory written",
+  "The codes: one byte for the font's first 229 glyphs; two bytes in blocks for the rest, each block's base found from kanji whose page was on screen (odd prefixes 0xA4 codes, even 256, from 0xED to 0xF3; 0xF4 and 0xF6 by one kanji each)",
+  "The table: kana, katakana, digits and capitals by their order in the font; the kanji read off the opening's pages, each against its picture (manga-ocr was tried first and is too weak on 14-pixel kanji)",
+  "The speech bubbles' records found in snaps of the opening's first pages (two up at once, one typing): the string's pointer, the shown byte, the typed-out bit",
+  "The bar, in one session with this script: the opening from state vs-first-bubble to its first fight, then from state vs-after-fight (after that fight) through the next scenes",
+  "What the script said in play agreed with the rows read off 33 of 33 pictures over 6 scenes (the hall of windows 3, the balcony room 3, the carved arch 3, the blue corridor 9, the stair hall 8, the checkered hall 7), compared live",
+  "Calls: 35 of a ceiling of 80 (by the record): the bar met once with a table by glyph number, then played again with this script, the table by the game's codes, and met the same"
+ ],
+ "notes": "Read by the script games/ps1/SLPS-02377.lua: each speech bubble's string, by the game's codes and the table beside it. Kanji not met in play come out as U+FFFD. Not read: menus, the item and help texts, the opening film's credits, battles. The id SLPS-02377 is the disc's serial."
+}

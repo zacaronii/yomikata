@@ -22,7 +22,14 @@
 --
 -- Read: the narration and the protagonist's lines, which the game types under the film. Not read: the other
 -- characters' lines, which are in the list too but were only ever spoken in what was played, whatever the
--- game's lines setting (各種設定, 表示, 台詞設定); and choices, of which none came up.
+-- game's lines setting (各種設定, 表示, 台詞設定).
+--
+-- A choice is said, once, on the choice channel as "[choice]" (its answers are not read), so that a run paced on
+-- the script can stop before a press answers it: from the game's mode, kept in a ring of 64 records from RING, as
+-- in Vol. 2-4 (lib/yarudora_choice.lua says how), said when the count of records holding the choice goes up. A menu
+-- shown again after one of its answers (questions asked in turn) is said each time.
+--
+-- A line on screen can be typed from several strings one after another (as in Vol. 4): they are said joined.
 --
 -- Checked through the opening and the first scene of disc 1.
 
@@ -89,7 +96,70 @@ end
 
 return halfkana
 end
+__module["lib.yarudora_choice"] = function()
+-- A choice in the Yarudora series (PlayStation, Vol. 1-4), known by the game's mode.
+--
+-- The game keeps its mode in a ring of 64 records 0x60 apart (a return address, a pointer to the word before the
+-- mode, two words, the mode). Each record takes the mode of its moment: a line typing 0x000C0003, a film
+-- 0x00A00010, a choice up 0x00010010. When a choice comes up, records turn to the choice a few at a time (6, 9 or
+-- 13 had turned when the answers were first on screen, in play) up to all 64; when it is answered they turn to other
+-- modes a few at a time (64, 63, 59, 47, 30 ... 0), and a menu shown again after an answer turns them back up.
+-- One record alone can still hold the choice long after an answer, or not yet hold it when the answers are up.
+--
+-- So a choice is said when the count of records holding it goes up, and again only after the count has gone down.
+-- After a savestate is loaded, a choice is said if all 64 hold it on the first frame; otherwise the count is only
+-- taken, and a rise from it is a choice.
+
+local M = {}
+
+local CHOOSING, RECORDS, STRIDE = 0x00010010, 64, 0x60
+
+-- A watch on the ring whose first record's mode is at `ring`. `watch.frame()` is true on a frame a choice is to be
+-- said; `watch.loaded()` is called when a savestate is loaded.
+function M.watch(ring)
+    local last = 0 -- the count on the frame before
+    local armed = true -- a rise is a new choice
+    local fresh = false -- the first frame after a savestate
+    local watch = {}
+
+    local function count()
+        local n = 0
+        for i = 0, RECORDS - 1 do
+            if mem.u32(ring + i * STRIDE) == CHOOSING then
+                n = n + 1
+            end
+        end
+        return n
+    end
+
+    function watch.loaded()
+        fresh = true
+    end
+
+    function watch.frame()
+        local n = count()
+        local up = false
+        if fresh then
+            fresh = false
+            up = n == RECORDS
+            armed = not up
+        elseif n > last then
+            up = armed
+            armed = false
+        elseif n < last then
+            armed = true
+        end
+        last = n
+        return up
+    end
+
+    return watch
+end
+
+return M
+end
 local halfkana = require("lib.halfkana")
+local yarudora_choice = require("lib.yarudora_choice")
 
 local TOKEN = 0x8011EFE4  -- word: the string the scene is at
 local TYPING = 0x801FFE00 -- word: how far into a line the typing has got, while it types
@@ -101,14 +171,50 @@ if mem.u32(0x80011EE0) ~= 0x0C016C42 or mem.u32(0x80033708) ~= 0x0C006201 then
     error("this script is for another build of the game", 0)
 end
 
-local said -- the line last said, by where it is
+local RING = 0x80091DE8 -- the first of the mode's 64 records
+
+local said -- the string last taken, by where it is
+local pending = {} -- the strings of a line typed so far, one after another
+local quiet = 0 -- frames since the last of them began to type
+local QUIET = 20 -- frames with no new string before the line is said (its strings began 5 or 6 frames apart)
+local choice = yarudora_choice.watch(RING)
+local choices = 0
+
+-- A line on screen can be typed from several strings, one after another, with no wait between: the game's own
+-- line breaks, the text running on across them. They are said as one line: once one ends with a closing bracket,
+-- once no new one has begun for QUIET frames, or before a choice or a line that opens with a bracket.
+local OPENS = { ["『"] = true, ["「"] = true }
+local CLOSES = { ["』"] = true, ["」"] = true }
+
+local function say_pending()
+    if #pending > 0 then
+        local line = table.concat(pending)
+        pending = {}
+        reader.emit{ text = line, id = text.hash(line) }
+    end
+end
 
 reader.on_state_loaded(function()
     reader.forget()
-    said = nil
+    said, pending, quiet = nil, {}, 0
+    choice.loaded()
 end)
 
 reader.on_frame(function()
+    -- A choice: said once as it comes up, so that a run paced on the script can stop before a press answers it.
+    -- Its answers aren't read (they turn round on screen, and nothing found yet points at them).
+    -- The lines are looked at all the same: the mode still says choice for a moment after one is answered,
+    -- while the next line may type (and while a choice is up, no line is being typed). In Vol. 2 a line typed
+    -- after one answer was on screen and not said, TOKEN and TYPING being elsewhere for it.
+    if choice.frame() then
+        say_pending()
+        choices = choices + 1
+        reader.emit{ text = "[choice]", channel = "choice", id = "choice-" .. choices }
+    end
+    quiet = quiet + 1
+    if quiet >= QUIET then
+        say_pending()
+    end
     local at = mem.u32(TOKEN)
     if not at or at < RAM or at >= RAM_END then
         said = nil
@@ -128,8 +234,16 @@ reader.on_frame(function()
         return
     end
     said = at
-    local line = halfkana.fold(text.sjis(bytes)):gsub("^\u{3000}+", "")
-    if line ~= "" then
-        reader.emit{ text = line, id = text.hash(line) }
+    local piece = halfkana.fold(text.sjis(bytes)):gsub("^\u{3000}+", "")
+    if piece == "" then
+        return
+    end
+    if OPENS[piece:sub(1, 3)] then
+        say_pending()
+    end
+    pending[#pending + 1] = piece
+    quiet = 0
+    if CLOSES[piece:sub(-3)] then
+        say_pending()
     end
 end)

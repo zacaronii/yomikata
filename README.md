@@ -25,6 +25,7 @@ text instead of falling back to OCR.
 | [docs/harness.md](docs/harness.md) | **In progress:** the emulator harness: a game run headless as MCP tools, for an agent to find text and try scripts |
 | [docs/regress.md](docs/regress.md) | The nightly regression check: every merged entry's bar screens read again with the current scripts, on the server (`yomikata regress`) |
 | [docs/first-script.md](docs/first-script.md) | From a game file to a checked script, step by step, with the harness alone |
+| [docs/engines/atlus-p3p4.md](docs/engines/atlus-p3p4.md) | Atlus's PlayStation 2 messages (Persona 4 and Persona 3): the code, the font, MSG1, the window |
 | [docs/replay.md](docs/replay.md) | Running a game headless, from a reader's savestate or from power-on, and finding a layout in what it records (`yomikata replay`, `find`, `contrast`) |
 
 ## Using the catalog (clients)

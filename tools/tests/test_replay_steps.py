@@ -213,3 +213,88 @@ def test_touch_answers_the_pointer_at_the_sticks_place():
     assert core._input(0, libretro.DEVICE_JOYPAD, 0, libretro.JOYPAD_MASK) == 1 << libretro.JOYPAD["a"]
     core.held = {"a"}
     assert core._input(0, P, 0, 2) == 0 and core._input(0, P, 0, 0) == 0
+
+
+def test_a_core_s_refused_requests_are_counted_by_name():
+    """What the harness doesn't give a core is refused and counted, by the command's number and name, with libretro's
+    experimental flag kept apart: so a core that waits on something can be told from the list."""
+    from yomikata.replay import libretro
+    core = libretro.Core.__new__(libretro.Core)
+    core.options, core.variables, core._defaults, core.log, core.refused = {}, {}, {}, [], {}
+    assert not core._env(45, None)                              # GET_VFS_INTERFACE
+    assert not core._env(45, None)
+    assert not core._env(libretro.ENV_EXPERIMENTAL | 47, None)  # GET_AUDIO_VIDEO_ENABLE, asked as experimental
+    assert not core._env(999, None)
+    assert core.refusals() == [{"command": 45, "name": "GET_VFS_INTERFACE", "times": 2},
+                               {"command": 999, "name": "?", "times": 1},
+                               {"command": 47, "name": "GET_AUDIO_VIDEO_ENABLE", "experimental": True, "times": 1}]
+
+
+def test_pace_realtime_sleeps_to_the_cores_rate_and_does_not_burst_to_catch_up():
+    """With pace realtime each frame waits until it is due at the core's fps; a frame far behind (more than
+    PACE_SLACK frames) starts the clock again instead of running the missed frames at once."""
+    from yomikata.replay import libretro
+    core = libretro.Core.__new__(libretro.Core)
+    core.fps, core._due = 50.0, None
+    now, slept = [10.0], []
+    clock = lambda: now[0]
+
+    def sleep(seconds):
+        slept.append(round(seconds, 6))
+        now[0] += seconds
+    core._wait_for_frame(clock, sleep)                  # the first frame: no wait, the next due 0.02 on
+    now[0] += 0.005
+    core._wait_for_frame(clock, sleep)                  # 0.005 in: waits the 0.015 left
+    core._wait_for_frame(clock, sleep)                  # straight after: waits a whole period
+    now[0] += 1.0                                       # far behind: no wait, and no burst after it
+    core._wait_for_frame(clock, sleep)
+    core._wait_for_frame(clock, sleep)
+    assert slept == [0.015, 0.02, 0.02]
+
+
+def test_a_core_s_discs_are_taken_and_changed_through_its_disk_control():
+    """A core that gives its disk control (the extended set, once told the frontend knows version 1) has its discs
+    counted, labelled and changed: the tray opened, the disc put in, the tray closed."""
+    import ctypes as C
+    from yomikata.replay import libretro
+    core = libretro.Core.__new__(libretro.Core)
+    core.options, core.variables, core._defaults, core.log, core.refused, core.discs = {}, {}, {}, [], {}, None
+    calls, state = [], {"index": 0, "out": False}
+    labels = [b"Disc 1", b"Disc 2"]
+
+    def label(i, buf, size):
+        C.memmove(buf, labels[i] + b"\0", len(labels[i]) + 1)
+        return True
+    funcs = dict(
+        set_eject_state=libretro._BOOL_BOOL(lambda out: calls.append(("eject", out)) or state.update(out=out) or True),
+        get_eject_state=libretro._BOOL_VOID(lambda: state["out"]),
+        get_image_index=libretro._UINT_VOID(lambda: state["index"]),
+        set_image_index=libretro._BOOL_UINT(lambda i: calls.append(("disc", i)) or state.update(index=i) or True),
+        get_num_images=libretro._UINT_VOID(lambda: 2),
+        replace_image_index=libretro._BOOL_UINT_INFO(lambda i, info: False),
+        add_image_index=libretro._BOOL_VOID(lambda: False),
+        set_initial_image=libretro._BOOL_UINT_STR(lambda i, path: True),
+        get_image_path=libretro._BOOL_UINT_BUF(lambda i, buf, size: False),
+        get_image_label=libretro._BOOL_UINT_BUF(label))
+    given = libretro.DiskControlExt(**funcs)
+    version = C.c_uint(0)
+    assert core._env(libretro.ENV_GET_DISK_CONTROL_VERSION, C.cast(C.pointer(version), C.c_void_p)) and version.value == 1
+    assert core._env(libretro.ENV_SET_DISK_CONTROL_EXT, C.cast(C.pointer(given), C.c_void_p))
+    assert core.disc_count() == 2 and core.disc_index() == 0 and core.disc_labels() == ["Disc 1", "Disc 2"]
+    core.set_disc(1)
+    assert calls == [("eject", True), ("disc", 1), ("eject", False)] and core.disc_index() == 1
+    with pytest.raises(RuntimeError):
+        core.set_disc(2)
+    assert core.refusals() == []
+
+
+def test_a_playlists_discs_are_named_as_the_core_names_them(tmp_path):
+    """The path given to start on a disc is the disc's own, as pcsx_rearmed builds it from the playlist (its folder, a
+    slash, the line; a whole path as it is): the playlist's own path would not match and the core starts on disc 1."""
+    from yomikata.replay import libretro
+    folder = tmp_path / "Made Up (Japan)"
+    folder.mkdir()
+    playlist = folder / "Made Up (Japan).m3u"
+    playlist.write_text("Made Up (Japan) (Disc 1).chd\r\n\n# a note\n/elsewhere/Made Up (Disc 2).chd\nMade Up (Disc 3).chd")
+    assert libretro.playlist_entries(playlist) == [f"{folder}/Made Up (Japan) (Disc 1).chd", "/elsewhere/Made Up (Disc 2).chd",
+                                                  f"{folder}/Made Up (Disc 3).chd"]

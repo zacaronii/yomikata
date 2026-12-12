@@ -1,0 +1,22 @@
+{
+ "id": "ADMJ",
+ "platform": "nds",
+ "title": "おいでよ どうぶつの森",
+ "title_romaji": "Oide yo Doubutsu no Mori",
+ "versions": [
+  {
+   "header_crc32": "20a59b76"
+  }
+ ],
+ "encoding": "shift_jis",
+ "status": "partial",
+ "sources": [
+  "The card's messages (script/JPN/*.bmg): Shift-JIS, packed",
+  "The harness, from power-on: the page's copy and the word pointing at it found in snaps of the title's greeting and the taxi's talk",
+  "The card's messages unpacked (LZ77 in blocks): a page may stop partway, 0x1A 7 1 0 0 and a length; the message object's cursor found waiting just past it in snaps and in play",
+  "The bar, in one session with this script, played live and paced by its own sayings: from power-on the title's greeting, the taxi's talk (the name typed in), the town gate, the town hall's talk",
+  "What the script said in play agreed with the rows read off 42 of 42 pictures, over 4 scenes (the title town 1, the taxi 27, the town gate 4, the town hall 10), compared live",
+  "Calls: 57 of a ceiling of 80 (by the record): a first bar met at 42 of 46, its 4 misses pages said before a stop partway; the stop found and the bar played again"
+ ],
+ "notes": "Read by the script games/nds/ADMJ.lua: the talk window's page from the copy the game makes of it. A page that stops partway is said once it has typed on whole; one that waits for a button partway is said up to the wait, then whole. Not looked at: the choices beside a page, menus, letters, the board. The id ADMJ is the card's game code."
+}

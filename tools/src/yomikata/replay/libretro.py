@@ -76,7 +76,40 @@ def printf_like(fmt: bytes, words) -> str:
 # `log`: a core that logs much at debug level would push a warning out of the last 200 lines.
 LOG_LEVELS = {"debug": 0, "info": 1, "warn": 2, "error": 3}
 LOG_OPTION = "yomikata_log"
+# `pace`: "realtime" runs frames no faster than the core's own rate (its fps), sleeping between them, as a frontend on
+# a display does; by default they run as fast as they come. A frame late by more than PACE_SLACK frames isn't caught
+# up with a burst: the clock starts again from it.
+PACE_OPTION, PACES = "yomikata_pace", ("fast", "realtime")
+PACE_SLACK = 2
 ENV_SET_HW_RENDER, ENV_SET_MEMORY_MAPS, ENV_GET_PREFERRED_HW_RENDER = 14, 36, 56
+# Names of environment commands (libretro.h), for telling which ones a core asked for and was refused.
+ENV_NAMES = {1: "SET_ROTATION", 2: "GET_OVERSCAN", 3: "GET_CAN_DUPE", 6: "SET_MESSAGE", 7: "SHUTDOWN",
+             8: "SET_PERFORMANCE_LEVEL", 9: "GET_SYSTEM_DIRECTORY", 10: "SET_PIXEL_FORMAT",
+             11: "SET_INPUT_DESCRIPTORS", 12: "SET_KEYBOARD_CALLBACK", 13: "SET_DISK_CONTROL_INTERFACE",
+             14: "SET_HW_RENDER", 15: "GET_VARIABLE", 16: "SET_VARIABLES", 17: "GET_VARIABLE_UPDATE",
+             18: "SET_SUPPORT_NO_GAME", 19: "GET_LIBRETRO_PATH", 21: "SET_FRAME_TIME_CALLBACK",
+             22: "SET_AUDIO_CALLBACK", 23: "GET_RUMBLE_INTERFACE", 24: "GET_INPUT_DEVICE_CAPABILITIES",
+             25: "GET_SENSOR_INTERFACE", 26: "GET_CAMERA_INTERFACE", 27: "GET_LOG_INTERFACE",
+             28: "GET_PERF_INTERFACE", 29: "GET_LOCATION_INTERFACE", 30: "GET_CONTENT_DIRECTORY",
+             31: "GET_SAVE_DIRECTORY", 32: "SET_SYSTEM_AV_INFO", 33: "SET_PROC_ADDRESS_CALLBACK",
+             34: "SET_SUBSYSTEM_INFO", 35: "SET_CONTROLLER_INFO", 36: "SET_MEMORY_MAPS", 37: "SET_GEOMETRY",
+             38: "GET_USERNAME", 39: "GET_LANGUAGE", 40: "GET_CURRENT_SOFTWARE_FRAMEBUFFER",
+             41: "GET_HW_RENDER_INTERFACE", 42: "SET_SUPPORT_ACHIEVEMENTS",
+             43: "SET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE", 44: "SET_SERIALIZATION_QUIRKS",
+             45: "GET_VFS_INTERFACE", 46: "GET_LED_INTERFACE", 47: "GET_AUDIO_VIDEO_ENABLE",
+             48: "GET_MIDI_INTERFACE", 49: "GET_FASTFORWARDING", 50: "GET_TARGET_REFRESH_RATE",
+             51: "GET_INPUT_BITMASKS", 52: "GET_CORE_OPTIONS_VERSION", 53: "SET_CORE_OPTIONS",
+             54: "SET_CORE_OPTIONS_INTL", 55: "SET_CORE_OPTIONS_DISPLAY", 56: "GET_PREFERRED_HW_RENDER",
+             57: "GET_DISK_CONTROL_INTERFACE_VERSION", 58: "SET_DISK_CONTROL_EXT_INTERFACE",
+             59: "GET_MESSAGE_INTERFACE_VERSION", 60: "SET_MESSAGE_EXT", 61: "GET_INPUT_MAX_USERS",
+             62: "SET_AUDIO_BUFFER_STATUS_CALLBACK", 63: "SET_MINIMUM_AUDIO_LATENCY",
+             64: "SET_FASTFORWARDING_OVERRIDE", 65: "SET_CONTENT_INFO_OVERRIDE", 66: "GET_GAME_INFO_EXT",
+             67: "SET_CORE_OPTIONS_V2", 68: "SET_CORE_OPTIONS_V2_INTL", 69: "SET_CORE_OPTIONS_UPDATE_DISPLAY_CALLBACK",
+             70: "SET_VARIABLE", 71: "GET_THROTTLE_STATE", 72: "GET_SAVESTATE_CONTEXT",
+             73: "GET_HW_RENDER_CONTEXT_NEGOTIATION_INTERFACE_SUPPORT", 74: "GET_JIT_CAPABLE",
+             75: "GET_MICROPHONE_INTERFACE", 76: "GET_DEVICE_POWER", 77: "SET_NETPACKET_INTERFACE",
+             78: "GET_PLAYLIST_DIRECTORY", 79: "GET_FILE_BROWSER_START_DIRECTORY"}
+ENV_EXPERIMENTAL = 0x10000
 HW_OPENGL, HW_OPENGL_CORE = 1, 3
 HW_FRAME = C.c_void_p(-1).value                 # the frame is in the framebuffer, not in memory
 DEVICE_JOYPAD, DEVICE_ANALOG, DEVICE_POINTER, JOYPAD_MASK = 1, 5, 6, 256
@@ -84,7 +117,7 @@ DEVICE_JOYPAD, DEVICE_ANALOG, DEVICE_POINTER, JOYPAD_MASK = 1, 5, 6, 256
 # pointer is pressed at the stick's place, -1 to 1 across the core's whole picture each way (as the pointer's
 # -0x7FFF to 0x7FFF), so a touch goes into the record of the way as a button and a place, as a push does.
 TOUCH = "touch"
-MEMORY_SYSTEM_RAM, MEMORY_VIDEO_RAM = 2, 3
+MEMORY_SAVE_RAM, MEMORY_RTC, MEMORY_SYSTEM_RAM, MEMORY_VIDEO_RAM = 0, 1, 2, 3
 JOYPAD = {"b": 0, "y": 1, "select": 2, "start": 3, "up": 4, "down": 5, "left": 6, "right": 7,
           "a": 8, "x": 9, "l": 10, "r": 11,       # libretro RetroPad ids (PS1: a = circle, b = cross)
           "l2": 12, "r2": 13, "l3": 14, "r3": 15}  # the second shoulder buttons, and the sticks pressed in
@@ -162,6 +195,45 @@ def locate(descriptors: list[dict], address: int) -> tuple[int, int] | None:
     return None
 
 
+# A core's discs (libretro's disk control): it gives the frontend these to eject the tray, choose a disc and close it
+# again, as a console's player does when a game asks for the next disc. The extended set (asked for once the frontend
+# says it knows version 1) also lets the first disc be chosen before the game is loaded, and gives each disc's label.
+ENV_SET_DISK_CONTROL, ENV_GET_DISK_CONTROL_VERSION, ENV_SET_DISK_CONTROL_EXT = 13, 57, 58
+DISC_OPTION = "yomikata_disc"                           # the disc to start on (0 the first), a harness option
+_BOOL_BOOL = C.CFUNCTYPE(C.c_bool, C.c_bool)
+_BOOL_VOID = C.CFUNCTYPE(C.c_bool)
+_UINT_VOID = C.CFUNCTYPE(C.c_uint)
+_BOOL_UINT = C.CFUNCTYPE(C.c_bool, C.c_uint)
+_BOOL_UINT_INFO = C.CFUNCTYPE(C.c_bool, C.c_uint, C.c_void_p)
+_BOOL_UINT_STR = C.CFUNCTYPE(C.c_bool, C.c_uint, C.c_char_p)
+_BOOL_UINT_BUF = C.CFUNCTYPE(C.c_bool, C.c_uint, C.c_void_p, C.c_size_t)
+_DISC_FIELDS = [("set_eject_state", _BOOL_BOOL), ("get_eject_state", _BOOL_VOID), ("get_image_index", _UINT_VOID),
+                ("set_image_index", _BOOL_UINT), ("get_num_images", _UINT_VOID),
+                ("replace_image_index", _BOOL_UINT_INFO), ("add_image_index", _BOOL_VOID)]
+
+
+def playlist_entries(playlist: Path) -> list[str]:
+    """A playlist's discs as a core that reads it names them: each line that isn't empty or a comment, after the
+    playlist's folder and a slash unless it is a whole path itself (as pcsx_rearmed's read_m3u builds them)."""
+    folder = str(playlist.parent)
+    out = []
+    for line in playlist.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        out.append(line if line.startswith("/") else f"{folder}/{line}")
+    return out
+
+
+class DiskControl(C.Structure):
+    _fields_ = _DISC_FIELDS
+
+
+class DiskControlExt(C.Structure):
+    _fields_ = _DISC_FIELDS + [("set_initial_image", _BOOL_UINT_STR), ("get_image_path", _BOOL_UINT_BUF),
+                               ("get_image_label", _BOOL_UINT_BUF)]
+
+
 ENV_CB = C.CFUNCTYPE(C.c_bool, C.c_uint, C.c_void_p)
 VIDEO_CB = C.CFUNCTYPE(None, C.c_void_p, C.c_uint, C.c_uint, C.c_size_t)
 AUDIO_CB = C.CFUNCTYPE(None, C.c_int16, C.c_int16)
@@ -194,6 +266,11 @@ class Core:
         self.system_dir = str(system_dir or tempfile.mkdtemp(prefix="yomikata-system-")).encode()
         options = dict(options or {})
         self.log_level = LOG_LEVELS[options.pop(LOG_OPTION, "debug")]
+        self.pace = options.pop(PACE_OPTION, "fast")
+        first = options.pop(DISC_OPTION, None)
+        self.first_disc: int | None = int(first) if first not in (None, "") else None
+        self.discs: DiskControl | DiskControlExt | None = None   # the core's discs, if it gave them
+        self._due: float | None = None                       # when the next frame is due, with pace realtime
         self.options = {k.encode(): v.encode() for k, v in options.items()}
         self.held: set[str] = set()
         self.stick: tuple[float, float] = (0.0, 0.0)        # the left stick, each way from -1 to 1 (up is -1)
@@ -209,6 +286,7 @@ class Core:
         self.base: tuple[int, int] | None = None            # the game's own picture's size, as the core says it
         self.log: list[str] = []                             # what the core has logged (printf_like), the last 200
         self.warnings: list[str] = []                        # its warnings and errors alone, the last 200
+        self.refused: dict[int, int] = {}                    # environment commands refused: how many times each
         self._defaults: dict[bytes, bytes] = {}             # each option's default, as the core declared it
         self._cbs = [ENV_CB(self._env), VIDEO_CB(self._video), AUDIO_CB(lambda l, r: None),
                      AUDIO_BATCH_CB(lambda d, n: n), POLL_CB(lambda: None), STATE_CB(self._input),
@@ -233,7 +311,7 @@ class Core:
 
     # --- callbacks
     def _env(self, cmd, data):
-        cmd &= 0xFFFF
+        asked, cmd = cmd, cmd & 0xFFFF
         if cmd in (ENV_GET_SYSTEM_DIRECTORY, ENV_GET_SAVE_DIRECTORY):
             C.cast(data, C.POINTER(C.c_char_p))[0] = self.system_dir
             return True
@@ -277,6 +355,13 @@ class Core:
             return True
         if cmd == ENV_SET_HW_RENDER:
             return self._hw_render(C.cast(data, C.POINTER(HwRender)))
+        if cmd == ENV_GET_DISK_CONTROL_VERSION:
+            C.cast(data, C.POINTER(C.c_uint))[0] = 1
+            return True
+        if cmd in (ENV_SET_DISK_CONTROL, ENV_SET_DISK_CONTROL_EXT):
+            kind = DiskControlExt if cmd == ENV_SET_DISK_CONTROL_EXT else DiskControl
+            self.discs = kind.from_buffer_copy(C.cast(data, C.POINTER(kind))[0])
+            return True
         if cmd == ENV_SET_MEMORY_MAPS:
             m = C.cast(data, C.POINTER(MemoryMap))[0]
             self.maps = [(d.start, d.len, d.ptr) for d in (m.descriptors[i] for i in range(m.num)) if d.ptr and d.len]
@@ -284,7 +369,16 @@ class Core:
                                  "disconnect": d.disconnect}
                                 for d in (m.descriptors[i] for i in range(m.num)) if d.ptr and d.len]
             return True
+        # Refused: counted, so that a core that waits on something the harness doesn't give can be told from the list.
+        self.refused[asked] = self.refused.get(asked, 0) + 1
         return False
+
+    def refusals(self) -> list[dict]:
+        """The environment commands refused so far: each one's number, name, whether it was asked as experimental,
+        and how many times."""
+        return [{"command": c & 0xFFFF, "name": ENV_NAMES.get(c & 0xFFFF, "?"),
+                 **({"experimental": True} if c & ENV_EXPERIMENTAL else {}), "times": n}
+                for c, n in sorted(self.refused.items())]
 
     def _log(self, level, fmt, *words):
         try:
@@ -357,6 +451,13 @@ class Core:
         if not system.need_fullpath:                # the core wants the file's bytes (cartridge cores do)
             self._game = C.create_string_buffer(path.read_bytes())      # kept: a core may go on reading it
             info.data, info.size = C.cast(self._game, C.c_void_p), len(self._game) - 1
+        first, discs = getattr(self, "first_disc", None), getattr(self, "discs", None)
+        if first is not None and isinstance(discs, DiskControlExt) and discs.set_initial_image:
+            # The core matches the disc it is told to start on by that disc's own path in the playlist, not the
+            # playlist's: pcsx_rearmed compares it with the entry it builds, and starts on the first disc if they differ.
+            entries = playlist_entries(Path(path)) if str(path).lower().endswith(".m3u") else []
+            if first < len(entries):
+                discs.set_initial_image(first, entries[first].encode())
         if not self.lib.retro_load_game(C.byref(info)):
             why = getattr(self, "gl_error", None)       # a core that draws with the card and was given no context
             raise RuntimeError(f"the core couldn't load {path}" + (f": it asked for OpenGL, and {why}" if why else ""))
@@ -366,10 +467,48 @@ class Core:
         if av.base_width and av.base_height:
             self.base = (av.base_width, av.base_height)
         self.lib.retro_set_controller_port_device(0, DEVICE_JOYPAD)
+        if first is not None and self.disc_index() != first:
+            # Not changed here by opening the tray: before the first frame that leaves a console with its lid open as
+            # it starts (pcsx_rearmed then shows nothing). Start on the first disc and change it with `disc` instead.
+            raise RuntimeError(f"the core didn't start on disc {first} (it is on disc {self.disc_index()}): start on "
+                               "the first and change discs when the game asks")
         if getattr(self, "hw", None) is not None:
             self.gl.make_framebuffer(max(av.max_width, av.base_width, 640), max(av.max_height, av.base_height, 480))
             self.hw.context_reset()
         self._loaded = True
+
+    # --- discs
+    def disc_count(self) -> int:
+        discs = getattr(self, "discs", None)
+        return int(discs.get_num_images()) if discs is not None and discs.get_num_images else 0
+
+    def disc_index(self) -> int | None:
+        discs = getattr(self, "discs", None)
+        return int(discs.get_image_index()) if discs is not None and discs.get_image_index else None
+
+    def disc_labels(self) -> list[str]:
+        """Each disc's label (the playlist's file names), where the core gives them."""
+        out = []
+        if isinstance(self.discs, DiskControlExt) and self.discs.get_image_label:
+            for i in range(self.disc_count()):
+                buf = C.create_string_buffer(512)
+                out.append(buf.value.decode(errors="replace") if self.discs.get_image_label(i, buf, 512) else "")
+        return out
+
+    def eject(self, out: bool) -> bool:
+        if self.discs is None or not self.discs.set_eject_state:
+            raise RuntimeError("this core gave no way to change discs")
+        return bool(self.discs.set_eject_state(out))
+
+    def set_disc(self, index: int) -> None:
+        """Opens the tray, puts in disc `index` (0 the first) and closes it, at once: frames between are the
+        caller's (harness: Machine.disc)."""
+        if not 0 <= index < self.disc_count():
+            raise RuntimeError(f"no disc {index}: the core has {self.disc_count()}")
+        self.eject(True)
+        if not self.discs.set_image_index(index):
+            raise RuntimeError(f"the core didn't take disc {index}")
+        self.eject(False)
 
     def close(self) -> None:
         """Unloads the game and ends the core, as a frontend does on quitting; once. A core may not come back
@@ -384,6 +523,22 @@ class Core:
         self.lib.retro_deinit()
         if self.gl is not None:
             self.gl.close()
+
+    def memory(self, kind: int) -> bytes:
+        """A stretch of the core's memory by libretro's kind (MEMORY_SAVE_RAM, MEMORY_RTC, …): b"" where it has
+        none."""
+        ptr, size = self.lib.retro_get_memory_data(kind), self.lib.retro_get_memory_size(kind)
+        return C.string_at(ptr, size) if ptr and size else b""
+
+    def set_memory(self, kind: int, data: bytes) -> int:
+        """Puts `data` at the start of the core's memory of that kind, as a frontend puts a save file back after
+        loading the game; gives how many bytes went in (none where the core has no such memory)."""
+        ptr, size = self.lib.retro_get_memory_data(kind), self.lib.retro_get_memory_size(kind)
+        if not ptr or not size:
+            return 0
+        n = min(size, len(data))
+        C.memmove(ptr, data, n)
+        return n
 
     def state_size(self) -> int:
         return int(self.lib.retro_serialize_size())
@@ -400,11 +555,30 @@ class Core:
             raise RuntimeError("the core couldn't save its state")
         return buf.raw
 
+    def reset(self) -> None:
+        """The console's reset (retro_reset): the game starts again, memory a battery keeps (save RAM, a clock)
+        kept as it is."""
+        self.lib.retro_reset()
+
     def run(self, frames: int = 1, hold: set[str] | None = None, stick: tuple[float, float] = (0.0, 0.0)) -> None:
         self.held, self.stick = set(hold or ()), stick
         for _ in range(frames):
+            if self.pace == "realtime":
+                self._wait_for_frame()
             self.lib.retro_run()
         self.held, self.stick = set(), (0.0, 0.0)
+
+    def _wait_for_frame(self, clock=None, sleep=None) -> None:
+        """With pace realtime: sleeps until the next frame is due at the core's fps."""
+        import time
+        clock, sleep = clock or time.monotonic, sleep or time.sleep
+        period = 1.0 / (self.fps or 60.0)
+        now = clock()
+        if self._due is None or now - self._due > PACE_SLACK * period:
+            self._due = now                                 # the first frame, or far behind: start the clock again
+        elif self._due > now:
+            sleep(self._due - now)
+        self._due += period
 
     def ram(self) -> bytes:
         ptr = self.lib.retro_get_memory_data(MEMORY_SYSTEM_RAM)

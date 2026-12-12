@@ -1,41 +1,48 @@
 {
-  "id": "SLPS-25918",
-  "platform": "ps2",
-  "title": "アマガミ",
-  "title_romaji": "Amagami",
-  "versions": [
-    {
-      "exe": "SLPS_259.18",
-      "exe_sha1": "0a7019f94140a66ef3f08c8c651b1ee2c509a34f"
-    }
-  ],
-  "encoding": "shift_jis",
-  "status": "auto",
-  "sources": [
-    "yomikata scan 0.2.0 of the disc files: shift_jis 914,233 characters of prose-like text",
-    "The harness: the prologue played to its first pages, and the strings of dialogue in memory there (some 22,000) gone through for what isn't text"
-  ],
-  "notes": "Lines are plain Shift-JIS with the engine's own marks among them, in ASCII: cleanup takes them out. ／ breaks a line. R<word>R<n> and n characters after it are a reading over the word. Nn and Nm stand for the player's given and family names: cleanup puts the names the game offers (純一, 橘), which is wrong after a rename. V<n> names a voice clip, W<n> and Wv<n> wait; E, F, m, b, a, P, S, L with letters and digits turn the portrait's eyes, face, mouth and pose; B, As, Ts, Ti, Mc, Ev were seen and not looked into.",
-  "cleanup": [
-    {
-      "regex": "R([^!-~]+)R(?:1[^!-~]|2[^!-~]{2}|3[^!-~]{3}|4[^!-~]{4}|5[^!-~]{5}|6[^!-~]{6}|7[^!-~]{7}|8[^!-~]{8}|9[^!-~]{9})",
-      "replace": "$1"
-    },
-    {
-      "regex": "Nn",
-      "replace": "純一"
-    },
-    {
-      "regex": "Nm",
-      "replace": "橘"
-    },
-    {
-      "regex": "[A-Za-z]+[0-9]*",
-      "replace": ""
-    },
-    {
-      "regex": "／",
-      "replace": "\n"
-    }
-  ]
+ "id": "SLPS-25918",
+ "platform": "ps2",
+ "title": "アマガミ",
+ "title_romaji": "Amagami",
+ "versions": [
+  {
+   "exe": "SLPS_259.18",
+   "exe_sha1": "0a7019f94140a66ef3f08c8c651b1ee2c509a34f"
+  }
+ ],
+ "encoding": "shift_jis",
+ "status": "partial",
+ "sources": [
+  "yomikata scan 0.2.0 of the disc files: shift_jis 914,233 characters of prose-like text",
+  "The harness: the prologue played to its first pages, and the strings of dialogue in memory there (some 22,000) gone through for what isn't text",
+  "The harness, from the game's file (PCSX2): from the state am-3 (power-on, the title, a new game, the name screen's default names confirmed), no memory written",
+  "Found by structure in snaps of the prologue and the night after: the window draws from a list of tagged values (characters as Shift-JIS) off a fixed word, a page put alone or after the ones before; a full list drops 200 values, a page's start with them, taken then from the scene's script",
+  "Played from am-3: the prologue at dusk, the night monologue to its first choice (its first answer: down, then circle), and the morning scene after it; then replayed from am-3 along the same moves with the script on",
+  "What the script said in play agreed with the rows read off 79 of 80 pictures over 3 scenes (8, 46, 26), live, with scrolls; each page said once drawn, snapped 20 frames on. The other: one of 4 pages the script missed in the run, each just after the list dropped values",
+  "Calls: 75 of a budget of 75 by the record (budget calls not counted): 55 from 2026-11-25 (the cleanup's marks, and the name screen) and 20 today, one of which died (a second load of PCSX2 in one session)",
+  "This script is the one the bar ran (14,273 characters bundled, by the record) less the default names, which it put for Nn and Nm in a page's start taken from the script: its sayings over the bar's 80 snaps are the same",
+  "After the bar: the two lists' ends compared on as many characters as both have (a list just after a drop may keep 2 or 3). Checked offline only: the bar's 80 snaps say the same; an earlier run's snaps say 23 pages, the 22 before and one missed after a drop"
+ ],
+ "notes": "Read by games/ps2/SLPS-25918.lua: the message window's page, from the list the window draws from, said once all drawn, the speaker's name apart; a choice's answers as one page. The script and conversation table on disc and in memory are Shift-JIS with the engine's marks in ASCII, which the cleanup below takes out (／ a new row; R<word>R<n> a reading; Nn, Nm the player's names, put as the defaults; V, W, Wv voice and waits; the rest the portrait's face and pose). Pages after a list drop: fixed since the bar, checked offline only. Not read: furigana, the map board, the backlog, the menus.",
+ "cleanup": [
+  {
+   "regex": "R([^!-~]+)R(?:1[^!-~]|2[^!-~]{2}|3[^!-~]{3}|4[^!-~]{4}|5[^!-~]{5}|6[^!-~]{6}|7[^!-~]{7}|8[^!-~]{8}|9[^!-~]{9})",
+   "replace": "$1"
+  },
+  {
+   "regex": "Nn",
+   "replace": "純一"
+  },
+  {
+   "regex": "Nm",
+   "replace": "橘"
+  },
+  {
+   "regex": "[A-Za-z]+[0-9]*",
+   "replace": ""
+  },
+  {
+   "regex": "／",
+   "replace": "\n"
+  }
+ ]
 }

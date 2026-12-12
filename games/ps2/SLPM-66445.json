@@ -1,18 +1,23 @@
 {
-  "id": "SLPM-66445",
-  "platform": "ps2",
-  "title": "ペルソナ3",
-  "title_romaji": "Persona 3",
-  "versions": [
-    {
-      "exe": "SLPM_664.45",
-      "exe_sha1": "1dc528d55743388acaf7b5b6e70f85d023570436"
-    }
-  ],
-  "encoding": "unknown",
-  "status": "auto",
-  "sources": [
-    "yomikata scan 0.2.0 of the disc files: shift_jis 504, utf16le 8 characters of prose-like text"
-  ],
-  "notes": "Little or no script reads on disc in a standard encoding: it may be compressed or use the game's own table. A memory sample from play will settle it."
+ "id": "SLPM-66445",
+ "platform": "ps2",
+ "title": "ペルソナ3",
+ "title_romaji": "Persona 3",
+ "versions": [
+  {
+   "exe": "SLPM_664.45",
+   "exe_sha1": "1dc528d55743388acaf7b5b6e70f85d023570436"
+  }
+ ],
+ "encoding": "table",
+ "status": "partial",
+ "sources": [
+  "yomikata scan 0.2.0 of the disc files: shift_jis 504, utf16le 8 characters of prose-like text",
+  "The font (FONT/FONT0.FNT in DATA.CVM) laid out as Persona 4's, picture against picture (0-3418), the tail matched where the same character",
+  "The harness, from power-on (PCSX2): the window found in snaps of the difficulty's question and pages, then in the dormitory's first scene in another node of the game's list of objects",
+  "Played from power-on: no memory card, the normal difficulty, the name entry (two kana a field), the dormitory at night, the corridor to the room, and the first morning; each choice answered with its first answer",
+  "What the script said in play agreed with the rows read off 40 of 41 pictures over 3 scenes (16, 17 and 8), compared live, a page snapped 40 frames after it was said; the other: the shortest of the 5 choices",
+  "Calls: 34 of a ceiling of 38 (30, then 8): the window found by call 8, then a list of objects to walk (it moves), a long opening film, and a first run parked to say choices with their page"
+ ],
+ "notes": "Read by games/ps2/SLPM-66445.lua with SLPM-66445.tbl: the message window's page (its speaker from the section's names) and a choice's answers with the page they are drawn over, from the window object found in the game's list of objects (nodes from 0x0084C810) and the event's MSG1 section; as Persona 4 (docs/engines/atlus-p3p4.md). Not read: the help pop-ups, the menus, the player's name where a function puts it in."
 }

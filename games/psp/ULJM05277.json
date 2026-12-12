@@ -19,8 +19,15 @@
     }
   ],
   "encoding": "shift_jis",
-  "status": "auto",
+  "status": "partial",
   "sources": [
-    "yomikata scan 0.2.0 of the disc files: shift_jis 159,057, utf16le 205, utf8 39 characters of prose-like text"
-  ]
+    "yomikata scan 0.2.0 of the disc files: shift_jis 159,057, utf16le 205, utf8 39 characters of prose-like text",
+    "The same engine as Sora no Kiseki FC (games/psp/ULJM05170.lua): its reader at this game's places, found in snaps of disc 1's first pages; the party's names from the second record of t_name._dt",
+    "Played from power-on on disc 1 (NORMAL, FC's clear data not carried over) through the opening at Grancel Castle to free control (state sksc-control): every said screen, a rule set before the run",
+    "A first check of the opening (two scenes, 32 of 36 screens agreeing): the four others had the speaker of the line before, fixed since (the copy's buffer is used again)",
+    "The bar, in one run from power-on with the fixed script: the opening replayed along the way to the castle garden (state sksc-garden-talk; FC's clear data answered no), where a few steps start a field scene, then its pages pressed through: every said screen, a rule set before the run",
+    "What the script said in play agreed with the rows read off 42 of 42 pictures over 3 scenes (the bedroom 17, the sitting room 22, the garden 2) and the carry-over prompt, compared live",
+    "Calls: 36 of a ceiling of 40 (18 for the first check, 12 for the walk on the field, 6 for the bar's run)"
+  ],
+  "notes": "Read by the script games/psp/ULJM05277.lua, Sora no Kiseki FC's reader at this game's places: the message windows' pages and their speakers. Choices, menus and battles aren't read."
 }

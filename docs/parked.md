@@ -4,6 +4,97 @@ What was found in a game that was begun and not taken to its bar, so that it can
 finding it twice. Addresses and codes only: no lines of the games' text, no names. A state's name is one kept in
 the harness's scratch (`states/`), where it may or may not still be.
 
+## Grisaia no Kajitsu (PSP, ULJM06232)
+
+- **Blocked by the core (2026-12-05, 4 of a ceiling of 80):** on its first boot disc 1 installs data and then
+  asks for disc 2; `b` doesn't skip it. `load` with `discs` writes the two discs' playlist in scratch, but PPSSPP's
+  libretro core doesn't open a playlist (the harness's process died inside the load, with nothing said), so it
+  has no way to change the disc, and the install can't be answered.
+- **What's known:** the reader would be a memory one: the entry's hook shows the text in memory as Shift-JIS with
+  half-width katakana standing for hiragana (its remap table is in the entry) and `$t…@` tags; the script is
+  packed on the disc.
+- **Next:** a core or a build of PPSSPP that changes UMDs, or the installed data made some other way; not before.
+
+## Fire Emblem: Rekka no Ken (Game Boy Advance, AGB-AE7J)
+
+- **One run tried for the bar (2026-12-05, record 61 to 64):** `load` fk-a, `script_try`, `replay` to fk-e (the
+  route goes through fk-a): 30 pages said, every picture whole, but over two places by the pictures (the yurt, 16
+  with its close-up; the first map's tutorial, 13) and one dark screen before them. The check before (33 of 33)
+  came from two stretches and counted the tactician's profile, a screen of questions, as a scene.
+- **Why parked:** the tutorial's talk ends at fk-e; the next place is past the first battle, which the tutorial
+  plays by moving the cursor onto units and enemies, not by pressing on.
+- **Next:** the battle played with `fight`-like steps (the tutorial says each move), or a later chapter's talk
+  reached that way; then one replay from fk-a through it.
+
+## Policenauts (PlayStation, SLPS-00215)
+
+- **Looked at again (2026-12-05, 2 of a ceiling of 80):** state pn-4 (34,719 frames from power-on on disc 1's
+  file, the playlist's first disc) stands in the first room: a desk under the command cursor. The story goes on
+  by pointing at things, each a page of comment in the same room, and which of them leads on isn't known. Parked
+  at once rather than hunted for, as a game led by its hotspots. The script reads the room's pages (16 checked
+  before).
+- **Boot:** the console's Japanese BIOS mounted read-only (the core's own stands black for Memories Off).
+- **Next:** the room's hotspots from the scene's block (its program lists what each spot starts), then the one
+  that leads out, before any more calls.
+
+## Moonlight Syndrome (PlayStation, SLPS-01001)
+
+- **Where it stands (2026-12-05, 27 of a ceiling of 80):** the script (games/ps1/SLPS-01001.lua, unchanged) says
+  the prologue in play: 22 sayings over four places (a street by a stone wall, a street of trees, a man under a
+  light, the school's gate at night), short of the bar's 30.
+- **Boot:** the playlist in the library, `disc` 0; the console's Japanese BIOS mounted read-only (the core's own
+  stands at a black screen in Memories Off; this one was run with it). START skips the film; NEW GAME.
+- **The way:** the prologue alternates talk with side-view walks: at the first walk `right` doesn't move, `left`
+  leads on (a choice: the first answer); at the second, `left` again, through a park to the school (a short film
+  and the title card). In front of the gate (state mls-gate) `up` brings a choice whether to turn round: the first
+  answer shows the road behind and comes back to the gate; the second gives a line and control again; `up` then
+  brings the same choice. `right` doesn't move; `down` walks away from the gate.
+- **Next:** what the gate scene waits for: perhaps a press at the gate itself, or a walk along the fence with a
+  picture every step. States: mls-title, mls-walk-1, mls-walk-2, mls-title-card, mls-gate.
+- **With `exits` (2026-12-05, 29 to 31):** from mls-gate every way ends at the building's door and none changes the
+  place: the gate isn't a way out to find but the story's choice, which comes again at the door with `a`.
+
+## Gensou Suikoden II (PlayStation, SLPM-86168)
+
+- **Where it stands (2026-12-05, 38 of a ceiling of 80):** the script (games/ps1/SLPM-86168.lua, unchanged) says
+  the tent's talk in play: 14 sayings, all in the brigade's tent at night (the friend's talk, the sleep prompt,
+  the attack's first lines). One place; the bar wants three.
+- **The way:** power-on, START skips the film; at the title START then **up** (the cursor opens on CONTINUE,
+  which asks for a memory card's save), `a` on NEW GAME; the name entry starts empty: `a` enters あ, `up` wraps
+  to the bottom row, `right` three times to 決定, `a`, then はい; "load the first game's data?" stands on いいえ:
+  `a`. The story opens in the tent (state gs2-camp, gs2-tent); outside is the camp at night (gs2-camp-out).
+  Walking back into the tent brings the friend's prompt with two answers, going out or sleeping (`down`, `a`
+  to sleep);
+  then the night attack (state gs2-attack: the party notice up).
+- **Stuck:** after the attack's lines and the notice, the hero has control in the tent but `down` at the bottom
+  edge doesn't take him out (tried at the left, middle and right of the bottom row). Whether the exit moved, or
+  something in the tent must come first, isn't known.
+- **Next:** a picture after each single step along the tent's bottom edge, and the party's place in memory
+  (two snaps a step apart), to walk out with `walk_to`; then the camp under attack and the flight are new places.
+- **With `exits` (2026-12-05, record 40 to 58):** from gs2-attack (after the notice is closed) no way out from where
+  the hero stands, nor from the bottom edge left of the table; one step right along the bottom and then down
+  fades out (state gs3-exitc-down: 7 calls, where pushes by hand had found nothing in 10). Outside, the burning
+  camp: five pages of the captain and the friend (to flee by the east forest to the mountain path), then control
+  (state gs3-camp-fire). The camp scrolls, so no way changes the place within 900 frames; east a fire and a tree
+  stand in the way, and from a little further up the way east reaches a soldier of the camp, whose one line comes
+  again at each press. Sayings in all: 14 in the tent, 5 at the burning camp.
+- **Next:** a walk round the camp to its east edge (the party's place in memory and `walk_to`), not more pushes.
+- **With `explore` (2026-12-05, record 58 to 69, parked at half of the 22 left):** the party's place is
+  0x80023862 (x) and 0x80023864 (y), s16 pixels, the first of a list of objects; `place_find` with `cursor` picked
+  0x8000E23A, which isn't it (found by comparing two earlier snaps offline). `explore` with `grid` 16, `whole`,
+  `step` 24 (12 frames from a standstill move half a cell and round back, so only 9 cells were found) mapped the
+  whole camp and the forest east of it: 600 cells, columns 0 to 40, rows 2 to 42. Its only doors are three
+  tents (cells [12, 33], [23, 26], [26, 36], pushing up). East ends at [39, 32], where a young soldier stands
+  in the forest path and says one line at each press. The top is [20, 2] (state gs5-top), where pushing up
+  was not tried.
+- **Next:** from gs5-top, a push up held long, with a picture after the fade (a door whose fade outlasts a push
+  isn't seen as a door by `explore`). Then the unvisited tent at [23, 26]. Then whether something must be done
+  (the friend, the captain) before the soldier gives way.
+- **2026-12-11 (record 69 to 71 of 80):** two calls lost to a load of gs5-top, a state that was never saved (`explore`'s
+  `keep` writes one only when it stops on time). Not tried, then: a push up held long from the camp's top (cell
+  [20, 2]). With 9 calls left, no bar run fits; parked. Next time, walk to [20, 2] with `walk_to` on the party's place
+  (0x80023862, 0x80023864) and save a state there first.
+
 ## Final Fantasy VI (Super Famicom, SFC-0ACC8D36)
 
 Parked at 111 of its 300 calls, resumed and parked again at 153 and at 180, and again at 220 (a stretch of 60,
@@ -12,7 +103,7 @@ pages, but the next talk is past the mines' fights, further than the calls went.
 
 - **Core**: bsnes_mercury_balanced. HiROM: a script reads the cartridge at `0xC00000` + its file offset.
 - **The text** is never in work RAM. A 24-bit pointer at `0x7E00C9` (low), `0x7E00CA`, `0x7E00CB` (bank) walks the
-  script in the cartridge as a page types (found with `advancing` over one page's typing; the opening's talk is
+  script in the cartridge as a page types (found with `trend` up over one page's typing; the opening's talk is
   at bank `0xCD`).
 - **A page's codes**: `0x12` a new page (most often followed by `0x00`); `0x16` and a byte a timed wait; `0x11` a
   wait for the button; `0x01` a new row; `0xFF` a space; `0x14` and a byte a command. `0x1C`-`0x1F` and a byte are
@@ -42,7 +133,7 @@ pages, but the next talk is past the mines' fights, further than the calls went.
   (`0x53` + n is `０` + n). Dictionary words met: `DB` った, `DC` 幻獣, `DE` して, `DF` 世界, `E3` から, `E5` 魔導,
   `E8` 兵士, `EB` の力, `EC` じゃ.
 - **The party's place**: the tile numbers, a byte each, x at `0x7E00AF` and y at `0x7E00B0` (found from one call of
-  pushes with a snap after each, read outside the harness; `cursor_find` gave other words). `explore` on them, with
+  pushes with a snap after each, read outside the harness; `place_find` with `cursor` gave other words). `explore` on them, with
   `fight` on `0x7E0002`, maps a street in one call.
 - **The town, from ff-l**: the street is 31 places, x 33-38, rows 1-17. Up at (37, 1) the map changes (state ff-q):
   a way of 13 places, x 25-26, rows 43-52, that ends under a house; up there doesn't move the party. The side way
@@ -131,6 +222,43 @@ pages, but the next talk is past the mines' fights, further than the calls went.
   the heal in turn won, in 33 turns and 5 more heals. State `ff-boss4-won` after it. North of the gate's map,
   from (42, 4) a push up enters map 42 (state `ff-e2`, the party free at (86, 28)); its waiting place is
   (87, 12), sixteen rows up. 100 presses there said nothing: the walk is next. 6 calls are kept of the 353.
+- **The scene found, and parked at 375 of 383** (calls 354-375; the budget raised to 383 for this stretch):
+  - **The event place, offline:** map 42's only event place is (87, 12) (CA+0x29F63). It opens with
+    `C0 01 80` and a return: `C0 nnnn addr` jumps to `addr` (a 0xFE return) when the flag is set, the top bit of
+    `nnnn` asking for set. Checked on the mine guard's event (flag 0x12C), clear in the snaps before its page and
+    set in every one after. Flag 0x001 was clear, so the event was still to run.
+  - **The way, offline:** the map's layout is in work RAM at `0x7F0000`, 256 bytes a row, in the party's tile
+    numbers. Floor tiles walked: 0x92, 0x96, 0x9A, 0x9B, 0x0D, 0x0E, 0x1D. 0x86 is a wall, and the event's own
+    tile is 0xB0, the only one on the map. From (86, 28): left, up 4, left, up 1, right 3 to (87, 22), then
+    straight up column 87. One push is `hold` 12 + `wait` 28 and moves exactly one tile.
+  - **Fights on the way:** random fights come every few steps. `steps` with `fight` (0x7E0002 differs 0xFF,
+    `holds` 30, `begin` 20, `first` up, `after` 60) plays them through and walks on. The push that brings a fight
+    brings no move, so give one push more. `expedition` ran out of time on this walk and used to throw it away
+    (fixed: it now stays where it got).
+  - **The battle byte:** `0x7E0002` is 0 in a battle (the boss's and a random one) and 0xFF on the field and in a
+    field event. It needs no second mode.
+  - **The scene:** stepping onto (87, 12) starts it. The reader says its first page live, then the scene goes
+    into the battle engine (a scripted battle, which the fight watch rightly plays through; battle text isn't
+    what the reader reads). After it the party is in the house where it wakes. 80 presses there (with pictures)
+    said nothing and showed no window.
+  - **States:** `ff-e4` at (87, 22), `ff-e5` at (87, 13), `ff-e6` after the scripted battle, `ff-e7` in the house.
+  - **Open:** whether the waking talk played during the presses after the battle (no pictures were taken then)
+    and the reader missed it (it has missed live pages before), or whether it waits for a walk to someone in the
+    house.
+  - **Next, offline first:** run the reader over the house snaps (and that run's step snaps, if kept) to settle
+    it; then the house map's event places from the C4 table, as with the cave. The bar needs 19 more screens; 8
+    calls are kept.
+- **The house (2026-12-05, record 367 to 380 of a ceiling of 407).** From `ff-e7`, `events` gives two places
+  still waiting: (66, 35) and (79, 17). Walking toward the first got the hero out of bed at once (she stands by
+  the old man at (63, 28)); right then `a` beside him says nothing. Reaching (66, 35) (the room below, by the
+  fireplace) said nothing and showed no window. Toward (79, 17) the walk stops at (68, 28), and the back door of
+  the upper room, one tile left of there, doesn't let her through with `up`. Nothing was said all stretch.
+- **What that suggests:** the waking talk most likely played in the presses after the scripted battle, unseen
+  (as the note above feared), and the house now waits on something the two places alone don't start. (79, 17)
+  is past the back door.
+- **Next, offline first:** the two places' events in the cartridge (CA + their addresses, as with the cave):
+  what each checks before it runs, and what opens the back door. Then a run from `ff-e6` with pictures every few
+  presses to see whether the waking talk is there and whether the reader says it.
 
 ## Chrono Cross (PlayStation, SLPS-02364)
 
@@ -181,6 +309,24 @@ dictionary are on the branch `chrono-cross-reader` (unmerged, opened as a draft 
   the pad answering), `cc-v` the walkway, `cc-z` the stairwell's foot, `cc-z6` its top, `cc-z7` the gate room
   entered from there.
 
+## 428: Fuusa Sareta Shibuya de (PSP, ULJS00219)
+
+- **Where it stands:** the script (games/psp/ULJS00219.lua) reads the story's page by the scene's script in memory,
+  the script's place found by the object that holds it wherever the heap puts it; checked on 19 snaps of the first
+  scene. Runs from k428-story took the first protagonist's 10:00 block: Hachiko square (the photos cut between
+  shots of it), the police control room (a second place, state k428-control-room), back at Hachiko, about 120
+  pages in all. Record: 74 calls (54 before 2026-12-05, ceiling 94 that day).
+- **What 2026-12-05 found:** the block's first choice (state k428-choice-1) comes with three guide pages (each
+  closed with ○ = a); then the cursor is on A, and down then a picks B (B goes on; A untried). After B, 33 more
+  pages at Hachiko (state k428-kano-b1). START there turns on auto-play and starts a guide on it (four pages, a
+  each); START again turns it off. After that, a press made no new page in 900 frames (two calls): not looked
+  into. Start from k428-kano-b1 and don't press START.
+- **Why parked:** half of the day's ceiling went without a third place: the block stays at Hachiko for well over
+  100 pages, and no other protagonist is offered yet.
+- **Next:** find the third place offline before more calls: the flowchart (to.flo, plain) and the scene script's
+  place commands say where the block leaves Hachiko and where the time chart opens. Then a bar run from
+  k428-control-room (the control room, Hachiko, the third place), compared with scrolls (the window keeps rows).
+
 ## Sakura Taisen (Saturn, GS-9037-D1)
 
 Parked at 37 of 300 calls, for a wall in the tools, not the game. Its route: power-on, Start three times from
@@ -202,7 +348,8 @@ opening's dialogue).
 
 ## My Merry May with be (PSP, ULJM05603)
 
-Parked at 14 of 22 calls (8 kept), with the reader nearly done: games/psp/ULJM05603.lua (wip).
+Parked at 14 of 26 calls (record), with the reader nearly done: games/psp/ULJM05603.lua on the branch parked-mmw
+(wip). 2026-12-05: two calls (a load and a look at the boot) before the earlier park was noticed.
 
 - **The engine**: Steins;Gate's (5pb's PSP engine). The scenes' script is plain Shift-JIS in
   `PSP_GAME/USRDIR/FILES/SCENE00.AFS`…`SCENE05.AFS`, with the same marks: %K a wait, %N a row, %P a page,
@@ -235,6 +382,148 @@ Parked at 14 of 22 calls (8 kept), with the reader nearly done: games/psp/ULJM05
 - **Careful**: the prologue ends in a prompt to write the system save data, and the paced ○ presses accepted it
   (`SAVEDATA/ULJM05603SYSTEM_DATA` in scratch's system folder; deleted afterwards, so power-on is as before). Stop
   a paced run at the first `until` that runs out instead of pressing on.
+- **Checked again offline (2026-12-05, no calls): the pause theory doesn't hold.** In g-said-15 and -20 the page
+  buffer ends in a wait and a row break (`%K%N`), not a pause mark, with the counters equal. What the run shows is
+  sayings in pairs 18 to 24 frames apart right after a press (frames 86541/86559 and 86875/86899): the counters
+  finish twice around a press, the first time without a line typed. A fix to try: count a completion only after the
+  counters have stood typing (some typed, fewer than the length) for a few frames in a row. It needs a watch of the
+  counters frame by frame around a press in the narration (`steps` with `every`) before a bar run.
+- **Why parked again:** the narration is about 280 sayings in; the watch, a fix and a bar run with that many screens
+  to read don't fit the 12 calls left with margin.
+
+## Tales of Symphonia (GameCube, GTOJAF)
+
+Parked at 55 of 80 calls (2026-12-12): the reader works in play (branch `symphonia`, merged); out of the classroom
+and into the school's hallway, whose way on wasn't found.
+
+- **The way:** disc 1 (dolphin_libretro.so, `dolphin_main_cpu_thread` disabled). The title's menu shows after the
+  film; START during the film brings it back, and `a` on NEW GAME only once the menu has settled. Then settings
+  pages, each answered with `a` (battles set to Auto: `up` first). The prologue's captions over the map
+  (state `tos-first`), then the classroom's talk, pressed on with `a` (each page waits).
+- **The page:** a buffer at a fixed place, 0x806A1478, holds the talk's page as shown (Shift-JIS, names filled in,
+  a tab and 4 bytes a pause, 0x02 and a byte a code, 0x0C a page of the same message); the speaker's name at
+  0x806A1460. The prologue's captions come from a timeline of their own (a table at 0x801EF658) and aren't read.
+- **In play:** 25 pages of the classroom said, each matching its picture. Then control in the classroom (state
+  `tos-class-free`): the hero is at 0x802BA908 / 0x802BA910 (floats).
+- **Offline:** the map files (MAP/isa_i06.bin, the classroom) are Microsoft CAB archives, LZX compressed; the
+  scenes are in EV/sce_*.afs (AFS, each entry compressed). No door or trigger was read from them.
+- **Walking, 2026-12-12 (record 33 to 55):** the stick works (Custom Robo's way, the same core): the earlier pushes
+  were too short and the floats at 0x802BA908 / 0x802BA910 aren't the hero. `place_find` with 120-frame pushes gives
+  his place at 0x80E56F94 (x) and 0x80E56F9C (z), about 6 units a frame. The d-pad doesn't walk.
+- **The way so far:** from `tos-class-free`, the classroom's door is at its back left (up-left from the start); reaching
+  it starts the friends' talk at the door and the party's forming (state `tos-door` at the talk's start, `tos-party`
+  after it, control by the door, after a tutorial in green system windows). Left from there is the school's hallway
+  (a new place by the pictures, no one in it). Its far end has a passage to the right (up-right) that stops in a
+  doorway; `exits` there (8 ways, 300 frames): none. Toward the camera and the far end's left: walls. The door on
+  the hallway's right near the camera goes back into the classroom.
+- **Next:** the school's exit offline (the map files are CAB/LZX: a decompressor in the tools first), or `explore`
+  of the hallway with longer pushes from `tos-party`; then one bar session from `tos-first` (the classroom's talk,
+  the door's talk, then two more places outside).
+
+## Another Code: Futatsu no Kioku (DS)
+
+Parked at 18 of 80 calls (2026-12-12): the text is found, what points at the page shown isn't, in main memory or the DTCM.
+
+- **The way:** power-on, about 4,800 frames of the opening film (captions), START at the title, `a` on はじめから
+  (the top answer): the narration on the boat (state `anc-first`). Pressing `a` goes on; the DAS asks for a touch
+  on its ring: `touch` at (0.0, 0.81) held 60 frames. Then the DAS's own window pages, a flashback, and the talk with
+  the captain on the boat (state `anc-boat`).
+- **The text:** plain Shift-JIS in the code overlays (overlay9/*.bin), loaded with them: each scene's lines in a pool
+  of strings with marks (`%w(n)` a wait, `%r` and `%h` a new caption line, `%k`, `%e` the end, `%m(n)`, `%o(n)`),
+  a table of the strings' addresses before them, and the same lines again in a second pool split by `%k%h`.
+- **What wasn't found:** in the narration, a word in the overlay's own data counts the page (0x02168E48: 1, then 2,
+  a table at 0x02168A4C), but it is the overlay's, at a place that changes with the overlay. In the talk, nothing
+  in main memory moves with the line shown: no pointer, index or offset (checked three snaps a page apart). The
+  script's place is likely in the DS's fast memory (DTCM) or registers, which snaps don't hold.
+- **Next, if taken up:** a snap of DTCM as well (the harness's regions), or reading the caption's glyphs from video
+  memory; both cost more than the reading-heavy games still open.
+- **With the DTCM (2026-12-12, record 16 to 18):** DS snaps now keep the ARM9's DTCM (16 KB at 0x0E000000). Four snaps
+  from `anc-boat` a press apart (the captain's narration: a page, two between, the next page typing): no word in main
+  memory or the DTCM points into either pool of the lines and moves with the page, and no 16- or 32-bit offset grows
+  by the pages' distance (one did by chance: a resource table's count). The page isn't anywhere else as text either
+  (Shift-JIS, UTF-16, EUC). The DTCM holds the stack: its pointers there are into the heap's pictures.
+- **So:** the script's place is likely in the ARM9's ITCM or registers, which no snap holds, or the caption is drawn
+  from glyphs no copy of the text is kept for. Reading the drawn glyphs would need the DS's video memory, which no DS
+  core gives the harness. Not worth more calls until one of those exists.
+
+## Subarashiki Kono Sekai: It's a Wonderful World (DS, AWLJ)
+
+Parked at 11 of 80 calls (2026-12-12): the text's form and the font aren't read yet.
+
+- **The way:** power-on; at the title, touch the red emblem on the lower screen (`touch` at about (-0.71, 0.24));
+  START does nothing. The opening film, a caption, the title, then `a` on to the crossing: the first speech
+  bubbles on the top screen (state `twewy-first-talk`).
+- **The text:** Apl_Fuk/mestxt.bin (953 KB) with mestable.bin (its index, found loaded at 0x022A2430): 16-bit codes
+  of the game's own (0xFFFF, 0xFFFE ends), no Shift-JIS on the card. The text isn't loaded whole, and no 16-byte
+  stretch of it was found in three snaps a page apart: the bubbles' lines may come from each scene's script instead.
+- **The font:** Apl_Fuk/Grp_Font.bin and Static/Font_Funakosi.bin are "pack" archives (entries of offset and size)
+  whose glyph entries are packed by a scheme that isn't the DS's LZ (no 0x10/0x11 header; few zero bytes).
+- **Next, if taken up:** the font's packing (or the glyphs as the game unpacks them, if a snap holds them), then a
+  table as Strange Journey's (`yomikata gfnt`'s way; OCR in /home/claude/ocr-venv), then the bubbles' codes in
+  memory.
+
+## Eternal Arcadia Legends (GameCube, GEAJ8P)
+
+Parked at 76 of 110 calls (2026-12-12, second time): the reader works on every talk page met (branch `eal-reader`);
+the bar's run reached 24 pages over 5 places, and two walks on through the enemy ship from the hall stalled.
+
+- **The way:** power-on, Start twice at the title, `a` on the menu's first item (a new game), `a` on rumble (state `eal-setup`); the setting
+  pages, then the opening on the enemy ship's bridge (state `eal-opening`), the lookout, the deck, a fight pressed
+  through with `a`, a chest in the hold (state `eal-hold`), the door ahead (`a` opens doors) and the corridor to the
+  hall: the commander's talk and a second fight (state `eal-hall`).
+- **The page:** field scripts (field/*.sct) are AKLZ-packed (Sega's LZSS: a 16-byte header, size big-endian at +12,
+  Okumura LZSS with a 4 KB ring from 0xFEE) and plain Shift-JIS inside: `\h(header)`, `\n`, `\e`/`\c` ending a
+  message, one message a page. Running tasks are 16-byte records (table at [0x80305588], count at 0x80305594, last
+  word = task+0x80); a script task has 0x004D5F00 at +0x7C and the page's message at +0x88 (a choice's at +0x8C).
+  Typing is about 4 frames a character: the stand is 30 frames and 2 a byte.
+- **Counts:** from `eal-opening` to the hall, 24 pages, every picture whole, places: the bridge, the lookout, the
+  deck, the hold (a chest's message), the hall.
+- **The walk (record 35 to 49):** after `eal-hall` the hall is under alarm light; `exits` with `stick` from the wall
+  ahead: up-left and right fade into random fights (states `geaj-x1-up-left`, `geaj-x1-right`); right from the
+  machine climbs stairs to a shutter that `a` doesn't open, and no way from there leaves within 500 frames.
+- **The scripts in order (offline):** each field script names the next by file: me201a (24 pages, the opening),
+  me200a (9, the deck), me101b (18, the ship's inside: map a101b with a side piece a101ba04), me101c (29, the
+  scene the walk is after), then me028e. The pages already met at the hall are me101b's side piece; still unmet in
+  me101b are a crew member's three at a passage and seven after the hall's fight (the commander leaving, a door
+  locked behind him, the hero finding it shut), and me101c is loaded at the end of those.
+- **Places (offline and in play):** the hero's place is three floats at 0x803029a4 (across, height, along); the
+  stick's up raises along, right lowers across (camera as at `eal-hall`). Start (-69, 16, 283). me101b's code holds
+  (-32, 16, -104) facing 180 three times (the crew member, it seems) and (-63, 53, 226) with 15 (a spot one floor
+  up, over the start). a101b.ect and a101b_ep.enp are the random fights' tables, not events.
+- **The walk (record 61 to 76):** straight up from `eal-hall` ends at a wall (state `eal-wall`); `walk_to` (3d) to
+  the crew member's place stops at a rail at (-70, 213); `explore` (grid 20, stick) found only a strip across
+  -100..-60, along 200..360 before its time ran out (25 places a call). Back, left and up from `eal-wall` reaches
+  the foot of the stairs up, where a random fight starts every time; 60 `a` presses don't finish it (it sits on the
+  command ring).
+- **Next:** the fight's mode address (for `explore`'s and `steps`' `fight`), found from a snap in a fight against
+  one on the field; then `explore` from the stairs' foot with `to` the spot one floor up, and `a` at the shutter
+  again facing it. The bar then: `eal-opening` to the hall, `state_load` at the new start, recorded as other
+  state-based bars.
+
+## Tengai Makyou Zero (Super Famicom): its clock check fails under snes9x
+
+Parked at 17 of 80 calls (2026-12-12). bsnes-mercury (balanced) doesn't load the cartridge at all ("the core couldn't
+load"); snes9x does, and boots into the cartridge's own SPC7110 check program, every test OK but RTC TIME NG.
+
+- **The file:** 5,242,880 bytes (5 MB exactly), no copier header; HiROM header at 0xFFC0: map 0x3A, type 0xF9
+  (SPC7110 with its RTC), ROM size 0x0D, RAM 0x03; the 16-bit sum of the file (0xDE89) matches the header's
+  checksum. The usual No-Intro layout: 1 MB of program ROM, then the 4 MB data ROM. bsnes-mercury's binary has the
+  SPC7110 and the Epson RTC compiled in; why it refuses the file wasn't looked into.
+- **snes9x's clock (from its source, master):** RETRO_MEMORY_RTC is 20 bytes, all zero after a load (a day 0 of
+  month 0): a BCD digit a byte (seconds to year), the weekday, control registers CR0-CR2, a little-endian time_t of
+  when it was last brought up to date. The digits move on from the host's clock only when the game writes certain
+  registers (the latch turned off, CR0 or CR2), never on a read, and not while CR0's HOLD bit is set.
+- **Tried (the harness now keeps save RAM and the clock between loads, and sets an SPC7110 clock to the host's time
+  when none is kept):** a clock set to now, at fast pace and at realtime pace; the save RAM and clock the check
+  program itself wrote put back on the next load (it sets the clock to 2000-01-01 with HOLD set, 24-hour, and fills
+  save RAM with 0xAA, then says "backup broken" again); save RAM zero-filled, so its last 16 bytes aren't the 0x11s
+  that TCRF says start the test mode; a reset (a step with `reset`) after the check. Every time: RTC TIME NG.
+- **So:** the check wants to see the clock count, and snes9x's clock doesn't count through the check's reads. A
+  RetroAchievements set exists for the game (played in RetroArch), so some core gets past it: likely one whose RTC
+  ticks with emulated time (bsnes/higan), or another snes9x build. Which core the harness uses follows Genkan's
+  emulators: the owner's call.
+- **Next:** with a core that gets past the check, the text: the script is in the SPC7110's packed data ROM (no plain
+  Shift-JIS in the file), so look for the page in work RAM first.
 
 ## Tools to build when needed
 

@@ -40,8 +40,8 @@ With a line on screen, in this order (docs/harness.md, "Finding where the text i
 - `find` with no needle: a game in a standard encoding shows its text here, often twice: the script where it lies, and the
   buffer it is typed into. The one to read is the one that changes with the screen.
 - `find` with the line, or with parts of it.
-- `page_buffer` when the script lies packed (no search finds a line, the cartridge or disc holds no readable
-  text): snaps of a few pages give the buffer each page is unpacked into, if the game keeps one.
+- `changed` over snaps of a few pages when the script lies packed (no search finds a line, the cartridge or disc
+  holds no readable text): the stretch that changes with each page is the buffer it is unpacked into, if any.
 - `find_relative` when neither finds it: the codes are the game's own. If the game has a naming screen, use it
   first: entering a name a character at a time shows each character's code (docs/harness.md). Then the script needs a table beside it
   (`games/<platform>/<id>.tbl`), which grows from the codes each found line gives.
@@ -133,5 +133,5 @@ yomikata validate && yomikata index && pytest tools/tests
 
 In the pull request: the game and build, the core and its SHA-256, the counts from `compare`, what was played
 (how far into the game, which kinds of text), and what wasn't reached. If memory was written to reach a moment
-(`poke`), list every check that relied on it and what was written. No game text beyond a sample line or two in
+(a waypoint's way with a write), list every check that relied on it and what was written. No game text beyond a sample line or two in
 the description, and none in the repository.

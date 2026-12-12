@@ -11,6 +11,7 @@ import gzip
 import hashlib
 import io
 import json
+import shutil
 import struct
 import re
 import time
@@ -71,6 +72,9 @@ WHOLE_ONLY = ("fc", "fds", "gb", "gbc", "sfc", "pce", "pce-cd")
 # pages). angrylion, its renderer on the processor, draws every frame. It gives the picture at 640x240. Its
 # thread sync left Low, the picture falls some frames behind memory (a page snapped as it stands shows half
 # typed); High keeps it with the frame.
+# Cores that can't be loaded a second time in one process though they ask for no hardware context (which marks a
+# core so by itself, harness/machine.py): LRPS2 drawing with its own software renderer died on a second load.
+ONCE_CORES = {"pcsx2_libretro.so"}
 CORE_OPTIONS = {"mupen64plus_next_libretro.so": {"mupen64plus-rdp-plugin": "angrylion",
                                                  "mupen64plus-angrylion-sync": "High"},
                 # PPSSPP: OpenGL (its "auto" crashes in load_game here, and with no backend the game never
@@ -78,6 +82,22 @@ CORE_OPTIONS = {"mupen64plus_next_libretro.so": {"mupen64plus-rdp-plugin": "angr
                 # them; UMD reads timed the same way each run, not by the host's clock ("Host").
                 "ppsspp_libretro.so": {"ppsspp_backend": "opengl", "ppsspp_language": "Japanese",
                                        "ppsspp_button_preference": "Circle", "ppsspp_io_timing_method": "Fast"}}
+# Folders of the system folder a core needs that the game file doesn't bring: Dolphin's Sys (from its source
+# tree, installed by tools/scripts/get-core.sh), without which it has no per-game settings and, with the IPL
+# skipped, no console fonts, and a game that asks for them stops at boot. `load` says when one is missing.
+NO_PLAYLIST = {"ppsspp_libretro.so"}   # cores that can't open a playlist (PPSSPP's process dies in the load)
+DISCS_OPTION = "yomikata_discs"   # a game's further discs (library paths, a line each): load writes their playlist
+CORE_SYSTEM = {"dolphin_libretro.so": ("dolphin-emu/Sys/GC", "dolphin-emu/Sys/GameSettings")}
+# A core that can't start without its BIOS, the folder under the system folder it reads it from, and the option
+# that names the file. A missing or empty file (the harness keeps an empty one where a real one is mounted over
+# it, read-only) is refused before the core is started: LRPS2 given none crashes inside its first frame, with
+# nothing said.
+CORE_BIOS = {"pcsx2_libretro.so": ("pcsx2/bios", "pcsx2_bios")}
+# The BIOS a core wants, where it looks for it under the system folder, the file in the library's BIOS folder that is
+# it, and the option that names it (if any). A file missing from the system folder, or the empty one a real one used
+# to be mounted over, is linked from the library's for the load: never copied, the system folder left as it is.
+BIOS_FILES = {"pcsx2_libretro.so": [("pcsx2/bios/ps2-0230a-20080220.bin", "ps2/ps2-0230a-20080220.bin", "pcsx2_bios")],
+              "pcsx_rearmed_libretro.so": [("scph5500.bin", "psx/ps-30j.bin", None)]}  # the Japanese one
 MAX_POKE = 256                  # bytes in one write
 WARM_FRAMES = 30                # frames a core runs from power-on before `load` takes it to a state
 # Cores that load the game on a thread of their own, in the host's time, not the game's: until they have, a frame
@@ -90,6 +110,7 @@ BOOT_SECONDS = 60.0             # how long `load` waits for that before it gives
 BOOT_FALLBACK = 5.0             # seconds of the log's silence before the game's code is taken instead
 BOOT_PAUSE = 0.002              # seconds between two frames while it waits: the core's loader has the CPU
 CHUNK = 30                      # frames run between two looks at the clock, when nothing is watched
+DISC_FRAMES = 30                 # frames the tray stays open, and again before it closes, at a change of disc
 CALL_SECONDS = 120.0            # how long one call may run the game before it stops and says so
 STORY = ("dialogue", "choice")
 ADVANCING_MOST_SNAPS = 400      # advancing reads each snap in turn; this many is minutes of work
@@ -117,6 +138,7 @@ class Roots:
     scratch: Path
     system: Path | None = None      # where a core looks for a BIOS, when it isn't scratch's own system/
     built: Path | None = None       # cores built into the image (patched ones), for a name the cores folder hasn't got
+    bios: Path | None = None        # the library's BIOS folder (read): a core's BIOS is linked from it when needed
 
     def core(self, name: str) -> Path:
         """A core's file: in the cores folder, or else among the image's own built cores (tools/cores)."""
@@ -362,8 +384,9 @@ class Session:
         return int.from_bytes(data, "big" if self.machine.platform in BIG_ENDIAN else "little")
 
     def _watch(self, events: list, address: str = "", size: int = 1, equals: str = "", event: str = "",
-               still: int = 0):
-        """What run_until and a step's `until` wait for, as a function to call after each frame."""
+               still: int = 0, since: int | None = None):
+        """What run_until and a step's `until` wait for, as a function to call after each frame. An event counts
+        from `since` in `events` (default: from now)."""
         machine = self._need()
         if size not in (1, 2, 4):
             raise HarnessError("size is 1, 2 or 4")
@@ -376,7 +399,7 @@ class Session:
         at = int(address, 16) if address else None
         want = int(str(equals), 0) if str(equals) != "" else None
         first = self._cell(at, size) if at is not None else None
-        seen = len(events)
+        seen = len(events) if since is None else since
         state = {"picture": None, "same": 0}
 
         def watch():
@@ -405,8 +428,9 @@ class Session:
     @tool("What is loaded and where things are: the game, the frame count, saved states and snaps, the script. "
           "With `core`, what the core itself says: its last log lines, its last warnings and errors (kept apart, "
           "so that its debug lines don't push them out), the memory map it gave (each stretch's "
-          "address and length), and why a drawing context was refused, if one was: for a new core or console, "
-          "or a game that shows nothing",
+          "address and length), why a drawing context was refused, if one was, and which of the core's requests "
+          "to the frontend were refused, and how often: for a new core or console, or a game that shows nothing "
+          "or stops",
           core=("boolean", "also the core's log, memory map, drawing context and options: what each is, the "
                             "values it takes, what was given at load (default false)", False))
     def status(self, core: bool = False) -> dict:
@@ -414,13 +438,18 @@ class Session:
         out = {"game": self.game, "platform": getattr(self.machine, "platform", None),
                "frames": getattr(self.machine, "frames", None), "states": states, "snaps": sorted(self.snaps),
                "script": self.script_name, **({"memory_writes": self.pokes} if self.allow_poke else {})}
+        discs = self.machine.disc_info() if self.machine is not None and hasattr(self.machine, "disc_info") else None
+        if discs:
+            out["discs"] = discs
         lib = getattr(self.machine, "core", None) if core else None
         if lib is not None:
             out["core"] = {"log": list(getattr(lib, "log", []) or [])[-40:],
                            "warnings": list(getattr(lib, "warnings", []) or [])[-40:],
                            "memory_map": [[f"0x{start:X}", length] for start, length, *_ in getattr(lib, "maps", []) or []][:64],
                            **({"gl_error": lib.gl_error} if getattr(lib, "gl_error", None) else {}),
-                           "drawing": "opengl" if getattr(lib, "gl", None) is not None else "software"}
+                           "drawing": "opengl" if getattr(lib, "gl", None) is not None else "software",
+                           "refused": lib.refusals() if hasattr(lib, "refusals") else [],
+                           "pace": getattr(lib, "pace", "fast")}
             try:
                 out["core"]["options"] = self.machine.core_options()
             except Exception:                   # a core with no options to give, or a machine that keeps none
@@ -430,11 +459,74 @@ class Session:
             out["waypoints"] = waypoints
         return out
 
+    # ---- recipes: how a game was played when its bar was met
+
+    def _keep_recipe(self, steps, said, on) -> None:
+        """Keeps this call's step shapes (snap names and states left out) for the session's recipe."""
+        try:
+            shapes = [{k: (True if k == "snap" else v) for k, v in step.items() if k != "state"}
+                      for step in steps if isinstance(step, dict)]
+            kept = {"steps": shapes, **({"said": said} if said else {}), **({"on": on} if on else {})}
+            json.dumps(kept)
+        except (TypeError, ValueError):
+            return
+        self._recipe_calls = (getattr(self, "_recipe_calls", []) + [kept])[-40:]
+
+    def _save_recipe(self, script: str) -> None:
+        """A compare met the bar: the session's paced steps (those that wait on the script) go into scratch's
+        record/recipes.json under the game, so that a later run of it can take the same shape."""
+        if not self.game:
+            return
+        paced, seen = [], set()
+        for call in getattr(self, "_recipe_calls", []):
+            if not call.get("said") and not any("until" in st or "until_event" in st or "until_quiet" in st
+                                                for st in call["steps"]):
+                continue
+            key = json.dumps(call, sort_keys=True)
+            if key not in seen:
+                seen.add(key)
+                paced.append(call)
+        if not paced:
+            return
+        folder = self.roots.scratch / "record"
+        folder.mkdir(parents=True, exist_ok=True)
+        try:
+            recipes = json.loads((folder / "recipes.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            recipes = {}
+        recipes = recipes if isinstance(recipes, dict) else {}
+        recipes[self.game] = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "session": self.session_id,
+                              "script": script, "calls": paced}
+        (folder / "recipes.json").write_text(json.dumps(recipes, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    @tool("How a game was played when its bar was met: the paced steps (each step's buttons, waits, until and the "
+          "like) and `said` of that session, kept when its compare met the bar. Take the same shape when going "
+          "back to the game (a second disc, a finish), so that pictures are taken as they were then. A game file "
+          "in the same folder (another disc, its playlist) is answered with its sibling's",
+          game=("string", "path of the game under the library (default: the loaded game)", False))
+    def recipe(self, game: str = "") -> dict:
+        game = game or self.game
+        if not game:
+            raise HarnessError("no game is loaded: name one")
+        try:
+            recipes = json.loads((self.roots.scratch / "record" / "recipes.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            recipes = {}
+        if game in recipes:
+            return {"game": game, **recipes[game]}
+        folder = str(Path(game).parent)
+        near = {g: r for g, r in recipes.items() if str(Path(g).parent) == folder and folder not in ("", ".")}
+        if near:
+            g = max(near, key=lambda k: near[k].get("at", ""))
+            return {"game": g, "for": game, **near[g]}
+        return {"game": game, "recipe": None}
+
     @tool("How many calls a game has had and how many it may have. The count is the record's own (what "
           "`yomikata calls` sums), over every run of the harness; every answer of every tool carries it as "
           "`calls_so_far`. Given `calls`, sets the most the game may have in all: at that many the harness "
           "takes no further call for the game (this one aside) until the number is raised. Set it when a "
-          "game is begun, to what was agreed; raise it only when whoever set it has said so.",
+          "game is begun, to what was agreed; raise it only when whoever set it has said so. This call is "
+          "bookkeeping: it is in the record but never counted against the budget.",
           calls=("integer", "the most calls the game may have in the record, in all (0 or less: no budget)", False),
           game=("string", "path of the game under the library (default: the loaded game)", False))
     def budget(self, calls: int | None = None, game: str = "") -> dict:
@@ -479,14 +571,7 @@ class Session:
         except (DiscError, OSError, ValueError) as e:
             raise HarnessError(f"it couldn't be identified: {e}") from None
 
-    @alias_of("find")
-    @tool("Whether a stretch of memory lies on the game's disc as it is: where in the disc's data its bytes are "
-          "found. Text or a font that is on the disc as it is in memory can be read for every place from the "
-          "disc, without playing to each. A CHD is unpacked to scratch for the search and removed after: a "
-          "minute or so for a CD.",
-          address=("string", "where the stretch starts, hex", True),
-          size=("integer", "how many bytes of it to look for (default 32, at most 256)", False))
-    def on_disc(self, address: str, size: int = 32) -> dict:
+    def _on_disc(self, address: str, size: int = 32) -> dict:
         from ..disc import DiscError, open_data_track
         machine = self._need()
         needle = machine.read(int(address, 16), max(8, min(int(size), 256)))
@@ -515,12 +600,6 @@ class Session:
         return {"bytes": len(needle), "found": [f"0x{at:X}" for at in found], "sectors": sectors,
                 "note": "offsets into the disc's data, 2048 bytes a sector"}
 
-    @alias_of("status")
-    @tool("The loaded core's options as it declares them: what each is, the values it takes (the first is the "
-          "core's own choice), and what was given at load. Options are given to `load`.")
-    def core_options(self) -> dict:
-        machine = self._need()
-        return {"options": machine.core_options()}
 
     @tool("The games of one platform's folder, or the platform folders when none is named.",
           platform=("string", "a folder of the library, e.g. psx or ngc", False))
@@ -543,9 +622,20 @@ class Session:
                              "core's own again (default 2; 0 to stand exactly on the state)", False),
           log=("string", "the lowest level of the core's own log kept in status(core)'s `log`: debug (the "
                          "default), info, warn or error; its warnings and errors are kept apart whatever this is",
-               False))
+               False),
+          disc=("integer", "for a game of several discs loaded from its playlist (.m3u): the disc to start on, 0 the "
+                           "first. Kept by repeats and waypoints, like options", False),
+          pace=("string", "fast (the default: frames run as fast as they come) or realtime: no faster than the "
+                          "core's own rate, as on a display, for a game that waits on something that takes real "
+                          "time. Kept by repeats and waypoints, like options. Realtime calls take that long: 60 "
+                          "frames a second", False),
+          discs=("array", "for a game of several discs with no playlist in the library: its other discs' paths "
+                          "under the library, in order after `game`. A playlist (.m3u) of them is written in "
+                          "scratch and loaded, so `disc` and the disc tool can change them. Kept by repeats and "
+                          "waypoints, like options", False))
     def load(self, game: str, core: str, platform: str, state: str = "", options: dict | None = None,
-             settle: int = 2, log: str = "") -> dict:
+             settle: int = 2, log: str = "", pace: str = "", disc: int | None = None,
+             discs: list | None = None) -> dict:
         if self.make_machine is None:
             raise HarnessError("this harness has no cores")
         game_path, core_path = self.roots.inside("games", game), self.roots.core(core)
@@ -555,6 +645,7 @@ class Session:
             raise HarnessError("the core loaded before can't be followed by another load in the same harness: "
                                "start the harness again (states and snaps in scratch are kept)")
         self._close_reader()
+        self._keep_saves()
         self.machine, self.snaps, self.pokes, self.first_snap = None, {}, 0, None
         platform = PLATFORM_ALIASES.get(platform, platform)         # ngc is the catalog's gc
         options = {**CORE_OPTIONS.get(Path(core).name, {}), **(options or {})}
@@ -563,14 +654,54 @@ class Session:
             if log not in LOG_LEVELS:
                 raise HarnessError(f"log is one of: {', '.join(LOG_LEVELS)}")
             options[LOG_OPTION] = log
-        self.machine = self.make_machine(core_path, self._unpacked(game_path), platform,
-                                         self.roots.system or self.roots.scratch / "system",
-                                         {str(k): str(v) for k, v in (options or {}).items()})
+        if disc is not None:
+            from ..replay.libretro import DISC_OPTION
+            if int(disc) < 0:
+                raise HarnessError("disc is 0 for the first, 1 for the second, …")
+            options[DISC_OPTION] = str(int(disc))
+        if pace:
+            from ..replay.libretro import PACE_OPTION, PACES
+            if pace not in PACES:
+                raise HarnessError(f"pace is one of: {', '.join(PACES)}")
+            options[PACE_OPTION] = pace
+        if discs:
+            options[DISCS_OPTION] = "\n".join(str(d) for d in discs)
+        listed = [d for d in str(options.get(DISCS_OPTION, "")).split("\n") if d]
+        if Path(core).name in NO_PLAYLIST and (listed or game_path.suffix.lower() == ".m3u"):
+            raise HarnessError(f"{Path(core).name} can't open a playlist, so it can't change discs: load one disc's "
+                               "file without `discs`")
+        play_path = self._playlist(game_path, listed) if listed else self._unpacked(game_path)
+        system_dir = self.roots.system or self.roots.scratch / "system"
+        system_dir, linked, absent = self._with_bios(Path(core).name, system_dir, options)
+        missing = [f for f in CORE_SYSTEM.get(Path(core).name, ()) if not (system_dir / f).is_dir()]
+        if Path(core).name in CORE_BIOS:
+            folder, option = CORE_BIOS[Path(core).name]
+            named = str(options.get(option, ""))
+            bios = system_dir / folder / named if named else None
+            if not named:
+                raise HarnessError(f"{Path(core).name} needs its BIOS named by the option {option} (a file in "
+                                   f"system/{folder}/)")
+            if not bios.is_file() or bios.stat().st_size == 0:
+                raise HarnessError(f"system/{folder}/{named} is {'empty' if bios.is_file() else 'not there'}: the "
+                                   "BIOS isn't in place (an empty file is the place a real one is mounted over, "
+                                   "read-only); the core would crash without it")
+        self.machine = self.make_machine(core_path, play_path, platform, system_dir,
+                                         {str(k): str(v) for k, v in (options or {}).items() if k != DISCS_OPTION})
+        self.saves_at = self._saves_place(core, game)
+        restored = self._restore_saves()
         booted = self._boot(platform)
+        warned = {"missing": [f"system/{f}: not there (tools/scripts/get-core.sh installs it); a game may stop "
+                              "at boot without it" for f in missing]} if missing else {}
+        if linked:
+            warned["bios"] = linked
+        if restored:
+            warned["saves"] = restored                  # bytes of save RAM and clock put back (a clock set: rtc)
+        if absent:
+            warned["no_bios"] = absent
         self.game, self.loaded = game, (game, core, platform, dict(options or {}))
         self.route = {"base": "power-on", "moves": []}
         self.core_hash = hashlib.sha256(core_path.read_bytes()).hexdigest()
-        self.once = bool(getattr(self.machine, "once", False))
+        self.once = bool(getattr(self.machine, "once", False)) or Path(core).name in ONCE_CORES
         if state:
             # A core takes a state only once it has run: a few frames from power-on first, then the state,
             # then a frame or two so that the picture and the memory read are the state's.
@@ -579,8 +710,8 @@ class Session:
             settle = max(0, min(int(settle), 600))
             if settle:
                 self.machine.run(settle, set(), (0.0, 0.0))
-            return {**self.status(), "state": state, **({"booted": booted} if booted else {})}
-        return {**self.status(), **({"booted": booted} if booted else {})}
+            return {**self.status(), "state": state, **({"booted": booted} if booted else {}), **warned}
+        return {**self.status(), **({"booted": booted} if booted else {}), **warned}
 
     def _boot(self, platform: str) -> str | None:
         """For a core in BOOT: runs it a frame at a time until the game has started, and counts frames from there.
@@ -607,6 +738,58 @@ class Session:
                                    f"the core's log, nothing at {sign['address']:#x}): see `status` with `core`")
             self.machine.run(1, set(), (0.0, 0.0))
             time.sleep(BOOT_PAUSE)
+
+    def _with_bios(self, core: str, system_dir: Path, options: dict) -> tuple[Path, list, list]:
+        """The system folder to give the core: the one given, or, where it lacks a BIOS the core wants (or has
+        only the empty file a real one used to be mounted over) and the library's BIOS folder has it, a folder in
+        scratch of links to the given one's entries with the BIOS linked in. Also gives what was linked, and
+        what the core wants that neither has."""
+        wanted = BIOS_FILES.get(core, [])
+        need = [(rel, src, option) for rel, src, option in wanted
+                if not ((system_dir / rel).is_file() and (system_dir / rel).stat().st_size > 0)]
+        found = [(rel, self.roots.bios / src, option) for rel, src, option in need
+                 if self.roots.bios is not None and (self.roots.bios / src).is_file()
+                 and (self.roots.bios / src).stat().st_size > 0]
+        absent = [f"system/{rel} (or {src} in the library's BIOS folder)" for rel, src, _ in need
+                  if rel not in {r for r, _, _ in found}]
+        for rel, _, option in found:
+            if option and not options.get(option):
+                options[option] = Path(rel).name
+        if not found:
+            return system_dir, [], absent
+        overlay = self.roots.scratch / "work" / "system"
+        if overlay.is_symlink() or overlay.is_file():
+            overlay.unlink()
+        if overlay.exists():
+            shutil.rmtree(overlay)
+        links = {Path(rel): source for rel, source, _ in found}
+
+        def mirror(real: Path, here: Path, rel: Path) -> None:
+            here.mkdir(parents=True, exist_ok=True)
+            inside = {p.parts[len(rel.parts)] for p in links if p.parts[:len(rel.parts)] == rel.parts}
+            for entry in (real.iterdir() if real.is_dir() else ()):
+                if entry.name not in inside:
+                    (here / entry.name).symlink_to(entry.resolve())
+            for name in inside:
+                if rel / name in links:
+                    (here / name).symlink_to(links[rel / name])
+                else:
+                    mirror(real / name, here / name, rel / name)
+
+        mirror(system_dir, overlay, Path())
+        return overlay, [f"system/{rel}: linked from the library's {source.name}" for rel, source, _ in found], absent
+
+    def _playlist(self, first: Path, others: list) -> Path:
+        """A playlist (.m3u) in scratch of a game's discs, `first` and then `others` (paths under the library), for
+        a game whose library folder has none: the library is read-only, scratch is the harness's own."""
+        paths = [first] + [self.roots.inside("games", d) for d in others]
+        missing = [str(d) for d, path in zip(others, paths[1:]) if not path.is_file()]
+        if missing:
+            raise HarnessError(f"no such disc: {', '.join(missing)}")
+        out = self.roots.scratch / "work" / "playlists" / f"{first.stem}.m3u"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("".join(f"{path.resolve()}\n" for path in paths), encoding="utf-8")
+        return out
 
     def _unpacked(self, game_path: Path) -> Path:
         """A game kept as a .zip of one file, unpacked into scratch: not every core opens a zip, and one that
@@ -637,31 +820,6 @@ class Session:
         return {"frames": machine.frames, **({"ran": ran, "stopped": why} if why else {}),
                 **({"events": events} if self.reader is not None else {})}
 
-    @alias_of("steps")
-    @tool("Runs until something happens, or for `limit` frames: a place in memory changes (or holds `equals`), "
-          "the loaded script emits something, or the picture has stood still. Says how far it ran and why it "
-          "stopped: changed, equals, event, still, limit, or time (the call's own time was up: call again).",
-          limit=("integer", "at most this many frames", True),
-          address=("string", "a place in memory to watch, hex", False),
-          size=("integer", "its bytes: 1, 2 or 4 (default 1), read in the console's byte order", False),
-          equals=("string", "stop when it holds this value (0x… or decimal); without it, when it changes", False),
-          event=("string", "stop when the script emits: text, dialogue, choice, or any", False),
-          still=("integer", "stop when the picture hasn't changed for this many frames", False),
-          buttons=("array", "buttons held meanwhile", False),
-          stick=("array", "the left stick meanwhile, [x, y]", False))
-    def run_until(self, limit: int, address: str = "", size: int = 1, equals: str = "", event: str = "",
-                  still: int = 0, buttons: list | None = None, stick: list | None = None) -> dict:
-        machine = self._need()
-        if not 0 < int(limit) <= MAX_FRAMES:
-            raise HarnessError(f"1 to {MAX_FRAMES} frames")
-        held, where, events = self._buttons(buttons), self._stick(stick), []
-        watch = self._watch(events, address, int(size), str(equals), event, int(still))
-        ran, why = self._advance(int(limit), held, where, events, watch)
-        out = {"frames": machine.frames, "ran": ran, "stopped": why or "limit"}
-        if address:
-            value = self._cell(int(address, 16), int(size))
-            out["value"] = None if value is None else hex(value)
-        return {**out, **({"events": events} if self.reader is not None else {})}
 
     @tool("Presses a pattern of buttons over and over while a place in memory says the game is in some mode (a "
           "fight, a menu), to get through it: stops when the mode ends, when a watched place changes (the text's "
@@ -864,22 +1022,37 @@ class Session:
                 due.pop(0)
                 name = self.snap(f"{prefix}-said-{len(taken):02d}")["snap"]
                 taken.append({"snap": name, "frame": machine.frames})
-                if said_shot and len(shots) < MAX_SHOTS and machine.picture() is not None:
-                    shots.append((f"s{len(taken) - 1}", self._picture()))
+                if said_shot and machine.picture() is not None:
+                    self._keep_shot(shots, (f"s{len(taken) - 1}", self._picture()))
         self.each_frame = on_frame
         return taken
+
+    _shots_dropped = 0
+
+    def _keep_shot(self, shots: list, shot: tuple) -> None:
+        """A picture for the sheet. Past MAX_SHOTS the newest takes the last place, so the sheet always ends on
+        the picture where the call stopped (the look at an unseen screen); the ones between are left out."""
+        if len(shots) < MAX_SHOTS:
+            shots.append(shot)
+        else:
+            shots[-1] = shot
+            self._shots_dropped += 1
 
     @tool("Several moves in one call: each step holds buttons for a few frames, then waits (a number of frames, "
           "or until something happens: a place in memory changes, the script says something, the picture "
           "stands still), and may snap or take a picture. With pictures, they come "
-          "back as one sheet, numbered by step. Stops where the call's time is up and says at which step.",
+          "back as one sheet, numbered by step. Stops where the call's time is up and says at which step, and "
+          "where a wait for the script to say something runs out (stopped: quiet), unless that wait says "
+          "on_limit: continue.",
           steps=("array", "steps, each an object: buttons (array), stick ([x, y]), hold (frames held, default 4), "
                           "wait (frames after, default 0), until (object: address, size, equals, event or "
-                          "still, with limit), times (repeat it, default 1), snap (true, or a name), shot (true), "
+                          "still, with limit; with event, on_limit: stop, the default, or continue), times (repeat it, default 1), snap (true, or a name), shot (true), "
                           "every (with wait and snap: a snap each so many frames of the wait, to catch what "
                           "is there only while something happens), state (a saved state loaded before the step: "
                           "segments of a run, each from its own state, in one call; the script starts over as "
-                          "after any load)", True),
+                          "after any load), reset (true: the console's reset button pressed before the step, "
+                          "save RAM and a cartridge's clock kept, for a game that asks to be switched off and on; "
+                          "kept in the way, so waypoints press it again)", True),
           on=("object", "what to do when the script says something: a kind of event (text, dialogue, choice, "
                         "any) and the steps to do right after the step it came in, e.g. {\"choice\": [{\"buttons\": "
                         "[\"down\"]}, {\"buttons\": [\"a\"], \"wait\": 30}]}. A step with times and "
@@ -902,6 +1075,8 @@ class Session:
     def steps(self, steps: list, prefix: str = "step", columns: int = 4, scale: float = 1.0,
               on: dict | None = None, said: dict | None = None, fight: dict | None = None):
         machine, prefix = self._need(), self._name(prefix)
+        self._shots_dropped = 0
+        self._keep_recipe(steps, said, on)
         if said is not None:
             if self.reader is None:
                 raise HarnessError("no script is loaded to say anything: call script_try first")
@@ -909,7 +1084,7 @@ class Session:
                 raise HarnessError("said is an object: after (frames, 0 or more), shot, and before")
         if not isinstance(steps, list) or not steps or not all(isinstance(s, dict) for s in steps):
             raise HarnessError("steps is a list of objects")
-        known = {"buttons", "stick", "hold", "wait", "until", "times", "snap", "shot", "every", "until_event",
+        known = {"buttons", "stick", "reset", "hold", "wait", "until", "times", "snap", "shot", "every", "until_event",
                  "until_quiet", "state"}
         kinds = ("text", "any", *STORY)
         on = dict(on or {})
@@ -948,6 +1123,9 @@ class Session:
                     raise HarnessError(f"no such state: {name}")
             if "until" in step and not (isinstance(step["until"], dict) and "limit" in step["until"]):
                 raise HarnessError("until is an object with a limit, as run_until takes")
+            if "until" in step and step["until"].get("on_limit", "stop") not in ("stop", "continue"):
+                raise HarnessError("until's on_limit is stop (the default: a wait for a saying that runs out ends "
+                                   "the call) or continue")
         for step in steps:
             plan += [step] * max(1, min(int(step.get("times", 1)), MAX_STEPS))
         if len(plan) > MAX_STEPS:
@@ -992,6 +1170,13 @@ class Session:
                     skipping = None
                 if "state" in step:
                     self.state_load(str(step["state"]))         # the reader starts over, as after any load
+                if step.get("reset"):
+                    # The console's reset button: the game starts again, what a battery keeps (save RAM, a
+                    # cartridge's clock) stays. Kept in the way, so a waypoint presses it again here.
+                    if not hasattr(machine, "reset"):
+                        raise HarnessError("this core gave no reset")
+                    machine.reset()
+                    self.route["moves"].append({"reset": True})
                 held, where, before = self._buttons(step.get("buttons")), self._stick(step.get("stick")), len(events)
                 row, why = {"step": number, **({"on": answer} if answer else {}),
                             **({"state": str(step["state"])} if "state" in step else {})}, None
@@ -1002,8 +1187,15 @@ class Session:
                 if not why and "until" in step:
                     until = dict(step["until"])
                     limit = max(1, min(int(until.pop("limit")), MAX_FRAMES))
+                    # A wait for the script to say something that runs out stops the call: the game has gone
+                    # somewhere the script doesn't read (a menu, a save prompt), and presses after it would go
+                    # there blind. "on_limit": "continue" keeps on with the steps instead.
+                    quiet_stop = "event" in until and until.pop("on_limit", "stop") == "stop"
+                    until.pop("on_limit", None)
                     try:
-                        watch = self._watch(events, **until)
+                        # A saying that came while the step's buttons were held is the step's own (a game may
+                        # turn its page within the press): it counts as much as one in the wait.
+                        watch = self._watch(events, since=before, **until)
                     except TypeError:
                         raise HarnessError("until takes: limit, address, size, equals, event, still") from None
                     _, why = self._advance(limit, set(), (0.0, 0.0), events, watch)
@@ -1012,7 +1204,9 @@ class Session:
                         # step presses (a press clears a page, and the snap would hold none).
                         _, late = self._advance(int(said.get("after", 2)), set(), (0.0, 0.0), events)
                         why = late or why
-                    row["stopped"], why = why or "limit", why if why == "time" else None
+                    if not why and quiet_stop:
+                        why = "quiet"
+                    row["stopped"], why = why or "limit", why if why in ("time", "quiet") else None
                 elif not why and "every" in step:
                     # A snap each few frames of the wait: for what memory holds only while a line types or a
                     # window opens, which a snap after the wait never sees.
@@ -1041,11 +1235,20 @@ class Session:
                     done.append({**row, "stopped": "time"})
                     left = len(queue) + 1               # this step and those after it
                     break
+                if why == "quiet":
+                    # Nothing said in the wait: the step's picture is taken (to see where the game has gone), and
+                    # no step after it is played.
+                    row["stopped"] = "limit"
+                    if step.get("shot") and machine.picture() is not None:
+                        self._keep_shot(shots, (str(number), self._picture()))
+                    done.append(row)
+                    left = len(queue)                   # the steps after this one
+                    break
                 if step.get("snap") and "every" not in step:
                     name = step["snap"] if isinstance(step["snap"], str) else label
                     row["snap"] = self.snap(name)["snap"]
-                if step.get("shot") and len(shots) < MAX_SHOTS and machine.picture() is not None:
-                    shots.append((str(number), self._picture()))
+                if step.get("shot") and machine.picture() is not None:
+                    self._keep_shot(shots, (str(number), self._picture()))
                 done.append(row)
                 if not answer:
                     if "until_event" in step and came(step["until_event"], before):
@@ -1061,10 +1264,12 @@ class Session:
                         queue[:0] = [{**x, "_answer": kind} for x in on[kind]]
         finally:
             self.each_frame = before_hook
-        out = {"frames": machine.frames, "steps": done, **({"stopped": "time", "left": left} if why == "time" else {}),
+        out = {"frames": machine.frames, "steps": done,
+               **({"stopped": why, "left": left} if why in ("time", "quiet") else {}),
                **({"fights": fights} if fight else {}),
                **({"said": taken_said} if said is not None else {}),
-               **({"events": events} if self.reader is not None else {})}
+               **({"events": events} if self.reader is not None else {}),
+               **({"pictures_left_out": self._shots_dropped} if self._shots_dropped else {})}
         return ("both", out, self._png(self._sheet(shots, columns, scale))) if shots else out
 
     @tool("The picture on screen now, as a PNG.", scale=("number", "enlarge or shrink it, e.g. 0.5", False))
@@ -1199,9 +1404,9 @@ class Session:
         if where:
             if where != "disc" or not address:
                 raise HarnessError("where is disc, with an address")
-            return self.on_disc(address, size)
+            return self._on_disc(address, size)
         if not text and not hex:
-            return self.text_runs(least, snaps)
+            return self._text_runs(least, snaps)
         try:
             needles = {"hex": bytes.fromhex(hex)} if hex else {}
             if text:
@@ -1241,13 +1446,7 @@ class Session:
                                  "`advancing` for the pointer."}
         return {"found": out[""]} if not snaps else {"found": out}
 
-    @alias_of("find")
-    @tool("The stretches of memory that read as Japanese, longest first, with where each is and in which "
-          "encoding: what to hold against the screen when you have no line to look for yet. Only standard "
-          "encodings; a game with codes of its own shows nothing here (see find_relative).",
-          least=("integer", "the fewest Japanese characters a stretch must have (default 8)", False),
-          snaps=("array", "look in these snaps instead of live memory", False))
-    def text_runs(self, least: int = 8, snaps: list | None = None) -> dict:
+    def _text_runs(self, least: int = 8, snaps: list | None = None) -> dict:
         out = {}
         for name, base, ram in self._each_memory(snaps):
             out[name] = [{"address": f"0x{base + at:08X}", "encoding": kind, "text": text[:120]}
@@ -1282,7 +1481,7 @@ class Session:
                       stride: int = 1, gap: int = 1, big_endian: bool | None = None, apart: list | None = None,
                       snap: str = "", window: int = 0x10000, spaces: bool = False, codes: dict | None = None) -> dict:
         if codes is not None:
-            return self.code_rule(codes)
+            return self._code_rule(codes)
         if apart:
             _, base, ram = self._memories([snap] if snap else None)[0]
             if big_endian is None:
@@ -1601,11 +1800,7 @@ class Session:
             draw.text((x + 2, y), label[:width // 6], fill=(255, 255, 0))
         return sheet
 
-    @alias_of("changed")
-    @tool("How this moment's memory differs from a snap's: one of this session, or one written to scratch by "
-          "another. Says whether two harnesses that did the same thing ended up the same.",
-          snap=("string", "the snap's name", True))
-    def differs(self, snap: str) -> dict:
+    def _differs(self, snap: str) -> dict:
         import numpy as np
         from ..run import _load
         path = self.roots.inside("scratch", f"snaps/{self._name(snap)}.ram.gz")
@@ -1640,7 +1835,7 @@ class Session:
                 unit: int = 1, snaps: list | None = None, pattern: str = "", within: list | None = None,
                 against: str = "") -> dict:
         if against:
-            return self.differs(against)
+            return self._differs(against)
         import numpy as np
         if unit not in (1, 2, 4):
             raise HarnessError("unit is 1, 2 or 4")
@@ -1812,62 +2007,6 @@ class Session:
                           "address): narrow it with `values` (\"flag\", or each group's value) or `within`")
         return out
 
-    @tool("Where a page of text is written whole into memory: the buffer a game decompresses or unpacks each page "
-          "into before its window shows it, for a game whose script lies packed in the cartridge or on the disc. "
-          "Snap a few pages (three or more, two snaps or more while each stands, and if you can one just before "
-          "each opens): it gives the stretches the pages' bytes differ in, those that held still while each page "
-          "stood first, ranked against the size a page takes (`size`, or estimated: one far longer, graphics or a "
-          "whole unpacked block, goes down), and one that moves while a page stands (a tile copy, text scrolled "
-          "through) ranked down; "
-          "one that never stands is left out), and a buffer kept twice as two stretches that alternate. With "
-          "each, when each page's bytes were first there, and whether pages shown twice hold the same. Bytes "
-          "only: read them with find_relative or a table after.",
-          pages=("array", "for each page shown, the snaps taken while it stood: [[\"p1-a\", \"p1-b\"], ...], two "
-                          "pages or more", True),
-          before=("array", "for each page, a snap taken just before it opened (or null)", False),
-          repeats=("array", "pairs of page indices (from 0) that show the same page: [[0, 3]]", False),
-          least=("integer", "the shortest stretch kept, in bytes (default 16)", False),
-          within=("array", "only stretches from one address to another, hex", False),
-          size=("integer", "the bytes a page is expected to take: the most characters a page shows times the bytes "
-                           "a character takes (2 for 16-bit codes). Stretches are ranked against it; without it, "
-                           "against the middle length of those that stood (estimated), which the answer says", False),
-          cap=("integer", "with no size: stretches longer than this (default 4096) count as graphics or whole "
-                          "unpacked blocks, left out of the estimate", False))
-    def page_buffer(self, pages: list, before: list | None = None, repeats: list | None = None, least: int = 16,
-                    within: list | None = None, size: int = 0, cap: int = 4096) -> dict:
-        if not isinstance(pages, list) or len(pages) < 2 or not all(isinstance(p, list) and p for p in pages):
-            raise HarnessError("pages is a list of pages, each a list of snaps taken while it stood: two pages or more")
-        if before is not None and (not isinstance(before, list) or len(before) > len(pages)):
-            raise HarnessError("before has a snap (or null) for each page, no more")
-        pairs = []
-        for pair in repeats or ():
-            if not (isinstance(pair, list) and len(pair) == 2 and all(isinstance(k, int) and 0 <= k < len(pages)
-                                                                      for k in pair)):
-                raise HarnessError("repeats is pairs of page indices, from 0: [[0, 3]]")
-            pairs.append(tuple(pair))
-        if within is not None and (len(within) != 2 or int(str(within[0]), 16) > int(str(within[1]), 16)):
-            raise HarnessError("within is two addresses, the lower first")
-        memories, bases = {}, set()
-        for name in {n for page in pages for n in page} | {n for n in (before or ()) if n}:
-            _, base, memories[name] = self._memories([name])[0]
-            bases.add(base)
-        if len(bases) != 1 or len({len(m) for m in memories.values()}) != 1:
-            raise HarnessError("these snaps aren't all of the same memory")
-        base = bases.pop()
-        found, expected = search.page_buffers([[memories[n] for n in page] for page in pages],
-                                              [memories[n] if n else None for n in before] if before else None,
-                                              pairs, least=max(1, int(least)), most=10 ** 6, size=max(0, int(size)),
-                                              cap=max(16, int(cap)))
-        if within is not None:
-            low, high = (int(str(v), 16) for v in within)
-            found = [f for f in found if low <= base + f["offset"] < high]
-        rows = []
-        for f in found[:20]:
-            row = {"address": f"0x{base + f.pop('offset'):08X}", **f}
-            if "alternates_with" in row:
-                row["alternates_with"] = f"0x{base + row['alternates_with']:08X}"
-            rows.append(row)
-        return {"count": len(found), "expected": expected, "stretches": rows}
 
     @tool("Reads a name off a naming screen. Snap the empty name, enter a character, snap, enter another, "
           "snap, and so on: this finds the places that took a value one after the other, which are the name, "
@@ -1908,14 +2047,7 @@ class Session:
                 found.append(row)
         return {"count": len(found), "names": found}
 
-    @alias_of("find_relative")
-    @tool("What arithmetic ties the game's codes to their characters: give some characters with their codes "
-          "(from a line found in memory, or a name entered) and each kind (hiragana, katakana, letters, kanji, "
-          "signs) is tried against JIS, Shift-JIS, EUC-JP, Unicode, ASCII and the fifty sounds, counting up or "
-          "down, and against the same with a code's top bits left out. Says the rule for each kind, or that "
-          "the codes only keep JIS order (a font's own numbering, to be read off its glyphs).",
-          codes=("object", "characters to their codes, hex: {\"し\": \"7FE9\", \"レ\": \"7EB4\", \"反\": \"6B96\"}", True))
-    def code_rule(self, codes: dict) -> dict:
+    def _code_rule(self, codes: dict) -> dict:
         try:
             pairs = {str(ch): int(str(code), 16) for ch, code in codes.items()}
         except ValueError:
@@ -1957,24 +2089,14 @@ class Session:
     def vram(self, form: str, x: int = 0, y: int = 0, w: int = 0, h: int = 0, bits: int = 16, scale: float = 1.0,
              offset: str = ""):
         if form == "picture":
-            return self.vram_picture(x, y, int(w or 1024), int(h or 512), bits, scale)
+            return self._vram_picture(x, y, int(w or 1024), int(h or 512), bits, scale)
         if form == "tilemap":
             if not offset:
                 raise HarnessError("a tilemap's offset, hex")
-            return self.vram_tilemap(offset, x, y, int(w or 32), int(h or 28))
+            return self._vram_tilemap(offset, x, y, int(w or 32), int(h or 28))
         raise HarnessError("form is picture or tilemap")
 
-    @alias_of("vram")
-    @tool("A rectangle of video memory as a picture (PlayStation: 1024 by 512 words): the frames, and the "
-          "textures the game draws from, a glyph cache among them. As colours, or as a texture of 4 or 8 bits "
-          "a pixel shown in greys. On a Super Famicom: all of video memory as tiles, 64 across, at 2 bits a "
-          "pixel (the text layer's) or 4; x, y, w and h are then in tiles. A fixed font shows there in order, "
-          "and so does a message the game draws as a picture; tile n is at column n % 64, row n // 64.",
-          x=("integer", "left edge, in words (default 0)", False), y=("integer", "top (default 0)", False),
-          w=("integer", "width in words (default all)", False), h=("integer", "height (default all)", False),
-          bits=("integer", "16 for colours (default), or 4 or 8: a texture's pixels", False),
-          scale=("number", "enlarge or shrink it", False))
-    def vram_picture(self, x: int = 0, y: int = 0, w: int = 1024, h: int = 512, bits: int = 16, scale: float = 1.0):
+    def _vram_picture(self, x: int = 0, y: int = 0, w: int = 1024, h: int = 512, bits: int = 16, scale: float = 1.0):
         import numpy as np
         from PIL import Image
         if self._need().platform == "sfc":
@@ -2005,13 +2127,7 @@ class Session:
             image = Image.fromarray((pixels * (255 // top)).astype(np.uint8))
         return ("image", self._png(image, scale))
 
-    @alias_of("vram")
-    @tool("A tilemap out of Super Famicom video memory, as numbers: which tile stands in each cell, a row a "
-          "line. A window of text kept as tiles shows as a run of numbers that change with the text.",
-          offset=("string", "where the map starts in video memory, hex bytes (maps start at multiples of 0x800)", True),
-          x=("integer", "first column (default 0)", False), y=("integer", "first row (default 0)", False),
-          w=("integer", "columns (default 32)", False), h=("integer", "rows (default 28)", False))
-    def vram_tilemap(self, offset: str, x: int = 0, y: int = 0, w: int = 32, h: int = 28) -> dict:
+    def _vram_tilemap(self, offset: str, x: int = 0, y: int = 0, w: int = 32, h: int = 28) -> dict:
         data = self._need().regions().get("vram")
         if self.machine.platform != "sfc" or data is None:
             raise HarnessError("a Super Famicom's video memory only")
@@ -2024,111 +2140,7 @@ class Session:
             rows.append(" ".join(f"{c & 0x3FF:03X}" for c in cells))
         return {"offset": hex(at), "tiles": rows, "note": "a cell's low 10 bits; the rest are its palette and flips"}
 
-    @tool("Pairs codes with the pictures the game draws for them, while you play: for a font that isn't in "
-          "memory whole. Each frame it looks at where the game keeps the code of the character it draws (or at a "
-          "queue of codes still to draw, whose first leaves as it is drawn) and at the buffer the glyph's "
-          "picture is in, and keeps the picture of each code the first time. Give steps to play, as `steps` "
-          "takes them. Writes a sheet of the glyphs under their codes to scratch (work/<name>.png, and the "
-          "rows as hex in work/<name>.json, added to from call to call) and gives the sheet back.",
-          picture=("string", "where the glyph being drawn is, hex", True),
-          rows=("integer", "its rows", True), row_bytes=("integer", "bytes a row, the high bit first (default 2)", False),
-          steps=("array", "what to play meanwhile, as `steps` takes it", True),
-          queue=("string", "the front of a queue of codes still to draw, hex: a code is paired when the queue "
-                           "has moved up by exactly one", False),
-          code=("string", "or the place of the code being drawn, hex: paired when it takes a new value", False),
-          size=("integer", "bytes of a code: 1 or 2 (default 2)", False),
-          least=("string", "codes below this aren't characters, hex (default 1)", False),
-          below=("string", "nor codes from this on, hex (default 1000)", False),
-          name=("string", "the sheet's name in scratch (default glyphs)", False),
-          prefix=("string", "names the snaps the steps take, as `steps` does (default step)", False))
-    def glyph_pairs(self, picture: str, rows: int, steps: list, row_bytes: int = 2, queue: str = "", code: str = "",
-                    size: int = 2, least: str = "1", below: str = "1000", name: str = "glyphs", prefix: str = "step"):
-        import numpy as np
-        from .. import glyphs as sheets
-        machine = self._need()
-        if bool(queue) == bool(code) or size not in (1, 2) or not 1 <= int(rows) <= 32 or not 1 <= int(row_bytes) <= 4:
-            raise HarnessError("give queue or code; size is 1 or 2; rows up to 32 of up to 4 bytes")
-        at, low, high = int(queue or code, 16), int(least, 16), int(below, 16)
-        where, rows, row_bytes, look = int(picture, 16), int(rows), int(row_bytes), 16
-        order = "big" if machine.platform in BIG_ENDIAN else "little"
-        path = self.roots.inside("scratch", f"work/{self._name(name)}.json")
-        kept = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-        state = {"before": None, "new": 0, "drawn": 0}
 
-        def cells(count):
-            data = self._read(at, size * count)
-            return [int.from_bytes(data[i:i + size], order) for i in range(0, len(data) - size + 1, size)]
-
-        def frame():
-            now = cells(look + 1 if queue else 1)
-            before, state["before"] = state["before"], now
-            if before is None or len(now) != len(before):
-                return
-            if queue:
-                if now[:look] != before[1:look + 1] or now == before:
-                    return
-                value = before[0]
-            else:
-                if now[0] == before[0]:
-                    return
-                value = now[0]
-            if not low <= value < high:
-                return
-            state["drawn"] += 1
-            key = f"{value:0{2 * size}X}"
-            if key not in kept:
-                kept[key] = self._read(where, rows * row_bytes).hex()
-                state["new"] += 1
-        self.each_frame = frame
-        try:
-            played = self.steps(steps, prefix=prefix)
-        finally:
-            self.each_frame = None
-        if isinstance(played, tuple):
-            played = played[1]
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(kept), encoding="utf-8")
-        codes = sorted(kept)
-        pictures = []
-        for key in codes:
-            data = bytes.fromhex(kept[key])
-            bits = np.unpackbits(np.frombuffer(data, dtype=np.uint8)).reshape(rows, row_bytes * 8)
-            pictures.append(bits.astype(np.uint8))
-        columns = 16
-        image = sheets.sheet(pictures, codes, columns=columns, scale=4) if pictures else None
-        out = {"frames": machine.frames, "drawn": state["drawn"], "new": state["new"], "codes": len(kept),
-               "sheet": f"work/{self._name(name)}.png", "across": columns,
-               "in_order": [" ".join(codes[i:i + columns]) for i in range(0, len(codes), columns)],
-               **({"stopped": played["stopped"]} if played.get("stopped") else {})}
-        said = [e for e in played.get("events", []) if e.get("kind") == "text"]
-        if said:                                # what the loaded script read meanwhile
-            out["said"] = [{"frame": e["frame"], "text": e.get("text"),
-                            **({"speaker": e["speaker"]} if e.get("speaker") else {})} for e in said]
-        if image is None:
-            return out
-        image.save(path.with_suffix(".png"))
-        return ("both", out, self._png(image))
-
-    @tool("Looks in main memory for a picture cut out of video memory: a glyph the game has drawn into a "
-          "texture, to find the font it came from. Give the rectangle of one character (a few rows of it are "
-          "enough) and how many bits a pixel the texture has. Memory is tried at 1, 2, 4 and 8 bits a pixel, "
-          "either end of a byte first, rows any number of bytes apart. Says where, and how the font is packed.",
-          x=("integer", "left edge in video memory, in words", True), y=("integer", "top", True),
-          w=("integer", "width in words", True), h=("integer", "height", True),
-          bits=("integer", "the texture's bits a pixel: 4 (default) or 8", False),
-          skip=("integer", "pixels to leave off the left (a character starts inside a word)", False),
-          width=("integer", "pixels across to take (default: the rest)", False))
-    def find_picture(self, x: int, y: int, w: int, h: int, bits: int = 4, skip: int = 0, width: int = 0) -> dict:
-        pixels = self._texels(self._vram(x, y, w, h), int(bits))[:, max(0, int(skip)):]
-        if int(width) > 0:
-            pixels = pixels[:, :int(width)]
-        base, ram = self._need().ram()
-        try:
-            found = search.picture_places(ram, pixels)
-        except search.SearchError as e:
-            raise HarnessError(str(e)) from None
-        return {"pixels": [int(pixels.shape[1]), int(pixels.shape[0])], "values": sorted(int(v) for v in set(pixels.ravel())),
-                "found": [{**f, "at": f"0x{base + f['at']:08X}"} for f in found]}
 
     def _cursor_cells(self, x_address: str, y_address: str, size: int):
         if x_address and y_address:
@@ -2137,14 +2149,7 @@ class Session:
             raise HarnessError("where the cursor is kept isn't known yet: call cursor_find, or give x_address and y_address")
         return self.cursor_at
 
-    @alias_of("place_find")
-    @tool("Finds where the game keeps a cursor it moves with the pad: moves it right, left, down and up a few "
-          "frames each and looks for a place that follows the sideways moves only, and one that follows the "
-          "others only. The cursor ends where it began, give or take. The places are remembered for cursor_to.",
-          frames=("integer", "frames each way (default 6)", False),
-          stick=("boolean", "move with the left stick instead of the pad's arrows", False),
-          size=("integer", "bytes of each number, when you know: 1, 2 or 4 (default: 2, then 4, then 1 is tried)", False))
-    def cursor_find(self, frames: int = 6, stick: bool = False, size: int = 0) -> dict:
+    def _cursor_find(self, frames: int = 6, stick: bool = False, size: int = 0) -> dict:
         import numpy as np
         machine = self._need()
         frames, events = max(2, min(int(frames), 60)), []
@@ -2291,6 +2296,87 @@ class Session:
             machine.frames, self.route, self.reader = frames, json.loads(way), reader
         return {"tried": len(rows), "rows": rows, "frames": machine.frames}
 
+    @tool("Which ways lead out of here: from where the game is, each way is pushed in turn for up to `frames` "
+          "frames, from this same moment each time and off the record, and a way that changes the place is kept as "
+          "a state <prefix>-<way> (the moves to it on its route). The place has changed when `room` (an address) "
+          "changes, or the picture fades to black or white, or it cuts (most of it changes at once). Gives each "
+          "way's outcome and a sheet of where each push ended; the game is left where it was.",
+          ways=("array", "the ways to try: up, down, left, right, up-left, up-right, down-left, down-right "
+                         "(default the four straight ones)", False),
+          stick=("boolean", "push the left stick instead of the d-pad", False),
+          frames=("integer", "frames to push each way at most (default 240)", False),
+          room=("string", "an address, hex, whose value names the place (the most certain sign)", False),
+          room_size=("integer", "its bytes: 1, 2 or 4 (default 1)", False),
+          settle=("integer", "frames run after a change before the state is kept (default 60)", False),
+          prefix=("string", "names the states <prefix>-<way> (default exit)", False))
+    def exits(self, ways: list | None = None, stick: bool = False, frames: int = 240, room: str = "",
+              room_size: int = 1, settle: int = 60, prefix: str = "exit") -> tuple:
+        import numpy as np
+        machine = self._need()
+        dirs = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0), "up-left": (-1, -1),
+                "up-right": (1, -1), "down-left": (-1, 1), "down-right": (1, 1)}
+        ways = list(ways or ["up", "down", "left", "right"])
+        if not ways or any(w not in dirs for w in ways):
+            raise HarnessError(f"ways are: {', '.join(dirs)}")
+        frames, settle = max(1, min(int(frames), 3600)), max(0, min(int(settle), 600))
+        self._name(f"{prefix}-up-left")
+        at = int(room, 16) if room else None
+
+        def place():
+            return self._cell(at, int(room_size)) if at is not None else None
+
+        def light(image):
+            return float(np.asarray(image, dtype=np.float32).mean())
+
+        start, start_frames, start_route = machine.save_state(), machine.frames, json.dumps(self.route)
+        reader, self.reader = self.reader, None
+        rows, shots = [], []
+        try:
+            for way in ways:
+                machine.load_state(start)
+                machine.frames, self.route = start_frames, json.loads(start_route)
+                dx, dy = dirs[way]
+                held = set() if stick else {name for name, d in (("left", -dx), ("right", dx), ("up", -dy),
+                                                                 ("down", dy)) if d > 0}
+                where = (float(dx), float(dy)) if stick else (0.0, 0.0)
+                first, before = place(), machine.picture()
+                bright = light(before)
+                why, pushed = None, 0
+                while pushed < frames and why is None:
+                    step = min(4, frames - pushed)
+                    ran, late = self._advance(step, held, where, [])
+                    pushed += ran
+                    if late:
+                        why = "time"
+                        break
+                    now = machine.picture()
+                    if at is not None and place() != first:
+                        why = "room"
+                    elif bright > 24 and light(now) < 8:
+                        why = "fade"
+                    elif bright < 232 and light(now) > 248:
+                        why = "fade"
+                    elif now.shape == before.shape and np.mean(np.abs(now.astype(np.int16) - before.astype(
+                            np.int16)).max(axis=2) > 64) > 0.85:
+                        why = "cut"
+                    before = now
+                row = {"way": way, "changed": why not in (None, "time"), "frames": pushed}
+                if why == "time":
+                    row["stopped"] = "time"
+                if row["changed"]:
+                    self._advance(settle, set(), (0.0, 0.0), [])
+                    row.update({"how": why, "state": self.state_save(f"{prefix}-{way}")["state"]})
+                    if at is not None:
+                        row["room"] = place()
+                rows.append(row)
+                shots.append((f"{way}{' *' if row['changed'] else ''}", self._picture()))
+                if why == "time":
+                    break
+        finally:
+            machine.load_state(start)
+            machine.frames, self.route, self.reader = start_frames, json.loads(start_route), reader
+        return ("both", {"ways": rows, "frames": machine.frames}, self._png(self._sheet(shots, len(shots), 1.0)))
+
     @tool("Numbers over snaps taken in order, by how they go. `kind` up: whole numbers that only ever go up, by a "
           "little at a time, while a line types and stand still after (a pointer walking the script: give `rest`, "
           "snaps after the typing). even: numbers that go up or down by the same amount from snap to snap (a "
@@ -2310,29 +2396,14 @@ class Session:
               within: list | None = None, least: float = 0, number: str = "float", values: list | None = None,
               pattern: str = "") -> dict:
         if kind == "up":
-            return self.advancing(snaps, rest, int(unit or 2), most, within, int(least or 0))
+            return self._advancing_snaps(snaps, rest, int(unit or 2), most, within, int(least or 0))
         if kind == "even":
-            return self.steady(snaps, number, float(least or 0), within)
+            return self._steady(snaps, number, float(least or 0), within)
         if kind == "sequence":
-            return self.follows(snaps, values, int(unit or 1), within, pattern)
+            return self._follows(snaps, values, int(unit or 1), within, pattern)
         raise HarnessError("kind is up, even or sequence")
 
-    @alias_of("trend")
-    @tool("Whole numbers that only ever go up over snaps taken a frame apart while a line types, by a little at "
-          "a time, and stand still in snaps taken after: a pointer walking through a script, a count of "
-          "characters drawn. For a game whose text no search finds: it may draw from its cartridge, or from "
-          "a script it never copies, and then such a pointer is all that says what is on screen. Read what "
-          "it points at (`read` with `mixed`, in the cartridge too) to see the line.",
-          snaps=("array", "snaps in order through the typing (`steps` with `every`: 1), six or more", True),
-          rest=("array", "snaps from after the typing, where it must hold what it held at the last of `snaps`", False),
-          unit=("integer", "bytes of the number: 2 (default), 1 or 4. A number may start at any address: "
-                           "every offset is looked at, not only those a multiple of the unit", False),
-          most=("integer", "the most it may go up from one snap to the next (default 4: a character is one "
-                           "or two codes, and a mark or two may come between)", False),
-          within=("array", "look only between two addresses, hex", False),
-          least=("integer", "the fewest snaps it must have moved in (default: half of them). 3 or so for a game "
-                            "that types a character every few frames, or whose pointer the snaps caught seldom", False))
-    def advancing(self, snaps: list, rest: list | None = None, unit: int = 2, most: int = 4,
+    def _advancing_snaps(self, snaps: list, rest: list | None = None, unit: int = 2, most: int = 4,
                   within: list | None = None, least: int = 0) -> dict:
         if unit not in (1, 2, 4) or len(snaps or ()) < 6:
             raise HarnessError("six snaps or more; unit is 1, 2 or 4")
@@ -2435,15 +2506,7 @@ class Session:
         return [{"address": f"0x{base + (lo + int(i)) * unit:08X}", "from": f"0x{int(first[i]):0{2 * unit}X}",
                  "to": f"0x{int(final[i]):0{2 * unit}X}", "moved_in": int(rose[i])} for i in places]
 
-    @alias_of("trend")
-    @tool("Numbers that go up or down by the same amount from each snap to the next, over snaps taken evenly "
-          "apart: a hand going round, a bar filling, a timer. What press_at wants to watch. Read as 32-bit "
-          "floats, or as whole numbers of 1, 2 or 4 bytes.",
-          snaps=("array", "three snaps or more, in order, taken the same number of frames apart", True),
-          kind=("string", "float (default), or u8, u16, u32", False),
-          least=("number", "the least it must move from one snap to the next (default 0.001 for floats, 1)", False),
-          within=("array", "look only between two addresses, hex", False))
-    def steady(self, snaps: list, kind: str = "float", least: float = 0.0, within: list | None = None) -> dict:
+    def _steady(self, snaps: list, kind: str = "float", least: float = 0.0, within: list | None = None) -> dict:
         import numpy as np
         kinds = {"float": "f4", "u8": "u1", "u16": "u2", "u32": "u4"}
         if kind not in kinds or len(snaps or ()) < 3:
@@ -2483,12 +2546,15 @@ class Session:
           kind=("string", "float, s16 or s32 (default: s16 on ps1 and sfc, float elsewhere)", False),
           cursor=("boolean", "a cursor or a map's tile numbers instead (whole numbers that follow the pad), for 2D "
                              "games: moves right, left, down and up a few frames each", False),
-          size=("integer", "with cursor: the numbers' bytes (default: found)", False))
+          size=("integer", "with cursor: the numbers' bytes (default: found)", False),
+          turning=("boolean", "for a character that turns before it walks (it turns half round on the push the "
+                              "other way and walks back only part of it): push right twice and down twice instead, "
+                              "and keep the numbers that kept moving the same way on the second push of each", False))
     def place_find(self, frames: int = 20, stick: bool = False, least: float = 1.0, kind: str = "",
-                   cursor: bool = False, size: int = 0) -> dict:
+                   cursor: bool = False, size: int = 0, turning: bool = False) -> dict:
         if cursor:
             # cursor_find's own default is 6 frames a way, not place_find's 20
-            return self.cursor_find(6 if int(frames) == 20 else min(int(frames), 60), stick, size)
+            return self._cursor_find(6 if int(frames) == 20 else min(int(frames), 60), stick, size)
         import numpy as np
         machine = self._need()
         frames, events, least = max(2, min(int(frames), 120)), [], max(1e-6, float(least))
@@ -2508,6 +2574,26 @@ class Session:
             return base, np.frombuffer(ram[:len(ram) // unit * unit], dtype=kind).astype(np.float64)
         base, still = after(None)
         _, s0 = after(None)
+        if turning:
+            # Two pushes each way: the first may be spent turning round; the second walks on. In the names below,
+            # l stands for the place after the first push right and u after the first push down.
+            l = after("right")[1]
+            r = after("right")[1]
+            u = after("down")[1]
+            d = after("down")[1]
+            with np.errstate(invalid="ignore", over="ignore"):
+                sane = np.isfinite(s0) & np.isfinite(r) & np.isfinite(l) & np.isfinite(d) & np.isfinite(u) \
+                    & (np.abs(s0) < 1e6) & (np.abs(r) < 1e6) & (np.abs(d) < 1e6) & (still == s0)
+                if kind[1] != "f":
+                    sane &= (np.abs(r - s0) <= 128 * frames) & (np.abs(d - r) <= 128 * frames)
+                # The second push moved it on, and the same way as the first did (or the first didn't move it).
+                across = (np.abs(r - l) >= least) & ((np.abs(l - s0) < least) | (np.sign(r - l) == np.sign(l - s0)))
+                along = (np.abs(d - u) >= least) & ((np.abs(u - r) < least) | (np.sign(d - u) == np.sign(u - r)))
+                moved = np.nonzero(sane & (across | along))[0]
+            show = lambda i: {"address": f"0x{base + unit * int(i):08X}", "value": round(float(s0[i]), 3),  # noqa: E731
+                              "right": round(float(r[i] - l[i]), 3), "down": round(float(d[i] - u[i]), 3)}
+            return self._place_groups(moved, sane, s0, unit, show, lambda k: abs(r[k] - l[k]) + abs(d[k] - u[k]),
+                                      frames, kind, machine, turning=True)
         r, l, d, u = (after(way)[1] for way in ("right", "left", "down", "up"))
         with np.errstate(invalid="ignore", over="ignore"):
             sane = np.isfinite(s0) & np.isfinite(r) & np.isfinite(l) & np.isfinite(d) & np.isfinite(u) \
@@ -2521,6 +2607,11 @@ class Session:
             moved = np.nonzero(sane & (across | along))[0]
         show = lambda i: {"address": f"0x{base + unit * int(i):08X}", "value": round(float(s0[i]), 3),    # noqa: E731
                           "right": round(float(r[i] - s0[i]), 3), "down": round(float(d[i] - l[i]), 3)}
+        return self._place_groups(moved, sane, s0, unit, show, lambda k: abs(r[k] - s0[k]) + abs(d[k] - l[k]),
+                                  frames, kind, machine)
+
+    def _place_groups(self, moved, sane, s0, unit, show, how_far, frames, kind, machine, turning=False) -> dict:
+        """place_find's answer: the numbers that followed, grouped where three lie on end."""
         chosen, groups = set(int(i) for i in moved), []
         # x, y, z on end: two of the three moved. Whole numbers of two bytes may lie a word apart instead.
         shapes = [(first, apart) for apart in ((1,) if unit == 4 else (1, 2)) for first in (-2, -1, 0)]
@@ -2531,7 +2622,7 @@ class Session:
                 if first >= 0 and three[2] < len(s0) and sum(1 for k in three if k in chosen) >= 2 \
                         and not any(abs(g["at"] - three[0]) < 3 for g in groups) and all(bool(sane[k]) for k in three):
                     groups.append({"at": three[0], "places": [show(k) for k in three],
-                                   "moved": round(float(sum(abs(r[k] - s0[k]) + abs(d[k] - l[k]) for k in three)), 3)})
+                                   "moved": round(float(sum(how_far(k) for k in three)), 3)})
                     break
         # A place is two numbers that both pushes moved and a height that neither did: such a group first.
         flat = lambda g: sorted(bool(q["right"] or q["down"]) for q in g["places"]) == [False, True, True]   # noqa: E731
@@ -2540,50 +2631,10 @@ class Session:
             raise HarnessError("no number followed the moves: does the pad move the character here?")
         return {"frames": frames, "floats_that_followed" if kind[1] == "f" else "numbers_that_followed": int(len(moved)),
                 "groups": [{"places": g["places"]} for g in groups[:12]],
-                "alone": [show(i) for i in moved[:12]] if not groups else [], "frame": machine.frames}
+                "alone": [show(i) for i in moved[:12]] if not groups else [], "frame": machine.frames,
+                **({"turning": True} if turning else {})}
 
-    @alias_of("walk_to")
-    @tool("Walks the character of a game of three dimensions to a place on the ground, with the left stick, "
-          "correcting as it goes (walk_to is the same for a map of whole numbers and the arrows). Give the two of place_find's floats that the pushes move (its group's first and "
-          "third, often: x and z; the height is the one that stood). It pushes the stick right, then down, to "
-          "learn which way each moves the two numbers (the camera may be turned, so a push moves both), then "
-          "pushes toward the place a few frames at a time, learning the way again from its own last pushes as "
-          "it goes (a camera that turns behind the character is followed). It stops when the character is "
-          "near enough, when a push no longer moves it (a wall, a fence, a talk that has begun), or at the "
-          "limit, and says which, with where it got to. Without x and z, only says where the character is.",
-          x_address=("string", "where the game keeps the first of the two, hex", True),
-          z_address=("string", "and the second, hex", True),
-          x=("number", "where to, in the first", False), z=("number", "where to, in the second", False),
-          near=("number", "how near is near enough, in the game's units (default: what a 4-frame push "
-                          "moves the character)", False),
-          push=("integer", "frames of each push toward the place (default 8)", False),
-          limit=("integer", "at most this many frames (default 1200)", False),
-          height=("string", "the ledge guard: where the game keeps the character's height, hex (a float: the one of "
-                            "place_find's three that stood). Each push is made from a state saved before it; one "
-                            "that drops the height more than `fall` is undone, and the next-best way tried (22.5 "
-                            "degrees either side, then 45, … then shorter pushes): a pier or a ramp is followed, "
-                            "not fallen off", False),
-          fall=("number", "with height: a drop of more than this, in the game's units, is a fall (default 30)", False),
-          settle=("integer", "with the guard: frames waited after each push before the height is read: a game that "
-                             "jumps the character off a ledge it runs at drops it only after the push", False),
-          floor=("number", "with height: a push that ends lower than this is refused too: a way down by small steps "
-                           "into water stands below the land (Wind Waker: swimming at 30, its pier at 180)", False),
-          water=("object", "with the guard: a mode that means the character is in water or has fallen (address, "
-                           "size, equals or differs): a push that sets it is undone too", False),
-          yaw=("string", "the camera's turn, hex, where the stick's ways turn with it: the way the stick moves the "
-                         "character is learnt once, and turned by how far the camera has turned since, in place of "
-                         "learning it again from the last pushes", False),
-          yaw_kind=("string", "s16 (a turn is 65536: most consoles' angles) or float (radians) (default s16)", False),
-          way=("array", "waypoints [[x, z], …] walked to in turn before x, z (without x and z, the last is the place): "
-                        "a way round what a straight line runs into, as `yomikata route` gives it from the stage's "
-                        "collision", False),
-          way_near=("number", "how near a waypoint is near enough to go on to the next (default 50)", False),
-          patience=("integer", "pushes in a row that bring it no nearer before it stops (default 6): more for a "
-                               "character that starts each push from a standstill or turns slowly", False),
-          lag=("integer", "frames at the start of each push that aren't learnt from: a character that turns and "
-                          "speeds up slowly (swimming) moves the way it was going before the stick, at first; the "
-                          "pushes that teach the way are this much longer (default 0)", False))
-    def walk_3d(self, x_address: str, z_address: str, x: float | None = None, z: float | None = None,
+    def _walk_3d(self, x_address: str, z_address: str, x: float | None = None, z: float | None = None,
                 near: float = 0.0, push: int = 8, limit: int = 1200, height: str = "", fall: float = 30.0,
                 water: dict | None = None, yaw: str = "", yaw_kind: str = "s16", floor: float | None = None,
                 settle: int = 0, way: list | None = None, way_near: float = 50.0, lag: int = 0,
@@ -2679,27 +2730,49 @@ class Session:
             m2, why = stick(s, frames - first)
             return (m1[0] + m2[0], m1[1] + m2[1]), m2, frames - first, why
         # The way each stick axis moves the two numbers, per frame: two pushes to learn it.
+        def learn_way(lag_frames, learn):
+            """(stick, move per frame) of two pushes, right then down, each after `lag_frames` not learnt from;
+            None when the time ran out."""
+            seen = []
+            for s in ((1.0, 0.0), (0.0, 1.0)):
+                # With the ledge guard, each push that teaches the way is undone after: one may walk off the edge.
+                if guarded:
+                    taught_from = (machine.save_state(), json.loads(json.dumps(self.route)), machine.frames)
+                why, move = None, (0.0, 0.0)
+                if lag_frames:
+                    _, why = stick(s, lag_frames)           # turning and speeding up: not learnt from
+                if not why:
+                    move, why = stick(s, learn)
+                if guarded and why != "time":
+                    machine.load_state(taught_from[0])
+                    self.route, machine.frames = taught_from[1], taught_from[2]
+                    if self.reader is not None:
+                        self.reader.state_loaded()
+                        self.reader.take()
+                if why == "time":
+                    return None
+                seen.append((s, (move[0] / learn, move[1] / learn)))
+            return seen
+
+        def one_line(seen):
+            """Whether the two pushes moved the numbers along one line (or not at all)."""
+            (_, a), (_, b) = seen
+            size = math.hypot(*a) * math.hypot(*b)
+            return size < 1e-12 or abs(a[0] * b[1] - a[1] * b[0]) < 0.17 * size   # within about 10 degrees
         learn = max(4, push)
-        seen = []                                           # (stick, move per frame) of the pushes made
-        for s in ((1.0, 0.0), (0.0, 1.0)):
-            # With the ledge guard, each push that teaches the way is undone after: one may walk off the edge.
-            if guarded:
-                taught_from = (machine.save_state(), json.loads(json.dumps(self.route)), machine.frames)
-            why, move = None, (0.0, 0.0)
-            if lag:
-                _, why = stick(s, lag)                      # turning and speeding up: not learnt from
-            if not why:
-                move, why = stick(s, learn)
-            if guarded and why != "time":
-                machine.load_state(taught_from[0])
-                self.route, machine.frames = taught_from[1], taught_from[2]
-                if self.reader is not None:
-                    self.reader.state_loaded()
-                    self.reader.take()
-            if why == "time":
-                return {"reached": False, "stopped": "time", "at": list(map(lambda v: round(v, 3), where())),
-                        "frames": ran}
-            seen.append((s, (move[0] / learn, move[1] / learn)))
+        seen = learn_way(lag, learn)
+        relearnt = None
+        if seen is not None and one_line(seen):
+            # A character that turns before it walks (Nocturne) spends a short push turning: the two pushes then
+            # seem to move it along one line. Learnt again, with longer pushes and their start left out.
+            lag2, learn2 = max(lag, 10), max(learn * 3, 30)
+            again = learn_way(lag2, learn2)
+            if again is not None and not one_line(again):
+                seen, relearnt = again, {"lag": lag2, "push": learn2}
+                lag = lag2                                  # the walk's own pushes leave their start out too
+        if seen is None:
+            return {"reached": False, "stopped": "time", "at": list(map(lambda v: round(v, 3), where())),
+                    "frames": ran}
         learnt_at = turned()                                # the camera's turn when the way was learnt
         speed = max(math.hypot(*m) for _, m in seen)
         if speed < 1e-9:
@@ -2749,6 +2822,7 @@ class Session:
                 continue
             if dist <= near and leg == len(goals) - 1:
                 return {"reached": True, "at": [round(px, 3), round(pz, 3)], "frames": ran,
+                        **({"relearnt": relearnt} if relearnt else {}),
                         "events": len(events), **({"waypoints": leg} if points else {}),
                         **({"refused": refused} if guarded else {})}
             m = way()
@@ -2854,22 +2928,11 @@ class Session:
                     break
         px, pz = where()
         return {"reached": leg == len(goals) - 1 and math.hypot(target[0] - px, target[1] - pz) <= near,
+                **({"relearnt": relearnt} if relearnt else {}),
                 "stopped": why or "limit", "at": [round(px, 3), round(pz, 3)], "frames": ran, "events": len(events),
                 **({"waypoints": leg} if points else {}), **({"refused": refused} if guarded else {})}
 
-    @alias_of("walk_to")
-    @tool("Moves the cursor to a place, in the game's own numbers for it (cursor_find says where they are kept "
-          "and how far a few frames move it; the picture says what the numbers mean): holds the pad a frame "
-          "at a time until the cursor is there, or as near as it gets, letting go between pushes when it is "
-          "close. Without x and y, only says where it is.",
-          x=("integer", "where to, across", False), y=("integer", "where to, down", False),
-          x_address=("string", "where the game keeps the cursor's x, hex (default: as place_find found)", False),
-          y_address=("string", "and its y", False), size=("integer", "bytes of each: 1, 2 or 4 (default 2)", False),
-          near=("integer", "how near is near enough (default 1)", False),
-          limit=("integer", "at most this many frames (default 600)", False),
-          if_stuck=("string", "a button to press when the cursor won't move (a menu or a bubble is open): "
-                              "pressed once, then again if it still won't, e.g. b", False))
-    def cursor_to(self, x: int | None = None, y: int | None = None, x_address: str = "", y_address: str = "",
+    def _cursor_to(self, x: int | None = None, y: int | None = None, x_address: str = "", y_address: str = "",
                   size: int = 2, near: int = 1, limit: int = 600, if_stuck: str = "") -> dict:
         machine = self._need()
         at_x, at_y, size = self._cursor_cells(x_address, y_address, size)
@@ -2944,9 +3007,9 @@ class Session:
         if mover not in ("", "tile", "cursor", "3d"):
             raise HarnessError("mover is tile, cursor or 3d")
         if mover == "cursor":
-            return self.cursor_to(x, y, x_address, y_address, size, max(1, int(near or 1)), limit, **(more or {}))
+            return self._cursor_to(x, y, x_address, y_address, size, max(1, int(near or 1)), limit, **(more or {}))
         if mover == "3d":
-            return self.walk_3d(x_address, y_address, x, y, near=float(near), limit=limit, patience=patience,
+            return self._walk_3d(x_address, y_address, x, y, near=float(near), limit=limit, patience=patience,
                                 **(more or {}))
         machine = self._need()
         at_x, at_y, size = self._cursor_cells(x_address, y_address, size)
@@ -3702,36 +3765,7 @@ class Session:
         things.sort(key=lambda t: t["distance"])
         return {"player": {"x": round(float(px), 3), "z": round(float(pz), 3)}, "stride": 4 * each, "things": things}
 
-    @alias_of("interact")
-    @tool("Goes to the people near the player in a game of three dimensions and talks to them, the nearest first, "
-          "until one says something: finds the actors' list by the player's place (two floats, x and z, as "
-          "place_find gives them: the records that hold places near it a steady distance apart, the player's own "
-          "among them), walks to each with walk_3d from where the call began, presses the button there and holds "
-          "the script's sayings against a wait without the press (what the scene says by itself doesn't count). "
-          "What comes after it arrives without the press, and not standing still where the call began, came on "
-          "arrival (a talk or a cutscene that starts as the player comes near): an answer too, `by` arrival. "
-          "Stops at the first that answers and leaves the game there; else goes back to where it began. With no "
-          "script loaded, or `look`, it only lists the people.",
-          x_address=("string", "the player's x, hex: a float, as place_find gives it (required)", True),
-          z_address=("string", "and its z: the other float that moves on the ground (required)", True),
-          near=("number", "how far from the player to look for people, in the place's units (default 2000)", False),
-          stride=("integer", "the list's records' size in bytes, if known (default: found)", False),
-          reach=("number", "how near to walk before pressing, in the place's units (default: walk_3d's own)", False),
-          button=("string", "the button that talks (default a)", False),
-          wait=("integer", "frames after the press for a saying (default 90)", False),
-          most=("integer", "people tried at most (default 6)", False),
-          look=("boolean", "only list the people, nearest first", False),
-          loose=("boolean", "for actors kept anywhere in the heap, in no list: every place with the player's spacing "
-                            "of x and z near it, once (the answer sorts the people from the things)", False),
-          least=("number", "leave out places nearer the player than this: its own parts and what it carries", False),
-          keep=("string", "a state's name to save the game under where someone answered (when no one did, where the "
-                          "last walk got to)", False),
-          targets=("array", "the people to go to, instead of looking for them in memory: [{x, z, name, way}, …] in "
-                            "the player's numbers, as `yomikata placements` reads them off the disc (and `yomikata "
-                            "route` gives each a way round what is between); tried nearest first", False),
-          walk=("object", "walk_3d's own options for each walk: height, fall, floor, settle, water, yaw, push, "
-                          "limit, lag, way_near, patience", False))
-    def meet(self, x_address: str, z_address: str, near: float = 2000.0, stride: int = 0, reach: float = 0.0,
+    def _meet(self, x_address: str, z_address: str, near: float = 2000.0, stride: int = 0, reach: float = 0.0,
              button: str = "a", wait: int = 90, most: int = 6, look: bool = False, keep: str = "",
              loose: bool = False, least: float = 0.0, targets: list | None = None, walk: dict | None = None) -> dict:
         machine = self._need()
@@ -3786,7 +3820,7 @@ class Session:
                        "way_near", "patience"}
             if walk and set(walk) - allowed:
                 raise HarnessError(f"walk takes: {', '.join(sorted(allowed))}")
-            walked = self.walk_3d(f"0x{ax:X}", f"0x{az:X}", person["x"], person["z"], near=float(reach) or 0.0,
+            walked = self._walk_3d(f"0x{ax:X}", f"0x{az:X}", person["x"], person["z"], near=float(reach) or 0.0,
                                   way=[w[:2] for w in person["way"]] if person.get("way") else None, **(walk or {}))
             row = {"x": person["x"], "z": person["z"], "address": person["address"],
                    "reached": bool(walked.get("reached"))}
@@ -3869,9 +3903,9 @@ class Session:
         if how not in ("", "room", "3d", "spots"):
             raise HarnessError("how is room, 3d or spots")
         if how == "3d":
-            return self.meet(x_address, y_address, button=button, wait=wait, most=most, **(more or {}))
+            return self._meet(x_address, y_address, button=button, wait=wait, most=most, **(more or {}))
         if how == "spots":
-            return self.visit(button=button, wait=wait, most=most, **(more or {}))
+            return self._visit(button=button, wait=wait, most=most, **(more or {}))
         import numpy as np
         machine = self._need()
         at_x, at_y, size = self._cursor_cells(x_address, y_address, size)
@@ -4233,21 +4267,7 @@ class Session:
         return ("both", {"x": cx, "y": cy, "columns": [columns[0], columns[-1]], "rows": [rows[0], rows[-1]],
                          "per_tile": per, "frame": self.machine.frames}, self._png(sheet))
 
-    @alias_of("interact")
-    @tool("Goes round a picture's spots with the cursor and says what the loaded script read at each: moves "
-          "the cursor there (cursor_to), presses the button, then presses on until the script has said "
-          "nothing for a press, and does the steps of `after` if any (to leave a close-up, say). For a "
-          "point-and-click scene: every spot of a room in one call. Where the cursor can't be brought to a "
-          "spot, its numbers are looked for again once (they move from scene to scene). Stops where the "
-          "call's time is up.",
-          points=("array", "the spots, each [x, y] in the cursor's numbers", True),
-          button=("string", "the button that looks or confirms (default a)", False),
-          wait=("integer", "frames after each press (default 130: text may come a hundred frames after its press)", False),
-          first=("integer", "presses made before a quiet one counts (default 1: the first may only open a menu)", False),
-          most=("integer", "at most this many presses at a spot (default 16)", False),
-          after=("array", "steps to do after each spot, as `steps` takes them", False),
-          if_stuck=("string", "a button to press when the cursor won't move (default b; \"\" for none)", False))
-    def visit(self, points: list, button: str = "a", wait: int = 130, first: int = 1, most: int = 16,
+    def _visit(self, points: list, button: str = "a", wait: int = 130, first: int = 1, most: int = 16,
               after: list | None = None, if_stuck: str = "b") -> dict:
         machine = self._need()
         if self.reader is None:
@@ -4262,14 +4282,14 @@ class Session:
             if self._late():
                 why = "time"
                 break
-            moved = self.cursor_to(int(x), int(y), if_stuck=if_stuck)
+            moved = self._cursor_to(int(x), int(y), if_stuck=if_stuck)
             row = {"at": [int(x), int(y)], "reached": moved.get("reached", False)}
             if not moved.get("reached") and not found_again:
                 # A cursor's numbers move from scene to scene: look for them once more, and try again.
                 found_again = True
                 try:
-                    self.cursor_find()
-                    moved = self.cursor_to(int(x), int(y), if_stuck=if_stuck)
+                    self._cursor_find()
+                    moved = self._cursor_to(int(x), int(y), if_stuck=if_stuck)
                     row.update(reached=moved.get("reached", False), found_again=True)
                 except HarnessError:
                     row["found_again"] = False
@@ -4286,21 +4306,7 @@ class Session:
                 break
         return {"frames": machine.frames, "spots": rows, **({"stopped": why, "left": len(points) - len(rows)} if why else {})}
 
-    @alias_of("trend")
-    @tool("Places in memory that take some values one after the other over snaps taken in order (a snap every "
-          "frame while a line types): for a game that keeps no line of text but must hold each character's "
-          "code for a moment as it draws it. Give the codes of the characters in the order they appear, as far "
-          "as you know them (from a naming screen, say); other values may come between. A value given twice "
-          "running must be left and taken again.",
-          snaps=("array", "the snaps, in order", True),
-          values=("array", "the values in the order they must come, hex: [\"1E\", \"12\", \"15\"]", True),
-          unit=("integer", "bytes of a value: 1 (default) or 2", False),
-          within=("array", "only places from one address to another, hex", False),
-          pattern=("string", "instead of values, when the codes aren't known: the characters as they appear, a "
-                             "letter each, the same letter for the same character (そっそうか is abacd), ? for "
-                             "one you can't tell. The place must take values that go so, one after the other, "
-                             "once the value it rests at between characters is left out", False))
-    def follows(self, snaps: list, values: list | None = None, unit: int = 1, within: list | None = None,
+    def _follows(self, snaps: list, values: list | None = None, unit: int = 1, within: list | None = None,
                 pattern: str = "") -> dict:
         import numpy as np
         if pattern:
@@ -4425,7 +4431,7 @@ class Session:
     def refs(self, address: str, span: int = 0, big_endian: bool | None = None, snaps: list | None = None,
              moving: bool = False, follow: bool = False, count: int = 32) -> dict:
         if follow:
-            return self.pointed(address, count, big_endian)
+            return self._pointed(address, count, big_endian)
         import numpy as np
         if big_endian is None:
             big_endian = self._need().platform in BIG_ENDIAN
@@ -4460,13 +4466,7 @@ class Session:
         return {"count": len(rows), "snaps": len(each),
                 "refs": [{"at": f"0x{at:08X}", "in": len(rows[at]), "points_at": rows[at]} for at in order[:MAX_HITS]]}
 
-    @alias_of("refs")
-    @tool("The words from an address on, and where each that points into memory leads: the text that stands "
-          "there, when it reads as text. For a stack or a record whose pointers are to strings.",
-          address=("string", "where the words start, hex", True),
-          count=("integer", "how many words (default 32, at most 256)", False),
-          big_endian=("boolean", "the console's byte order (default: true for gc, wii and saturn, else false)", False))
-    def pointed(self, address: str, count: int = 32, big_endian: bool | None = None) -> dict:
+    def _pointed(self, address: str, count: int = 32, big_endian: bool | None = None) -> dict:
         machine = self._need()
         base, ram = machine.ram()
         if big_endian is None:
@@ -4490,16 +4490,23 @@ class Session:
             rows.append(row)
         return {"words": len(data) // 4, "pointers": rows}
 
-    @tool("Writes bytes into the game's memory, to REACH a moment the game is slow to get to: a chapter, a flag, "
-          "a position, a timer. Then let the game produce its text itself. Never write the text or the buffer a "
-          "script reads, except as a test you label as made up. Every write is kept in scratch's record "
-          "(record/memory-writes.jsonl), snaps taken after one say so, and a pull request must list every check "
-          "that relied on one and what was written.",
-          address=("string", "the game's own address, hex", True),
-          hex=("string", f"the bytes to put there, as hex (at most {MAX_POKE})", True),
-          why=("string", "what this write is for, in a sentence: it goes into the record", True),
-          synthetic=("boolean", "true when this writes text or a buffer a script reads: a made-up test", False))
-    def poke(self, address: str, hex: str, why: str, synthetic: bool = False) -> dict:
+    @tool("Changes the disc, as a player does when a game asks for the next one: the tray opened, the disc put in, the "
+          "tray closed, a few frames apart. For a game loaded from its playlist (.m3u) on a core that can change discs "
+          "(status shows `discs`). Kept in the way to here, so repeats and waypoints change discs at the same point",
+          index=("integer", "the disc to put in: 0 the first, 1 the second, …", True))
+    def disc(self, index: int) -> dict:
+        machine = self._need()
+        if not hasattr(machine, "disc_info") or machine.disc_info() is None:
+            raise HarnessError("this core gave no way to change discs: load the game's playlist (.m3u), on a core "
+                               "that takes one")
+        try:
+            machine.disc(int(index), DISC_FRAMES)
+        except RuntimeError as e:
+            raise HarnessError(str(e)) from None
+        self.route["moves"].append({"disc": int(index), "frames": DISC_FRAMES})
+        return {"frames": machine.frames, "discs": machine.disc_info()}
+
+    def _poke(self, address: str, hex: str, why: str, synthetic: bool = False) -> dict:
         machine = self._need()
         if not self.allow_poke:
             raise HarnessError("memory writes are off: the harness must be started with --allow-poke")
@@ -4594,7 +4601,7 @@ class Session:
                                "that it can be played again where a state can't be loaded (another core build)", False))
     def state_save(self, name: str, note: str = "", waypoint: bool = False) -> dict:
         if waypoint:
-            return {**self.waypoint_save(name, note), **self.state_save(name)}
+            return {**self._waypoint_save(name, note), **self.state_save(name)}
         path = self._state_file(name)
         state = self._need().save_state()
         path.write_bytes(gzip.compress(state, 1))
@@ -4620,7 +4627,7 @@ class Session:
           replay=("boolean", "with waypoint: play its moves again even when its state would load", False))
     def state_load(self, name: str, waypoint: bool = False, replay: bool = False) -> dict:
         if waypoint:
-            return self.waypoint_go(name, replay)
+            return self._waypoint_go(name, replay)
         machine = self._need()
         path = self.roots.inside("inbox", name) if name.endswith(".state.gz") else self._state_file(name)
         if not path.is_file():
@@ -4744,13 +4751,7 @@ class Session:
         """The picture now as an array, or None."""
         return self.machine.picture()
 
-    @alias_of("state_save")
-    @tool("Keeps this moment as a waypoint: the game and core, every move since power-on (or since the state "
-          "the way started from), a state to come back by, and the picture, by which a replay is checked. A "
-          "waypoint from power-on outlives a new build of the core, which a state doesn't.",
-          name=("string", "a name for it", True),
-          note=("string", "what is on screen here, for whoever comes back", False))
-    def waypoint_save(self, name: str, note: str = "") -> dict:
+    def _waypoint_save(self, name: str, note: str = "") -> dict:
         machine, path = self._need(), self._waypoint(name)
         if machine.picture() is None:
             raise HarnessError("the game hasn't shown a frame yet: run some frames")
@@ -4766,24 +4767,8 @@ class Session:
         return {"waypoint": name, "from": point["base"], "moves": len(point["moves"]), "frames": machine.frames,
                 **({"memory_writes": self.pokes} if self.pokes else {})}
 
-    @alias_of("state_save")
-    @tool("The waypoints kept in scratch: the game, where each starts, its length, its note.")
-    def waypoints(self) -> dict:
-        out = {}
-        for path in sorted((self.roots.scratch / "waypoints").glob("*.json")):
-            point = json.loads(path.read_text(encoding="utf-8"))
-            out[path.stem] = {"game": point["game"], "core": point["core"], "from": point["base"],
-                              "frames": point["frames"], "note": point.get("note", ""),
-                              **({"memory_writes": point["memory_writes"]} if point.get("memory_writes") else {})}
-        return {"waypoints": out}
 
-    @alias_of("state_load")
-    @tool("Goes to a waypoint, loading its game if need be: by its state when the core is the build that made "
-          "it, else by playing its moves again from where its way starts. Then says whether the picture is the "
-          "one kept with it. A replay that reaches it keeps a state of the new build.",
-          name=("string", "the waypoint's name", True),
-          replay=("boolean", "play the moves again even if the state would load: the check that the way still holds", False))
-    def waypoint_go(self, name: str, replay: bool = False) -> dict:
+    def _waypoint_go(self, name: str, replay: bool = False) -> dict:
         import numpy as np
         path = self._waypoint(name)
         if not path.is_file():
@@ -4792,6 +4777,7 @@ class Session:
         wanted = (point["game"], point["core"], point["platform"], point["options"])
         state = path.with_suffix(".state.gz")
         loaded_now = self.machine is not None and self.loaded == wanted
+        scripted = self.reader is not None                  # a load on the way closes it: say so after
         core_file = self.roots.core(point["core"])
         same_build = core_file.is_file() and hashlib.sha256(core_file.read_bytes()).hexdigest() == point["core_sha256"]
         via = "state" if same_build and state.is_file() and not replay else "replay"
@@ -4817,10 +4803,16 @@ class Session:
                     self.load(*wanted[:3], options=wanted[3])
                 self.state_load(base["state"])
             for move in point["moves"]:
+                if isinstance(move, dict) and "disc" in move:
+                    self.machine.disc(int(move["disc"]), int(move.get("frames", DISC_FRAMES)))
+                    continue
+                if isinstance(move, dict) and move.get("reset"):
+                    self.machine.reset()
+                    continue
                 if isinstance(move, dict):
                     if not self.allow_poke:
                         raise HarnessError("this waypoint's way writes memory: the harness must be started with --allow-poke")
-                    self.poke(move["poke"], move["hex"], f"replaying the waypoint {name}")
+                    self._poke(move["poke"], move["hex"], f"replaying the waypoint {name}")
                     continue
                 frames, buttons, stick = move
                 ran, why = self._advance(int(frames), set(buttons), tuple(stick), [])
@@ -4833,6 +4825,9 @@ class Session:
         same = picture is not None and hashlib.sha1(picture.tobytes()).hexdigest() == point["picture_sha1"]
         out = {"waypoint": name, "via": via, "frames": self.machine.frames, "picture_same": bool(same),
                "note": point.get("note", "")}
+        if scripted and self.reader is None:
+            out["script"] = ("unloaded: getting here loaded the game again, which closes the script; call "
+                             "script_try again before anything that waits on what it says")
         if not same and picture is not None:
             from PIL import Image
             kept = np.asarray(Image.open(path.with_suffix(".png")).convert("RGB"))
@@ -5033,6 +5028,8 @@ class Session:
                                              "agreeing": sum(1 for n in group if by[n]["seen"] and by[n]["agreement"] >= 0.8)
                                              + sum(1 for n in group if by[n]["seen"] == [] and not by[n]["read"])}
                                      for scene, group in scenes.items()}}
+            if out["bar"]["met"]:
+                self._save_recipe(name)
         if show:
             out["rows"] = rows[:MAX_ROWS]
         if entry is not None:
@@ -5066,28 +5063,37 @@ class Session:
             if own:
                 reader.close()
 
-    @alias_of("compare")
-    @tool("The picture with the script's layouts drawn over it: a box round each character's cell. Shows at a "
-          "glance whether a layout sits on the text.", scale=("number", "enlarge or shrink it", False))
-    def overlay(self, scale: float = 1.0):
-        from PIL import ImageDraw
-        image = self._picture().convert("RGB")
-        if not self.layouts:
-            raise HarnessError("the script has reported no layout that is still up")
-        draw = ImageDraw.Draw(image)
-        for layout in self.layouts.values():
-            sx, sy = image.width / layout["space"][0], image.height / layout["space"][1]
-            box = lambda r: [r[0] * sx, r[1] * sy, (r[0] + r[2]) * sx - 1, (r[1] + r[3]) * sy - 1]      # noqa: E731
-            if layout.get("box"):
-                draw.rectangle(box(layout["box"]), outline=(0, 160, 255))
-            for cell in layout["glyphs"]:
-                if cell:
-                    draw.rectangle(box(cell), outline=(255, 0, 160))
-        return ("image", self._png(image, scale))
+
+    def _saves_place(self, core: str, game: str) -> Path:
+        """Where a game's save RAM and clock are kept between loads: scratch/saves/<core>/<game's path>, the
+        extension the kind (.srm, .rtc). Kept per core: each keeps its own form."""
+        stem = Path(core).name.removesuffix(".so").removesuffix("_libretro")
+        return self.roots.scratch / "saves" / stem / game.replace("/", "__")
+
+    def _restore_saves(self) -> dict:
+        """After a load: the game's kept save RAM and clock put back, as a frontend does (a clock set to now where
+        a cartridge has one and none is kept)."""
+        machine, at = self.machine, getattr(self, "saves_at", None)
+        if machine is None or at is None or not hasattr(machine, "restore_saves"):
+            return {}
+        kept = {kind: at.with_name(at.name + "." + kind).read_bytes()
+                for kind in ("srm", "rtc") if at.with_name(at.name + "." + kind).is_file()}
+        return machine.restore_saves(kept)
+
+    def _keep_saves(self) -> None:
+        """Before the core goes (a close, another load): its save RAM and clock written out for the next load."""
+        machine, at = self.machine, getattr(self, "saves_at", None)
+        if machine is None or at is None or not hasattr(machine, "saves"):
+            return
+        for kind, data in machine.saves().items():
+            if any(data):
+                at.parent.mkdir(parents=True, exist_ok=True)
+                at.with_name(at.name + "." + kind).write_bytes(data)
 
     def close(self) -> None:
         """Closes the script's reader and ends the core. A core's end may never come back: see mcp.finish."""
         self._close_reader()
+        self._keep_saves()
         machine, self.machine = self.machine, None
         if machine is not None and hasattr(machine, "close"):
             machine.close()

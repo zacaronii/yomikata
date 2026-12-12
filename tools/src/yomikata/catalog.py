@@ -84,10 +84,11 @@ def validate(root: Path) -> list[Problem]:
             problems.append(Problem(str(p.relative_to(root)), str(e)))
 
     # A script's dictionary of glyph pictures (games/<platform>/<id>.glyphs): a picture's hash as a script works
-    # it out (text.hash: 16 hex digits) and the one character it is. A hash is longer than a table's code.
+    # it out (text.hash: 16 hex digits) and the one character it is. A hash is longer than a table's code. A
+    # blank picture drawn where a character goes is a space, the ideographic one (U+3000), and is a character too.
     for p in sorted(a for a in asked if a.suffix == ".glyphs" and a.is_file()):
         for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
-            if line.strip() and not line.startswith("#") and not re.fullmatch(r"[0-9A-F]{16}=\S", line):
+            if line.strip() and not line.startswith("#") and not re.fullmatch(r"[0-9A-F]{16}=(\S|\u3000)", line):
                 problems.append(Problem(str(p.relative_to(root)), f"line {n}: expected 16 hex digits, = and one character"))
 
     problems += validate_scripts(root)

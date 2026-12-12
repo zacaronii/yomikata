@@ -1,30 +1,35 @@
 {
-  "id": "SLPS-03292",
-  "aliases": [
-    "SLPS-03293"
-  ],
-  "platform": "ps1",
-  "title": "メモリーズオフ 2nd",
-  "title_romaji": "Memories Off 2nd",
-  "versions": [
-    {
-      "id": "SLPS-03292",
-      "exe": "SLPS_032.92",
-      "exe_sha1": "8ff227df40eccefd0a9e772f4930d693b89fc117"
-    },
-    {
-      "id": "SLPS-03293",
-      "exe": "SLPS_032.93",
-      "exe_sha1": "8ff227df40eccefd0a9e772f4930d693b89fc117"
-    }
-  ],
-  "encoding": "compressed",
-  "status": "auto",
-  "sources": [
-    "yomikata scan 0.1.0 of the disc files: shift_jis 593, utf16le 28 characters of prose-like text",
-    "Headless replay from a new game: 115 samples over 41 lines, and 24 choices (two or three answers)",
-    "Read in a reader during play on a handheld, before `when` was added: 20 lines and a choice matched the screen, and the opening movie filled every field with noise",
-    "Headless replay for the mode: 1 in every in-game sample, also with the menu, the message history and the save screen open; never 1 at boot, on the title screen or in the opening movie"
-  ],
-  "notes": "The script doesn't read on disc in a standard encoding; in memory it is Shift-JIS. Both discs boot the same executable. The layout with its `when` is not yet checked in a reader during play; later movies, the load and options screens and the second disc are unchecked."
+ "id": "SLPS-03292",
+ "aliases": [
+  "SLPS-03293"
+ ],
+ "platform": "ps1",
+ "title": "メモリーズオフ 2nd",
+ "title_romaji": "Memories Off 2nd",
+ "versions": [
+  {
+   "id": "SLPS-03292",
+   "exe": "SLPS_032.92",
+   "exe_sha1": "8ff227df40eccefd0a9e772f4930d693b89fc117"
+  },
+  {
+   "id": "SLPS-03293",
+   "exe": "SLPS_032.93",
+   "exe_sha1": "8ff227df40eccefd0a9e772f4930d693b89fc117"
+  }
+ ],
+ "encoding": "compressed",
+ "status": "partial",
+ "sources": [
+  "yomikata scan 0.1.0 of the disc files: shift_jis 593, utf16le 28 characters of prose-like text",
+  "Headless replay from a new game: 115 samples over 41 lines, and 24 choices (two or three answers)",
+  "Read in a reader during play on a handheld, before `when` was added: 20 lines and a choice matched the screen, and the opening movie filled every field with noise",
+  "Headless replay for the mode: 1 in every in-game sample, also with the menu, the message history and the save screen open; never 1 at boot, on the title screen or in the opening movie",
+  "The harness, from #70's in-game state (disc 1, pcsx_rearmed, no memory card): the script games/ps1/SLPS-03292.lua, unchanged, paced on its own sayings",
+  "What the script said in play agreed with the rows read off 76 of 76 pictures, over 3 scenes (30, 40 and 6: the beach at night, the station front, the town), compared live, choices among them",
+  "The snaps were taken 320 frames after each saying, once the line is typed out; three earlier sayings, snapped at 120 and still typing, were left out",
+  "Two choices on the way, each answered with its first answer (the second on the script's own choice event): a route that can be played again",
+  "Calls: 13 of a budget of 14 (by the record), in one session"
+ ],
+ "notes": "The script doesn't read on disc in a standard encoding; in memory it is Shift-JIS. Both discs boot the same executable. Later movies and the load and options screens are unchecked. Disc 2 boots from the playlist and starts its own story; there the script said 28 whole lines of one scene, its first choice among them, each matching the picture (not bar-confirmed). In play the game sometimes lets a press on a finished line go by: a step that presses again when nothing is said moves it on."
 }
