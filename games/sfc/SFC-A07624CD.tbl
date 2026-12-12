@@ -4,6 +4,7 @@
 # came up in the sentence on screen. All 768 kanji (1D00 to 1FFF) were then read off numbered sheets of the
 # cartridge's glyphs (`yomikata rom-font`: 0x14AA00 + 24 x the number from 1D00, 16x12 a bit a pixel), once, by
 # one reader; the 74 read in play agree with the sheets. They stand in the order of their readings.
+# 0A (a wide space), 2D, 3D and 60 were read off the SF chapter's console pages, the codes from the cartridge.
 5B=「
 07=‥‥
 08=‥‥
@@ -16,6 +17,10 @@
 3C=・
 3E=～
 40=ー
+0A=　
+2D=－
+3D=‥
+60=ヲ
 1F28=動
 1F9E=僕
 1E92=声
