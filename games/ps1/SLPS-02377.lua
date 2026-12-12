@@ -19,15 +19,15 @@
 -- The table beside this script says the character of each glyph by its number.
 --
 -- The speech bubbles are records 0x30 bytes apart from BUBBLES on: a word pointing at the bubble's string, a byte
--- 0x14 past it that is 11 while the bubble is up, and one 5 before it whose bit 0x40 is set once the string has
--- typed out. Found in snaps of the opening's first pages: two bubbles up at once, one typing.
+-- 0x14 past it that is not zero while the bubble is up (9 or 11), and one 5 before it whose bit 0x40 is set once
+-- the string has typed out. Found in snaps of the opening's first pages: two bubbles up at once, one typing.
 --
 -- A bubble's text is said once it has typed out and stood STAND frames.
 --
 -- Not covered: menus, the item and help texts, the opening film's credits, battle numbers.
 
 local BUBBLES, STRIDE, COUNT = 0x800F65D0, 0x30, 4
-local SHOWN, SHOWN_AT, DONE_AT, DONE = 11, 0x14, -5, 0x40
+local SHOWN_AT, DONE_AT, DONE = 0x14, -5, 0x40
 local LOW, HIGH = 0x80000000, 0x80200000
 local MOST = 0x200 -- bytes of a string read at most
 local STAND = 6
@@ -96,7 +96,7 @@ reader.on_frame(function()
     for k = 0, COUNT - 1 do
         local slot = BUBBLES + STRIDE * k
         local at = mem.u32(slot)
-        local up = mem.u8(slot + SHOWN_AT) == SHOWN and (mem.u8(slot + DONE_AT) or 0) & DONE ~= 0
+        local up = (mem.u8(slot + SHOWN_AT) or 0) ~= 0 and (mem.u8(slot + DONE_AT) or 0) & DONE ~= 0
         local page, raw
         if up and at and at >= LOW and at < HIGH then
             page, raw = decode(at)
