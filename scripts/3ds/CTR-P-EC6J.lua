@@ -21,6 +21,9 @@
 -- not yet open. A page is said once it has stood the same for STILL frames with its box up, and not again until
 -- it changes or the box has closed.
 --
+-- Not finished (docs/parked.md): names the player gave (a Mii's, the island's) are tags in the buffer, filled in only
+-- as the game draws them, and are left out of what is said.
+--
 -- Not covered: who speaks, the furigana, choices, the keyboard, the menus; a box made after the others were found.
 
 local __loaded, __module = {}, {}

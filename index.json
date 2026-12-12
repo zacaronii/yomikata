@@ -1465,7 +1465,7 @@
   },
   "CTR-P-EC6J": {
    "path": "scripts/3ds/CTR-P-EC6J.lua",
-   "sha256": "e582d9c250d4e27ec1cb2334635fc8eb937e26bb315dc2ca7ce0862d9f004317",
+   "sha256": "bc69850369118d8890eb64dc6c22257d27dc70c7d5338d8d2f67401a21f1674f",
    "platform": "3ds",
    "runtime": 1,
    "title": "トモダチコレクション 新生活 (Tomodachi Collection: Shin Seikatsu)",
