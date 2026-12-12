@@ -1,0 +1,19 @@
+{
+ "id": "CTR-P-EC6J",
+ "platform": "3ds",
+ "title": "トモダチコレクション 新生活",
+ "title_romaji": "Tomodachi Collection: Shin Seikatsu",
+ "versions": [
+  {
+   "header_crc32": "ebb31c35",
+   "note": "the Japanese card, decrypted"
+  }
+ ],
+ "encoding": "utf16le",
+ "status": "auto",
+ "sources": [
+  "The card's messages (message/*_JP_Japanese_LZ.bin): LZ11, then darc archives of MSBT, UTF-16",
+  "The harness (azahar_fcram), from power-on: the talk windows' page buffers found by their header in snaps of the opening's first two pages"
+ ],
+ "notes": "Read by the script games/3ds/CTR-P-EC6J.lua: a talk window's page from the buffer the game copies it to, once it has stood. Not looked at: who speaks, the furigana, choices, the keyboard, the menus. The id CTR-P-EC6J is the card's product code."
+}

@@ -162,6 +162,13 @@
    "encoding": "utf32le",
    "status": "partial"
   },
+  "CTR-P-EC6J": {
+   "path": "games/3ds/CTR-P-EC6J.json",
+   "sha256": "9903e82fb0e1efd7cafaaf1e768e711e1b0bde028d1bb56529280f70d653615e",
+   "platform": "3ds",
+   "encoding": "utf16le",
+   "status": "auto"
+  },
   "CTR-P-EGDJ": {
    "path": "games/3ds/CTR-P-EGDJ.json",
    "sha256": "108d09004a2aa09b6384c4f95599580ebc3d3a77046efc9c0c8ee48d5b556aca",
@@ -1452,6 +1459,19 @@
    "reads": "the message window's page once it has typed out",
    "builds": [
     "95f88acd"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "CTR-P-EC6J": {
+   "path": "scripts/3ds/CTR-P-EC6J.lua",
+   "sha256": "41fc13c41706b614ca789b3216b64b986866b550fcbdb096bf17d74ed75dfa4a",
+   "platform": "3ds",
+   "runtime": 1,
+   "title": "トモダチコレクション 新生活 (Tomodachi Collection: Shin Seikatsu)",
+   "reads": "a talk window's page once it has stood",
+   "builds": [
+    "ebb31c35"
    ],
    "needs": [],
    "data": {}
