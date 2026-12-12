@@ -566,7 +566,8 @@ Parked at 14 of 26 calls (record), with the reader nearly done: games/psp/ULJM05
 
 ## Tales of Symphonia (GameCube, GTOJAF)
 
-Parked at 31 of 80 calls (2026-12-11): the reader works in play (branch `symphonia`), one place reached.
+Parked at 33 of 80 calls (2026-12-11): the reader works in play (branch `symphonia`), one place reached; the hero
+won't walk under the harness's input.
 
 - **The way:** disc 1 (dolphin_libretro.so, `dolphin_main_cpu_thread` disabled). The title's menu shows after the
   film; START during the film brings it back, and `a` on NEW GAME only once the menu has settled. Then settings
@@ -577,10 +578,16 @@ Parked at 31 of 80 calls (2026-12-11): the reader works in play (branch `symphon
   0x806A1460. The prologue's captions come from a timeline of their own (a table at 0x801EF658) and aren't read.
 - **In play:** 25 pages of the classroom said, each matching its picture. Then control in the classroom (state
   `tos-class-free`): the hero is at 0x802BA908 / 0x802BA910 (floats), moves slowly (about 10 units in 40 frames),
-  and `explore` found him boxed in (6 cells at grid 4). Not known: whether something must be done first (a talk)
-  or where the door is.
-- **Next:** the classroom's map and events offline (FIELD / MAP files on disc 1) for the way out and the next
-  scenes; then one bar session from `tos-first`.
+  and `explore` found him boxed in (6 cells at grid 4). Not known: whether something must - **Offline (2026-12-11):** the map files (MAP/isa_i06.bin, the classroom) are Microsoft CAB archives, LZX
+  compressed; the scenes are in EV/sce_*.afs (AFS, each entry compressed). No door or trigger was read from them.
+- **The input, not a wall:** from `tos-class-free`, the d-pad held 120 frames each way doesn't move him at all, and
+  the stick held 90 frames only turns him (he creeps about 0.25 units a frame). The harness sends the stick at full
+  range (0x7FFF), and the core has no deadzone or sensitivity option. Not known: whether the core reads the stick
+  through a mapping the harness doesn't fill, or the game wants something else first.
+- **Next:** find how dolphin_libretro reads the GameCube stick (which device and index it asks for, and whether it
+  needs a controller type set) before more calls; then one bar session from `tos-first`.
+
+cenes; then one bar session from `tos-first`.
 
 ## Tools to build when needed
 
