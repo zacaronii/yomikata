@@ -1921,7 +1921,7 @@
   },
   "SFC-A07624CD": {
    "path": "scripts/sfc/SFC-A07624CD.lua",
-   "sha256": "2585e97b0f00615cdca29cfed0a4c794078014811c67919c42852186675007a4",
+   "sha256": "56dc9f7447196cc7396d7f2cb4cb4f23e00a5c463a03ffdeef6053c96444580c",
    "platform": "sfc",
    "runtime": 1,
    "title": "ライブ・ア・ライブ (Live A Live)",
