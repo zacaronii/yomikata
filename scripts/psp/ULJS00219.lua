@@ -19,7 +19,10 @@
 -- word's reading (left out), 0x1D its kanji (kept), 0x01 goes back to the line; 0x1B ends the row. Any other
 -- code begins a chain of commands inside the line (a pause, a timed wait, a TIP's word, a gap) that runs to the
 -- text going on (0x01 and a character): 0x43 in it draws "…", 0x2B and a byte "――", and the character 0x8157 after
--- a gap is drawn as a space. A page is the lines since the last "0x1F 0x00"
+-- a gap is drawn as a space. A line may begin with such marks: the same commands then stand before its first 0x01
+-- ("…" as 43 02 01 00 each and 0F 01 08 after the last, "――" as 2B 01 and a byte), with a wait or another command
+-- between at times. The dash's byte may be its length: 2 was seen drawn as ――, others in scripts only, and all
+-- are read as ――. A page is the lines since the last "0x1F 0x00"
 -- between lines (a page's end); it is said once it has stood STAND frames and differs from the last said.
 --
 -- Not covered: who speaks (the story's text names them in the line itself or not at all), choices, the TIPs, the
@@ -44,6 +47,32 @@ end
 local function begins(s, i)
     local a, b = s:byte(i + 1), s:byte(i + 2)
     return s:byte(i) == 0x01 and a and b and lead(a) and b >= 0x40 and b <= 0xFC
+end
+
+--- The marks the game draws by command before the text beginning at `i` (no further back than `from`, where the row
+--- before ended), as Shift-JIS. Matched as whole commands, back from the text: 0x43 and 0x2B also stand in other
+--- commands' numbers.
+local function drawn_before(s, i, from)
+    local out, j = "", i - 1 -- j: the last byte not yet looked at
+    local function ends_with(pattern, length)
+        if j - length + 1 < from or not s:sub(j - length + 1, j):find(pattern) then
+            return false
+        end
+        j = j - length
+        return true
+    end
+    while true do
+        if ends_with("^\x0F\x01\x08$", 3) then
+            while ends_with("^\x43\x02\x01\x00$", 4) do
+                out = "\x81\x63" .. out
+            end
+        elseif ends_with("^\x2B\x01[\x01-\x0F]$", 3) then
+            out = "\x81\x5C\x81\x5C" .. out
+        elseif not (ends_with("^\x1E\x00$", 2) or ends_with("^\x25\x00$", 2) or ends_with("^\x23\x01.$", 3)
+                or ends_with("^\x2D\x04\x00\x00\x00.$", 6)) then -- a gap, a wait: nothing drawn
+            return out
+        end
+    end
 end
 
 --- The line beginning at `i`: its text (Shift-JIS) and where it ends, or nil if it isn't text throughout.
@@ -165,7 +194,7 @@ local function page()
     if not s or not s:find("K%d%d%u_%d%d%d%d") then
         return nil
     end
-    local lines, broke, i = {}, false, 1
+    local lines, broke, i, from = {}, false, 1, 1 -- from: where the row before, or its page, ended
     while i <= #s do
         if begins(s, i) then
             local text, stop = line_at(s, i)
@@ -173,14 +202,14 @@ local function page()
                 if broke then
                     lines, broke = {}, false
                 end
-                lines[#lines + 1] = text
-                i = stop
+                lines[#lines + 1] = drawn_before(s, i, from) .. text
+                i, from = stop, stop
             else
                 i = i + 1
             end
         elseif s:byte(i) == 0x1F and s:byte(i + 1) == 0x00 then
             broke = true
-            i = i + 2
+            i, from = i + 2, i + 2
         else
             i = i + 1
         end
