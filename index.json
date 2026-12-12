@@ -1950,13 +1950,13 @@
   },
   "SHVC-A3DJ": {
    "path": "scripts/sfc/SHVC-A3DJ.lua",
-   "sha256": "868908cf5b1789cbe9ca617c3792e3f601ad7f356f5386d3a71a421d1ec8a8e3",
+   "sha256": "009e87574585a983d55cf28ee21535a23240fada851321b95100b335b38f3d07",
    "platform": "sfc",
    "runtime": 1,
    "title": "聖剣伝説3 (Seiken Densetsu 3)",
    "reads": "the message window's characters off their pictures once the page stands, each by its picture",
    "builds": [
-    "863ed0b8"
+    "8530b0da"
    ],
    "needs": [
     "vram"
