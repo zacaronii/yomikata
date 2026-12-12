@@ -2739,6 +2739,19 @@
    "needs": [],
    "data": {}
   },
+  "ULJM05603": {
+   "path": "scripts/psp/ULJM05603.lua",
+   "sha256": "d9ab744e3856cb748c06be46fa5de4d9fd0bb007e95d8df1c816ebe528944e44",
+   "platform": "psp",
+   "runtime": 1,
+   "title": "My Merry May with be",
+   "reads": "each sentence once it is typed out, with the speaker's name and the script's furigana",
+   "builds": [
+    "ULJM05603"
+   ],
+   "needs": [],
+   "data": {}
+  },
   "ULJM05887": {
    "path": "scripts/psp/ULJM05887.lua",
    "sha256": "3ac3aed99d3726f4f8f93cf91c4afd7dd4b4f255a60ab9491c56729642dc8718",

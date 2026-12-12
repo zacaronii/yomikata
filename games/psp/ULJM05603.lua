@@ -20,8 +20,12 @@
 -- (TYPED) beside each other: they are equal once it is all drawn. So the sentences added are queued, and one is
 -- said each time a line is typed out. What the buffer holds when the reader first looks is taken as said.
 --
--- Not finished (parked, docs/parked.md): in the full-screen narration a sentence is said one line before it is
--- drawn, from a pause inside one onwards. Not covered: choices, the menus, and the title's and chapters' cards.
+-- Around a press the counters meet twice: once before the next line has begun to type (left over from the last),
+-- then when it is typed out. Counting the first would say each sentence one line early (seen in the full-screen
+-- narration, sayings in pairs 18 to 24 frames apart after a press). So a meeting counts only once the counters have
+-- stood mid-line, some typed and fewer than the length, for a couple of frames since the last one.
+--
+-- Not covered: choices, the menus, and the title's and chapters' cards.
 
 local PAGE = 0x08A49B5C
 local LENGTH, TYPED = 0x08A492EA, 0x08A492F2 -- the line being typed: its length, and how much is drawn
@@ -31,11 +35,12 @@ if mem.u32(0x08804108) ~= 0x0E23BA8E or mem.u32(0x08880000) ~= 0x3C1208E1 then
     error("this script is for another build of the game", 0)
 end
 
-local said, last, queue, done = nil, nil, {}, true
+local said, last, queue, done, typing = nil, nil, {}, true, 0
+local TYPING = 2 -- frames the counters must stand mid-line before a finish counts
 
 reader.on_state_loaded(function()
     reader.forget()
-    said, last, queue, done = nil, nil, {}, true
+    said, last, queue, done, typing = nil, nil, {}, true, 0
 end)
 
 --- One sentence of the script's markup as the player sees it: the speaker apart, furigana as ruby.
@@ -107,9 +112,16 @@ reader.on_frame(function()
             queue[#queue + 1] = piece
         end
     end
+    -- A line is typed out when the counters meet; but around a press they meet twice, the first time before the
+    -- next line has begun to type. So a meeting counts only after the counters have stood mid-line (some typed,
+    -- fewer than the length) for TYPING frames in a row since the last one.
+    if length > 0 and typed > 0 and typed < length then
+        typing = typing + 1
+    end
     local now = length > 0 and typed >= length
-    if now and not done and #queue > 0 then
+    if now and not done and typing >= TYPING and #queue > 0 then
         say(table.remove(queue, 1))
+        typing = 0
     end
     done = now
 end)
