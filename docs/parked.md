@@ -523,21 +523,30 @@ run reached 24 pages over 5 places, and the walk on through the enemy ship from 
 - **Next:** the ship's map offline (field files beside the scripts, or the script's door and event commands), then
   one bar session from `eal-opening` with the walk known; random fights cost a call each (fast `a` presses).
 
-## Tengai Makyou Zero (Super Famicom): won't load
+## Tengai Makyou Zero (Super Famicom): its clock check fails under snes9x
 
-Stopped at 1 of 80 calls (2026-12-12): `load` with bsnes-mercury (balanced) fails, "the core couldn't load" the
-unzipped cartridge. Nothing else tried.
+Parked at 17 of 80 calls (2026-12-12). bsnes-mercury (balanced) doesn't load the cartridge at all ("the core couldn't
+load"); snes9x does, and boots into the cartridge's own SPC7110 check program, every test OK but RTC TIME NG.
 
 - **The file:** 5,242,880 bytes (5 MB exactly), no copier header; HiROM header at 0xFFC0: map 0x3A, type 0xF9
   (SPC7110 with its RTC), ROM size 0x0D, RAM 0x03; the 16-bit sum of the file (0xDE89) matches the header's
-  checksum. The usual No-Intro layout: 1 MB of program ROM, then the 4 MB data ROM.
-- **The core:** the harness's bsnes_mercury_balanced_libretro.so has the SPC7110 (data ROM reads, decompression)
-  and the Epson RTC compiled in (their classes are in the binary). No .info file ships beside it to say more.
-- **So:** the file and the core's chip support look right; the failure is likely in how the cartridge is handed
-  to the core (the board's manifest for a 5 MB SPC7110 + RTC image, or the RTC's save file). Which core the
-  harness should use for this board follows Genkan's emulators: the owner's call.
-- **Next:** once the load works, the text: the script is in the SPC7110's packed data ROM (no plain Shift-JIS in
-  the file), so look for the page in work RAM first.
+  checksum. The usual No-Intro layout: 1 MB of program ROM, then the 4 MB data ROM. bsnes-mercury's binary has the
+  SPC7110 and the Epson RTC compiled in; why it refuses the file wasn't looked into.
+- **snes9x's clock (from its source, master):** RETRO_MEMORY_RTC is 20 bytes, all zero after a load (a day 0 of
+  month 0): a BCD digit a byte (seconds to year), the weekday, control registers CR0-CR2, a little-endian time_t of
+  when it was last brought up to date. The digits move on from the host's clock only when the game writes certain
+  registers (the latch turned off, CR0 or CR2), never on a read, and not while CR0's HOLD bit is set.
+- **Tried (the harness now keeps save RAM and the clock between loads, and sets an SPC7110 clock to the host's time
+  when none is kept):** a clock set to now, at fast pace and at realtime pace; the save RAM and clock the check
+  program itself wrote put back on the next load (it sets the clock to 2000-01-01 with HOLD set, 24-hour, and fills
+  save RAM with 0xAA, then says "backup broken" again); save RAM zero-filled, so its last 16 bytes aren't the 0x11s
+  that TCRF says start the test mode; a reset (a step with `reset`) after the check. Every time: RTC TIME NG.
+- **So:** the check wants to see the clock count, and snes9x's clock doesn't count through the check's reads. A
+  RetroAchievements set exists for the game (played in RetroArch), so some core gets past it: likely one whose RTC
+  ticks with emulated time (bsnes/higan), or another snes9x build. Which core the harness uses follows Genkan's
+  emulators: the owner's call.
+- **Next:** with a core that gets past the check, the text: the script is in the SPC7110's packed data ROM (no plain
+  Shift-JIS in the file), so look for the page in work RAM first.
 
 ## Tools to build when needed
 
