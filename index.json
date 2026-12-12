@@ -1,6 +1,13 @@
 {
  "format": 1,
  "entries": {
+  "ADMJ": {
+   "path": "games/nds/ADMJ.json",
+   "sha256": "2634b16707636b764882eaf38dd0f12fb32473a7dbb368d704048ca615fbab42",
+   "platform": "nds",
+   "encoding": "shift_jis",
+   "status": "partial"
+  },
   "AGB-A3GJ": {
    "path": "games/gba/AGB-A3GJ.json",
    "sha256": "52f7618dfe9d1c1e0f364d1f420d4c933a5c421247121acb769c1e631fedaaea",
@@ -1060,6 +1067,19 @@
   }
  },
  "scripts": {
+  "ADMJ": {
+   "path": "scripts/nds/ADMJ.lua",
+   "sha256": "37013db97b8f1fdb8f25ba2ae88c961972bf5cf66e1cc48003332c3200461011",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "おいでよ どうぶつの森 (Oide yo Doubutsu no Mori)",
+   "reads": "the talk window's page once it has had time to type out",
+   "builds": [
+    "20a59b76"
+   ],
+   "needs": [],
+   "data": {}
+  },
   "AGB-A3GJ": {
    "path": "scripts/gba/AGB-A3GJ.lua",
    "sha256": "f1a4ec18b81389cdf624a38fdbb5b6bcc427e99b3e59429f41823f512a7ff817",
