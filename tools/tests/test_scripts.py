@@ -2067,7 +2067,8 @@ def smt_memory(writes: bytes = b"", header: bool = True):
 def smt_row(where: int, cells: list[int], marks: dict[int, int] | None = None) -> bytes:
     """A row as the game lists it: where it goes and its cells, then the write one tile row above it with
     the voiced kana's marks."""
-    over = [(marks or {}).get(i, 0xCF) for i in range(len(cells))]
+    over = [(marks or {}).get(i, 0xCF) | 0x2000 for i in range(len(cells))]
+    cells = [cell | 0x2000 for cell in cells]                       # the cells' attributes, as the game sets them
     return (struct.pack(f"<HH{len(cells)}H", where, len(cells), *cells)
             + struct.pack(f"<HH{len(cells)}H", where - 0x20, len(cells), *over))
 
