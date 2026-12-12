@@ -966,7 +966,7 @@
   },
   "TDVJ": {
    "path": "games/nds/TDVJ.json",
-   "sha256": "8288f9a32eff1b29033b6df43f2ce999b0c694c0538d96ca72dde1b246118e14",
+   "sha256": "0cf7c87e1bdea24fe177cb24a15e268c53a77249de1799b85b2e8a54f952a97b",
    "platform": "nds",
    "encoding": "shift_jis",
    "status": "partial"
@@ -2645,7 +2645,7 @@
   },
   "TDVJ": {
    "path": "scripts/nds/TDVJ.lua",
-   "sha256": "13eee5c2dced44fc13052097bc0f5c51dab1eb1ce8bceb49b09a433e02e67561",
+   "sha256": "1cce7587138a922f1b91178981509643fb66f80a39273894253085b832f1ad7b",
    "platform": "nds",
    "runtime": 1,
    "title": "デビルサバイバー2 (Devil Survivor 2)",
