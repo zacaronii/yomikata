@@ -13,8 +13,11 @@
 -- begins with the speaker's name in 【】. Furigana are written {base}[reading]; marks such as %B1S…%B1E (a
 -- word set apart) are left out. The word before the buffer (COUNT) counts the scene's pages: it moves on as a
 -- page begins and is 0 while none is up, and once a page is done the game clears its first byte. So a page is
--- said when COUNT moves on to a number other than 0. Found by structure in snaps of the first scene: the one
--- place the page on screen stood at a fixed address, its count rising with each page.
+-- said when COUNT moves on to a number other than 0. A line may be kept in pieces: one that ends in a plain zero,
+-- with no mark, goes on in the same window as the next page of the count, so each piece is said as it begins, the
+-- speaker's name carried over to the rest. A long dash is drawn in parts by ├, ─ and ┤.
+-- Found by structure in snaps of the first scene: the one place the page on screen stood at a fixed address, its
+-- count rising with each page.
 --
 -- Not covered: the prologue's lines before the first scene (not in memory as text), choices, the phone's mails
 -- and the menus.
@@ -27,14 +30,18 @@ if mem.u32(0x08804100) ~= 0x8FB10004 or mem.u32(0x08900000) ~= 0xAFB20108 then
 end
 
 local said = nil
+local carried = nil -- the speaker of a piece that the next page goes on from
 
 reader.on_state_loaded(function()
     reader.forget()
-    said = nil
+    said, carried = nil, nil
 end)
 
 reader.on_frame(function()
     local count = mem.u16(COUNT)
+    if count == 0 then
+        carried = nil
+    end
     if not count or count == 0 or count == said then
         return
     end
@@ -51,17 +58,23 @@ reader.on_frame(function()
     end
     raw = raw:sub(i)
     local stop = raw:find("%K%P", 1, true)
-    if not stop or raw:byte(1) == 0 then
+    local zero = raw:find("\0", 1, true)
+    local goes_on = zero and (not stop or zero < stop)
+    if goes_on then
+        stop = zero -- what follows is left from pages before
+    end
+    if not stop or stop == 1 then
         return
     end
     said = count
     raw = raw:sub(1, stop - 1):gsub("%%B%d+[SE]", "")
-    local page = text.sjis(raw)
-    local speaker = nil
+    local page = text.sjis(raw):gsub("├", "―"):gsub("─", "―"):gsub("┤", "―")
+    local speaker = carried
     local name, rest = page:match("^【(.-)】(.*)$")
     if name then
         speaker, page = name, rest
     end
+    carried = goes_on and speaker or nil
     local built, k = reader.builder(), 1
     while k <= #page do
         local b, e, base, reading = page:find("^{(.-)}%[(.-)%]", k)
