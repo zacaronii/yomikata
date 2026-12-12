@@ -477,7 +477,7 @@ Parked at 18 of 80 calls (2026-12-12): the text is found, what points at the pag
 
 ## Subarashiki Kono Sekai: It's a Wonderful World (DS, AWLJ)
 
-Parked at 11 of 80 calls (2026-12-12): the text's form and the font aren't read yet.
+Parked at 20 of 50 calls (2026-12-12): the font and the codes read, a reader drafted (branch twewy-reader, wip); which bubble is up not found.
 
 - **The way:** power-on; at the title, touch the red emblem on the lower screen (`touch` at about (-0.71, 0.24));
   START does nothing. The opening film, a caption, the title, then `a` on to the crossing: the first speech
@@ -485,11 +485,32 @@ Parked at 11 of 80 calls (2026-12-12): the text's form and the font aren't read 
 - **The text:** Apl_Fuk/mestxt.bin (953 KB) with mestable.bin (its index, found loaded at 0x022A2430): 16-bit codes
   of the game's own (0xFFFF, 0xFFFE ends), no Shift-JIS on the card. The text isn't loaded whole, and no 16-byte
   stretch of it was found in three snaps a page apart: the bubbles' lines may come from each scene's script instead.
-- **The font:** Apl_Fuk/Grp_Font.bin and Static/Font_Funakosi.bin are "pack" archives (entries of offset and size)
-  whose glyph entries are packed by a scheme that isn't the DS's LZ (no 0x10/0x11 header; few zero bytes).
-- **Next, if taken up:** the font's packing (or the glyphs as the game unpacks them, if a snap holds them), then a
-  table as Strange Journey's (`yomikata gfnt`'s way; OCR in /home/claude/ocr-venv), then the bubbles' codes in
-  memory.
+- **The font (found offline, 2026-12-12, no calls):** Static/Font_Funakosi.bin is a "pack" whose one entry is the DS's
+  LZ10 0x20 bytes in (the stream runs past the size the pack gives); unpacked, another pack of 12 entries: a lookup by
+  Shift-JIS lead and trail byte (entries at 0xA0 and 0x5A0), an 8x12 font (0x28A0: 16 bytes, then 12 bytes a glyph,
+  a bit a pixel, low bit leftmost; 4640 glyphs, JIS order) and a 16x12 font (0x15640: 24 bytes a glyph, two bytes a
+  row, low bit leftmost; JIS order, half-width signs first). Apl_Fuk/Grp_Font.bin holds picture sheets, not the
+  dialog font (its streams are LZ10 too, 0x20 into each entry).
+- **The codes:** the game's 16-bit codes (mestxt.bin, up to 2283) are a charset of its own: 95 to 177 the hiragana and
+  178 to 263 the katakana, in JIS order (found from the letters' frequencies, then in memory); 271 ？ and 272 ！; the
+  kanji (264 on, by the codes met) are not in JIS order, so they are labelled from pictures, as Live A Live's were.
+  No table of the codes to Shift-JIS or Unicode was found on the card or in the unpacked program and overlays
+  (backward LZ).
+- **In memory (record 11 to 15, 2026-12-12):** a 16-bit string at 0x02254640 holds a bubble's codes (0xFFFF between
+  parts) for some bubbles, not all (a thought bubble's never). Snaps every 6 frames after a press (twd-003-00 to -24)
+  show the scene's whole text, every bubble of it (0xFFFF ends a bubble, 0xFFFE breaks a row, 0xFFBC/0xFFBE marks,
+  290 ‥/…, 264 、), at about 0x02080D40 for only some 24 frames as a new bubble starts, then gone.
+- **A reader drafted (record 15 to 20, branch twewy-reader, not for merging):** it keeps the scene's text when the
+  buffer holds it and says the bubble a counter names, with kana by rule and a first table (signs, six kanji read off
+  pictures). In play it said real lines, but not the ones up: the counter it uses (0x0206D1DA) steps 1 to 4 a bubble.
+- **What was tried for "which bubble is up"** (snaps every 4 to 6 frames over two bubbles' text windows, twd-003-* and
+  twf-004-*, and six snaps with a known bubble up): no byte, half-word or word steps with the bubble in all of them;
+  no word points into the bubble being drawn while the text is there; a thought bubble's text is never anywhere in
+  memory outside that window (not as codes, Shift-JIS, nor any JIS-ordered numbering). A word at 0x0207E904 counts
+  the scene script's steps (the bubble up is that less 78 in the later snaps, one off in the earlier, a jump of two
+  once): bubbles are among other steps.
+- **Next:** the scene's script (which step is which bubble), to turn that step count into a bubble; or say each bubble
+  of the scene's text as its window opens, in order from the scene's start (if a window opens once a bubble).
 
 ## Eternal Arcadia Legends (GameCube, GEAJ8P)
 
