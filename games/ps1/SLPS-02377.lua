@@ -11,12 +11,12 @@
 -- its font (MENU/FONT14.BIN, a 4-bit texture 128 wide holding two 2-bit layers: glyph k in layer k%2, cell k//2,
 -- nine to a row of 14x14 cells):
 --   0x00-0xE4       the glyph of that number: digits, capitals, signs, a few kanji, the kana
---   0xEC b          glyph b - 1;  0xED-0xF3 b: a block each, glyph = BLOCK[prefix] + b (the odd prefixes hold
+--   0xEC b          glyph b - 1;  0xED-0xF3 b: a block each, glyph = a base for the prefix + b (the odd prefixes hold
 --                   0xA4 codes, the even 256); 0xF4 b and 0xF6 b likewise (0xF6's base read off a kanji in play)
 --   0xE8            a new row
 --   0xEB, 0xE5, 0xE6  marks of no picture (a page's wait, and others)
 --   0xF5, 0xF8, 0xFA, 0xFB, 0xFF and a byte: who speaks, where the bubble goes, waits (no picture)
--- The table beside this script says the character of each glyph by its number.
+-- The table beside this script says the character of each code (tables/ps1/SLPS-02377.tbl).
 --
 -- The speech bubbles are records 0x30 bytes apart from BUBBLES on: a word pointing at the bubble's string, a byte
 -- 0x14 past it that is not zero while the bubble is up (9 or 11), and one 5 before it whose bit 0x40 is set once
@@ -32,8 +32,8 @@ local LOW, HIGH = 0x80000000, 0x80200000
 local MOST = 0x200 -- bytes of a string read at most
 local STAND = 6
 
-local BLOCK = { [0xED] = 0x100, [0xEE] = 0x1A4, [0xEF] = 0x2A4, [0xF0] = 0x348, [0xF1] = 0x448, [0xF2] = 0x4EC,
-                [0xF3] = 0x5EC, [0xF4] = 0x690, [0xF6] = 0x738 }
+local TWO = { [0xEC] = true, [0xED] = true, [0xEE] = true, [0xEF] = true, [0xF0] = true, [0xF1] = true,
+              [0xF2] = true, [0xF3] = true, [0xF4] = true, [0xF6] = true } -- a glyph's prefix
 local CONTROL2 = { [0xF5] = true, [0xF7] = true, [0xF8] = true, [0xF9] = true, [0xFA] = true, [0xFB] = true,
                    [0xFC] = true, [0xFD] = true, [0xFE] = true, [0xFF] = true }
 
@@ -49,8 +49,8 @@ if not source then
 end
 local characters = tbl.parse(source).chars
 
-local function glyph(n)
-    return characters[string.pack(">I2", n)] or "\u{FFFD}"
+local function character(code)
+    return characters[code] or "\u{FFFD}"
 end
 
 --- A string's text, from its codes to its end.
@@ -65,16 +65,13 @@ local function decode(at)
         if b == 0xE7 then
             return table.concat(out), raw:sub(1, i)
         elseif b < 0xE5 then
-            out[#out + 1] = glyph(b)
+            out[#out + 1] = character(raw:sub(i, i))
             i = i + 1
         elseif b == 0xE8 then
             out[#out + 1] = "\n"
             i = i + 1
-        elseif b == 0xEC then
-            out[#out + 1] = glyph((raw:byte(i + 1) or 1) - 1)
-            i = i + 2
-        elseif BLOCK[b] then
-            out[#out + 1] = glyph(BLOCK[b] + (raw:byte(i + 1) or 0))
+        elseif TWO[b] then
+            out[#out + 1] = character(raw:sub(i, i + 1))
             i = i + 2
         elseif CONTROL2[b] then
             i = i + 2

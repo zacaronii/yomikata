@@ -832,6 +832,13 @@
    "encoding": "shift_jis",
    "status": "verified"
   },
+  "SLPS-02377": {
+   "path": "games/ps1/SLPS-02377.json",
+   "sha256": "41aa53cfdb228c299c27af2b6ea431b3c6254a6c30696c0d2f0157be66e9c913",
+   "platform": "ps1",
+   "encoding": "table",
+   "status": "partial"
+  },
   "SLPS-02785": {
    "path": "games/ps1/SLPS-02785.json",
    "sha256": "7853c5601bf8a3d12d74f22ef9967b97e91713a431a6bbecaedd95d3982de44a",
@@ -2521,6 +2528,24 @@
    ],
    "needs": [],
    "data": {}
+  },
+  "SLPS-02377": {
+   "path": "scripts/ps1/SLPS-02377.lua",
+   "sha256": "8e3c773b616e6316c79215f4db27fdf6a112c666bed900569f8e9f356ce4d0ca",
+   "platform": "ps1",
+   "runtime": 1,
+   "title": "ベイグラントストーリー (Vagrant Story)",
+   "reads": "each speech bubble's text once the game has typed it out",
+   "builds": [
+    "9ad16bd401d589d613437d4ce27985b2e89ebaa6"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/ps1/SLPS-02377.tbl",
+     "sha256": "6741b62a158ac3fda185dcb17fb1b0b672cd05eb6956050bc159d4815ac4d006"
+    }
+   }
   },
   "SLPS-02785": {
    "path": "scripts/ps1/SLPS-02785.lua",

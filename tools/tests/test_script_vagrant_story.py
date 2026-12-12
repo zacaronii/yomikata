@@ -19,8 +19,8 @@ except rd.ReaderUnavailable as e:        # pragma: no cover
 
 ROOT = Path(__file__).resolve().parents[2]
 BUBBLES, STRING = 0x800F65D0, 0x80110000
-TABLE = "003E=あ\n003F=い\n0040=う\n0026=。\n01A8=空\n02A5=海\n".encode()
-# あい (a row) う海空。: 0xEE 0x04 is glyph 0x1A8, 0xEF 0x01 glyph 0x2A5; 0xFB 0x30 who speaks (no picture)
+TABLE = "3E=あ\n3F=い\n40=う\n26=。\nEE04=空\nEF01=海\n".encode()
+# あい (a row) う海空。: 0xEF 0x01 and 0xEE 0x04 two-byte codes; 0xFB 0x30 who speaks (no picture)
 CODES = bytes([0xFB, 0x30, 0x3E, 0x3F, 0xE8, 0x40, 0xEF, 0x01, 0xEE, 0x04, 0x26, 0xE7])
 
 
