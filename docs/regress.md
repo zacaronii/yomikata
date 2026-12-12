@@ -35,6 +35,21 @@ the script's text. A snap's `.json` says where its rows come from (`ocr_source`:
 kept, is unknown). The report counts the screens agreeing with blind rows apart; the others are **unchanged only**:
 the script reads them as it did, right or wrong.
 
+## Blind rows beside the others
+
+A picture may show more than the script says on that screen: older lines still in the window, marks the script leaves
+out. Held to blind rows such a screen would fall, though it reads as it did; left with its old rows alone, what the
+blind reader saw would be lost. So both are kept. The screen's `ocr` stays what a fall is judged by, and the blind
+rows stand beside it in its `.json`, as
+
+```json
+"ocr_beside": {"rows": ["…"], "source": "blind", "set": "set-01", "cause": "older lines still in the window"}
+```
+
+`cause` is `older lines still in the window` (each was said before, word for word), `marks only` (the letters agree)
+or `not known`. The report names these screens by game, count and cause, and never counts one as agreeing with blind
+rows; it says so when a screen has come to agree with them.
+
 ## Sequences: a script that says a page as it types
 
 Some scripts say a page only once they have watched it type: its typing position moving, then standing (Kaeru

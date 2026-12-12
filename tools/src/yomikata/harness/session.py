@@ -1807,7 +1807,7 @@ class Session:
         furigana, when they were read (an empty list: the screen has none); and where the lines come from
         (`ocr_source`: blind, or typed by whoever plays, who may have seen the script's text)."""
         meta = json.loads(path.read_text(encoding="utf-8"))
-        for key in ("ocr_unavailable", "no_text", "ruby_seen", "ocr_set", "ocr_reader"):
+        for key in ("ocr_unavailable", "no_text", "ruby_seen", "ocr_set", "ocr_reader", "ocr_beside"):
             meta.pop(key, None)
         meta.update(source or {"ocr_source": "typed"})
         meta["ocr"] = lines
