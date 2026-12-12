@@ -52,7 +52,7 @@ def run(moments):
 
 def test_a_page_is_said_once_it_is_typed_whole():
     typing = [memory(0, n, n) for n in range(4, 10)]                 # the first page types: never said
-    moments = typing + [memory(0, 10, 10)] * 5 + [memory(10, 11, 11)] * 3 + [memory(10, 13, 13)] * 5
+    moments = [memory(0, 1, 1)] + typing + [memory(0, 10, 10)] * 5 + [memory(10, 11, 11)] * 3 + [memory(10, 13, 13)] * 5
     assert run(moments) == ["そら\nうみ", "うみ"]
 
 
@@ -62,12 +62,12 @@ def test_another_build_is_refused():
             r.load(bundle(ROOT / "games/nds/BMTJ.lua"))
 
 
-def test_the_page_up_when_a_state_loads_is_not_said_again():
-    """The game doesn't draw the page that was up again after a load: it is taken as said, and the next one is said."""
+def test_the_page_up_when_the_script_starts_is_not_said():
+    """After a load the game doesn't draw the page that was up again: the page up when the script starts (or a state
+    loads) is taken as said, and the next one is said."""
     with rd.Reader(memory(0, 10, 10), platform="nds", game_id="BMTJ", data={"tbl": TABLE}) as r:
         r.load(bundle(ROOT / "games/nds/BMTJ.lua"), "BMTJ.lua")
-        r.state_loaded()
-        said = []
+        said = []                                     # no load at all: the script starts on a page that is up
         for frame, read in enumerate([memory(0, 10, 10)] * 5 + [memory(10, 13, 13)] * 5, 1):
             r.read = read
             r.frame(frame)

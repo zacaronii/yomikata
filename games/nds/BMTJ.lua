@@ -48,8 +48,8 @@ local characters = tbl.parse(source).chars
 
 local said, before, stood = nil, nil, 0
 -- After a state is loaded the game doesn't draw the page that was up again: the window stands empty until the
--- next page. So the page there when the state comes up is taken as said.
-local fresh = false
+-- next page. So the page there when the state comes up, or when the script starts, is taken as said.
+local fresh = true
 
 reader.on_state_loaded(function()
     reader.forget()
