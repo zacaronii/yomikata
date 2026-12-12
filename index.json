@@ -1740,7 +1740,7 @@
   },
   "NUS-NAFJ": {
    "path": "scripts/n64/NUS-NAFJ.lua",
-   "sha256": "a14a1859c9bd19f4e8afa49321295ffc0319c63efd3f5cb613cd97fcda39a9c5",
+   "sha256": "34306c6a25fff9033e865c3d9bbf6b5c4c5606f9d9d2e5b19c5031a833bcd15e",
    "platform": "n64",
    "runtime": 1,
    "title": "どうぶつの森 (Doubutsu no Mori)",
