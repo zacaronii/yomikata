@@ -271,6 +271,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--at", help="with a snapshot: the scena's address (hex)")
     p.add_argument("--base", default="0x08000000", help="the snapshot's first address (hex; default the PSP's user memory)")
     p.add_argument("--function", type=int, action="append", default=[], help="print this function's strings; several may be given")
+    p = sub.add_parser("cpk", help="CRI's CPK archives: the files listed with their sizes (JSON lines, names only), taken out to a scratch folder, CRILAYLA unpacked")
+    p.add_argument("file", type=Path, help="the archive (.cpk), taken off the disc")
+    p.add_argument("--extract", type=Path, help="a scratch folder to write the files into, by their paths, unpacked")
     p = sub.add_parser("garc", help="Game Freak's GARC archives (the RomFS's a/0/0/0 … of Pokémon X and Y): each file listed with its size and packing (JSON lines), taken out, unpacked on asking")
     p.add_argument("file", help="an archive on disk, or with --card the path of one in the card (romfs/a/0/1/2)")
     p.add_argument("--card", type=Path, help="a decrypted 3DS card image to read the archive from")
@@ -770,6 +773,23 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps({"function": n, "strings": scena.strings(n)}, ensure_ascii=False))
         except (OSError, ValueError, ed6.Ed6Error) as e:
             print(f"ed6: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if args.cmd == "cpk":
+        from . import cri
+        try:
+            data = args.file.read_bytes()
+            for f in cri.cpk_files(data):
+                print(json.dumps({"path": f.path, "offset": f.offset, "size": f.size, "unpacked": f.extract_size},
+                                 ensure_ascii=False))
+                if args.extract:
+                    if ".." in Path(f.path).parts or Path(f.path).is_absolute():
+                        raise cri.CriError(f"a path outside the folder: {f.path}")
+                    out = args.extract / f.path
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    out.write_bytes(cri.cpk_read(data, f))
+        except (OSError, cri.CriError) as e:
+            print(f"cpk: {e}", file=sys.stderr)
             return 1
         return 0
     if args.cmd == "l5":
