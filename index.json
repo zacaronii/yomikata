@@ -3,7 +3,7 @@
  "entries": {
   "ADMJ": {
    "path": "games/nds/ADMJ.json",
-   "sha256": "b75a73c2e433e09f8514b359619ec38e7aa1b07b86201b1119c4679528684155",
+   "sha256": "2634b16707636b764882eaf38dd0f12fb32473a7dbb368d704048ca615fbab42",
    "platform": "nds",
    "encoding": "shift_jis",
    "status": "partial"
