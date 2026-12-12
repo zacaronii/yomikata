@@ -470,59 +470,6 @@ opening's dialogue).
   Saturn game, shows what reading a Saturn proves out: whether its text keeps codes in work RAM, and whether
   yabasanshiro now loads and what it gives.
 
-## Eiyuu Densetsu: Sora no Kiseki the 3rd (PSP, ULJM05353)
-
-- **Where it stands (2026-12-05, 21 of a ceiling of 36, parked at the half line):** the script games/psp/ULJM05353.lua on the branch
-  sora-3rd-reader (SC's reader at this game's places, found offline; kept off main until verified)
-  reads in play. One session from sk3-opening: 41 sayings over
-  the airship's party hall, each matching its picture, speakers too. One place, not three.
-- **The places:** the windows' word 0x08BD5C14 (a pointer to the window's object while a window is up, else 0); the
-  object keeps the page at +0x64 (start) and +0x60 (end) in the line's copy, 0x18 bytes earlier than SC's. The scena
-  word 0x08BFE138 and the names word 0x08C7334C (record 1's name at +34, as SC's). Found by comparing eight snaps with
-  a window up against seven without (`contrast`'s way), then the object between pages.
-- **The way:** from sk3-opening, wait for the first saying (about 3,200 frames of the fly-by and the title), then `a`
-  paced on sayings (`until` a saying, limit 600, `said.after` 60, as SC's bar). The talk in the hall is 39 pages,
-  then a quiet stretch (state sk3r-hall), two more thoughts of the masked gentleman, and a second quiet stretch:
-  his line says the private room is past the deck, so the player likely has control there.
-- **Next:** one session from sk3-opening (the bar must be one run): replay to sk3r-hall with `said`, press on through
-  the two thoughts, then walk across the deck toward the private room (a new place) with a look at each stop, then
-  a third place and snap_lines and compare. About 10 to 12 calls.
-- **Tried (2026-12-05, record 21 to 29 of 36, stopped):** one session from sk3-opening replayed to sk3r-hall with the
-  script (the 39 pages said again), then the two thoughts and control in the hall (state sk3s-control). `exits` in eight
-  ways, 300 frames each: none leaves the hall. The way down ends at a red carpet with a dark doorway past its right
-  end. Pushes down, then down and right together, then right moved nothing visible; the left stick moved nothing at all
-  (this game takes the d-pad). The hall's door wasn't found; stopped with 7 calls left, too few for two more places
-  and the comparison.
-- **Next:** the hall's exits from the map's data offline (data_3rd's map files, or the scena's door events), or
-  `place_find` with `cursor` and `explore` (it lists doors) from sk3s-control; then one session for the bar.
-
-- **The way out, found offline (2026-12-05, no calls; `yomikata ed6`, branch ed6-scena):** the scena loaded in the hall
-  is the airship's event map E1110, one map for all its rooms (so `exits` sees no change). The party guests stand
-  around x 0, z -10000 to 22000 (the host at the stage, z about 21500). No trigger borders the hall. Trigger 1, a box
-  x -5500 to 6000 at z about -101500, runs a story scene: guards say no one passes, and likely a fight. Trigger 0,
-  z about -141500, runs a function with no text (probably the stairs to the top floor and the private room).
-  Triggers 4 and 5 say "not the way to the venue"; the hall's own two are switched off (flag 64).
-- **Then (record 29 to 32 of 40, stopped):** one session replayed to sk3s-control with the script, then `place_find`
-  with `kind` s32 (pushes of 20 frames on the d-pad): no position, only counters moving by 1 or 2. Either the party's
-  place isn't kept as 32-bit integers, or so short a push doesn't move it (the earlier walks moved nothing visible
-  either). Stopped with 8 calls left: too few for the walk, the guards' scene, a likely fight, a third place and the
-  comparison.
-- **Next:** the party's place offline, from the actors in snaps taken a long walk apart (the hero's object near the
-  people's list), or `place_find` with floats and longer pushes (60 frames); then `explore` to trigger 1's middle.
-
-- **The hero found and the hall left (2026-12-11, record 32 to 42 of 48, parked):** the party's place is a float pair
-  in metres in the characters' array (objects 0x300 apart; the guests' starting places from the scena turn up there):
-  x at 0x09F15B10, the ground axis at 0x09F15B14 (found offline from two hall snaps, the hero's slot the one that
-  moved). The hall's way out is the red carpet's stairs going down: on stairs a 24-frame push barely moves the
-  ground axis, so `explore` took them for a wall (73 cells, x -8 to 13, z -1 to 8). Holding down 300 frames takes
-  the stairs and starts a short scene (three of the gentleman's thoughts, said in play), then control in a corridor
-  below (a new place by the pictures). `explore` with 48-frame pushes then walked to (2, -104), across trigger 1's
-  box (z about -101.5): no scene started, nothing said, so trigger 1 isn't live yet (its flag). Two of the hall
-  actors are a waiter's talk (function 77) and locked doors (107).
-- **Next:** read trigger 1's and trigger 0's functions for the flags they check, and which story step sets them
-  (offline, the ed6 tool); then one session from sk3-opening: replay to sk3s-control, down the stairs, the corridor,
-  the trigger that's live, snap_lines and compare.
-
 ## My Merry May with be (PSP, ULJM05603)
 
 Parked at 14 of 26 calls (record), with the reader nearly done: games/psp/ULJM05603.lua on the branch parked-mmw
