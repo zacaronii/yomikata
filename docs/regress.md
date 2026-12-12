@@ -50,6 +50,10 @@ rows stand beside it in its `.json`, as
 or `not known`. The report names these screens by game, count and cause, and never counts one as agreeing with blind
 rows; it says so when a screen has come to agree with them.
 
+On 2026-12-12 the rows of 2,439 kept screens, each read blind off its picture, were written this way: 2,247 became
+their screens' rows, and 2,086 of those agree with the script; 192 stand beside the old rows (130 not known, 38 older
+lines, 24 marks only). Before it no screen's rows had a source.
+
 ## Sequences: a script that says a page as it types
 
 Some scripts say a page only once they have watched it type: its typing position moving, then standing (Kaeru
@@ -107,6 +111,7 @@ live at the bar.
 
 How long the script is ticked was measured over the 4,398 kept screens of 2026-12-12: 714 read nothing at 40
 frames, 600 at 90, 426 at 150 and 393 at 300, and 600 frames gave no more. No screen read worse for the wait.
+A whole run at 300 frames, by hand on the owner's server on 2026-12-12, took 10 minutes.
 
 ## The nightly job
 
