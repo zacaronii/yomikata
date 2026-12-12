@@ -29,8 +29,12 @@
 -- host doesn't give it, it reads nothing.
 --
 -- Not covered: menus, fights' messages and numbers, the screens before the story but the opening's narration.
--- The font draws カ and 力 alike, so both read as カ; a row of nothing but short signs (・, ー) is taken for one
--- cut by the scroll.
+-- A row of nothing but short signs (・, ー) is taken for one cut by the scroll.
+--
+-- The font has one picture for カ and 力, so which one it is comes from what stands beside it: カ where the
+-- character just before or after it on the row is katakana or ー, 力 anywhere else. Wrong, then, for 力 right
+-- against a katakana word, for カ alone (a stammer's カ・・・), and for カ whose only neighbour is on another row
+-- or has no reading in the dictionary.
 
 local TEXT_FIRST, TEXT_TILES = 1664, 2048 - 1664   -- to the end of video memory
 local PLANE, ACROSS, DOWN = 0xC000, 64, 32
@@ -169,6 +173,12 @@ local function ink(value)
     return value ~= nil and value ~= BACK and value ~= 0
 end
 
+--- Whether a character is katakana (ー and the small ones too, ・ not).
+local function katakana(character)
+    local code = character and utf8.codepoint(character)
+    return code ~= nil and (code >= 0x30A1 and code <= 0x30FA or code == 0x30FC)
+end
+
 local function row_text(found)
     local out, marks, last_end = {}, {}, nil
     for _, c in ipairs(found) do
@@ -182,6 +192,11 @@ local function row_text(found)
     end
     if #out > 0 then
         dictionary:line(marks)     -- the row, logged once where a picture in it has no reading (for yomikata unread)
+    end
+    for i, character in ipairs(out) do
+        if character == "カ" and not katakana(out[i - 1]) and not katakana(out[i + 1]) then
+            out[i] = "力"
+        end
     end
     return table.concat(out)
 end
