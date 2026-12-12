@@ -23,7 +23,7 @@
   "The speech bubbles' records found in snaps of the opening's first pages (two up at once, one typing): the string's pointer, the shown byte, the typed-out bit",
   "The bar, in one session with this script: the opening from state vs-first-bubble to its first fight, then from state vs-after-fight (after that fight) through the next scenes",
   "What the script said in play agreed with the rows read off 33 of 33 pictures over 6 scenes (the hall of windows 3, the balcony room 3, the carved arch 3, the blue corridor 9, the stair hall 8, the checkered hall 7), compared live",
-  "Calls: 28 of a ceiling of 80 (by the record)"
+  "Calls: 35 of a ceiling of 80 (by the record): the bar met once with a table by glyph number, then played again with this script, the table by the game's codes, and met the same"
  ],
  "notes": "Read by the script games/ps1/SLPS-02377.lua: each speech bubble's string, by the game's codes and the table beside it. Kanji not met in play come out as U+FFFD. Not read: menus, the item and help texts, the opening film's credits, battles. The id SLPS-02377 is the disc's serial."
 }

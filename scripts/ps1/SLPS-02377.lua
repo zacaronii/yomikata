@@ -11,7 +11,7 @@
 -- its font (MENU/FONT14.BIN, a 4-bit texture 128 wide holding two 2-bit layers: glyph k in layer k%2, cell k//2,
 -- nine to a row of 14x14 cells):
 --   0x00-0xE4       the glyph of that number: digits, capitals, signs, a few kanji, the kana
---   0xEC b          glyph b - 1;  0xED-0xF3 b: a block each, glyph = BLOCK[prefix] + b (the odd prefixes hold
+--   0xEC b          glyph b - 1;  0xED-0xF3 b: a block each, glyph = a base for the prefix + b (the odd prefixes hold
 --                   0xA4 codes, the even 256); 0xF4 b and 0xF6 b likewise (0xF6's base read off a kanji in play)
 --   0xE8            a new row
 --   0xEB, 0xE5, 0xE6  marks of no picture (a page's wait, and others)
