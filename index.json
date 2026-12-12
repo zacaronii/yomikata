@@ -218,6 +218,13 @@
    "encoding": "table",
    "status": "partial"
   },
+  "GTOJAF": {
+   "path": "games/gc/GTOJAF.json",
+   "sha256": "367bbb0002102fe485a692989cc18d98b7f6313f1cb9a4d78f6b27e2f4d998b5",
+   "platform": "gc",
+   "encoding": "shift_jis",
+   "status": "partial"
+  },
   "GXCJ01": {
    "path": "games/gc/GXCJ01.json",
    "sha256": "7eecfd7a4c53d40bfdb85e268fed10c87928e29915a8b8accdb6c34430b38c7c",
@@ -1540,6 +1547,19 @@
      "sha256": "90554ff4ec279a2f1e836508064d9f0a7a3a54f3d3cbf891e15a3d25b1b1d1c7"
     }
    }
+  },
+  "GTOJAF": {
+   "path": "scripts/gc/GTOJAF.lua",
+   "sha256": "089e78114747f70c92ee369fb4083207e2846a905ea60f3106cecd7daf658c4a",
+   "platform": "gc",
+   "runtime": 1,
+   "title": "テイルズ オブ シンフォニア (Tales of Symphonia)",
+   "reads": "the page the talk window shows, with its speaker, once it has stood",
+   "builds": [
+    "GTOJAF-00"
+   ],
+   "needs": [],
+   "data": {}
   },
   "GXCJ01": {
    "path": "scripts/gc/GXCJ01.lua",

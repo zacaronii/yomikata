@@ -568,6 +568,29 @@ Parked at 14 of 26 calls (record), with the reader nearly done: games/psp/ULJM05
 - **Why parked again:** the narration is about 280 sayings in; the watch, a fix and a bar run with that many screens
   to read don't fit the 12 calls left with margin.
 
+## Tales of Symphonia (GameCube, GTOJAF)
+
+Parked at 33 of 80 calls (2026-12-11): the reader works in play (branch `symphonia`), one place reached; the hero
+won't walk under the harness's input.
+
+- **The way:** disc 1 (dolphin_libretro.so, `dolphin_main_cpu_thread` disabled). The title's menu shows after the
+  film; START during the film brings it back, and `a` on NEW GAME only once the menu has settled. Then settings
+  pages, each answered with `a` (battles set to Auto: `up` first). The prologue's captions over the map
+  (state `tos-first`), then the classroom's talk, pressed on with `a` (each page waits).
+- **The page:** a buffer at a fixed place, 0x806A1478, holds the talk's page as shown (Shift-JIS, names filled in,
+  a tab and 4 bytes a pause, 0x02 and a byte a code, 0x0C a page of the same message); the speaker's name at
+  0x806A1460. The prologue's captions come from a timeline of their own (a table at 0x801EF658) and aren't read.
+- **In play:** 25 pages of the classroom said, each matching its picture. Then control in the classroom (state
+  `tos-class-free`): the hero is at 0x802BA908 / 0x802BA910 (floats).
+- **Offline:** the map files (MAP/isa_i06.bin, the classroom) are Microsoft CAB archives, LZX compressed; the
+  scenes are in EV/sce_*.afs (AFS, each entry compressed). No door or trigger was read from them.
+- **The input, not a wall:** from `tos-class-free`, the d-pad held 120 frames each way doesn't move him at all, and
+  the stick held 90 frames only turns him (he creeps about 0.25 units a frame, so `explore` saw 6 cells at grid 4).
+  The harness sends the stick at full range (0x7FFF), and the core has no deadzone or sensitivity option.
+- **Next:** compare the inputs of Custom Robo's run (GXCJ01, the same core, whose hero walked: stick values, hold
+  lengths, analog or d-pad) before Dolphin's source; the game may want the stick held longer or a run button.
+  Then one bar session from `tos-first`.
+
 ## Another Code: Futatsu no Kioku (DS)
 
 Parked at 16 of 80 calls (2026-12-11): the text is found, what points at the page shown isn't.
