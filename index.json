@@ -1050,6 +1050,13 @@
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "partial"
+  },
+  "YDQJ": {
+   "path": "games/nds/YDQJ.json",
+   "sha256": "1ad369265f380fed3140c7d64e6911bd810ed602f4e6956c2a5b6d6c0aa59f24",
+   "platform": "nds",
+   "encoding": "shift_jis",
+   "status": "auto"
   }
  },
  "scripts": {
@@ -2662,6 +2669,19 @@
    "reads": "the page of the story the scene's script has got to",
    "builds": [
     "ULJS00219"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "YDQJ": {
+   "path": "scripts/nds/YDQJ.lua",
+   "sha256": "957b5dc5ea5e8c561436783b4944178e740fad49b509d62b6c74836e38ae9f67",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "ドラゴンクエストIX 星空の守り人 (Dragon Quest IX: Hoshizora no Mamoribito)",
+   "reads": "the message window's page once it has had time to type out",
+   "builds": [
+    "4891ace3"
    ],
    "needs": [],
    "data": {}
