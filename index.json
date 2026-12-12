@@ -477,10 +477,10 @@
   },
   "SLPM-65242": {
    "path": "games/ps2/SLPM-65242.json",
-   "sha256": "66430a615acc65481dc6033c13f26b5c4b2badf9624bd3370da75d051701eebe",
+   "sha256": "596b9ad2d83c3780cc7efebd6c7d2e5adca99ca75b7ae534880e368737f4a2ac",
    "platform": "ps2",
-   "encoding": "compressed",
-   "status": "auto"
+   "encoding": "table",
+   "status": "partial"
   },
   "SLPM-65550": {
    "path": "games/ps2/SLPM-65550.json",
@@ -1938,6 +1938,24 @@
     "tbl": {
      "path": "games/sfc/SHVC-MB.tbl",
      "sha256": "f9644d025790fa363fd959bda7797f71c1cb93873754917fbef9cf005e623103"
+    }
+   }
+  },
+  "SLPM-65242": {
+   "path": "scripts/ps2/SLPM-65242.lua",
+   "sha256": "0995cbe49b29d3f94724c0c118cca0e4c21ec7637cac0c6d10302662e5f3c10f",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "真・女神転生III-NOCTURNE (Shin Megami Tensei III: Nocturne)",
+   "reads": "the message window's page and its speaker, and a choice's answers",
+   "builds": [
+    "SLPM-65242"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/ps2/SLPM-65242.tbl",
+     "sha256": "a296fba910dce01c4b7e7dba12f10fb70ea8545464578736ac7a629b7e110b80"
     }
    }
   },
