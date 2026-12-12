@@ -15,12 +15,15 @@
 -- apart: the buffer held each page in turn.
 --
 -- The buffer is filled when the page begins to type, so a page is said once it has stood long enough to have
--- typed out (30 frames and one a byte), the readings left out.
+-- typed out, the readings left out: a talk's page (it has a 「) or the narration (<CEN>) 30 frames and one a byte;
+-- any other line, as a battle's messages, which type fast and go on by themselves after about 60 frames, 20.
+-- The speaker's name on the window's tab is in the page before its 「, and comes out with it.
 --
--- Not covered: choices, menus, battles, the names on the window's tab.
+-- Not covered: choices, menus.
 
 local PAGE = 0x02118F44
 local MOST = 600 -- bytes of a page read at most
+local SHORT = 20 -- frames a line that isn't a talk's page stands before it is said
 
 -- The build: the card's header, which the console keeps a copy of at the top of main memory.
 if mem.read(0x023FFE00, 16) ~= "DRAGONQUEST9YDQJ" then
@@ -64,7 +67,8 @@ reader.on_frame(function()
     local raw = bytes:sub(1, ends - 1)
     stood = raw == before and stood + 1 or 0
     before = raw
-    if said == raw or stood < 30 + #raw then
+    local wait = (raw:find("\x81\x75", 1, true) or raw:find("<CEN>", 1, true)) and 30 + #raw or SHORT
+    if said == raw or stood < wait then
         return
     end
     said = raw

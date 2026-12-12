@@ -52,3 +52,17 @@ def test_another_build_is_refused():
     with rd.Reader(memory("", build=b"DRAGONQUEST9XXXX"), platform="nds", game_id="YDQJ") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/nds/YDQJ.lua"))
+
+
+def test_a_line_without_a_talk_mark_is_said_soon():
+    """A battle's lines go on by themselves: one without a 「 is said after a short wait, before the next comes."""
+    moments = [memory("")] * 3 + [memory("ねこが　あらわれた！")] * 40 + [memory("ねこは　にげだした！")] * 40
+    with rd.Reader(moments[0], platform="nds", game_id="YDQJ") as r:
+        r.load(bundle(ROOT / "games/nds/YDQJ.lua"), "YDQJ.lua")
+        said = []
+        for frame, read in enumerate(moments, 1):
+            r.read = read
+            r.frame(frame)
+            said += [(frame, e["text"]) for e in r.take("text")]
+    assert [t for _, t in said] == ["ねこが　あらわれた！", "ねこは　にげだした！"]
+    assert said[0][0] < 3 + 30
