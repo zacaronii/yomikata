@@ -263,6 +263,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--extract", type=Path, help="a scratch folder to write the archive's files into, by their paths")
     p.add_argument("--script", help="the path of a script in the archive (or, for a script on disk, any) to list instruction by instruction")
     p.add_argument("--functions", action="append", default=[], help="with --script: only the functions whose names match (fnmatch: plc_case_*)")
+    p = sub.add_parser("gfnt", help="Atlus's GFNT fonts on the DS (Strange Journey): the texture's size and cells (JSON), the glyphs written in rom-font's rows1 form on asking")
+    p.add_argument("file", type=Path, help="the font file, taken out of the card (nitro --unpack)")
+    p.add_argument("--cell", type=int, default=10, help="a glyph's cell, square, in pixels (default 10)")
+    p.add_argument("--rows1", type=Path, help="a scratch file to write every cell's glyph into, rows of a bit a pixel")
     p = sub.add_parser("dds3", help="Atlus's DDS3 discs (Nocturne, Digital Devil Saga): a DDS3.DDT's file tree, or a field pack's (.LB) entries (JSON lines), unpacked into a scratch folder on asking")
     p.add_argument("file", type=Path, help="DDS3.DDT, an .LB pack taken off the disc, or an F2 entry unpacked (FLD2: its nodes and their places)")
     p.add_argument("--extract", type=Path, help="with a pack: a scratch folder to write each entry into, unpacked, as <number>.<tag>")
@@ -733,6 +737,18 @@ def main(argv: list[str] | None = None) -> int:
                         out.write_bytes(card.read(f))
         except (OSError, ctr.CtrError) as e:
             print(f"ctr: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if args.cmd == "gfnt":
+        from . import gfnt
+        try:
+            font = gfnt.parse(args.file.read_bytes())
+            print(json.dumps({"width": font.width, "height": font.height, "bits": font.bits,
+                              "cell": args.cell, "cells": font.cells(args.cell)}))
+            if args.rows1:
+                args.rows1.write_bytes(font.rows1(args.cell))
+        except gfnt.GfntError as e:
+            print(f"gfnt: {e}", file=sys.stderr)
             return 1
         return 0
     if args.cmd == "dds3":
