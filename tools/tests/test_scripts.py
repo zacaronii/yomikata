@@ -2846,13 +2846,13 @@ def yarudora2_line_memory(line: bytes, typed_into: int, mode: int = 0x00A00010):
 
 def test_yarudora2_says_a_line_typed_just_after_a_choice_and_draws_its_signs():
     """A line typing while the mode word still says choice (just after one is answered) is said all the same; the
-    game's note and heart (codes 0x81CB and 0x81B8, an arrow and "is in" in Shift-JIS) are given as it draws them."""
+    game's drop of sweat and heart (codes 0x81CB and 0x81B8, an arrow and "is in" in Shift-JIS) are given as it draws them."""
     line = "\u300c\u30a2\u30cf\u2192".encode("cp932").replace("\u2192".encode("cp932"), b"\x81\xcb") + b"\x81\xb8\x81\x76"
     with rd.Reader(yarudora2_line_memory(line, 2, 0x00010010), platform="ps1", game_id="SCPS-10056") as r:
         r.load(bundle(ROOT / "games/ps1/SCPS-10056.lua"), "SCPS-10056.lua")
         r.frame(1)
         said = [(e.get("channel"), e["text"]) for e in r.take("text")]
-    assert said == [("choice", "[choice]"), ("dialogue", "\u300c\u30a2\u30cf\u266a\u2661\u300d")]
+    assert said == [("choice", "[choice]"), ("dialogue", "\u300c\u30a2\u30cf\U0001f4a7\u2661\u300d")]
 
 
 def yarudora3_memory(mode: int, line: bytes = b"", typed_into: int = 0, words=(0x0C004C02, 0x0C00D571)):

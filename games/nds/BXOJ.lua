@@ -12,11 +12,14 @@
 -- 0x000A, the page by 0x0000 (what follows is left from pages before). The page grows a character at a time,
 -- may stand a moment within it, and is emptied when the window closes. Each window is watched on its own: a page
 -- is said once it has stood the same for STILL frames and differs from the last said.
+-- The game's own marks are U+E000-U+F8FF, and aren't text. U+E050 takes the code after it as its value (0x0016 and
+-- 0x0024 on the one page it was seen on, where a place and time are shown), so that isn't text either.
 --
 -- Not covered: who speaks (the window's name tab), the choices, the investigation's menus, the court record.
 
 local FIRST, APART, WINDOWS = 0x020D928C, 0x31C, 3
 local MOST = 0x200 -- bytes looked at: more than a page has
+local VALUED = 0xE050 -- the mark whose next code is its value
 local STILL = 45 -- frames a page stands before it is said: longer than a pause within one
 
 -- The build: the card's header, which the console keeps a copy of at the top of main memory.
@@ -58,9 +61,13 @@ reader.on_frame(function()
             last[k] = bytes
             if stood[k] == STILL and bytes ~= said then
                 said = bytes
-                local shown = {}
+                local shown, value = {}, false
                 for _, code in utf8.codes(text.utf16le(bytes)) do
-                    if code == 0xFF3F then -- the game's wide space, drawn as one
+                    if value then -- the value of the mark before it
+                        value = false
+                    elseif code == VALUED then
+                        value = true
+                    elseif code == 0xFF3F then -- the game's wide space, drawn as one
                         shown[#shown + 1] = "\u{3000}"
                     elseif code < 0xE000 or code > 0xF8FF then -- the game's own marks, not characters
                         shown[#shown + 1] = utf8.char(code)
