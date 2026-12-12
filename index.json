@@ -225,6 +225,13 @@
    "encoding": "table",
    "status": "partial"
   },
+  "GEAJ8P": {
+   "path": "games/gc/GEAJ8P.json",
+   "sha256": "b7066dae5fdd536550fcdd77df90c81882856b1e726cda7844553d61707a21ca",
+   "platform": "gc",
+   "encoding": "shift_jis",
+   "status": "auto"
+  },
   "GTOJAF": {
    "path": "games/gc/GTOJAF.json",
    "sha256": "367bbb0002102fe485a692989cc18d98b7f6313f1cb9a4d78f6b27e2f4d998b5",
@@ -1579,6 +1586,19 @@
      "sha256": "90554ff4ec279a2f1e836508064d9f0a7a3a54f3d3cbf891e15a3d25b1b1d1c7"
     }
    }
+  },
+  "GEAJ8P": {
+   "path": "scripts/gc/GEAJ8P.lua",
+   "sha256": "60853bf1f2f1b23173148dac828788c800b24ecec26a02be4cf9d2cc89f28c84",
+   "platform": "gc",
+   "runtime": 1,
+   "title": "エターナルアルカディア レジェンド (Eternal Arcadia Legends)",
+   "reads": "the message the talk window is showing, from the field's script",
+   "builds": [
+    "GEAJ8P-00"
+   ],
+   "needs": [],
+   "data": {}
   },
   "GTOJAF": {
    "path": "scripts/gc/GTOJAF.lua",
