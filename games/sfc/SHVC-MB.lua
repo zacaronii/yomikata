@@ -18,8 +18,8 @@
 --
 -- Not read: menus, names, shops, the battle window.
 --
--- The build: a cartridge's program isn't in the memory a script sees. What is checked is a table of six
--- addresses the game writes into work RAM as it starts, there from the first second on.
+-- The build: the cartridge's header, where a host gives the cartridge; where it doesn't, a table of six addresses
+-- the game writes into work RAM as it starts, there from the first second on.
 
 local tiles = require("lib.tiles")
 local tbl = require("lib.tbl")
@@ -29,7 +29,13 @@ local BUFFERS, BUFFER_SIZE, SLOTS = 0x7E61F6, 0x3F0, 8
 local ROWS, CELLS, ROW_STEP = 3, 17, 68 -- bytes from a row of characters to the next
 local STILL = 20 -- frames
 
-if mem.read(0x7E514E, 12) ~= "\x7F\x9C\xDD\x9C\x3B\x9D\x99\x9D\xF7\x9D\x55\x9E" then
+-- The cartridge's own header, where a host gives the cartridge; else a table the game writes into work RAM.
+local title, sums = mem.read(0xC0FFC0, 8), mem.read(0xC0FFDC, 4)
+local other = mem.read(0x7E514E, 12) ~= "\x7F\x9C\xDD\x9C\x3B\x9D\x99\x9D\xF7\x9D\x55\x9E"
+if title and #title == 8 then
+    other = title ~= "MOTHER-2" or sums ~= "\x3C\x5D\xC3\xA2"
+end
+if other then
     error("this script is for another build of the game", 0)
 end
 

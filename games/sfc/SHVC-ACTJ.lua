@@ -34,7 +34,13 @@ local WINDOW = 0x7E0129 -- what the message window is doing
 local TYPING = 6
 local NAME_MOST = 8     -- characters of a speaker's name
 
-if mem.read(0x7E27EB, 13) ~= "\x33\x2B\x0C\x32\x14\x21\x48\x25\xF4\x7D\x01\x90\x01" then
+-- The cartridge's own header, where a host gives the cartridge; else a table the game writes into work RAM.
+local title, sums = mem.read(0xC0FFC0, 8), mem.read(0xC0FFDC, 4)
+local other = mem.read(0x7E27EB, 13) ~= "\x33\x2B\x0C\x32\x14\x21\x48\x25\xF4\x7D\x01\x90\x01"
+if title and #title == 8 then
+    other = title ~= "CHRONO T" or sums ~= "\x43\x4C\xBC\xB3"
+end
+if other then
     error("this script is for another build of the game", 0)
 end
 

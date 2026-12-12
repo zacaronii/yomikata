@@ -1939,7 +1939,7 @@
   },
   "SFC-F061BF93": {
    "path": "scripts/sfc/SFC-F061BF93.lua",
-   "sha256": "4bdcaa09607287ad73705aac00b5a62d4a1ed4433f7ae11d626440c0b16bfa8c",
+   "sha256": "610699702a41832644c0cf6e7026021c92e20a6c7045b9791c4c92a07fd7c406",
    "platform": "sfc",
    "runtime": 1,
    "title": "ドラゴンクエストV 天空の花嫁 (Dragon Quest V: Tenkuu no Hanayome)",
@@ -1977,7 +1977,7 @@
   },
   "SHVC-ACTJ": {
    "path": "scripts/sfc/SHVC-ACTJ.lua",
-   "sha256": "dabcb14a23f1ee87cb5f03ad0b3a8d9995c277bb23435f6e1a25ba8e32c66fed",
+   "sha256": "a4a21de362856fb56c0e0c4abd03af8222c07442cfa2a1c8bf1b8653d7fe3f6b",
    "platform": "sfc",
    "runtime": 1,
    "title": "クロノ・トリガー (Chrono Trigger)",
@@ -2031,7 +2031,7 @@
   },
   "SHVC-MB": {
    "path": "scripts/sfc/SHVC-MB.lua",
-   "sha256": "4c7658db4d299d15027b2fda4d347daa0d665269b1bc42b248d382787033dce9",
+   "sha256": "19ed26f017186b2d57b3115a6418e9dd173bec5030e78023aaaf084978067648",
    "platform": "sfc",
    "runtime": 1,
    "title": "MOTHER2 ギーグの逆襲 (Mother 2: Gyiyg no Gyakushuu)",
