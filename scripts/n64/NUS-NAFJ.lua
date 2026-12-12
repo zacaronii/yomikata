@@ -121,9 +121,10 @@ local CHOICES = { [0x16] = true, [0x17] = true, [0x18] = true } -- a choice of t
 local LENGTH = { [PAUSE] = 3, [INSERT] = 5, [CHOICE] = 6, [0x05] = 5, [0x50] = 6, [0x51] = 3, [0x52] = 3, [0x5A] = 3 }
 local MOST = 0x400 -- the most bytes a page is read over
 
--- The build: pointers of the game's own at 0x80040000 and a stretch of its data, there from the title on.
-if mem.read(0x80040000, 16) ~= "\x80\x03\xFF\x60\x80\x03\xF3\x30\x00\x08\x00\x00\x00\x00\x00\x08"
-    or mem.read(0x801215FC, 16) ~= "\xAA\xAA\xBB\xBB\x66\x66\xB3\x33\x33\x33\x33\x22\x44\x44\x44\x44" then
+-- The build: three calls in the game's main code, far apart, each as the cartridge has it. (Pointers were looked at
+-- before, and they change while the game runs.)
+if mem.u32be(0x80060004) ~= 0x0C017F52 or mem.u32be(0x800A80C0) ~= 0x0C029F68
+    or mem.u32be(0x800ED020) ~= 0x0C03BF30 then
     error("this script is for another build of the game", 0)
 end
 
