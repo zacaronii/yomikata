@@ -32,6 +32,7 @@ BUTTONS = ("a", "b", "x", "y", "l", "r", "l2", "r2", "l3", "r3", "start", "selec
 MAX_FRAMES, MAX_READ, MAX_HITS, MAX_EVENTS = 36000, 4096, 200, 300
 MAX_INFO = 50          # a script's info-level logs kept in a call's events, so that they can't crowd out its text
 MAX_STEPS, MAX_SHOTS, MAX_ROWS = 200, 48, 60
+BLIND_SHEET = 6            # pictures a sheet, for a blind reader: few enough that small text stays readable
 MAX_BEFORE = 300                    # frames said's `before` keeps memory for (as memory allows: MAX_SNAP_BYTES)
 MAX_SNAP_BYTES = 512 * 1024 * 1024  # memory snapped during waits (every) in a call: many small snaps, or few large
 
@@ -1649,6 +1650,8 @@ class Session:
             meta["no_text"] = True
         elif not ocr:
             meta["ocr_unavailable"] = True
+        if ocr or no_text:
+            meta["ocr_source"] = "typed"
         if self.pokes:                          # what this moment shows was reached with memory written
             meta["memory_writes"] = self.pokes
         if self.reader is not None and said:    # what the script said on the way here, for `compare` with `live`
@@ -1693,7 +1696,9 @@ class Session:
 
     @tool("Says what a snap's screen showed, once you have read it off its picture: the lines, or that there is "
           "no text. `compare` holds what a script reads against these. For a route's screens, give them all "
-          "at once with `screens`: one call for a sheet's worth or a whole route, where it was one a screen.",
+          "at once with `screens`: one call for a sheet's worth or a whole route, where it was one a screen. "
+          "Lines given so are kept as typed, and a bar isn't met by them: for a bar, `blind` takes what a reader "
+          "who saw only the pictures (sheet with blind) wrote.",
           name=("string", "the snap's name", False),
           ocr=("array", "the lines on screen", False),
           no_text=("boolean", "true when the screen shows no text", False),
@@ -1703,14 +1708,28 @@ class Session:
           ruby=(["array", "object"], "the furigana on screen, read off the picture as the lines are: a list of [base, reading] "
                        "pairs, each reading with the characters it stands over (with name), or each snap's name "
                        "to its list (with screens; a snap left out has none read). compare scores them against "
-                       "the script's", False))
+                       "the script's", False),
+          blind=("string", "a set made by sheet with blind: its screens' lines as its reader wrote them, alone with "
+                           "readings and reader", False),
+          readings=("object", "with blind: each of the set's numbers to the lines read there (a list), to false for "
+                              "no text, or to {lines, ruby}; every number, as the reader wrote them. Left out, "
+                              "they are read from blind/<set>/readings.json in scratch", False),
+          reader=("string", "with blind: who read the sheets, and that they had seen neither the script's text nor "
+                            "the key (kept with the rows)", False))
     def snap_lines(self, name: str = "", ocr: list | None = None, no_text: bool = False,
-                   screens: dict | None = None, ruby=None) -> dict:
+                   screens: dict | None = None, ruby=None, blind: str = "", readings: dict | None = None,
+                   reader: str = "") -> dict:
         def pairs(value, snap):
             if not isinstance(value, list) or not all(isinstance(p, (list, tuple)) and len(p) == 2 and all(
                     isinstance(x, str) and x for x in p) for p in value):
                 raise HarnessError(f"{snap}: furigana as a list of [base, reading] pairs")
             return [[p[0], p[1]] for p in value]
+        if blind:
+            if name or ocr or no_text or screens is not None or ruby is not None:
+                raise HarnessError("give blind with readings and reader alone: the set's key says which snap is which")
+            return self._blind_lines(self._name(blind), readings, reader.strip(), pairs)
+        if readings is not None or reader:
+            raise HarnessError("readings and reader go with blind")
         if screens is not None:
             if name or ocr or no_text or not isinstance(screens, dict) or not screens:
                 raise HarnessError("give screens alone: a snap's name to its lines, or to false for no text")
@@ -1741,13 +1760,56 @@ class Session:
         return {"snap": name, "lines": len(lines), "no_text": bool(no_text),
                 **({"ruby": len(read)} if read is not None else {})}
 
+    def _blind_lines(self, name: str, readings: dict | None, reader: str, pairs) -> dict:
+        """A blind set's readings to its snaps, by its key. All or nothing, and each picture still the one read."""
+        key_path = self.roots.inside("scratch", f"blind-keys/{name}.json")
+        if not key_path.is_file():
+            raise HarnessError(f"no blind set called {name}: sheet with blind makes one")
+        if not reader:
+            raise HarnessError("say who read the sheets (reader): rows are only blind if their reader had seen "
+                               "neither the script's text nor the key")
+        key = json.loads(key_path.read_text(encoding="utf-8"))
+        if readings is None:
+            path = self.roots.inside("scratch", f"blind/{name}/readings.json")
+            try:
+                readings = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as e:
+                raise HarnessError(f"blind/{name}/readings.json couldn't be read: {e}") from None
+        if not isinstance(readings, dict) or {str(n) for n in readings} != set(key):
+            given = {str(n) for n in readings} if isinstance(readings, dict) else set()
+            raise HarnessError(f"readings are each of the set's numbers to its lines: {len(set(key) - given)} of "
+                               f"{len(key)} missing, {len(given - set(key))} not in the set")
+        wanted = []
+        for number, read in readings.items():
+            snap, ruby = key[str(number)]["snap"], None
+            if isinstance(read, dict):
+                if set(read) - {"lines", "ruby"} or "lines" not in read:
+                    raise HarnessError(f"{number}: a list of lines, false, or an object with lines and ruby")
+                ruby = pairs(read["ruby"], str(number)) if "ruby" in read else None
+                read = read["lines"]
+            if read is not False and not (isinstance(read, list) and all(isinstance(x, str) for x in read)):
+                raise HarnessError(f"{number}: a list of lines, or false for a screen without text")
+            path = self.roots.inside("scratch", f"snaps/{snap}.json")
+            picture = path.with_suffix(".png")
+            if not path.is_file() or not picture.is_file() or \
+                    hashlib.sha1(picture.read_bytes()).hexdigest() != key[str(number)]["sha1"]:
+                raise HarnessError(f"{number}: its snap or picture has changed since the sheets were made")
+            wanted.append((path, [line for line in read or [] if line.strip()], ruby))
+        for path, lines, ruby in wanted:
+            self._lines(path, lines, ruby, {"ocr_source": "blind", "ocr_set": name, "ocr_reader": reader})
+        with_text = sum(1 for _, lines, _ in wanted if lines)
+        return {"set": name, "snaps": len(wanted), "with_text": with_text, "no_text": len(wanted) - with_text,
+                "source": "blind"}
+
     @staticmethod
-    def _lines(path: Path, lines: list[str], ruby: list | None = None) -> None:
-        """What a snap's screen showed goes into the file beside it: its lines, or that it has none; and its
-        furigana, when they were read (an empty list: the screen has none)."""
+    def _lines(path: Path, lines: list[str], ruby: list | None = None, source: dict | None = None) -> None:
+        """What a snap's screen showed goes into the file beside it: its lines, or that it has none; its
+        furigana, when they were read (an empty list: the screen has none); and where the lines come from
+        (`ocr_source`: blind, or typed by whoever plays, who may have seen the script's text)."""
         meta = json.loads(path.read_text(encoding="utf-8"))
-        for key in ("ocr_unavailable", "no_text", "ruby_seen"):
+        for key in ("ocr_unavailable", "no_text", "ruby_seen", "ocr_set", "ocr_reader"):
             meta.pop(key, None)
+        meta.update(source or {"ocr_source": "typed"})
         meta["ocr"] = lines
         if not lines:
             meta["no_text"] = True
@@ -1756,22 +1818,36 @@ class Session:
         path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
 
     @tool("The pictures of several snaps as one sheet, each under its name: many moments for one look.",
-          snaps=("array", "snaps' names, in this session or written to scratch before", True),
-          columns=("integer", "pictures across (default 4)", False),
+          snaps=("array", "snaps' names, in this session or written to scratch before", False),
+          columns=("integer", "pictures across (default 4; 2 with blind)", False),
           scale=("number", "each picture's scale (default 1: text stays readable)", False),
           crop=("array", "only this part of each picture, [x, y, width, height] in its pixels: the window the "
                          "text is in, so that a route's screens can be read by the dozen", False),
           number=("integer", "label each with a number counted from this one, before its name: what to "
-                             "call a screen by when reading a route's sheets one after the other", False))
-    def sheet(self, snaps: list, columns: int = 4, scale: float = 1.0, crop: list | None = None,
-              number: int | None = None):
-        from PIL import Image
+                             "call a screen by when reading a route's sheets one after the other", False),
+          blind=("string", "a new set's name: the snaps, any number of them, as sheets for someone to read who "
+                           "hasn't seen what the script says, each screen under a number only. They go to "
+                           "blind/<set>/ in scratch, the key to blind-keys/, and neither is shown here; what the "
+                           "reader wrote goes to snap_lines with `blind`, the only rows that meet a bar. With a "
+                           "set made already and no snaps: shows its sheet `number`, for the reader", False))
+    def sheet(self, snaps: list | None = None, columns: int = 0, scale: float = 1.0, crop: list | None = None,
+              number: int | None = None, blind: str = ""):
+        columns = int(columns) or (2 if blind else 4)
+        if blind:
+            return self._blind_sheets(blind, snaps, columns, scale, crop, number)
         if not snaps or len(snaps) > MAX_SHOTS:
             raise HarnessError(f"1 to {MAX_SHOTS} snaps")
+        shots = [(name if number is None else f"{int(number) + i} {name}", image)
+                 for i, (name, image) in enumerate(self._shots(snaps, crop))]
+        return ("image", self._png(self._sheet(shots, columns, scale)))
+
+    def _shots(self, snaps: list, crop: list | None = None) -> list:
+        """Each snap's name and its kept picture, or the part of it `crop` names."""
+        from PIL import Image
         if crop is not None and (len(crop) != 4 or min(int(v) for v in crop) < 0 or int(crop[2]) < 1 or int(crop[3]) < 1):
             raise HarnessError("crop is [x, y, width, height]")
         shots = []
-        for i, name in enumerate(snaps):
+        for name in snaps:
             path = self.roots.inside("scratch", f"snaps/{self._name(name)}.png")
             if not path.is_file():
                 raise HarnessError(f"no picture was kept for {name}")
@@ -1780,8 +1856,40 @@ class Session:
                 x, y, w, h = (int(v) for v in crop)
                 image = image.crop((min(x, image.width - 1), min(y, image.height - 1),
                                     min(x + w, image.width), min(y + h, image.height)))
-            shots.append((name if number is None else f"{int(number) + i} {name}", image))
-        return ("image", self._png(self._sheet(shots, columns, scale)))
+            shots.append((name, image))
+        return shots
+
+    def _blind_sheets(self, blind: str, snaps: list | None, columns: int, scale: float, crop: list | None,
+                      number: int | None):
+        """A bar's pictures for someone to read who hasn't seen what the script says: numbered sheets in scratch's
+        blind/<set>/, the key (which number is which snap) apart in blind-keys/. Without snaps, one of the sheets."""
+        name = self._name(blind)
+        folder = self.roots.inside("scratch", f"blind/{name}")
+        key_path = self.roots.inside("scratch", f"blind-keys/{name}.json")
+        if not snaps:
+            path = folder / f"sheet-{int(number or 1):02d}.png"
+            if not path.is_file():
+                raise HarnessError(f"no sheet {int(number or 1)} of a blind set called {name}: give its snaps to make one")
+            return ("image", path.read_bytes())
+        if number is not None:
+            raise HarnessError("a blind set's screens are numbered from 1: number goes with snaps or with blind, not both")
+        if key_path.exists() or folder.exists():
+            raise HarnessError(f"there is a blind set called {name} already: its key and readings would be lost")
+        key, shots = {}, []
+        for k, (snap, image) in enumerate(self._shots(list(dict.fromkeys(self._name(n) for n in snaps)), crop), 1):
+            picture = self.roots.inside("scratch", f"snaps/{snap}.png")
+            key[str(k)] = {"snap": snap, "sha1": hashlib.sha1(picture.read_bytes()).hexdigest()}
+            shots.append((str(k), image))
+        pages = [shots[i:i + BLIND_SHEET] for i in range(0, len(shots), BLIND_SHEET)]
+        folder.mkdir(parents=True)
+        key_path.parent.mkdir(parents=True, exist_ok=True)
+        for i, page in enumerate(pages, 1):
+            (folder / f"sheet-{i:02d}.png").write_bytes(self._png(self._sheet(page, columns, scale)))
+        key_path.write_text(json.dumps(key, ensure_ascii=False), encoding="utf-8")
+        return {"set": name, "screens": len(key), "sheets": len(pages), "folder": f"blind/{name}",
+                "for_the_reader": "Read each numbered picture's text exactly as drawn, row by row: small kana, marks "
+                                  "and dots as they are, nothing corrected or filled in, a doubt said. Answer with "
+                                  "JSON: each number to its list of rows, or to false where there is no text."}
 
     def _sheet(self, shots: list, columns: int = 4, scale: float = 1.0):
         """Pictures side by side, `columns` across, each with its label in a strip above it."""
@@ -4871,7 +4979,8 @@ class Session:
 
     @tool("Runs a script over snaps, each on its own, and counts what it reads: against the lines you gave "
           "the snaps (snap_lines), and, with an entry, against that entry's layout read from the same memory "
-          "(as `yomikata compare`). The counts hold no text; `show` adds both readings, for your eyes only.",
+          "(as `yomikata compare`). The counts hold no text; `differs` lists each screen whose text isn't the rows' "
+          "with the characters, and `show` adds both readings: for your eyes only.",
           source=("string", "the script's Lua source, as `yomikata bundle` gives it", True),
           name=("string", "its file name, e.g. SLPS-00000.lua", False),
           data=("object", "its data files: name to their text", False),
@@ -4884,7 +4993,7 @@ class Session:
           scenes=("object", "the snaps by scene, a name for each scene to its snaps: the answer then says "
                             "whether the bar for a checked script is met (30 screens from play over 3 scenes "
                             "or more, nine in ten with text agreeing, nothing read where there is none, no "
-                            "memory write), and what is short of it", False),
+                            "memory write, every screen's rows read blind), and what is short of it", False),
           live=("boolean", "count what the script said in play on the way to each snap (kept with the snap when "
                            "it was taken with a script loaded) instead of running it over the still snap: for a "
                            "script that reads a line only as it appears", False),
@@ -4917,6 +5026,7 @@ class Session:
             first_of_scene = {self._name(group[0]) for group in scenes.values()}
         from .. import compare as cmp
         from ..check import agreement, sidecars
+        from ..rowdiff import LESS, MORE, PUNCTUATION, SAME, WRONG, difference
         from ..run import Reading, _load, _regions, with_regions
         names = [self._name(n) for n in (snaps or sorted(self.snaps))]
         if not names:
@@ -4926,7 +5036,7 @@ class Session:
             if not path.is_file():
                 raise HarnessError(f"no snap called {n}")
         blobs = {k: v.encode("utf-8") for k, v in (data or {}).items()}
-        readings, rows = [], []
+        readings, rows, differences = [], [], []
         for n, path in zip(names, paths):
             meta, _ = sidecars(path)
             platform = PLATFORM_ALIASES.get(meta.get("platform"), meta.get("platform"))
@@ -4976,9 +5086,13 @@ class Session:
             ruby_seen = meta.get("ruby_seen")
             rows.append({"snap": n, "read": said, "seen": seen, "error": reading.error,
                          "written": bool(meta.get("memory_writes")), "reread": reread,
+                         **({"source": meta.get("ocr_source", "unknown")} if seen is not None else {}),
                          "agreement": None if seen is None else round(agreement(said, seen), 2),
                          **({"ruby_read": given, "ruby_seen": ruby_seen,
                              "ruby_agreement": round(ruby_agreement(given, ruby_seen), 2)} if ruby_seen is not None else {})})
+            if seen:
+                found = difference([(e.get("speaker") or "", e["text"]) for e in reading.story()], seen)
+                differences.append({"snap": n, **found})
         lined, empty = [r for r in rows if r["seen"]], [r for r in rows if r["seen"] == []]
         out = {"script": {"snapshots": len(rows),
                           "reading something": sum(1 for r in rows if r["read"]),
@@ -4989,6 +5103,17 @@ class Session:
                           "marked as showing no text": len(empty),
                           "of those, reading nothing": sum(1 for r in empty if not r["read"]),
                           "taken after a memory write": sum(1 for r in rows if r["written"])}}
+        if lined:
+            # The share above passes a line with a wrong kanji in it: here every difference counts. The last three
+            # may hold the same screen.
+            having = lambda kind: sum(1 for d in differences if kind in d["kinds"])              # noqa: E731
+            out["text"] = {"screens with text": len(lined), "the same": having(SAME),
+                           "only punctuation differs": having(PUNCTUATION), "a character wrong": having(WRONG),
+                           "said less than the rows": having(LESS), "said more than the rows": having(MORE)}
+            out["differs"] = [d for d in differences if d["kinds"] != [SAME]][:MAX_ROWS]
+        sources = [r["source"] for r in rows if "source" in r]
+        if sources:
+            out["rows_read"] = {source: sources.count(source) for source in sorted({*sources})}
         with_ruby = [r for r in rows if "ruby_agreement" in r]
         if with_ruby:
             out["script"]["with furigana read off the screen"] = len(with_ruby)
@@ -5012,6 +5137,10 @@ class Session:
                 short.append("re-read offline: the bar counts what was said in play; run the stretch again")
             if any(r["written"] for r in rows):
                 short.append("some snaps were taken after a memory write")
+            blind = sources.count("blind")
+            if blind < len(rows):
+                short.append(f"the rows of {len(rows) - blind} of {len(rows)} screens weren't read blind (sheet with blind, "
+                             "then snap_lines with blind): every one is wanted")
             if lined and agreeing < 0.9 * len(lined):
                 short.append(f"{agreeing} of {len(lined)} screens with text agree: nine in ten are wanted")
             if quiet < len(empty):
