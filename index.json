@@ -2741,7 +2741,7 @@
   },
   "ULJM05603": {
    "path": "scripts/psp/ULJM05603.lua",
-   "sha256": "d9ab744e3856cb748c06be46fa5de4d9fd0bb007e95d8df1c816ebe528944e44",
+   "sha256": "dd902211604a337b3edd1238902918965cf6beed2c6312fe0b1b4221ff4d6778",
    "platform": "psp",
    "runtime": 1,
    "title": "My Merry May with be",

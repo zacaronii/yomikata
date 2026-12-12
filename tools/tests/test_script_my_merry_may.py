@@ -60,13 +60,21 @@ def test_each_sentence_is_said_once_typed_out():
     assert [t for _, t in run(moments)] == [ONE, TWO]
 
 
-def test_a_meeting_before_the_next_line_types_is_not_a_finish():
-    """After a press the counters meet once with nothing of the new line typed (left over from the last): the
-    second sentence is said only when it has typed out."""
+def test_counters_that_part_and_meet_again_at_a_lines_end_count_once():
+    """At a line's end the counters meet, the length grows by one for a frame or two, and they meet again: the
+    second sentence is said only when its own line has typed out."""
+    first = ONE + "%K%N"
+    both = first + TWO + "%K"
+    moments = [memory("", 0, 0)] * 3 + [memory(first, 8, 0)] * 2 + typing(first, 8) + [memory(both, 9, 8)] * 2 \
+        + [memory(both, 9, 9)] * 6 + [memory(both, 0, 0)] + typing(both, 8)
+    said = run(moments)
+    assert [t for _, t in said] == [ONE, TWO]
+    assert said[1][0] > len(moments) - 6           # at the end of the second line's typing
+
+
+def test_a_line_a_press_finishes_at_once_is_said():
     first = ONE + "%K%N"
     both = first + TWO + "%K"
     moments = [memory("", 0, 0)] * 3 + [memory(first, 8, 0)] * 2 + typing(first, 8) \
-        + [memory(both, 8, 0)] * 2 + [memory(both, 8, 8)] * 3 + [memory(both, 8, 0)] * 2 + typing(both, 8)
-    said = run(moments)
-    assert [t for _, t in said] == [ONE, TWO]
-    assert said[1][0] > len(moments) - 6           # at the end of the second line's typing, not at the early meeting
+        + [memory(both, 0, 0)] + [memory(both, 8, 8)] * 5
+    assert [t for _, t in run(moments)] == [ONE, TWO]
