@@ -73,10 +73,10 @@
   },
   "BMTJ": {
    "path": "games/nds/BMTJ.json",
-   "sha256": "26cf6115c288d20d90b3e22764e627ecc0d6f8393f5f1f413f6fa7a91d0e3787",
+   "sha256": "a25128f368c8f93d3027c4aa2ebdbde4efefd4841b26dd6ec05e79119f34168f",
    "platform": "nds",
    "encoding": "table",
-   "status": "auto"
+   "status": "partial"
   },
   "BSKJ": {
    "path": "games/nds/BSKJ.json",
