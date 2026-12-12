@@ -94,6 +94,15 @@ the harness's scratch (`states/`), where it may or may not still be.
   `keep` writes one only when it stops on time). Not tried, then: a push up held long from the camp's top (cell
   [20, 2]). With 9 calls left, no bar run fits; parked. Next time, walk to [20, 2] with `walk_to` on the party's place
   (0x80023862, 0x80023864) and save a state there first.
+- **2026-12-12 (record 71 to 80 of 95, parked):** from gs3-camp-fire, `walk_to` on the party's place toward the top
+  stops at (320, 424) among the tents (state gs7-top is there, not at the top: misnamed). `explore` with `to` reaches
+  the top cell [20, 2] (state gs7-top2): a dark cliff, and `up` held 600 frames there changes nothing. `explore` to
+  the unvisited tent [23, 26] and `up`: inside, a burning storage tent with no one in it (state gs7-tent3 at its door);
+  `a` there says nothing. So the camp's places are the brigade's tent, the burning camp and this empty tent: the
+  third has no text.
+- **Next:** the soldier at the east path's end [39, 32] is the likely way on: what lets him give way (talking to the
+  captain or the friend in the camp first, or a choice in the tent's talk). Each try is a call or two from
+  gs3-camp-fire with `explore` `to`.
 
 ## Final Fantasy VI (Super Famicom, SFC-0ACC8D36)
 
