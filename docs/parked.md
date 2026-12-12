@@ -448,7 +448,7 @@ Parked at 18 of 80 calls (2026-12-12): the text is found, what points at the pag
 
 ## Subarashiki Kono Sekai: It's a Wonderful World (DS, AWLJ)
 
-Parked at 11 of 80 calls (2026-12-12): the text's form and the font aren't read yet.
+Parked at 11 of 50 calls (2026-12-12): the font and the codes read offline; where the bubbles are kept not yet found.
 
 - **The way:** power-on; at the title, touch the red emblem on the lower screen (`touch` at about (-0.71, 0.24));
   START does nothing. The opening film, a caption, the title, then `a` on to the crossing: the first speech
@@ -456,11 +456,22 @@ Parked at 11 of 80 calls (2026-12-12): the text's form and the font aren't read 
 - **The text:** Apl_Fuk/mestxt.bin (953 KB) with mestable.bin (its index, found loaded at 0x022A2430): 16-bit codes
   of the game's own (0xFFFF, 0xFFFE ends), no Shift-JIS on the card. The text isn't loaded whole, and no 16-byte
   stretch of it was found in three snaps a page apart: the bubbles' lines may come from each scene's script instead.
-- **The font:** Apl_Fuk/Grp_Font.bin and Static/Font_Funakosi.bin are "pack" archives (entries of offset and size)
-  whose glyph entries are packed by a scheme that isn't the DS's LZ (no 0x10/0x11 header; few zero bytes).
-- **Next, if taken up:** the font's packing (or the glyphs as the game unpacks them, if a snap holds them), then a
-  table as Strange Journey's (`yomikata gfnt`'s way; OCR in /home/claude/ocr-venv), then the bubbles' codes in
-  memory.
+- **The font (found offline, 2026-12-12, no calls):** Static/Font_Funakosi.bin is a "pack" whose one entry is the DS's
+  LZ10 0x20 bytes in (the stream runs past the size the pack gives); unpacked, another pack of 12 entries: a lookup by
+  Shift-JIS lead and trail byte (entries at 0xA0 and 0x5A0), an 8x12 font (0x28A0: 16 bytes, then 12 bytes a glyph,
+  a bit a pixel, low bit leftmost; 4640 glyphs, JIS order) and a 16x12 font (0x15640: 24 bytes a glyph, two bytes a
+  row, low bit leftmost; JIS order, half-width signs first). Apl_Fuk/Grp_Font.bin holds picture sheets, not the
+  dialog font (its streams are LZ10 too, 0x20 into each entry).
+- **The codes:** the game's 16-bit codes (mestxt.bin, up to 2283) are a charset of its own: 95 to 177 the hiragana and
+  178 to 263 the katakana, in JIS order (found from the letters' frequencies, then in memory); 271 ？ and 272 ！; the
+  kanji (264 on, by the codes met) are not in JIS order, so they are labelled from pictures, as Live A Live's were.
+  No table of the codes to Shift-JIS or Unicode was found on the card or in the unpacked program and overlays
+  (backward LZ).
+- **In memory:** the first bubble's codes stand at 0x02254640 (a 16-bit string, 0xFFFF between parts), in snaps
+  twewy-s-000 and -001; in -002 the buffer still holds the bubble before, and the newest bubble's codes are nowhere
+  in main memory as such.
+- **Next:** snaps while a bubble types and while two stand, to find where every bubble's codes (or a pointer into
+  the loaded message) are kept; then a reader with kana by rule and kanji by a table labelled from pictures.
 
 ## Eternal Arcadia Legends (GameCube, GEAJ8P)
 
