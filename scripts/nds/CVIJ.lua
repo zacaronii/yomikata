@@ -22,6 +22,9 @@
 -- and the words from +0xB0 point at each (Shift-JIS, ending in a zero, just after the line). It is said as the
 -- page with the answers as rows under it.
 --
+-- "！？" in one cell is a code of the game's own, 0x8240, which Shift-JIS leaves empty (MARK): the second game shows
+-- it so (games/nds/TDVJ.lua); here it was met only in lines loaded and not yet shown.
+--
 -- Not read: the opening's narration (drawn without a line in memory), "<cn=XXXX>" names put in (left out),
 -- which answer the cursor is on, menus and battles.
 
@@ -31,6 +34,7 @@ local CHOOSING, ANSWERS, ANSWER = 8, 0xA0, 0xB0 -- the state while a choice wait
 local TYPED = { [9] = true, [10] = true }
 local STAND = 10 -- frames a typed page stands on the same line before it is said
 local LONGEST = 512
+local MARK, MARK_IS = "\x82\x40", "\x81\x49\x81\x48" -- the game's own "！？", and the two characters in Shift-JIS
 
 -- The build: the card's header, which the console keeps a copy of at the top of main memory.
 if mem.read(0x023FFE00, 16) ~= "D_SURVIVOR\0\0CVIJ" then
@@ -54,9 +58,10 @@ local function pages_of(raw)
     end
 end
 
---- A page's text: rows at "<br>", other tags left out.
+--- A page's text: rows at "<br>", other tags left out, the game's own code as its characters (looked for a whole
+--- character at a time, as its bytes may also be the end of one and the start of the next).
 local function shown(raw)
-    local s = raw:gsub("<br>", "\n"):gsub("<[^>]*>", "")
+    local s = raw:gsub("<br>", "\n"):gsub("<[^>]*>", ""):gsub("[\x81-\x9F\xE0-\xFC].", { [MARK] = MARK_IS })
     return s
 end
 
