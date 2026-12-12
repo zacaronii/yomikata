@@ -18,7 +18,7 @@ except rd.ReaderUnavailable as e:        # pragma: no cover
     pytest.skip(str(e), allow_module_level=True)
 
 ROOT = Path(__file__).resolve().parents[2]
-PAGE, COPY, AT = 0x02118F44, 0x02117CC4, 0x02114FB4
+PAGE, COPY, AT, UP = 0x02118F44, 0x02117CC4, 0x02114FB4, 0x02114FCC
 FIRST, SECOND = "「やまは　たかい。", "「かわは　ながい。"
 TALK = (FIRST + "<PAGE>" + SECOND).encode("shift_jis") + b"\0"
 # The window's copy: the first page, its end (\r 0xFF), the second page.
@@ -35,9 +35,9 @@ def sparse(chunks):
     return read
 
 
-def memory(page_at, buffer=TALK):
+def memory(page_at, buffer=TALK, up=9):
     return sparse({0x023FFE00: b"DRAGONQUEST9YDQJ", PAGE: buffer + bytes(40), COPY: TYPED + bytes(40),
-                   AT: struct.pack("<I", page_at)})
+                   AT: struct.pack("<I", page_at) + bytes(UP - AT - 4) + struct.pack("<I", up)})
 
 
 def run(moments):
@@ -64,4 +64,11 @@ def test_the_next_page_waits_to_type_out():
 
 def test_a_place_outside_the_copy_is_the_first_page():
     moments = [memory(0, buffer=b"\0")] * 3 + [memory(0x02000000)] * 120
+    assert run(moments) == [FIRST]
+
+
+def test_a_page_whose_window_has_closed_is_not_said():
+    """The second page went on before it had stood: the buffer keeps it, the window is down, nothing is said."""
+    moments = [memory(0, buffer=b"\0")] * 3 + [memory(COPY)] * 120 + [memory(SECOND_AT)] * 20 \
+        + [memory(SECOND_AT, up=0)] * 120
     assert run(moments) == [FIRST]

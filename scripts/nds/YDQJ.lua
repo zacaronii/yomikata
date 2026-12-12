@@ -27,10 +27,15 @@
 -- long enough to type out from when it came up. (Found in snaps of a talk of two pages, taken twice over: the
 -- word stood at each page's start in the copy, the same both times, and at COPY in every first page snapped.)
 --
+-- The buffer also keeps a page once its window has closed: a page that went on before it had stood long enough
+-- would be said over a screen with no window. A word at UP is not zero while the window is up (found in snaps of
+-- closed windows: zero, and in every snap of a page up: not), so a page is said only while it is.
+--
 -- Not covered: battles and the game's own messages (above), choices, menus.
 
 local PAGE = 0x02118F44
 local COPY, AT = 0x02117CC4, 0x02114FB4 -- the message as the window types it, and where its page on screen starts
+local UP = 0x02114FCC -- not zero while the window is up (a count of the page's characters typed)
 local PAGE_END = "\r\xFF"
 local MOST = 600 -- bytes of a page read at most
 
@@ -106,7 +111,7 @@ reader.on_frame(function()
     local key = n .. ":" .. raw
     stood = key == keyed and stood or 0
     keyed = key
-    if said == key or stood < 30 + #chunk then
+    if said == key or stood < 30 + #chunk or (mem.u32(UP) or 0) == 0 then
         return
     end
     said = key

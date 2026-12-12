@@ -2767,7 +2767,7 @@
   },
   "YDQJ": {
    "path": "scripts/nds/YDQJ.lua",
-   "sha256": "03e58132f32f35e988ad8cdfbac339514adb9bcfa72e220ca54f69cf0849a925",
+   "sha256": "596806be44fbfa4f68fa87ebc510ea5080db2f28f95478fef19eb464d2266385",
    "platform": "nds",
    "runtime": 1,
    "title": "ドラゴンクエストIX 星空の守り人 (Dragon Quest IX: Hoshizora no Mamoribito)",

@@ -30,7 +30,7 @@ def sparse(chunks):
 
 def memory(page: str, build=b"DRAGONQUEST9YDQJ"):
     raw = page.encode("shift_jis") + b"\0" + b"\x11" * 40
-    return sparse({0x023FFE00: build, PAGE: raw})
+    return sparse({0x023FFE00: build, PAGE: raw, 0x02114FCC: b"\x09\0\0\0"})  # the window is up
 
 
 def test_a_page_is_said_once_it_has_stood_with_its_marks_taken_out():
