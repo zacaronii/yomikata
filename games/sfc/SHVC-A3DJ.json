@@ -16,7 +16,8 @@
   "The window's text found in snaps of the arena's first two lines: each character a 16x16 cell (four tiles from 0x100 on, both planes alike), the window's tilemap kept in work RAM from 0x7E3C00; two bytes say the window is up, and a line-loading buffer that it is typed",
   "The dictionary (SHVC-A3DJ.glyphs): every cell picture of 26 windows read off their pictures by eye and lined up cell by cell, none in conflict; look-alike katakana and kanji chosen by their neighbours",
   "The bar, in one session with this script: four leads' openings from their states (the healer's, the fighter's to the duel, the princess's training twice, the thief's first line)",
-  "What the script said in play agreed with the rows read off 30 of 30 pictures over 8 scenes (the dream field 3, the bedroom 1, the temple corridor 3, the priest's hall 7, the dark before the arena 2, the arena 6, the cliffs 7, the fortress 1), compared live",
+  "The live compare (30 of 30) measured nothing: its rows were copied from what the script said",
+  "Audited 2026-12-12: the same 30 pictures read by a reader who hadn't seen what was said: the same on 30, over 8 scenes (the dream field 3, the bedroom 1, the temple corridor 3, the priest's hall 7, the dark before the arena 2, the arena 6, the cliffs 7, the fortress 1)",
   "Three of the cliffs' screens are the same pages shown again, on the second pass through that opening",
   "Calls: 67 of a ceiling of 80 (by the record)"
  ],

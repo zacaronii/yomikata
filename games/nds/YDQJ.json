@@ -15,7 +15,8 @@
   "The harness, from power-on: the page buffer found in snaps of the opening's narration and of the first talk, a page apart",
   "Which page of a talk is up: a word pointing into the window's copy of the message, found in snaps of a two-page talk taken twice; whether the window is up: a word that is zero in every snap of a closed window and in none of a page up",
   "The bar, in one session with this script: from power-on along state dq9-heaven's route (its talk pages' waits made 400 frames), then two of the hall's angels: 31 of 31 agreeing, at 65 calls",
-  "The bar's 7 places: the starry sky, the grassy hillside, the dusk road, the village gate at sunset, the meadow by the crystal, the angels' gate, the angels' hall"
+  "The bar's 7 places: the starry sky, the grassy hillside, the dusk road, the village gate at sunset, the meadow by the crystal, the angels' gate, the angels' hall",
+  "Audited 2026-12-12: the bar's rows were typed after what was said had been seen; its 31 pictures read by a reader who hadn't: the same on 31"
  ],
  "notes": "Read by the script games/nds/YDQJ.lua: the message window's page from the buffer the game copies it to, the readings left out, every page of a talk (the one up told by where the window's copy of the message has got to), said only while the window is up; a name on the window's tab comes out before its 「. Not looked at: choices, menus, battles. The id YDQJ is the card's game code."
 }
