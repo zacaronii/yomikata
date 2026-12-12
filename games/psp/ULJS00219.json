@@ -22,7 +22,9 @@
     "A line goes on through its chains of commands (a press-wait, a timed wait, a TIP's word, a gap, …): found in snaps of the first protagonist's block, where the first script broke rows at each",
     "The bar, in one session with this script: from k428-kano-b1 (after the first choice, B) paced on its sayings, each press after the saying's snap, a press again after 300 quiet frames (a wait in a line)",
     "What the script said in play agreed with the rows read off 79 of 79 pictures, over 4 scenes (Hachiko square 36, the case and the radio 10, the restaurant 30, the police station 3), compared live",
-    "Calls: 89 of a ceiling of 114 (by the record): 74 before 2026-12-11, then a scouting run, a replay with an earlier script (not counted), and the bar's run"
+    "Calls: 89 of a ceiling of 114 (by the record): 74 before 2026-12-11, then a scouting run, a replay with an earlier script (not counted), and the bar's run",
+    "Audited after the bar: 8 of the 79 screens read again by a reader shown only the pictures, all 8 the same; a later re-read of all 79 found a fault on two others, where a line that begins with dots was said without them",
+    "Fixed after the bar and checked on the 79 kept snaps, not in play: dots and dashes the game draws by command before a line's first character are now said; the two screens read right and the other 77 as before. A dash there was met in the game's scripts only, not on a picture"
   ],
   "notes": "Read by the script games/psp/ULJS00219.lua: the story's page by the scene's script, where the script has got to, found by the object that holds it wherever it is in the heap. Choices, TIPs, menus and the guide aren't read."
 }
