@@ -1081,10 +1081,10 @@
   },
   "YDQJ": {
    "path": "games/nds/YDQJ.json",
-   "sha256": "1ad369265f380fed3140c7d64e6911bd810ed602f4e6956c2a5b6d6c0aa59f24",
+   "sha256": "8644e14afbfef5cd247de65704dd4eca3abe9287152e7ef317a3eba51ff58c7e",
    "platform": "nds",
    "encoding": "shift_jis",
-   "status": "auto"
+   "status": "partial"
   }
  },
  "scripts": {
