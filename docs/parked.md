@@ -517,8 +517,8 @@ Parked at 14 of 26 calls (record), with the reader nearly done: games/psp/ULJM05
 
 ## Tales of Symphonia (GameCube, GTOJAF)
 
-Parked at 33 of 80 calls (2026-12-11): the reader works in play (branch `symphonia`), one place reached; the hero
-won't walk under the harness's input.
+Parked at 55 of 80 calls (2026-12-12): the reader works in play (branch `symphonia`, merged); out of the classroom
+and into the school's hallway, whose way on wasn't found.
 
 - **The way:** disc 1 (dolphin_libretro.so, `dolphin_main_cpu_thread` disabled). The title's menu shows after the
   film; START during the film brings it back, and `a` on NEW GAME only once the menu has settled. Then settings
@@ -531,12 +531,18 @@ won't walk under the harness's input.
   `tos-class-free`): the hero is at 0x802BA908 / 0x802BA910 (floats).
 - **Offline:** the map files (MAP/isa_i06.bin, the classroom) are Microsoft CAB archives, LZX compressed; the
   scenes are in EV/sce_*.afs (AFS, each entry compressed). No door or trigger was read from them.
-- **The input, not a wall:** from `tos-class-free`, the d-pad held 120 frames each way doesn't move him at all, and
-  the stick held 90 frames only turns him (he creeps about 0.25 units a frame, so `explore` saw 6 cells at grid 4).
-  The harness sends the stick at full range (0x7FFF), and the core has no deadzone or sensitivity option.
-- **Next:** compare the inputs of Custom Robo's run (GXCJ01, the same core, whose hero walked: stick values, hold
-  lengths, analog or d-pad) before Dolphin's source; the game may want the stick held longer or a run button.
-  Then one bar session from `tos-first`.
+- **Walking, 2026-12-12 (record 33 to 55):** the stick works (Custom Robo's way, the same core): the earlier pushes
+  were too short and the floats at 0x802BA908 / 0x802BA910 aren't the hero. `place_find` with 120-frame pushes gives
+  his place at 0x80E56F94 (x) and 0x80E56F9C (z), about 6 units a frame. The d-pad doesn't walk.
+- **The way so far:** from `tos-class-free`, the classroom's door is at its back left (up-left from the start); reaching
+  it starts the friends' talk at the door and the party's forming (state `tos-door` at the talk's start, `tos-party`
+  after it, control by the door, after a tutorial in green system windows). Left from there is the school's hallway
+  (a new place by the pictures, no one in it). Its far end has a passage to the right (up-right) that stops in a
+  doorway; `exits` there (8 ways, 300 frames): none. Toward the camera and the far end's left: walls. The door on
+  the hallway's right near the camera goes back into the classroom.
+- **Next:** the school's exit offline (the map files are CAB/LZX: a decompressor in the tools first), or `explore`
+  of the hallway with longer pushes from `tos-party`; then one bar session from `tos-first` (the classroom's talk,
+  the door's talk, then two more places outside).
 
 ## Another Code: Futatsu no Kioku (DS)
 
