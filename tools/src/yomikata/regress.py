@@ -26,7 +26,7 @@ from .check import agreement
 from .romfont import text_hash
 
 AGREE = 0.8
-FRAMES = 40                  # ticks over each snap, as compare's
+FRAMES = 90                  # ticks over each snap: some scripts wait past 40 (for a name, or for the page to stand)
 KEEP, BASELINE, IDS = "keep", "baseline.json", "ids.json"
 
 
@@ -50,6 +50,15 @@ class Report:
     new: list[Row] = field(default_factory=list)
     kept: int = 0
     skipped: dict[str, str] = field(default_factory=dict)     # game path -> why it isn't checked
+
+    @property
+    def silent(self) -> dict[str, list[Row]]:
+        """The bar screens over which the script said nothing, by game: never a pass, whatever the baseline says."""
+        out: dict[str, list[Row]] = {}
+        for row in self.rows:
+            if row.length == 0:
+                out.setdefault(row.id, []).append(row)
+        return out
 
     @property
     def failed(self) -> bool:
@@ -237,13 +246,16 @@ def markdown(report: Report, day: str) -> str:
         games.setdefault(row.id, []).append(row)
     fell = {(r.id, r.snap) for r, _ in report.fell}
     changed = {(r.id, r.snap) for r, _ in report.changed}
+    silent = report.silent
     lines = [f"# Regression check, {day}", "",
              f"{len(report.rows)} bar screens of {len(games)} games read again; {len(report.fell)} fell, "
-             f"{len(report.changed)} changed, {len(report.new)} new; {report.kept} snaps newly kept.", "",
-             "| Game | Screens | Agreeing | Changed | Fell |", "|---|---|---|---|---|"]
+             f"{len(report.changed)} changed, {len(report.new)} new; {report.kept} snaps newly kept. "
+             f"{sum(len(r) for r in silent.values())} screens of {len(silent)} games read nothing, and aren't checked.", "",
+             "| Game | Screens | Agreeing | Read nothing | Changed | Fell |", "|---|---|---|---|---|---|"]
     for gid, rows in sorted(games.items()):
         agreeing = sum(1 for r in rows if r.agreement is not None and r.agreement >= AGREE)
-        lines.append(f"| {gid} | {len(rows)} | {agreeing} | {sum((r.id, r.snap) in changed for r in rows)} "
+        lines.append(f"| {gid} | {len(rows)} | {agreeing} | {len(silent.get(gid, ()))} "
+                     f"| {sum((r.id, r.snap) in changed for r in rows)} "
                      f"| {sum((r.id, r.snap) in fell for r in rows)} |")
     for title, items in (("Fell", report.fell), ("Changed", report.changed)):
         if items:
@@ -252,13 +264,15 @@ def markdown(report: Report, day: str) -> str:
                 now = "didn't load" if row.agreement is None else f"{row.agreement:.2f}"
                 lines.append(f"- {row.id} {row.snap}: {before.get('agreement')} -> {now}"
                              f"{', text changed' if row.hash != before.get('hash') else ''}")
-    blind = [(gid, rows) for gid, rows in sorted(games.items()) if all(r.length == 0 for r in rows)]
-    if blind:
-        lines += ["", "## Read nothing over a still snap", "",
-                  "Their scripts say nothing over these snaps (a fall can't show; a change still does):", ""]
-        for gid, rows in blind:
-            why = next((r.error for r in rows if r.error), None)
-            lines.append(f"- {gid}: {why or 'loads, and says nothing'}")
+    if silent:
+        lines += ["", "## Read nothing", "",
+                  "Their scripts say nothing over these bar screens, so they aren't checked: not a pass (a fall can't "
+                  "show; a change still does).", ""]
+        for gid, rows in sorted(silent.items()):
+            why = next((r.error for r in rows if r.error), None) or "loads, and says nothing"
+            some = "" if len(rows) == len(games[gid]) else \
+                f" ({', '.join(r.snap for r in rows[:5])}{' …' if len(rows) > 5 else ''})"
+            lines.append(f"- {gid}: {len(rows)} of {len(games[gid])} screens: {why}{some}")
     sequences = {gid: sum(r.how == "sequence" for r in rows) for gid, rows in sorted(games.items())}
     wanted = {gid: sum(r.how == "still, sequence wanted" for r in rows) for gid, rows in sorted(games.items())}
     if any(sequences.values()) or any(wanted.values()):
