@@ -15,7 +15,10 @@
   "yomikata scan 0.2.0 of the disc files: shift_jis 238, utf16le 23 characters of prose-like text",
   "The font (font/font0.fnt in DDS3.IMG), Huffman-packed 24x24 glyphs, read off its sheets by eye and by manga-ocr; names from font/name_ent.fnt",
   "The harness, from power-on (PCSX2): the event window found in snaps of the opening, a field's window in the game's list of objects; the window's words as Persona 3's",
-  "Not at the bar: played to the station's platform (two scenes, about 14 pages), parked at 45 of 53 calls before a walk; docs/parked.md"
+  "The way to the bar: the station's platform and gates (field windows found in the game's list of objects), out of the station by explore, the city map's road east of the park to its gate, read offline from the park's field script (f015.bf: the scene plays the first time the party stands on its node)",
+  "The bar, in one session with this script: from n3-first-line the route replayed to the park's scene with its sayings, then the park's pages paced on sayings (a choice left at its default, the classmate's name kept)",
+  "What the script said in play agreed with the rows read off 60 of 62 pictures, over 3 scenes (the white vision 23 of 23, the station 15 of 16, the park 22 of 23), compared live",
+  "Calls: 166 of a ceiling of 172 (by the record)"
  ],
- "notes": "Read by games/ps2/SLPM-65242.lua with SLPM-65242.tbl: the message window's page (its speaker from the section's names, the player's names put in) and a choice's answers with the page they are drawn over, from the event window at 0x0119EE00 or a field's in the game's list of objects; laid out as Persona 3's (docs/engines/atlus-p3p4.md). Not yet held to the bar."
+ "notes": "Read by games/ps2/SLPM-65242.lua with SLPM-65242.tbl: the message window's page (its speaker from the section's names, the player's names put in) and a choice's answers with the page they are drawn over, from the event window at 0x0119EE00 or a field's in the game's list of objects; laid out as Persona 3's (docs/engines/atlus-p3p4.md)."
 }

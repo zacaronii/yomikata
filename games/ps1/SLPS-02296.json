@@ -14,6 +14,11 @@
   "sources": [
     "Genkan memory search during play",
     "Headless replay of the opening: 130 samples over 30 lines",
-    "Genkan live check of the layout from a new game: 26 waiting points over 13 pages, names and narration right"
+    "Genkan live check of the layout from a new game: 26 waiting points over 13 pages, names and narration right",
+    "The harness alone, from the game's disc: the core's own BIOS stood at a black screen; the console's Japanese BIOS (mounted read-only from the library's BIOS folder) boots it. No memory written",
+    "Said once typed: a half word counts the cells typed, 23 a row, and stands at 23 for each row once the page is whole (found in snaps of pages typed and just begun); before, a page was said as it began",
+    "The bar, one run with this script in one harness session: from the menu (system data not loaded), START, the prologue and first morning pressed on (each press waiting for a saying, or 400 frames): every said screen",
+    "What the script said in play agreed with the rows read off 91 of 91 pictures over 3 scenes (the house front 5, the street 48, the train 30) and 8 screens of the dark opening, compared live",
+    "Calls: 26 of a ceiling of 80"
   ]
 }

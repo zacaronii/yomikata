@@ -1,5 +1,5 @@
 -- reader: title テイルズ オブ デスティニー (Tales of Destiny)
--- reader: reads the message window, a page at a time; a page's first row is the speaker's name
+-- reader: reads the message window, a page at a time once it is typed whole; a page's first row is the speaker's name
 -- reader: version SLPS-01100
 -- reader: build eba83e945427714cc1a2c0d8728f5821d5f60bea
 -- reader: no hooks
@@ -13,7 +13,10 @@
 -- 1 opening, 2 closing, 3 typing or the last page complete, 4 waiting with more pages to come, 6 moving on.
 --
 -- The page on screen is the last one that begins at or before READING; with READING at 0, the stretch's last.
--- A page is emitted whole when the window gets to it.
+-- A page is emitted once it is typed whole: when READING has got to the page's end (the 0x0C after it, or the
+-- stretch's end), or is 0. Before, it was emitted as the window got to it, and a picture taken soon after
+-- showed it half typed (found in a snap 60 frames after a page began: READING at offset 29 of a page ending
+-- at 35).
 --
 -- Battles, shops, menus and choices weren't reached.
 
@@ -28,21 +31,21 @@ if mem.u32(0x800B0840) ~= 0x0C03DFA3 or mem.u32(0x80161B20) ~= 0x0C0586CF or mem
     error("this script is for another build of the game", 0)
 end
 
---- The page of `stretch` that begins last at or before `at` (an offset into it) and has anything in it; with
---- `at` outside the stretch, its last page that has. No byte of a Shift-JIS character is 0x0C, so the breaks
---- are found as they stand.
+--- The page of `stretch` that begins last at or before `at` (an offset into it) and has anything in it, and the
+--- offset its end stands at (its 0x0C, or the stretch's end); with `at` outside the stretch, its last page that
+--- has. No byte of a Shift-JIS character is 0x0C, so the breaks are found as they stand.
 local function page_at(stretch, at)
     local inside = at >= 0 and at <= #stretch
-    local found
+    local found, ends
     local start = 1
     while true do
         local stop = stretch:find(NEXT_PAGE, start, true)
         local last = (stop or #stretch + 1) - 1
         if last >= start and (start - 1 <= at or not inside) then
-            found = stretch:sub(start, last)
+            found, ends = stretch:sub(start, last), last
         end
         if not stop then
-            return found
+            return found, ends
         end
         start = stop + 1
     end
@@ -61,8 +64,11 @@ reader.on_frame(function()
     if not reading then
         return
     end
-    local page = page_at(mem.cstr(TEXT, LONGEST), reading - TEXT)
-    if page and reader.changed("page", page) then
+    local page, ends = page_at(mem.cstr(TEXT, LONGEST), reading - TEXT)
+    if not page or (reading ~= 0 and reading - TEXT < ends) then
+        return -- no page, or still typing
+    end
+    if reader.changed("page", page) then
         reader.emit{ text = text.sjis(page), id = text.hash(page) }
     end
 end)

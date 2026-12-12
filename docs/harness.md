@@ -34,7 +34,7 @@ catalog's rule stands, nothing of a game goes into the repository.
 | `budget` | How many calls a game has had, by the record, and how many it may have; sets the most. Past it the harness takes no further call for the game |
 | `recipe` | How a game was paced when its bar was met: the paced steps and `said` of the session whose `compare` met it (kept then in scratch's record/recipes.json). Take the same shape when going back to the game; another file in the game's folder (a second disc, its playlist) is answered with its sibling's |
 | `load` | A game in a core, from power-on or from a savestate (one saved here, or a reader's in the inbox). With `state` the one call leaves the game ready at that state: nothing need be run or loaded after. With `pace` realtime, frames run no faster than the core's own rate (sleeping between them), for a game that waits on something that takes real time; repeats and waypoints keep it |
-| `disc` | For a game of several discs, loaded from its playlist (`.m3u`; `load` with `disc` starts on another than the first, where the core can: otherwise the load says so, and the game is started on the first and changed with `disc`): changes the disc when the game asks, as a player does (tray open, disc in, tray closed); kept in the way, so repeats and waypoints change it at the same point. `status` shows `discs` (how many, which is in, their labels) for a core that can change them |
+| `disc` | For a game of several discs, loaded from its playlist (`.m3u`; `load` with `disc` starts on another than the first, where the core can: otherwise the load says so, and the game is started on the first and changed with `disc`): changes the disc when the game asks, as a player does (tray open, disc in, tray closed). A game whose library folder has no playlist is loaded with `discs` (its other discs' paths): `load` writes the playlist in scratch and loads that, the library untouched (not for PPSSPP, whose core opens no playlist: refused). Kept in the way, so repeats and waypoints change it at the same point. `status` shows `discs` (how many, which is in, their labels) for a core that can change them |
 | `run` | N frames with buttons and the left stick held. With a script loaded, what it emitted on the way |
 | `advance_through` | Presses a pattern of buttons over and over while a place in memory says the game is in a mode (a fight, a menu), to get through it between story pages: stops when the mode ends, a watched place changes (the text pointer), at a number of presses, or on time. A picture that stays the same for some presses, or comes again within the last `cycle` presses (6: a menu that takes no button, or one that goes round a few pictures under it, as Chrono Cross's element command does; a blinking cursor, under `still_share` of the pixels, doesn't count; the share is of the game's own screen, without a border around it: a Game Boy game's 160x144 inside a Super Game Boy's 256x224, or else the core's size for it) is backed out of with `back` up to three times, then reported as `stuck`. `buttons` may be a list of presses made in turn, and `first` a few made once before (to set a menu's cursor). `begin` waits so many frames for the mode to begin (a fight's opening plays before its flag is set); a mode that doesn't hold is said to have never begun. Its presses, backs and why it stopped go into the record of calls |
 | `steps` | Several moves in one call: hold buttons, then wait (frames, or until a place in memory changes, the script says something or the picture stands still), repeat, snap (also every few frames of a wait), take pictures. The pictures come back as one sheet. With a script loaded: stop repeating when it says something (`until_event`) or has said nothing for some presses (`until_quiet`), steps to do whenever it does (`on`: press down and confirm at each choice), and a snap the moment it says text (`said`). With `fight` (explore's), a fight that comes between steps is played through and the steps go on after it: a walk of single pushes survives random fights. Every snap name the call will write is checked first: one another game's snap holds refuses the call before anything is played |
@@ -52,8 +52,9 @@ catalog's rule stands, nothing of a game goes into the repository.
 | `grouped` | Places that hold the same in every state of a group and differ from group to group: which map it is, which chapter. States are loaded for a look and the game put back. `values` keeps only places that fit: "flag" (zero in some groups, not in the others) or each group's value; a list past 200 says it was cut |
 | `entered` | Reads a name off a naming screen from a snap after each character: where the name is, each character's code, the rule kana codes follow, lines of a table |
 | `refs` | Words that point at an address or just past it, in the console's byte order; over several snaps, which moments each points there in, or only those that point there in all and move (`moving`). With `follow`: the other way, the words from an address on and the text each pointer among them leads to (a stack or a record read as strings) |
-| `place_find` | Where the game keeps the character's place. In three dimensions: floats that stand while the pad is let go, move with a push and come back with the push the other way, grouped three on end. With `cursor`: whole numbers that follow the pad, a cursor or a map's tile numbers, found by moving it |
-| `walk_to` | Goes to a place in the game's own numbers. A character on a map (default): one way at a time, the other way round when something is in the way; stops where the map changes, since the numbers start anew there; `near` for numbers finer than a step. `mover` cursor: the cursor moved a frame at a time until it is there. `mover` 3d: the left stick, learning from two pushes which way it moves the two numbers place_find gave (the camera may be turned), pushing toward the place and learning again as the camera turns; stops when near, when a push no longer brings it nearer (a wall, a talk begun), or at the limit (`more`: its own settings) |
+| `place_find` | Where the game keeps the character's place. In three dimensions: floats that stand while the pad is let go, move with a push and come back with the push the other way, grouped three on end; with `turning`, for a character that turns where it stands before it walks, two pushes each way (right, right, down, down) and the floats the second push of each moved on the same way. With `cursor`: whole numbers that follow the pad, a cursor or a map's tile numbers, found by moving it |
+| `exits` | Which ways lead out of here: each way (the four, or those given; d-pad or `stick`) pushed in turn from this same moment, off the record, for up to `frames`; a way that changes the place (`room` address changed, a fade to black or white, or a cut) is kept as a state `<prefix>-<way>` with its moves. One call tells which way the next place is, where a push and a look each way took one call a way; the game is left where it was |
+| `walk_to` | Goes to a place in the game's own numbers. A character on a map (default): one way at a time, the other way round when something is in the way; stops where the map changes, since the numbers start anew there; `near` for numbers finer than a step. `mover` cursor: the cursor moved a frame at a time until it is there. `mover` 3d: the left stick, learning from two pushes which way it moves the two numbers place_find gave (the camera may be turned; two pushes that move them along one line, a character turning where it stands, are learnt again once, longer and their start left out: `relearnt` in the answer), pushing toward the place and learning again as the camera turns; stops when near, when a push no longer brings it nearer (a wall, a talk begun), or at the limit (`more`: its own settings) |
 | `trend` | Numbers over snaps taken in order, by `kind`. up: whole numbers that only go up, a little a frame, while a line types, and stand afterwards (a pointer walking through a script, a count of characters drawn; for a game whose text no search finds; at any address, odd ones too). even: numbers that go up or down by the same amount from snap to snap (a hand going round, a bar filling, a timer: what `press_at` watches). sequence: places that take given values one after the other (the character being drawn, in a game that keeps no line of text) |
 | `press_at` | Presses a button when a number in memory comes to a value, several in turn: a press in time (a ring's hand over its mark, a bar that fills). With `tries`, lists of values are tried from this moment, the game put back after each, and what the game held afterwards is given for each |
 | `explore` | Finds where the character can walk by trying it: pushes each way from where it stands, goes back, and does the same from every place it got to. Gives the places as rows of a map in the game's numbers, with the doors it met, and leaves the game where it was; given a place, puts the game there as it was reached while trying, the pushes going into the record of the way. For ledges, fences and mazes, and for a map too dark to read. With `fight`, presses through the fights its steps bring and maps on; `holds` or `also` tell a fight from a fade. With `room`, a push that changes the room is a door, however far it moved |
@@ -66,19 +67,34 @@ catalog's rule stands, nothing of a game goes into the repository.
 | `map_picture` | The picture on screen under a grid in those numbers, the character's tile marked: a door or a person seen there can be given to `walk_to`. Takes where the game draws the character, for a picture that doesn't keep it in the middle |
 | `watch` | Runs the game and lists each change of a place in memory with its frame; of several places, or a stretch of values on end (a queue's front), a row whenever any changes |
 | `vram` | Video memory. `form` picture: a rectangle as a picture, frames, textures, a glyph cache (PlayStation), all of it as tiles, 64 across (Super Famicom). `form` tilemap: a Super Famicom tilemap as tile numbers, a row a line |
-| `glyph_pairs` | While you play, pairs each code the game draws with the glyph picture it draws for it, and writes a sheet of the glyphs under their codes to scratch: a font that isn't in memory whole, read as it comes up |
-| `find_picture` | Looks in main memory for a glyph cut out of video memory: finds the font and how it is packed |
 | `state_save`, `state_load` | States by name, in scratch. A state keeps the way to it beside it. With `waypoint`: kept also with every move that leads to it from power-on, and gone back to by its state, or by playing the moves again when the core is another build |
 | `script_try` | Loads a script on the running game: its load error (another build, a missing region), or its header |
 | `compare` | Runs a script over snaps and counts: what it reads against the lines given with `snap_lines`, and, given an entry, against that entry's layout (as `yomikata compare`). Counts hold no text |
 | `lua` | One line with the script functions on live memory |
-| `poke` | Only with `--allow-poke`: writes bytes into main memory, to reach a moment. Recorded ("Writing memory", below) |
 
 ### Which tool when
 
+Before asking for a new tool, find the wall here: most already have one.
+
+| The wall | The tool |
+|---|---|
+| Walls or obstacles between you and a place | `explore` with `to` (breadth-first round them; `grid` for float places, `stick`/`diagonals` in 3D, `keep` the nearest) |
+| A known place in an open line | `walk_to` (after `place_find`) |
+| No way out found by hand | `exits` (every way out of a room in one call, or that there is none) |
+| A room's people and things | `explore`, then `interact` |
+| Several rooms | `expedition` |
+| Random fights mid-walk | `fight` on `steps` or `explore` |
+| Menus, plain fights | `advance_through` |
+| A press that must land in time | `press_at` |
+| A scene that won't start | the game's map/event tables, offline (`ed6` for a Falcom scena's trigger boxes) |
+| A line said early or late | `said`'s `after`, or a typed signal in the script |
+| Going back to a met bar | `recipe`, `replay` with `to` |
+
 - **Begin:** `identify` the file, `load` it (with a state when there is one), set `budget` once. `status` when
   unsure what is loaded or what the core says.
-- **Before playing:** look offline first. The CLIs (`ctr`, `l5`, `garc`, `nitro`, `rom-font`, `getsnap`) and the
+- **Before playing:** look offline first. The CLIs (`ctr`, `l5`, `garc`, `nitro`, `rom-font`, `getsnap`, `ed6` for a
+  Falcom scena's triggers, `dds3` for Atlus's DDS3 discs and field packs,
+  `cpk` for CRI's CPK archives) and the
   game's own tables (a map's triggers, its people, its exits) cost no calls. Find where a scene starts in the
   data before walking to it.
 - **Play:**
@@ -94,7 +110,7 @@ catalog's rule stands, nothing of a game goes into the repository.
   - In the game's own codes: `find_relative` (with `codes`: the arithmetic behind them).
   - A pointer walking the script: `trend` (up), `watch`, `refs`.
   - A flag, a mode, a map: `changed`, `grouped`.
-  - A font in video memory: `vram`, `glyph_pairs`, `find_picture`.
+  - A font in video memory: `vram`.
 - **The script:** `script_try`, then `steps` with `said` through a stretch, `snap_lines` on the snaps' pictures,
   and `compare` with `live` for the bar. `suggest_build_words` for its build check.
   A live `compare` counts only what the script said in play, so every snap in it must come from a run with
@@ -161,9 +177,9 @@ In the order to try them:
    row.
 4. A game whose script lies packed (compressed, or in codes of its own with dictionary words) may unpack each
    page whole into a buffer before its window shows it. Snap three pages or more, two snaps or more while each
-   stands and one just before each opens: `page_buffer` gives the stretches the pages differ in that held still
-   while each stood, a buffer kept twice as two stretches that alternate, and when each page was written. A
-   stretch that also moves while a page stands (a tile copy, text scrolled through) is ranked down, one that never
+   stands and one just before each opens, and compare them (`changed`): the stretches the pages differ in that
+   held still while each stood are the buffer. A
+   stretch that also moves while a page stands (a tile copy, text scrolled through) is less likely, one that never
    stands left out. Stretches are held to the size a page takes: give `size` (the most characters a page shows
    times the bytes a character takes), or it is estimated from the stretches that stood, those longer than `cap`
    left out; with one snap a page, a scene's graphics stand and differ per page too, and by length alone they
@@ -258,6 +274,11 @@ In the order to try them:
    there. The answer counts the fights and lists each (`fought`: where, presses, why it stopped); a walk with
    `to` keeps their presses in the record of the way. A `begin` is waited after every new place's step, so
    a flag set at once (found with `grouped` against a snap of the opening) maps fastest.
+   A field scene can start on a walk with no talk pressed: on Sora no Kiseki SC (PSP) a `walk_to` across the
+   castle garden stopped at "one line only" because a scene began under its feet, and the calls after it said
+   "doesn't move" because the scene's window held the pad. Look before believing either answer. A walk that
+   started a scene is in the record of the way: `replay` to the state saved there plays it again from power-on,
+   with the script on and `said` snaps, the scene included (that game's bar was one such replay).
    Chrono Cross showed two things `explore` couldn't see. Its rooms change without the place jumping (the party
    walks out of a walkway and a stairwell by hand, and 526 places of the stairwell gave no door at `jump` 5):
    `room`, an address that changes with the room (`room_size` bytes, default 1), makes a push that changes it a
@@ -319,8 +340,8 @@ In the order to try them:
    down. A line with three or four different kana is enough.
 10. With a line found, `find_relative` with `codes` on some of its characters and their codes says the arithmetic for each kind.
    Where kana follow a rule and kanji only keep JIS order, the kanji are the game's font in its own numbering.
-   The font is then found from the screen: `vram` (picture) shows where the game drew the line, `find_picture`
-   on one character's rectangle finds its glyph in main memory, and the glyphs around it are the font.
+   The font is then found from the screen: `vram` (picture) shows where the game drew the line, and one
+   character's glyph cut from there and looked for in a snap's memory finds the font around it.
    `yomikata sorted` checks readings of such a font by its order: a reading that breaks the order is wrong, and
    between two sure readings the order allows few characters, sometimes one. And where `find` with `where` disc says the text
    lies on the disc as in memory, `yomikata disc-text` with the table so far writes the whole script to
@@ -338,7 +359,7 @@ In the order to try them:
    `snaps` to see a stretch frame by frame. Dragon Quest V unpacks whole messages ahead into such a queue, and
    its script reads them there. The codes are the dialogue font's own (a naming screen's codes are the menu
    font's and don't help), so the table comes from pairing each code with the glyph the game draws for it.
-   `glyph_pairs` does that pairing while you play and writes the sheet. When every search is empty, look at
+   Snaps a frame apart while a line types pair them (`vram` picture beside the queue). When every search is empty, look at
    `vram` (picture) first: a message drawn as a picture shows there at once, below the fixed font.
 
 13. Lines that are shown for a time and never typed (captions under a film, a radio call with a voice): a
@@ -621,6 +642,19 @@ way learnt at the start by how far the camera has turned since, in place of lear
 pushes. Wind Waker's player is the floats at
 0x80ACF694 (x) and 0x80ACF69C (z), its actors in the heap.
 
+A character that turns before it walks (Shin Megami Tensei III: Nocturne on the PS2, 2026-11-30) breaks both
+tools' first guesses. `place_find` with `stick` found only noise: on the push the other way the character first
+turns half round, then walks back only part of the way, so its place doesn't come back with the opposite push. Find
+the place instead from snaps taken standing and after three pushes of 30 frames (up, down, right): floats that move
+with the pushes and lie on the field's own scale. Nocturne's player is three floats x, y, z at 0x002E2230, copied
+twice after it, with its facing in degrees at 0x002E2254. They are in the numbers of the room's FLD2 nodes (its
+places to stand, doors and event places), so a target can be read off the disc; in one state they matched the
+room's first place to stand exactly. `walk_to` with `mover` 3d gave up ("the stick moves the two numbers along one
+line only") with its 8-frame learning pushes, and walked with `push` 30 and `lag` 10, through `way` points that kept
+clear of the room's event places. It stopped "getting nearer" where an event place's scene began: the game set the
+player on that event's place to stand (the place read exactly as the node), so a stop on a place to stand is a
+scene, and the next call is a look.
+
 ### Waypoints
 
 A state is the quick way back to a moment, and it only loads in the core build that made it. A waypoint is the
@@ -768,8 +802,7 @@ tiles4`); `mes_all.bin`, the whole script in 113 sections, each found by `--stre
 
 The order of reading a font, then:
 
-1. your own reading of each glyph, off a sheet (`yomikata glyphs`, or the harness's `glyph_pairs` for a font
-   that only shows as the game draws);
+1. your own reading of each glyph, off a sheet (`yomikata glyphs`);
 2. `yomikata glyph-read` for the second reader's readings beside yours (run it from a scratch environment that
    has manga-ocr; it isn't part of the tools): what agrees has been read two ways;
 3. where the font stands in a known order, `yomikata sorted` on the readings: what breaks the order is wrong,
@@ -902,8 +935,8 @@ entry counts them beside its calls, by hand.
 
 ### Writing memory
 
-Off unless the harness is started with `--allow-poke`; then there is one more tool, `poke`: bytes at an address
-of main memory, with a sentence saying why.
+The harness no longer offers a tool to write memory (none was called in weeks). A waypoint whose way wrote memory
+still replays, with the harness started with `--allow-poke`, and what follows a write is still marked.
 
 It is for REACHING a moment the game is slow to get to: a chapter, a flag, a position, a timer. Then the game
 produces its text itself, and that text is what a script is checked on. It is never for writing the text, or a
@@ -1161,7 +1194,14 @@ LRPS2 (`pcsx2_libretro.so`, a PlayStation 2 game; `tools/scripts/get-core.sh pcs
 
 - It needs the console's BIOS: your own, as the one file of `pcsx2/bios/` under the system folder, and named
   to the core with the option `pcsx2_bios` at `load` (the file's name). Without the option it finds the file and
-  still refuses to start.
+  still refuses to start. The harness's system folder keeps an empty file where the real one is mounted,
+  read-only; `load` refuses when the named file is missing or empty (the core would crash in its first frame
+  with nothing said, as it did for six calls before this check).
+- The BIOS from the library: the harness started with `--bios` (by default `/bios`, the library's BIOS folder
+  mounted read-only) links a BIOS a core wants and the system folder lacks, or has only empty, into a system
+  folder of links in scratch for that load (table `BIOS_FILES`: PCSX2's, and the Japanese PlayStation BIOS for
+  PCSX ReARMed, whose own stands at a black screen in some games). `load` says what it linked (`bios`), or what
+  neither folder has (`no_bios`).
 - Given no context it can use, it draws with its own software renderer, and fast: on one machine (8 processors
   allowed) about 500 frames a second through a game's boot and 250 to 300 in a film and in a scene drawn by the
   game. Nothing of the harness had to change for it.
@@ -1184,6 +1224,13 @@ Dolphin (`dolphin_libretro.so`, a GameCube or Wii game):
   context comes up, and without one the first frame crashes. The harness gives it OpenGL drawn by the CPU (Mesa's
   llvmpipe), so no graphics card is used. Measured with 8 processors allowed: 45 frames a second in a scene of
   the game, over 100 while it starts.
+- It wants Dolphin's Sys folder in the system folder (system/dolphin-emu/Sys: the console's fonts, per-game
+  settings, shaders), which no game brings: `tools/scripts/get-dolphin-sys.sh` installs it from libretro's
+  Dolphin source at the commit the core was built from (`get-core.sh dolphin` does so too). Without it there are
+  no per-game settings and, with the IPL skipped, no fonts: Custom Robo: Battle Revolution stood still at a
+  black screen from power-on without it, and with it shows its memory card's notice in the console's font at
+  once, then its title and its story (the core and its settings unchanged). `load` says when its folders are
+  missing (`missing`).
 - Give it the option `dolphin_main_cpu_thread=disabled` (one emulation thread). With it, two runs of 900 frames
   from power-on ended with 117 of memory's 24 million bytes different, all in the console's clock and what
   derives from it: close to repeatable, not exactly.
