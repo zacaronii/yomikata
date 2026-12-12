@@ -47,10 +47,14 @@ end
 local characters = tbl.parse(source).chars
 
 local said, before, stood = nil, nil, 0
+-- After a state is loaded the game doesn't draw the page that was up again: the window stands empty until the
+-- next page. So the page there when the state comes up is taken as said.
+local fresh = false
 
 reader.on_state_loaded(function()
     reader.forget()
     said, before, stood = nil, nil, 0
+    fresh = true
 end)
 
 reader.on_frame(function()
@@ -72,6 +76,9 @@ reader.on_frame(function()
     local last = mem.u16(message + 2 * (ends - 1))
     local whole = last == PAGE or ends >= length - 1
     local key = string.format("%08X:%X:%X", message, starts, ends)
+    if fresh then
+        said, fresh = key, false
+    end
     stood = (key == before and whole and typed >= ends) and stood + 1 or 0
     before = key
     if stood < STAND or said == key then

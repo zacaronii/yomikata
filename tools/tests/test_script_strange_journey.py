@@ -60,3 +60,16 @@ def test_another_build_is_refused():
     with rd.Reader(memory(0, 10, 10, build=b"BMTX"), platform="nds", game_id="BMTJ", data={"tbl": TABLE}) as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/nds/BMTJ.lua"))
+
+
+def test_the_page_up_when_a_state_loads_is_not_said_again():
+    """The game doesn't draw the page that was up again after a load: it is taken as said, and the next one is said."""
+    with rd.Reader(memory(0, 10, 10), platform="nds", game_id="BMTJ", data={"tbl": TABLE}) as r:
+        r.load(bundle(ROOT / "games/nds/BMTJ.lua"), "BMTJ.lua")
+        r.state_loaded()
+        said = []
+        for frame, read in enumerate([memory(0, 10, 10)] * 5 + [memory(10, 13, 13)] * 5, 1):
+            r.read = read
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+    assert said == ["うみ"]
