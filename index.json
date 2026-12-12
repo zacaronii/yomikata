@@ -71,6 +71,13 @@
    "encoding": "table",
    "status": "partial"
   },
+  "BMTJ": {
+   "path": "games/nds/BMTJ.json",
+   "sha256": "a25128f368c8f93d3027c4aa2ebdbde4efefd4841b26dd6ec05e79119f34168f",
+   "platform": "nds",
+   "encoding": "table",
+   "status": "partial"
+  },
   "BSKJ": {
    "path": "games/nds/BSKJ.json",
    "sha256": "8d6073046557eac4496a522ebeb1f48b18e3b9e671fde62ce7182350775d9cf8",
@@ -1208,6 +1215,24 @@
     "tbl": {
      "path": "games/nds/BGTJ.tbl",
      "sha256": "1a5620f8fba999c37f84c21b7951a01d0911e2596c0b2f39bea5a351a5cc0b7d"
+    }
+   }
+  },
+  "BMTJ": {
+   "path": "scripts/nds/BMTJ.lua",
+   "sha256": "36bb2bdcad74d9d121ca1d367964d93b2f9e727bb55f6d8bb527d2ae1aa8bd5e",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "真・女神転生 STRANGE JOURNEY (Shin Megami Tensei: Strange Journey)",
+   "reads": "a message window's page once the game has typed it out",
+   "builds": [
+    "2d78dfc4"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/nds/BMTJ.tbl",
+     "sha256": "a746c997b49573ec264b19ec908a5f4cf432b6670664b9b5ac692c1f21521a26"
     }
    }
   },
