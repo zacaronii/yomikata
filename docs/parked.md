@@ -393,7 +393,7 @@ Parked at 14 of 26 calls (record), with the reader nearly done: games/psp/ULJM05
 
 ## Tales of Symphonia (GameCube, GTOJAF)
 
-Parked at 55 of 80 calls (2026-12-12): the reader works in play (branch `symphonia`, merged); out of the classroom
+Parked at 63 of 85 calls (2026-12-12, second time): the reader works in play (branch `symphonia`, merged); out of the classroom
 and into the school's hallway, whose way on wasn't found.
 
 - **The way:** disc 1 (dolphin_libretro.so, `dolphin_main_cpu_thread` disabled). The title's menu shows after the
@@ -416,10 +416,16 @@ and into the school's hallway, whose way on wasn't found.
   (a new place by the pictures, no one in it). Its far end has a passage to the right (up-right) that stops in a
   doorway; `exits` there (8 ways, 300 frames): none. Toward the camera and the far end's left: walls. The door on
   the hallway's right near the camera goes back into the classroom.
-- **Next:** the school's exit offline (the map files are CAB/LZX: a decompressor in the tools first), or `explore`
-  of the hallway with longer pushes from `tos-party`; then one bar session from `tos-first` (the classroom's talk,
-  the door's talk, then two more places outside).
-
+- **Second try (record 55 to 63):** from `tos-party`, the last walk's moves replayed end at the hallway's near door on
+  the right, back into the classroom; the classroom's pupils talk (three pages and an item's message said, each
+  matching its picture: more pages for a bar, in the same place). `walk_to` (3d) with the place at 0x80E56F94 /
+  0x80E56F9C stops at once in the classroom ("the stick doesn't move the two numbers"): that place holds in the
+  hallway (where `place_find` found it) but not, it seems, in the classroom; and an `a` pressed near a pupil starts
+  their talk again, so pushes between presses don't walk.
+- **Next:** the school's exit is still unknown. Offline needs the map files read (CAB/LZX: a decompressor), or in
+  play: from a state taken in the hallway itself (none yet: `tos-party` is in the classroom), `place_find` there, then
+  `explore` with `to` the far end and long pushes (no `a` near pupils). The bar then: the classroom's talk (25), the
+  door's and the pupils' (5 or more), and the first place outside.
 ## Another Code: Futatsu no Kioku (DS)
 
 Parked at 18 of 80 calls (2026-12-12): the text is found, what points at the page shown isn't, in main memory or the DTCM.
