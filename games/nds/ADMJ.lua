@@ -17,14 +17,20 @@
 -- page, 0x1A and a length start a command of that many bytes (a colour, a name put in, with zeros among them),
 -- stepped over; the page ends at the first zero outside one.
 --
--- The page is copied whole when it begins to type, so it is said once it has stood long enough to have typed out
--- (30 frames and one a byte).
+-- The page is copied as it types, so it is said once it has stood long enough to have typed out (30 frames and one
+-- a byte). A page may stop partway for a while (a command 0x1A 7 1 0 0 and a length, in the card's messages) and
+-- then type on: the copy stands then too. The message itself is kept in an object a word points at (MESSAGE), and
+-- a word CURSOR bytes into it points at where the typing has got to in the message: while it points at such a
+-- stop, the page isn't whole and isn't said. (Found in snaps of four pages taken while they typed on after the
+-- stop, against 42 of whole pages; the word holds something else, outside the object, at times, and is let be.)
 --
 -- Not covered: the choices drawn beside a page, menus, the letters' and the board's texts.
 
 local WINDOWS, POINTER = { 0x0230EC9C, 0x0230ED30 }, 0xA4
 local LOW, HIGH = 0x02000000, 0x02400000
 local MOST = 400 -- bytes of a page read at most
+local MESSAGE, CURSOR, SIZE = 0x0230EBF4, 0x8FC, 0x1000
+local STOP = "\x1A\x07\x01"
 
 -- The build: the card's header, which the console keeps a copy of at the top of main memory.
 if mem.read(0x023FFE0C, 4) ~= "ADMJ" then
@@ -37,6 +43,16 @@ reader.on_state_loaded(function()
     reader.forget()
     said, before, stood = {}, {}, {}
 end)
+
+-- Whether the typing has stopped partway in the page, to go on by itself.
+local function stopped()
+    local message = mem.u32(MESSAGE)
+    if not message or message < LOW or message >= HIGH then
+        return false
+    end
+    local at = mem.u32(message + CURSOR)
+    return at ~= nil and at >= message and at < message + SIZE and mem.read(at, 3) == STOP
+end
 
 local function look(n, window)
     local at = mem.u32(window + POINTER)
@@ -75,7 +91,7 @@ local function look(n, window)
         return
     end
     local key = string.format("%08X:", at) .. raw
-    stood[n] = key == before[n] and (stood[n] or 0) + 1 or 0
+    stood[n] = key == before[n] and not stopped() and (stood[n] or 0) + 1 or 0
     before[n] = key
     if said[n] == key or stood[n] < 30 + #raw then
         return

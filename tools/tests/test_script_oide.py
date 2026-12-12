@@ -82,3 +82,24 @@ def test_the_second_window_is_read_too():
             r.frame(frame)
             said += [e["text"] for e in r.take("text")]
     assert said == ["ようこそ"]
+
+
+def test_a_page_stopped_partway_is_said_only_whole():
+    """The typing stops partway (the message's cursor at a stop command) with the copy standing: nothing is said until
+    the page has typed on and stood whole."""
+    message = 0x02371410
+    def moment(page, cursor_at_stop):
+        read = memory(page)
+        text = b"\x1a\x07\x01\x00\x00\x14\x00" if cursor_at_stop else b"\x0a\x1a\x05\x07\x00\x00"
+        extra = sparse({0x0230EBF4: struct.pack("<I", message), message + 0x8FC: struct.pack("<I", message + 0x140),
+                        message + 0x140: text})
+        return lambda address, size: read(address, size) or extra(address, size)
+    moments = [memory("")] * 3 + [moment("そうか", True)] * 120 + [moment("そうか\nうみへ　いくのか", False)] * 80
+    with rd.Reader(moments[0], platform="nds", game_id="ADMJ") as r:
+        r.load(bundle(ROOT / "games/nds/ADMJ.lua"), "ADMJ.lua")
+        said = []
+        for frame, read in enumerate(moments, 1):
+            r.read = read
+            r.frame(frame)
+            said += [e["text"] for e in r.take("text")]
+    assert said == ["そうか\nうみへ　いくのか"]
