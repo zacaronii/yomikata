@@ -568,6 +568,24 @@ Parked at 14 of 26 calls (record), with the reader nearly done: games/psp/ULJM05
 - **Why parked again:** the narration is about 280 sayings in; the watch, a fix and a bar run with that many screens
   to read don't fit the 12 calls left with margin.
 
+## Another Code: Futatsu no Kioku (DS)
+
+Parked at 16 of 80 calls (2026-12-11): the text is found, what points at the page shown isn't.
+
+- **The way:** power-on, about 4,800 frames of the opening film (captions), START at the title, `a` on はじめから
+  (the top answer): the narration on the boat (state `anc-first`). Pressing `a` goes on; the DAS asks for a touch
+  on its ring: `touch` at (0.0, 0.81) held 60 frames. Then the DAS's own window pages, a flashback, and the talk with
+  the captain on the boat (state `anc-boat`).
+- **The text:** plain Shift-JIS in the code overlays (overlay9/*.bin), loaded with them: each scene's lines in a pool
+  of strings with marks (`%w(n)` a wait, `%r` and `%h` a new caption line, `%k`, `%e` the end, `%m(n)`, `%o(n)`),
+  a table of the strings' addresses before them, and the same lines again in a second pool split by `%k%h`.
+- **What wasn't found:** in the narration, a word in the overlay's own data counts the page (0x02168E48: 1, then 2,
+  a table at 0x02168A4C), but it is the overlay's, at a place that changes with the overlay. In the talk, nothing
+  in main memory moves with the line shown: no pointer, index or offset (checked three snaps a page apart). The
+  script's place is likely in the DS's fast memory (DTCM) or registers, which snaps don't hold.
+- **Next, if taken up:** a snap of DTCM as well (the harness's regions), or reading the caption's glyphs from video
+  memory; both cost more than the reading-heavy games still open.
+
 ## Tools to build when needed
 
 - **A proportional-font reader from video memory.** For a game that draws its text a character at a time into
