@@ -80,7 +80,7 @@
   },
   "BMTJ": {
    "path": "games/nds/BMTJ.json",
-   "sha256": "7c565f1fe325518d31588101cd1ee0e136d5d8236a634fedbe52e52266005b70",
+   "sha256": "bffc51c6409744e3f004862df587d66c14b38117f35d30a43fdb73f0511f712b",
    "platform": "nds",
    "encoding": "table",
    "status": "partial"

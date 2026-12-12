@@ -54,12 +54,26 @@ How many snaps a page needs is the script's: every frame where it follows each c
 while it types, one after) where it follows a pointer. A snap kept as a difference from the group's first is
 small: memory changes little across a page's typing.
 
+## After another: a script that skips the page already up
+
+A script may take the page that is up when it starts as said, as Strange Journey's must for a player who loads a
+state: over a still snap it says nothing, however long it is held. Its entry names two of its own kept bar snaps,
+`"regress": {"after_another": ["<snap>", "<other>"]}`, and each of its bar screens is read as a run of two: one tick
+over the first named snap, then the screen's own snap held 300 ticks, so that its page comes as a new one (the first
+named snap itself is read after the second). Only what is said over the screen's own snap is its reading. The script
+isn't changed, and the snaps are named so that a reading can be repeated. A script that still doesn't notice the new
+page has read nothing, and is listed with those; so is a screen that shows the same page as the snap ticked before it.
+
+Only an entry that asks is read this way. Tried over every screen that was silent at 90 frames on 2026-12-12, it
+made all 118 of Strange Journey's speak and agree, one screen of another game speak without agreeing, and no other.
+
 ## What it reports
 
 `regress/<date>.md` (and the same on stdout): per game, its screens, how many agree, how many read nothing, how
 many changed or fell; then each fallen and changed snap by name with its agreement before and after; **every game
 with bar screens its script says nothing over**, with how many of its screens and (where not all) which, since
-those are not checked and not a pass; the screens read as sequences, and a sequence entry's screens still kept still; bar
+those are not checked and not a pass; the screens read as sequences, and a sequence entry's screens still kept still; the screens read after another snap,
+by name, and after which; bar
 snaps that can't be read (kept as a difference from a snap that is gone); and games with bar snaps but no
 merged script. The exit status is 1 when anything
 fell, 0 otherwise; with `--summary <file>` a fall also writes one line of counts and snap names there.
@@ -76,13 +90,6 @@ live at the bar.
 
 How long the script is ticked was measured over the 4,398 kept screens of 2026-12-12: 714 read nothing at 40
 frames, 600 at 90, 426 at 150 and 393 at 300, and 600 frames gave no more. No screen read worse for the wait.
-
-**Proposed, not built: a page that was already up.** Strange Journey's script (BMTJ) takes the page up when it starts
-as said, as it must for a player who loads a state, so all its 118 screens read nothing however long they are held. The
-script needn't change: ticked first over another of the game's kept snaps and then over the bar's (a run of two snaps,
-as a sequence is read), it sees a new page come, and all 118 speak and agree. An entry would ask for this with
-`"regress": "after another"`. Of the other screens silent at 90 frames, one spoke this way and none agreed, so it
-would stay a thing an entry asks for, not the rule.
 
 ## The nightly job
 

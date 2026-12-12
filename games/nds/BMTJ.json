@@ -14,6 +14,7 @@
  ],
  "unit": 2,
  "status": "partial",
+ "regress": {"after_another": ["bmtj-bar2-said-00", "bmtj-bar2-said-01"]},
  "sources": [
   "The table: the card's font (Data/Tex/Font/Font10x10_00.cmp, a GFNT texture) read cell by cell, kanji by manga-ocr and by one reader on sheets beside the readings (418 corrected); messages decoded with it read as sentences",
   "The harness, from power-on: the message window's object found in two snaps of the opening's first message, a page apart; the page said once it is typed whole (its last word the page's end)",
