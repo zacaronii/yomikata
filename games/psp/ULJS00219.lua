@@ -16,9 +16,10 @@
 -- checks that what PC points at is a scene's script (a label, "K" and digits, stands in the bytes before it).
 --
 -- In the script, 0x01 and Shift-JIS begin a line's text, which runs to a code 0x02 and a byte: 0x1C begins a
--- word's reading (left out), 0x1D its kanji (kept), 0x01 goes back to the line, 0x2B and a byte draw "――", 0x43
--- draws "……" and ends the line, 0x1E and a byte is a gap within the line (the character 0x8157 after it is drawn
--- as a space), and the others end the line. A page is the lines since the last "0x1F 0x00"
+-- word's reading (left out), 0x1D its kanji (kept), 0x01 goes back to the line; 0x1B ends the row. Any other
+-- code begins a chain of commands inside the line (a pause, a timed wait, a TIP's word, a gap) that runs to the
+-- text going on (0x01 and a character): 0x43 in it draws "…", 0x2B and a byte "――", and the character 0x8157 after
+-- a gap is drawn as a space. A page is the lines since the last "0x1F 0x00"
 -- between lines (a page's end); it is said once it has stood STAND frames and differs from the last said.
 --
 -- Not covered: who speaks (the story's text names them in the line itself or not at all), choices, the TIPs, the
@@ -60,19 +61,52 @@ local function line_at(s, i)
                     mode = "text"
                 end
                 j = j + 2
-            elseif code == 0x43 then
-                out[#out + 1] = "\x81\x63\x81\x63" -- …… (and the line ends there)
-                return table.concat(out), j + 2
-            elseif code == 0x2B then
-                out[#out + 1] = "\x81\x5C\x81\x5C" -- ――, then a byte of its own
-                j = j + 3
-            elseif code == 0x1E then
-                j = j + 3 -- a gap in the line, then a byte of its own; the line goes on (after a 0x01, if one)
-                if s:byte(j) == 0x01 then
-                    j = j + 1
-                end
+            elseif code == 0x1B or code == 0x1F or not code then
+                return table.concat(out), j -- the row (or the page) ends
             else
-                return table.concat(out), j
+                -- A chain of commands inside the line (a pause, a timed wait, a TIP's word, a gap, "……"), up to the
+                -- text going on: 0x01 and a character. 0x43 draws "…", 0x2B and a byte "――"; 0x2D waits (four bytes),
+                -- 0x6C begins a TIP's word (four bytes, then its name to a zero). A row's end or a page's on the way
+                -- ends the line, with what the chain drew.
+                local k, drawn, goes_on = j + 1, {}, false
+                while k <= #s and k <= j + 96 do
+                    local b = s:byte(k)
+                    if b == 0x01 and s:byte(k + 1) and lead(s:byte(k + 1)) then
+                        goes_on = true
+                        break
+                    elseif (b == 0x02 and s:byte(k + 1) == 0x1B) or (b == 0x1F and s:byte(k + 1) == 0x00) then
+                        break
+                    elseif b == 0x6C then
+                        local zero = s:find("\0", k + 5, true)
+                        if not zero then
+                            break
+                        end
+                        k = zero + 1
+                    elseif b == 0x2D then
+                        k = k + 5
+                    elseif b == 0x2B then
+                        drawn[#drawn + 1] = "\x81\x5C\x81\x5C"
+                        k = k + 2
+                    elseif b == 0x43 then
+                        drawn[#drawn + 1] = "\x81\x63"
+                        k = k + 1
+                    else
+                        k = k + 1
+                    end
+                end
+                if k > #s or k > j + 96 then
+                    return nil, k -- the chain runs on past what is there: the line isn't all there yet
+                end
+                for _, d in ipairs(drawn) do
+                    out[#out + 1] = d
+                end
+                if not goes_on then
+                    return table.concat(out), k
+                end
+                if mode == "base" then
+                    mode = "text"
+                end
+                j = k + 1
             end
         elseif lead(c) and j + 1 <= #s then
             if mode ~= "reading" then
