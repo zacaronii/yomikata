@@ -69,12 +69,19 @@ UP, GONE = {SCENE: BACK}, {}
 
 
 def test_a_menu_over_a_moving_film_is_said_once():
-    """Vol. 3's first menu: the count goes to 1 for twelve frames, back to 0, then up to 9 and round 6, 7, 8, 9 for as
-    long as the menu is up. The blip says nothing, the menu is said once."""
-    before = [(n, GONE) for n in [0] * 3 + [1] * 12 + [0] * 21]
-    menu = [(n, UP) for n in [1, 2, 3, 3, 4, 5, 6, 6, 7, 8, 9] + [6, 7, 8, 9] * 39]
-    after = [(n, GONE) for n in [9, 6, 3, 0, 0]]
+    """Vol. 3's first menu, every frame of it as played: the call is on the stack a frame before the count moves; the
+    count goes to 1 for twelve frames, back to 0, then up to 9 and round 6, 7, 8, 9 until the answer is pressed; the
+    call is gone on the next frame, the count twelve frames later. Said once, on the call's first frame."""
+    before = [(0, GONE)] * 3
+    menu = [(n, UP) for n in [0] + [1] * 12 + [0] * 21 + [1, 2, 3, 3, 4, 5, 6, 6, 7, 8, 9] + [6, 7, 8, 9] * 39]
+    after = [(n, GONE) for n in [7] * 4 + [4] * 8 + [0] * 5]
+    assert len(menu) == 3268 - 3068 + 1
     assert said(before + menu + after) == [len(before)]
+
+
+def test_a_rise_of_the_count_alone_says_nothing():
+    """A record holding the choice with no menu up, as in Vol. 2's controls screen (four of them)."""
+    assert said([(0, GONE)] * 2 + [(1, GONE)] * 12 + [(0, GONE)] * 3 + [(4, GONE)] * 5) == []
 
 
 def test_a_menu_shown_again_is_said_again():

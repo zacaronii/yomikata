@@ -204,7 +204,7 @@
     "Calls: 46 of a budget of 46 (by the record, budget calls not counted), over eight sessions, 11 of them the check again",
     "Then the choice from lib/yarudora_choice.lua: said when the count of the mode's 64 records holding the choice goes up. Replayed over the snaps of both bar sessions, hundreds of frames apart, not over every frame",
     "Since 2026-12-12 a choice is known by the game being in its menu routine (lib/yarudora_choice.lua, shared by Vol. 1-4), not by the count of mode records, which swings while a menu is up over a film",
-    "That rule was checked offline over the same snaps, not yet live: each choice in the pictures said, and nothing else"
+    "That rule was checked offline over the same snaps, live only in Vol. 3: each choice in the pictures said, and nothing else"
   ],
   "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are ordinary two-byte Shift-JIS. `cleanup` turns it back. In the harness: a choice is said as \"[choice]\" (answers unread) from the game's mode. Some lines typed straight after an answer aren't said. In the bar runs, the first choice was pressed through unseen (its top answer, by the cursor): the script then watched one record, not yet turned; it now watches all 64."
 }

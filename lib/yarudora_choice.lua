@@ -10,9 +10,14 @@
 -- A choice is said when the call comes onto the stack, and again only once it has left it: a menu shown again after
 -- an answer is another call. With a savestate loaded while a menu is up, the menu is said.
 --
+-- The stack is read below its present end too, where the word could outlive the call, and a menu shown again soon
+-- would then be missed. It doesn't: played frame by frame in Vol. 3, the word was there on every frame from the one
+-- its first menu was said on to the one of the answering press, and gone on the next. It comes while the menu's bars
+-- are still empty, 3 or 4 frames before the answers can be read.
+--
 -- Before this the choice was known by the game's mode, kept in 64 records: said when the count of them holding the
 -- choice went up. Over a film that moves, the film's mode goes on being written among them: in Vol. 3's first menu
--- the count went 6, 7, 8, 9, 6, 7 ... for as long as it was up, and the choice was said every four frames.
+-- the count went 6, 7, 8, 9, 6, 7 ... until it was answered, and the choice was said every four frames.
 
 local M = {}
 
