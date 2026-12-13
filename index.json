@@ -600,10 +600,10 @@
   },
   "SLPM-65597": {
    "path": "games/ps2/SLPM-65597.json",
-   "sha256": "64a00f4909c307633c4f62baaa0d25f515e098c80d96bd225f487558871d13c2",
+   "sha256": "34bfee612867e085c3b0140d42f33b90abedce81c42eb611a8251eb446eaaacd",
    "platform": "ps2",
-   "encoding": "compressed",
-   "status": "auto"
+   "encoding": "table",
+   "status": "partial"
   },
   "SLPM-65790": {
    "path": "games/ps2/SLPM-65790.json",
