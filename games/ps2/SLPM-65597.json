@@ -16,8 +16,9 @@
     "The font (font0.fnt) unpacked offline: in Nocturne's order up to glyph 2338, then this game's own glyphs, read off their pictures",
     "The boot program, next to Nocturne's: the list of 64 windows, the window's words and the message section (lib/dds3msg.lua); a film's subtitle and a waiting choice corrected from snaps",
     "The harness, from power-on (PCSX2), in one session with this script: the battlefield's and crater's films, the operations room's film and a talk, the corridor's three people with a choice of two and a choice of three",
-    "What the script said in play agreed with the rows a blind reader wrote off 52 of 53 pictures, over 4 scenes (battlefield 10 of 10, crater 7 of 7, room 20 of 20, corridor 15 of 16), compared live; the one that fell short is a choice, whose answers are said before the page over them",
-    "Calls: 33 of a budget of 40 (by the record)"
+    "What the script said in play agreed with the rows a blind reader wrote off 32 of 33 pictures, over 4 scenes (battlefield 10 of 10, crater 3 of 3, room 4 of 4, corridor 15 of 16), compared live; the one that fell short is a choice, whose answers are said before the page over them",
+    "Before that 52 of 53 pictures of a longer run, with the library as it was before Digital Devil Saga 2's film choice was added; the final script reads those 53 snaps the same",
+    "Calls: 40 of a budget of 40 (by the record)"
   ],
   "notes": "Read by games/ps2/SLPM-65597.lua with SLPM-65597.tbl: the message windows' pages with who speaks, a film's subtitles and a choice's answers with the page they are drawn under, from the game's list of windows at 0x003D71AC; laid out as Nocturne's. A page that the player presses past before it is whole may go unsaid. Menus, battles and pictures aren't read."
 }

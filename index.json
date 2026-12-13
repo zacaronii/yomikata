@@ -600,7 +600,7 @@
   },
   "SLPM-65597": {
    "path": "games/ps2/SLPM-65597.json",
-   "sha256": "34bfee612867e085c3b0140d42f33b90abedce81c42eb611a8251eb446eaaacd",
+   "sha256": "aaecd0001be7abedfab2bddb60c0af502837367cdbf2e1f9a1d016ff36f47687",
    "platform": "ps2",
    "encoding": "table",
    "status": "partial"
@@ -614,10 +614,10 @@
   },
   "SLPM-65795": {
    "path": "games/ps2/SLPM-65795.json",
-   "sha256": "2bffa8a9682605c6ff88b3943d8c5fe63c568501490ef59ca48a4e83cc3d3e93",
+   "sha256": "c80c41e24cdd2db7961dad5b3a6b60aaec753d60cc4b5396cda4c4da6ffae1b2",
    "platform": "ps2",
-   "encoding": "unknown",
-   "status": "auto"
+   "encoding": "table",
+   "status": "partial"
   },
   "SLPM-65888": {
    "path": "games/ps2/SLPM-65888.json",
