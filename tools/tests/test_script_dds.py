@@ -32,9 +32,13 @@ class Game:
         table = ROOT / f"games/ps2/{gid}.tbl"
         self.codes = {v: k for k, v in tbl.load([table]).chars.items()}
         self.frame = 0
-        self.r = rd.Reader(lambda a, n: bytes(self.ram[a:a + n]) if a + n <= len(self.ram) else b"", platform="ps2",
-                           game_id=gid, data={"tbl": table.read_bytes()})
+        self.reads = 0
+        self.r = rd.Reader(self.read, platform="ps2", game_id=gid, data={"tbl": table.read_bytes()})
         self.r.load(bundle(ROOT / f"games/ps2/{gid}.lua"), f"{gid}.lua")
+
+    def read(self, a, n):
+        self.reads += 1
+        return bytes(self.ram[a:a + n]) if a + n <= len(self.ram) else b""
 
     def word(self, at, *values):
         struct.pack_into(f"<{len(values)}I", self.ram, at, *values)
@@ -156,6 +160,19 @@ def test_a_films_choice_is_read_off_its_glyphs(g):
     assert g.run() == [("choice", "", "はい\nいいえ")]          # closed, and asked again
 
 
+def test_a_section_is_walked_once_for_a_message(g):
+    """A window may stay up for minutes, and a host may read memory over a connection."""
+    page = g.put("雨が来る") + b"\n"
+    last = g.section([(0xFFFF, [page])] * 200, [])[-1]
+    g.window(last, 0)
+    assert g.run(1) == []
+    g.reads = 0
+    assert g.run(25) == [("dialogue", "", "雨が来る")] and g.reads < 25 * 120       # 64 records, and the window's own
+    other = g.section([(0xFFFF, [page])] * 3 + [(0xFFFF, [g.put("はい")])], [])[-1]
+    g.window(other, 0)                                         # another section at the same place in memory
+    assert g.run() == [("dialogue", "", "はい")]
+
+
 def test_two_windows_and_one_that_goes(g):
     talk, _, alone = told(g)
     g.window(talk, 0)
@@ -185,6 +202,5 @@ def test_another_build(gid):
 def test_the_tables_are_nocturnes_where_the_fonts_are():
     """The three fonts draw the same characters in the same order up to Nocturne's last."""
     noc, one, two = (tbl.load([ROOT / f"games/ps2/{g}.tbl"]).chars for g in ("SLPM-65242", *GAMES))
-    same = [c for c in noc if c != b"\x8a\xe6"]                # misread in Nocturne's, see there
-    assert all(noc[c] == one[c] == two[c] for c in same)
+    assert all(noc[c] == one[c] == two[c] for c in noc)
     assert {c: v for c, v in one.items() if v != two[c]} == {b"\x8d\xbf": "ħ"}      # each game's own money

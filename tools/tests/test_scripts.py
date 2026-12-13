@@ -3146,15 +3146,17 @@ def nocturne_memory(page=0, up=4, waiting=0x101, words=(0x240F0001, 0x2465E078),
     struct.pack_into("<HHI2I", section, 0x400 + 24, 0, 2, 0, s + 0x440, s + 0x450)
     section[0x440:0x445] = coded("はい") + b"\0"
     section[0x450:0x457] = coded("いいえ") + b"\0"
-    window = bytearray(0x50)
+    window = bytearray(0x60)
     struct.pack_into("<I", window, 0, 0x00202200 | up)
     struct.pack_into("<I", window, 4, s)
     struct.pack_into("<I", window, 0x0C, 0x00FFFFF0)
-    struct.pack_into("<3I", window, 0x14, 0x430, 0xA20, 0)
-    struct.pack_into("<2I", window, 0x24, 0x4B0, 0xAF8)
+    top = 0x920 if up == 0x24 else 0xA20                                       # higher up with answers in it
+    struct.pack_into("<3I", window, 0x14, 0x430, top, 0)
+    struct.pack_into("<2I", window, 0x24, 0x4B0, top + 0xD8)
     struct.pack_into("<I", window, 0x2C, s + 0x200)
     struct.pack_into("<I", window, 0x34, waiting)
     struct.pack_into("<HH", window, 0x3C, page, 2)
+    struct.pack_into("<HH", window, 0x54, 0, 2 if up == 0x24 else 0)              # the cursor, the answers
     chunks = {0x00101000: struct.pack("<I", words[0]), 0x00120000: struct.pack("<I", words[1]),
               w: bytes(window), s: bytes(section)}
     if field is not None:
@@ -3173,7 +3175,7 @@ def test_nocturne_says_a_page_once_its_window_is_up_and_a_choice_with_its_page()
     the last page, with the window waiting, the next message's answers are said with the page they are drawn
     over. Another build refuses."""
     tbl = (ROOT / "games/ps2/SLPM-65242.tbl").read_bytes()
-    moments = [(0, 3, 0x101)] * 30 + [(0, 4, 0x101)] * 25 + [(1, 4, 0x101)] * 25 + [(2, 0x23, 0x1FF)] * 25
+    moments = [(0, 3, 0x101)] * 30 + [(0, 4, 0x101)] * 25 + [(1, 4, 0x101)] * 25 + [(2, 0x24, 0x100)] * 25
     with rd.Reader(nocturne_memory(), platform="ps2", game_id="SLPM-65242", data={"tbl": tbl}) as r:
         r.load(bundle(ROOT / "games/ps2/SLPM-65242.lua"), "SLPM-65242.lua")
         said = []

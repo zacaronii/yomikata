@@ -36,6 +36,13 @@ same way: games/ps2/SLPM-65242.lua on the branch nocturne.
 - Choice record: a name, a halfword, the count of answers (a halfword at +26), a word, then the answers'
   addresses from +32. A choice follows its dialogue in the section's table.
 
+## The window's choice (Nocturne and Digital Devil Saga)
+
+The window's words are Persona 3's but for the choice: while one waits, the low byte of +0 is 0x24 (0x20 beside the 4
+of a page), the page equals the count, the cursor is at +0x54 and the count of answers at +0x56 (halfwords), and +0x34
+is 0x100, never 0x1FF as in Persona 3. The window is taller by then, so its top (+0x18) isn't the plain one's. A film's
+choice in Digital Devil Saga 2 has no message: its answers are read off the rows it draws (lib/dds3msg.lua).
+
 ## The window (Persona 4)
 
 - A fixed object at `0x00F9E2A0`: +4 the section; +0x1C the message shown; +0x2C the page shown and +0x2E the
