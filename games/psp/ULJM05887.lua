@@ -1,7 +1,7 @@
 -- reader: title STEINS;GATE (Steins;Gate)
 -- reader: reads the message window's page as it begins, with the speaker's name and the script's furigana
 -- reader: version ULJM05887
--- reader: build ULJM05887
+-- reader: build 9daa9b5253adbcb3fce7bcd738c22a4384f97e64
 -- reader: no hooks
 -- reader: no layout the window's place on screen isn't looked into
 

@@ -81,3 +81,21 @@ def decode(data: bytes, table: Table, unit: int, controls: dict[str, str] | None
             out.append(table.chars.get(code, "�"))
         i += unit
     return "".join(out)
+
+
+def cut(data: bytes, table: Table, unit: int) -> list[bytes]:
+    """`data` as codes, for tables that mix widths too (docs/format.md, "Codes of two widths"): the longest code the
+    tables list at each place; where they list none, as many bytes as the listed codes beginning with the byte
+    there have, and `unit` when none does. No code begins a longer one (the validator's rule), so the first byte
+    decides."""
+    codes = {*table.chars, *table.end, *table.newline}
+    widths = sorted({len(c) for c in codes}, reverse=True)
+    leads = {c[0]: len(c) for c in sorted(codes, key=len) if len(c) > unit}
+    out, i = [], 0
+    while i < len(data):
+        n = next((w for w in widths if data[i:i + w] in codes), None) or leads.get(data[i], unit)
+        if i + n > len(data):
+            break
+        out.append(data[i:i + n])
+        i += n
+    return out

@@ -1,7 +1,7 @@
 -- reader: title やるドラシリーズVol.3 サンパギータ (Yarudora Series Vol. 3: Sampaguita)
 -- reader: reads each line under the film as the game starts to type it
 -- reader: version SCPS-10067
--- reader: build SCPS-10067
+-- reader: build 446bc14e2618c2c6c88d0a7dfe52e04813adacb4
 -- reader: no hooks
 -- reader: no layout where the lines are drawn isn't looked into
 

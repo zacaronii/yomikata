@@ -1,7 +1,7 @@
 -- reader: title 428 ～封鎖された渋谷で～ (428: Fuusa Sareta Shibuya de)
 -- reader: reads the page of the story the scene's script has got to
 -- reader: version ULJS00219
--- reader: build ULJS00219
+-- reader: build fdbb4181dd561d0f8abf1a6e69c467e8c66653fb
 -- reader: no hooks
 -- reader: no layout where the page is drawn isn't looked into
 

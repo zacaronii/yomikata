@@ -1,7 +1,7 @@
 -- reader: title かまいたちの夜2 特別篇 (Kamaitachi no Yoru 2 Tokubetsu-hen)
 -- reader: reads the story's text as it is typed, a sentence at a time, with its furigana
 -- reader: version ULJM05110
--- reader: build ULJM05110
+-- reader: build 7501692ee178670fea72a80406e397622611dd47
 -- reader: no hooks
 -- reader: no layout the text is drawn over the whole picture, and where isn't looked into
 

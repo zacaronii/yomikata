@@ -1,7 +1,7 @@
 -- reader: title ペルソナ3 (Persona 3)
 -- reader: reads the message window's page and its speaker, and a choice's answers
 -- reader: version SLPM-66445
--- reader: build SLPM-66445
+-- reader: build SLPM-66445-05c3d28f
 -- reader: no hooks
 -- reader: no layout where the window's rows are drawn isn't looked into
 
