@@ -25,6 +25,7 @@ def test_a_cursor_out_of_range_is_on_no_answer_and_the_script_goes_on():
         r.frame(20)
         struct.pack_into(">I", memory, 0x100, 64)
         r.frame(21)
-        assert [c["index"] for c in r.take("cursor")] == [-1, 2, -1]
-        warned = [e for e in r.take("log") if "cursor" in e["message"]]
+        events = r.take()                                # all of them at once: taking one kind forgets the rest
+        assert [e["index"] for kind, e in events if kind == "cursor"] == [-1, 2, -1]
+        warned = [e for kind, e in events if kind == "log" and "cursor" in e["message"]]
         assert len(warned) == 1 and warned[0]["level"] == "warning"
