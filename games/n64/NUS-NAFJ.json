@@ -25,7 +25,7 @@
   "88 harness calls in all: 63 to the first bar, 25 for finding the black pictures' cause and measuring again",
   "The same readings built the table, so the comparison checks pages and their order more than the characters",
   "2026-12-12, offline, over the 81 snaps kept: the script now follows the bubble's own place in its message, not two words of the stack. 56 read as before, 11 silent ones now read and agree, 14 were taken a frame after their page was gone",
-  "Who speaks was read off the pictures of all three speakers met, and is the same. A choice's answers were read in 3 snaps taken as it opens, before the picture shows them: not yet held against a picture"
+  "Who speaks was read off the pictures of all three speakers met, and is the same. This script was then run live from a saved state (6 calls, 94 in all): 6 pages, their speaker and two open choices (three answers and two) are word for word what a blind reader of the pictures read"
  ],
  "notes": "Read by the script games/n64/NUS-NAFJ.lua: a speech bubble's page once it has typed out and waits (or puts the keyboard up, or ends the message), who speaks, and a choice's answers. Not read: the answer the cursor is on, the name and letter screens. Codes the table lacks come out as U+FFFD."
 }
