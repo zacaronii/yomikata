@@ -128,6 +128,46 @@ def test_cutting_codes_of_two_widths():
     assert tbl.cut(bytes.fromhex("01000200FF"), tbl.parse("0100=あ\n"), 2) == [b"\1\0", b"\2\0"]
 
 
+@pytest.mark.parametrize("data, codes", [
+    ("4A", ["4A"]),                         # a one-byte code, and nothing after it
+    ("F90C 4A", ["F90C", "4A"]),
+    ("4A 00", ["4A", "00"]),                # an end code last
+    ("4A F9", ["4A"]),                      # a longer code cut off
+    ("F9", []),
+    ("", []),
+])
+def test_cutting_to_the_very_end(data, codes):
+    table = tbl.parse("4A=あ\n4B=い\nF90C=山\nF94A=川\n/00\n")
+    assert [c.hex().upper() for c in tbl.cut(bytes.fromhex(data), table, 1)] == codes
+
+
+@pytest.mark.parametrize("name, fields, word", [
+    ("games/nds/AGCJ", {"cleanup": [{"regex": "a"}]}, "cleanup/0"),                 # no replace
+    ("games/nds/AGCJ", {"cleanup": "a"}, "cleanup: "),
+    ("games/nds/AGCJ", {"cleanup": ["a"]}, "cleanup/0"),
+    ("games/nds/AGCJ", {"aliases": 1}, "aliases: "),
+    ("games/nds/AGCJ", {"tables": 1}, "tables: "),
+    ("games/nds/AGCJ", {"controls": ["FF"]}, "controls: "),
+    ("games/nds/AGCJ", {"unit": "2"}, "unit: "),
+    ("games/nds/AGCJ", {"versions": ["a"]}, "versions/0"),
+    ("games/nds/AGCJ", {"versions": [{"header_crc32": 1}]}, "versions/0"),
+    ("games/psp/NPJH50515", {"hooks": ["a"]}, "hooks/0"),
+    ("games/psp/NPJH50515", {"hooks": {"a": 1}}, "hooks: "),
+    ("games/psp/NPJH50515", {"hooks": [{}]}, "hooks/0"),
+    ("games/psp/NPJH50515", {"versions": ["a"]}, "versions/0"),
+    ("games/psp/NPJH50515", {"layouts": ["a"]}, "layouts/0"),
+])
+def test_an_entry_of_the_wrong_shape_is_named(copy, name, fields, word):
+    entry(copy, name, **fields)
+    assert f"{name}.json: {word}" in said(copy)
+
+
+@pytest.mark.parametrize("text", ["[]", "1", "{", "null"])
+def test_an_entry_that_is_no_entry(copy, text):
+    (copy / "games/nds/AGCJ.json").write_text(text, encoding="utf-8")
+    assert "games/nds/AGCJ.json: " in said(copy)
+
+
 def test_a_script_is_listed_under_the_discs_with_the_same_program(copy):
     index = catalog.build_index(copy)
     first = index["scripts"]["SLPS-02000"]

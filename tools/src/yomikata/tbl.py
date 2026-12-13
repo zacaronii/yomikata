@@ -93,7 +93,7 @@ def cut(data: bytes, table: Table, unit: int) -> list[bytes]:
     leads = {c[0]: len(c) for c in sorted(codes, key=len) if len(c) > unit}
     out, i = [], 0
     while i < len(data):
-        n = next((w for w in widths if data[i:i + w] in codes), None) or leads.get(data[i], unit)
+        n = next((w for w in widths if i + w <= len(data) and data[i:i + w] in codes), None) or leads.get(data[i], unit)
         if i + n > len(data):
             break
         out.append(data[i:i + n])

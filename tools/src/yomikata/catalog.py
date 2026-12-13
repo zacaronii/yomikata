@@ -72,7 +72,7 @@ def validate(root: Path) -> list[Problem]:
     # another, for as long as the entry is kept: they may not drift apart.
     for p in sorted((root / "games").glob("*/*.tbl")):
         entry = p.with_suffix(".json")
-        listed = json.loads(entry.read_text(encoding="utf-8")).get("tables", []) if entry.is_file() else []
+        listed = _listed(entry, "tables", str)
         if listed and all((root / t).is_file() for t in listed):
             if p.read_bytes() != b"".join((root / t).read_bytes() for t in listed):
                 problems.append(Problem(str(p.relative_to(root)), f"isn't the entry's tables one after another ({', '.join(listed)})"))
@@ -114,40 +114,61 @@ def validate(root: Path) -> list[Problem]:
         except json.JSONDecodeError as err:
             problems.append(Problem(rel, f"not valid JSON: {err}"))
             continue
-        for err in sorted(validator.iter_errors(e), key=lambda x: list(x.path)):
+        wrong = sorted(validator.iter_errors(e), key=lambda x: [str(k) for k in x.path])
+        for err in wrong:
             where = "/".join(map(str, err.path)) or "(entry)"
             problems.append(Problem(rel, f"{where}: {err.message}"))
         if not isinstance(e, dict):
             continue
         if p.stem != e.get("id") or p.parent.name != e.get("platform"):
             problems.append(Problem(rel, "file must be games/<platform>/<id>.json"))
-        for i in [e.get("id")] + e.get("aliases", []):
-            if i in seen:
-                problems.append(Problem(rel, f"id {i} is also used by {seen[i]}"))
-            seen[i] = rel
-        for t in e.get("tables", []):
-            if not (root / t).is_file():
-                problems.append(Problem(rel, f"table {t} doesn't exist"))
-        if e.get("tables") and "unit" not in e:
-            problems.append(Problem(rel, "tables need a unit (bytes per code)"))
-        if e.get("encoding") == "table" and not e.get("tables") and e.get("status") != "partial":
-            problems.append(Problem(rel, "a table encoding needs tables, or status partial"))
-        listed = {v.get(k) for v in e.get("versions", []) for k in ("exe_sha1", "header_crc32")}
-        problems += [Problem(rel, m) for m in (*_widths(root, e), *_cleanups(e), *_hooks(e, listed))]
-        for n, lay in enumerate(e.get("layouts", [])):
-            for v in lay.get("versions", []):
-                if v not in listed:
-                    problems.append(Problem(rel, f"layouts/{n}: version {v} isn't in the entry's versions"))
-            sets = lay["tables"].get("sets") if isinstance(lay.get("tables"), dict) else None
-            for t in sorted({t for paths in (sets or {}).values() for t in paths}):
-                if not (root / t).is_file():
-                    problems.append(Problem(rel, f"layouts/{n}: table {t} doesn't exist"))
-            if sets and "unit" not in e:
-                problems.append(Problem(rel, f"layouts/{n}: tables need a unit (bytes per code)"))
-            texts = [lay.get(k) for k in ("message", "speaker", "choices")]
-            if any(isinstance(t, dict) and t.get("charset") == "table" for t in texts) and not (e.get("tables") or sets):
-                problems.append(Problem(rel, f"layouts/{n}: a table charset needs the entry's tables, or the layout's own"))
+        try:
+            for message in _further(root, rel, e, seen):
+                problems.append(Problem(rel, message))
+        except (TypeError, KeyError, AttributeError, ValueError):
+            if not wrong:       # a shape the schema refuses, and has said so above, may end these early
+                raise
     return problems
+
+
+def _further(root: Path, rel: str, e: dict, seen: dict[str, str]):
+    """What the schema can't say of an entry: its ids (kept in `seen`), files, codes, rules and versions."""
+    for i in [e.get("id")] + e.get("aliases", []):
+        if i in seen:
+            yield f"id {i} is also used by {seen[i]}"
+        seen[i] = rel
+    for t in e.get("tables", []):
+        if not (root / t).is_file():
+            yield f"table {t} doesn't exist"
+    if e.get("tables") and "unit" not in e:
+        yield "tables need a unit (bytes per code)"
+    if e.get("encoding") == "table" and not e.get("tables") and e.get("status") != "partial":
+        yield "a table encoding needs tables, or status partial"
+    listed = {v.get(k) for v in e.get("versions", []) for k in ("exe_sha1", "header_crc32")}
+    yield from (*_widths(root, e), *_cleanups(e), *_hooks(e, listed))
+    for n, lay in enumerate(e.get("layouts", [])):
+        for v in lay.get("versions", []):
+            if v not in listed:
+                yield f"layouts/{n}: version {v} isn't in the entry's versions"
+        sets = lay["tables"].get("sets") if isinstance(lay.get("tables"), dict) else None
+        for t in sorted({t for paths in (sets or {}).values() for t in paths}):
+            if not (root / t).is_file():
+                yield f"layouts/{n}: table {t} doesn't exist"
+        if sets and "unit" not in e:
+            yield f"layouts/{n}: tables need a unit (bytes per code)"
+        texts = [lay.get(k) for k in ("message", "speaker", "choices")]
+        if any(isinstance(t, dict) and t.get("charset") == "table" for t in texts) and not (e.get("tables") or sets):
+            yield f"layouts/{n}: a table charset needs the entry's tables, or the layout's own"
+
+
+def _listed(path: Path, field: str, kind: type) -> list:
+    """An entry's list of that name, whose members are of `kind`; empty where the entry isn't there or is broken,
+    which is said of the entry itself."""
+    try:
+        listed = json.loads(path.read_text(encoding="utf-8")).get(field)
+    except (OSError, ValueError, AttributeError):
+        return []
+    return listed if isinstance(listed, list) and all(isinstance(x, kind) for x in listed) else []
 
 
 def _widths(root: Path, e: dict):
@@ -264,13 +285,9 @@ def _needs(lines: list[tuple[str, str]]) -> set[str]:
 def _builds(path: Path, builds: list[str]):
     """The `build` lines no host would ever match, so that the script would never run."""
     platform, gid = path.parent.name, path.stem
-    try:
-        entry = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        entry = {}
     form, say = BUILDS.get(platform, (CRC32, "the header's CRC-32, 8 hex digits"))
     kind = "exe_sha1" if form == SHA1 else "header_crc32" if form == CRC32 else None
-    hashes = {v[kind] for v in entry.get("versions", []) if v.get(kind)} if kind else set()
+    hashes = {v[kind] for v in _listed(path.with_suffix(".json"), "versions", dict) if isinstance(v.get(kind), str)} if kind else set()
     for build in builds:
         if form == SHA1 and build == gid and not hashes:
             continue                                # the program's hash isn't known: the script's own check decides
