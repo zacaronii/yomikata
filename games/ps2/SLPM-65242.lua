@@ -124,16 +124,32 @@ local function at(section, value)
     return section + 0x20 + value
 end
 
+-- The place in `section`'s table of the message at `message` (counted from 0), or nil. A window keeps its message for
+-- many frames: the last place found for a section is tried first, and the table walked only when another is there.
+local places = {}
+local function place(section, message, count)
+    local k = places[section]
+    if k and k < count and at(section, mem.u32(section + 0x24 + 8 * k)) == message then
+        return k
+    end
+    for n = 0, count - 1 do
+        if at(section, mem.u32(section + 0x24 + 8 * n)) == message then
+            places[section] = n
+            return n
+        end
+    end
+    return nil
+end
+
 --- The message `message`'s kind in `section` (0 dialogue, 1 choice), or nil when the section doesn't hold it.
 local function kind(section, message)
     local count = mem.u32(section + 0x18)
     if count == 0 or count > 2000 then
         return nil
     end
-    for k = 0, count - 1 do
-        if at(section, mem.u32(section + 0x24 + 8 * k)) == message then
-            return mem.u32(section + 0x20 + 8 * k), count
-        end
+    local k = place(section, message, count)
+    if k then
+        return mem.u32(section + 0x20 + 8 * k), count
     end
     return nil
 end
@@ -164,16 +180,6 @@ end)
 local function is_window(at)
     return at >= 0x00100000 and at < 0x02000000 and mem.u32(at + 0x0C) == 0x00FFFFF0 and mem.u32(at + 0x14) == 0x430
         and mem.u32(at + 0x18) == 0xA20 and mem.u32(at + 0x24) == 0x4B0 and mem.u32(at + 0x28) == 0xAF8
-end
-
---- The place in `section`'s table of the message at `message` (counted from 0), or nil.
-local function place(section, message, count)
-    for k = 0, count - 1 do
-        if at(section, mem.u32(section + 0x24 + 8 * k)) == message then
-            return k
-        end
-    end
-    return nil
 end
 
 --- What a window shows, as (key, bytes, section, count, speaker's number, answers), or nil: a page while the window
