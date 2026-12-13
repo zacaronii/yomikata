@@ -3,19 +3,19 @@
 Bar screens [the regression check](regress.md) keeps but can't check, as their scripts say nothing over them. None
 is a pass, and none says the script is wrong: each was read in play at its bar. Measured on 2026-12-12 over 4,398
 kept screens, each held for 300 frames: 393 read nothing. 118 of them are NDS `BMTJ`'s, whose script takes the page
-already up as said; they can be read after another kept snap. The other 275, less the 74 read since by sequence
-(below):
+already up as said; they can be read after another kept snap. The other 275, less the 85 read since (74 by
+sequence, 11 by a script mended; both below):
 
 | Why | Screens | Games |
 | --- | ---: | --- |
 | The script says a line as it types, and nothing in memory points at the line once it is typed | 150 | SCPS-10069 84, SCPS-10056 60, SCPS-10067 6 |
 | As much is needed from before the snap, for another reason: its sequence stops too early; the talk had to be seen coming up; the line is gathered piece by piece (likely: not proven) | 4 | SFC-819B137D 2, SLPS-02274 1, SLPS-25135 1 |
-| The snap was taken too late: the picture still shows the page, and memory has gone on (its window closing, or the next page begun) | 36 | NUS-NAFJ 25, CVIJ 4, TDVJ 4, AGCJ 2, SLPS-01100 1 |
+| The snap was taken too late: the picture still shows the page, and memory has gone on (its window closing, or the next page begun) | 25 | NUS-NAFJ 14, CVIJ 4, TDVJ 4, AGCJ 2, SLPS-01100 1 |
 | A page inside a message, waiting for a button, which the script didn't know: now read | 7 | SLPS-01160 |
 | The script's pointer is 0 though a line is on the screen; why isn't known | 2 | C32J |
 | Nothing to read on them, as their entries say | 2 | ADMJ 1, SFC-9EA60A02 1 |
 
-The first 190 need their snaps or sequences taken again in play: see "Sequences" in regress.md.
+The first 179 need their snaps or sequences taken again in play: see "Sequences" in regress.md.
 
 In CVIJ and TDVJ the window's state on those screens (11 and 12) looks like a choice waiting, with its answers still
 there. It isn't: the pictures show the window fading after the press, and ordinary pages pass through it as well.
@@ -41,20 +41,13 @@ these games kept still as wanting its sequence, choices among them, though some 
 
 ## NUS-NAFJ
 
-Its script says a page while the word for where the bubble has got to stands just past the page's end. In the 25
-snaps the picture still shows the page, whole, and memory has gone on:
+14 snaps were taken one frame after their page was gone: the bubble stands at the next page's start with none of it
+typed, the game's count to the first character still full, and the picture a frame behind. Nothing reads such a page
+back; a snap taken a little earlier, or a sequence across the page's end, should.
 
-- 14: the next page has begun, with none of it typed. Its count of typed bytes is 0, and the page in the picture
-  ends just before it.
-- 3: the bubble is past the page's end, or still typing: the last command before it isn't one the script stops at.
-- 8: the two words the script follows hold something else (in 6 of them the number 1.0), so they tell nothing of
-  the page, though its bytes are still in memory.
-
-The script is fragile there: the two words look like part of a program's stack, which the game uses again for other
-things. A sounder script would follow the bubble's own structure, which hasn't been looked for.
-
-No change to how long or how a still snap is ticked brings such a page back. A snap taken a little earlier, or a
-sequence across the page's end, should; neither has been tried.
+There were 25. The script followed two words that look like part of the program's stack, which the game uses again for
+other things, and in 11 snaps those words told nothing of the page. It now follows the bubble's own place in its message, and
+reads those 11, all as their pictures show them.
 
 ## Build checks
 

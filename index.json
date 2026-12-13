@@ -362,12 +362,12 @@
   },
   "NUS-NAFJ": {
    "path": "games/n64/NUS-NAFJ.json",
-   "sha256": "cd54991e4c7d9c6d461886563733f833c2fa2ee2797ed4365c3af9532cc4e344",
+   "sha256": "de8bfc3b54b48fd9c85ec75482f4150b6babb358ee1c303a08a158ec72274e72",
    "platform": "n64",
    "encoding": "table",
    "status": "partial",
    "tables": {
-    "tables/n64/NUS-NAFJ.tbl": "1ec7a5b698b780066b31df6683133f1575a6e1633939bc3209368ba80a25e0eb"
+    "tables/n64/NUS-NAFJ.tbl": "d4b6a456e0211455166b8d7726a8a4b972ef09ed9047fdf986c29bf03fc8bb6d"
    }
   },
   "PCE-D9E1549A": {
@@ -1886,11 +1886,11 @@
   },
   "NUS-NAFJ": {
    "path": "scripts/n64/NUS-NAFJ.lua",
-   "sha256": "34306c6a25fff9033e865c3d9bbf6b5c4c5606f9d9d2e5b19c5031a833bcd15e",
+   "sha256": "ab4b30543d20e429ea54596bb082a0b9114a1bbb0ffe770b2493b5217c1b7da4",
    "platform": "n64",
    "runtime": 1,
    "title": "どうぶつの森 (Doubutsu no Mori)",
-   "reads": "a speech bubble's page once the game has typed it out and waits for the button",
+   "reads": "a speech bubble's page once the game has typed it out and waits for the button, who speaks, and a choice's answers",
    "builds": [
     "NUS-NAFJ-00"
    ],
@@ -1898,7 +1898,7 @@
    "data": {
     "tbl": {
      "path": "games/n64/NUS-NAFJ.tbl",
-     "sha256": "1ec7a5b698b780066b31df6683133f1575a6e1633939bc3209368ba80a25e0eb"
+     "sha256": "d4b6a456e0211455166b8d7726a8a4b972ef09ed9047fdf986c29bf03fc8bb6d"
     }
    }
   },
@@ -2263,7 +2263,7 @@
    "data": {
     "tbl": {
      "path": "games/ps2/SLPM-65242.tbl",
-     "sha256": "a296fba910dce01c4b7e7dba12f10fb70ea8545464578736ac7a629b7e110b80"
+     "sha256": "2526fae01d64f512b3ce9172e83089b15b0f0edd0e661d1e96a7f642c9a6b8af"
     }
    }
   },

@@ -237,7 +237,7 @@ emulator reached over a socket can't answer sixty times a second), so:
 | `reader.picture()` | Width and height of the game's picture in pixels; nothing before one was shown |
 | `reader.emit{…}` | Text is on screen (below) |
 | `reader.layout(window, {…})` | Where that text is drawn (below) |
-| `reader.cursor(index [, "horizontal"])` | Which answer of the choice the game's cursor is on, from 0; -1 on none yet; `reader.cursor(nil)` when there is no choice |
+| `reader.cursor(index [, "horizontal"])` | Which answer of the choice the game's cursor is on, from 0; -1 on none yet (a number no choice has, under -1 or over 63, is taken as that, with one warning); `reader.cursor(nil)` when there is no choice |
 | `reader.changed(slot, value)` | True when `value` differs from the last one passed for `slot`, and remembers it. The first value is a change unless it is nil |
 | `reader.forget(slot)`, `reader.forget()` | Forget one slot's value, or all |
 | `reader.builder()` | Builds a text with furigana: `b:add(s)`, `b:add_ruby(base, reading)`, then `b:text()` and `b:ruby()` for `emit` |
