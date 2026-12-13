@@ -586,7 +586,7 @@
   },
   "SLPM-65242": {
    "path": "games/ps2/SLPM-65242.json",
-   "sha256": "596b9ad2d83c3780cc7efebd6c7d2e5adca99ca75b7ae534880e368737f4a2ac",
+   "sha256": "185e0ffe1138e264493b629b126488511b8d691705872cb917ae5fca50ecefad",
    "platform": "ps2",
    "encoding": "table",
    "status": "partial"
@@ -2251,7 +2251,7 @@
   },
   "SLPM-65242": {
    "path": "scripts/ps2/SLPM-65242.lua",
-   "sha256": "2f43f7ef3c9858ca5999dc442ebba84533184cd0b44d31b3c96febcb5ab6bf90",
+   "sha256": "6b6768de6f9383c30ce3fd8b5871f4cb6e4445eb23266dad9ac0b362f7cee564",
    "platform": "ps2",
    "runtime": 1,
    "title": "真・女神転生III-NOCTURNE (Shin Megami Tensei III: Nocturne)",
@@ -2282,7 +2282,7 @@
   },
   "SLPM-65597": {
    "path": "scripts/ps2/SLPM-65597.lua",
-   "sha256": "e8312cb98e98da8a501558d185a8ec148d29f6132f2e344bc66145b0f0491305",
+   "sha256": "798ddba9848128c6cc3f89ebf61c05fb222ae0536d5fc5fba2a7285232d973a1",
    "platform": "ps2",
    "runtime": 1,
    "title": "DIGITAL DEVIL SAGA アバタール・チューナー (Digital Devil Saga: Avatar Tuner)",
@@ -2300,7 +2300,7 @@
   },
   "SLPM-65795": {
    "path": "scripts/ps2/SLPM-65795.lua",
-   "sha256": "c3fc24b81e38d66804e97df9df37dc3e22720724142c504f9468e23466451f0c",
+   "sha256": "3d985cbac0209c445e40cc7aaeadcacf2e6db59b0a8d485d37603e8065b322f7",
    "platform": "ps2",
    "runtime": 1,
    "title": "DIGITAL DEVIL SAGA アバタール・チューナー2 (Digital Devil Saga 2)",

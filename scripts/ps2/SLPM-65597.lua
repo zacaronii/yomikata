@@ -109,10 +109,18 @@ function dds3msg.start(windows, source)
         return count and count > 0 and count <= 2000 and count or nil
     end
 
-    local function place(section, count, message)
-        for k = 0, count - 1 do
-            if mem.u32(section + 0x24 + 8 * k) == message then
-                return k, mem.u32(section + 0x20 + 8 * k)
+    -- A message's place in its section and its kind. A window keeps its message for many frames, so the last place found
+    -- for each record is tried first: the section is walked only when another message is there.
+    local places = {}
+    local function place(n, section, count, message)
+        local k = places[n]
+        if k and k < count and mem.u32(section + 0x24 + 8 * k) == message then
+            return k, mem.u32(section + 0x20 + 8 * k)
+        end
+        for at = 0, count - 1 do
+            if mem.u32(section + 0x24 + 8 * at) == message then
+                places[n] = at
+                return at, mem.u32(section + 0x20 + 8 * at)
             end
         end
     end
@@ -148,8 +156,8 @@ function dds3msg.start(windows, source)
         return row == 0 and answers or nil
     end
 
-    --- What a window shows, as (key, page's bytes, speaker, answers, frames it has to stand), or nil.
-    local function shown(window)
+    --- What the window of record n shows, as (key, page's bytes, speaker, answers, frames it has to stand), or nil.
+    local function shown(n, window)
         local section, message = mem.u32(window + 4), mem.u32(window + 0x2C)
         local count = messages(section)
         if message == 0 and count and mem.u8(window) & 0x20 ~= 0 then
@@ -159,7 +167,7 @@ function dds3msg.start(windows, source)
         if not count or not ram(message) then
             return nil
         end
-        local k, kind = place(section, count, message)
+        local k, kind = place(n, section, count, message)
         if kind ~= 0 then
             return nil
         end
@@ -206,7 +214,7 @@ function dds3msg.start(windows, source)
             local window = mem.u32(windows + 0x14 * n)
             local key, page, who, answers, stand
             if ram(window) and mem.u32(window + 0xC) == 0x00FFFFF0 then
-                key, page, who, answers, stand = shown(window)
+                key, page, who, answers, stand = shown(n, window)
             end
             if not key then
                 waiting[n] = nil
