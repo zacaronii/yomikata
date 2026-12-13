@@ -9,7 +9,8 @@
 -- Text is kept as the tiles on screen, not as character codes. The game has eight window slots, each with a
 -- buffer of 16-bit cells: a tile's number (0x40-0x1FF) and its colour bits (0x0400 the cursor's colour, 0x1800
 -- a highlighted line). The table beside this script says which character each is, in all three colours.
--- SLOT_OF + 2 x a window's number is the slot that window is open in, 0xFFFF when it isn't.
+-- SLOT_OF + 2 x a window's number is the slot that window is open in, 0xFFFF when it isn't. Until the game has set
+-- that up it is 0, a slot like any other: the slot's record must name the window too.
 --
 -- Only window 1 is read, the message window: three rows of 17 cells, each row of characters followed by a row
 -- of their lower halves, which isn't read. It types and scrolls, and no mark for "waiting" is known: what it
@@ -182,6 +183,7 @@ local ROWS, CELLS, ROW_STEP = 3, 17, 68 -- bytes from a row of characters to the
 local STILL = 20 -- frames
 -- A slot's record, from its corner on: x, y, width, height, u16 each.
 local CORNERS, RECORD_SIZE = 0x7E89C8, 0x4C
+local OWNERS = 0x7E89C6 -- in a slot's record, the number of the window it holds
 local SCREEN, SCREEN_ROW, DRAWN = 0x7E8176, 64, 0x2000 -- the map of the screen, its bytes a row, what it adds to a cell
 local SCROLL = 0x7E0039 -- s16 each: the text layer's, across and down
 local TILE, TILE_NUMBER, BLANK = 8, 0x3FF, 0x40
@@ -345,7 +347,7 @@ end)
 reader.on_frame(function()
     local slot = mem.u16(SLOT_OF + 2 * MESSAGE_WINDOW)
     local lines, buffer = {}, nil
-    if slot and slot < SLOTS then
+    if slot and slot < SLOTS and mem.u16(OWNERS + slot * RECORD_SIZE) == MESSAGE_WINDOW then
         buffer = BUFFERS + slot * BUFFER_SIZE
         lines = tiles.rows(function(row)
             return mem.read(buffer + row * ROW_STEP, 2 * CELLS)
