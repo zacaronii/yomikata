@@ -237,7 +237,11 @@ class Library:
     def __init__(self, root: Path | None, cache: Path, scratch: Path | None = None):
         self.root, self.cache, self.scratch = root, cache, scratch
         self.lock = threading.Lock()
-        self.known = json.loads(cache.read_text()) if cache.exists() else {}
+        try:
+            known = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else {}
+        except ValueError:                                  # half written, by a version that wrote it in place
+            known = {}
+        self.known = known if isinstance(known, dict) else {}
 
     def lookup(self, platform: str, serial: str) -> dict | None:
         if not self.root or platform not in LIBRARY_DIRS:
@@ -255,7 +259,7 @@ class Library:
                         r = {"error": str(e)[:200]}
                     rec = {"size": st.st_size, "mtime": int(st.st_mtime), **r}
                     self.known[key] = rec
-                    self.cache.write_text(json.dumps(self.known, indent=1))
+                    write_json(self.cache, self.known)
                 if rec.get("id") == serial:
                     return rec
         return None

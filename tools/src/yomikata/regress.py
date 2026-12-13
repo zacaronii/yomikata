@@ -7,16 +7,23 @@ same name (or a scratch folder cleared) can't take a bar away: the harness never
 kept snaps are read again offline, as `compare` with `reread` reads them (the script ticked over the still snap,
 its regions beside it, the cartridge from the game's file where the platform has one), and each one's agreement
 with the rows read off its picture, and its text's hash, are held against a baseline (regress/baseline.json):
-the first reading of each. Only names, numbers and hashes are written: never the game's text.
+the first reading of each. Only names, numbers and hashes are written: never the game's text; but the rows each
+baseline was taken against are kept beside it (regress/held.json, as private as the kept snaps they come from).
 
 Where a screen's rows come from is in its .json (`ocr_source`). Only rows read blind, by a reader who saw the picture
 and not the script's text, say whether the script is right. Rows typed by whoever wrote the script, copied from what
 it said, or of unknown source (every bar from before this was kept) say only that it reads as it did: the report
 counts those screens as unchanged, never as correct.
 
-A screen that agreed (AGREE or more) and no longer does, or a script that no longer loads over a snap, is a
-fall: the report says which and the exit status is 1. A reading that changed but agrees as well as before or
-better is noted and becomes the baseline; a fall stays out of it until it is accepted (`--accept <id>`)."""
+A fall is a screen read worse than at its best so far: its agreement down by more than DROP, or from AGREE or more
+to less; text added that its rows don't have (a line said twice, stray characters), which agreement can't show; a
+script that no longer loads over it; or a screen the baseline holds and the night didn't read at all. The report says
+which and the exit status is 1. A fall stays out of the baseline until it is accepted: by a reviewed line of the entry
+for that screen (`regress`'s accepted: its numbers before and now, and why), or by hand (`--accept <id>`). The same text
+held to rows that were read anew is no fall, whatever it agrees: the script reads as it did; and another text is held
+to the rows as they were, so that new rows and a worse reading on one night can't hide each other. A reading that
+changed otherwise is noted and becomes the baseline, and the best agreement so far is kept beside it, so that small
+drops can't add up unseen. A night with no screen to read raises NothingRead: it checked nothing, and isn't clean."""
 
 from __future__ import annotations
 
@@ -27,14 +34,21 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import snapfile
-from .check import agreement
+from .check import SPACE, agreement
 from .romfont import text_hash
 
 AGREE = 0.8
+DROP = 0.05                  # how far a screen's agreement may be under its best before it is a fall
+ADDED = 0.2                  # how much text beyond its rows a reading may gain, as a share of the rows' characters,
+ADDED_LEAST = 3              # and at least this many characters
 FRAMES = 300                 # ticks over each snap: some scripts wait past 150 for the page to stand (docs/regress.md)
-KEEP, BASELINE, IDS = "keep", "baseline.json", "ids.json"
+KEEP, BASELINE, IDS, HELD = "keep", "baseline.json", "ids.json", "held.json"
 # Why a screen's blind rows hold text the script doesn't say (`ocr_beside`'s cause), as far as it is known.
 CAUSES = ("older lines still in the window", "marks only", "not known")
+
+
+class NothingRead(RuntimeError):
+    """No kept bar screen was read: a wrong folder, a pool not mounted. Not a clean night."""
 
 
 @dataclass
@@ -52,12 +66,24 @@ class Row:
     cause: str = ""              # and why they differ, as their writer told it
     after: str = ""              # the kept snap ticked first, where it was read after another
     nothing: str = ""            # why there is nothing to read on it, where its entry says so
+    rows: int = 0                # how many characters its rows have, spaces aside
+    held: str = ""               # the hash of its rows: what it agrees with changes when they are read anew
+    accepted: tuple = ()         # its entry's line for it: best agreement before, agreement now, characters beyond its
+                                 # rows now, and why
+    ocr: list[str] = field(default_factory=list, repr=False)           # the rows themselves
+    was: tuple = ()              # where its rows aren't those its baseline was taken against: its agreement with
+                                 # those, and how many characters they have
 
 
 @dataclass
 class Report:
     rows: list[Row] = field(default_factory=list)
     fell: list[tuple[Row, dict]] = field(default_factory=list)
+    why: dict[tuple[str, str], str] = field(default_factory=dict)      # (id, snap) of each that fell -> how
+    lost: list[str] = field(default_factory=list)             # <id>/<snap> in the baseline, and not read tonight
+    accepted: list[tuple[Row, dict]] = field(default_factory=list)     # worse, as its entry's reviewed line says it is
+    dropped: list[str] = field(default_factory=list)          # gone before this check kept watch over screens going
+    reheld: list[Row] = field(default_factory=list)           # of `changed`: the same text, held to other rows
     changed: list[tuple[Row, dict]] = field(default_factory=list)
     new: list[Row] = field(default_factory=list)
     kept: int = 0
@@ -75,7 +101,7 @@ class Report:
 
     @property
     def failed(self) -> bool:
-        return bool(self.fell)
+        return bool(self.fell or self.lost)
 
 
 def bar_snaps(snaps: Path) -> dict[str, list[str]]:
@@ -100,23 +126,30 @@ def sequence_of(folder: Path, stem: str) -> list[str]:
     return sorted((n for n in names if n[at:].isdigit()), key=lambda n: int(n[at:]))
 
 
-def asked(entry: Path) -> tuple[bool, list[str]]:
-    """How an entry asks for its bar screens to be read (its `regress`): by sequence; or after another, with the
-    two bar snaps it names, for a script that takes the page already up when it starts as said."""
+def how(entry: Path) -> dict:
+    """What an entry asks of this check (its `regress`), as the object it may be short for; empty where it asks nothing."""
     try:
-        how = json.loads(entry.read_text(encoding="utf-8")).get("regress")
+        asks = json.loads(entry.read_text(encoding="utf-8")).get("regress")
     except (OSError, ValueError):
-        return False, []
-    return how == "sequence", list(how.get("after_another") or []) if isinstance(how, dict) else []
+        return {}
+    return {"sequence": True} if asks == "sequence" else asks if isinstance(asks, dict) else {}
+
+
+def asked(entry: Path) -> tuple[bool, list[str]]:
+    """How an entry asks for its bar screens to be read: by sequence; or after another, with the two bar snaps it
+    names, for a script that takes the page already up when it starts as said."""
+    asks = how(entry)
+    return asks.get("sequence") is True, list(asks.get("after_another") or [])
 
 
 def nothing_on(entry: Path) -> dict[str, str]:
-    """The bar snaps an entry says there is nothing to read on (`regress`'s nothing_to_read), each with why."""
-    try:
-        how = json.loads(entry.read_text(encoding="utf-8")).get("regress")
-    except (OSError, ValueError):
-        return {}
-    return dict(how.get("nothing_to_read") or {}) if isinstance(how, dict) else {}
+    """The bar snaps an entry says there is nothing to read on (nothing_to_read), each with why."""
+    return dict(how(entry).get("nothing_to_read") or {})
+
+
+def accepted_on(entry: Path) -> dict[str, tuple]:
+    """The bar snaps an entry has a reviewed line for (accepted): the numbers it gives each, and why."""
+    return {snap: (*numbers, one["why"]) for one in how(entry).get("accepted") or [] for snap, numbers in one["screens"].items()}
 
 
 def _script(catalog: Path, release) -> Path | None:
@@ -129,6 +162,7 @@ def keep(scratch: Path, games: Path, catalog: Path, identify=None) -> tuple[int,
     as a difference from another is written out in full), with its .json and regions. One already kept is left
     as it is. Gives how many were copied, and the games not checked, with why."""
     from .identify import identify as identify_game
+    from .inbox import write_json
     identify = identify or identify_game
     folder, ids_path = scratch / "regress", scratch / "regress" / IDS
     ids = json.loads(ids_path.read_text(encoding="utf-8")) if ids_path.is_file() else {}
@@ -172,7 +206,7 @@ def keep(scratch: Path, games: Path, catalog: Path, identify=None) -> tuple[int,
                                                        f"difference from a snap that is gone): {', '.join(lost[:5])}"
                                                        + (" …" if len(lost) > 5 else ""))
     folder.mkdir(parents=True, exist_ok=True)
-    ids_path.write_text(json.dumps(ids, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_json(ids_path, ids)
     return copied, skipped
 
 
@@ -197,6 +231,8 @@ def reread(scratch: Path, games: Path, catalog: Path, frames: int = FRAMES) -> l
     ids_path = folder / IDS
     ids = json.loads(ids_path.read_text(encoding="utf-8")) if ids_path.is_file() else {}
     by_id = {gid: (game, platform) for game, (platform, gid) in ids.items()}
+    held_path = folder / HELD
+    held = json.loads(held_path.read_text(encoding="utf-8")) if held_path.is_file() else {}
     rows = []
     for into in sorted(p for p in (folder / KEEP).glob("*") if p.is_dir()):
         gid = into.name
@@ -206,7 +242,7 @@ def reread(scratch: Path, games: Path, catalog: Path, frames: int = FRAMES) -> l
         script = catalog / "games" / platform / f"{gid}.lua"
         stems = sorted(p.name[:-len(".json")] for p in into.glob("*.json") if "-seq-" not in p.name)
         sequence_entry, others = asked(script.with_suffix(".json"))
-        nothing = nothing_on(script.with_suffix(".json"))
+        nothing, accepts = nothing_on(script.with_suffix(".json")), accepted_on(script.with_suffix(".json"))
         if not script.is_file() or not stems:
             continue
         try:
@@ -251,13 +287,72 @@ def reread(scratch: Path, games: Path, catalog: Path, frames: int = FRAMES) -> l
             how = "sequence" if groups[stem] else "after another" if stem in first else \
                 "still, sequence wanted" if sequence_entry else "still, another wanted" if others else "still"
             beside = meta.get("ocr_beside") or {}
-            rows.append(Row(gid, stem, None if reading.error else round(agreement(said, meta.get("ocr") or []), 2),
+            ocr = meta.get("ocr") or []
+            old = held.get(f"{gid}/{stem}", ocr)
+            was = (round(agreement(said, old), 2), _characters(old)) if old != ocr and not reading.error else ()
+            rows.append(Row(gid, stem, None if reading.error else round(agreement(said, ocr), 2),
                             text_hash(said.encode("utf-8")), len(said), reading.error, how,
                             meta.get("ocr_source") or "unknown",
                             round(agreement(said, beside.get("rows") or []), 2) if beside else None,
                             (beside.get("cause") if beside.get("cause") in CAUSES else CAUSES[-1]) if beside else "",
-                            first.get(stem, ""), nothing.get(stem, "")))
+                            first.get(stem, ""), nothing.get(stem, ""),
+                            _characters(ocr), text_hash("\n".join(ocr).encode("utf-8")), accepts.get(stem, ()),
+                            ocr, was))
     return rows
+
+
+def _characters(rows: list[str]) -> int:
+    return len(SPACE.sub("", "".join(rows)))
+
+
+def added(reading: dict, rows: int) -> float:
+    """How many characters a reading has beyond the part of the rows it found: what `agreement` doesn't count."""
+    return round((reading.get("length") or 0) - (reading.get("agreement") or 0) * rows, 1)
+
+
+def _judged(row: Row, before: dict) -> tuple[float | None, int]:
+    """The agreement a screen is judged by, and its rows' characters: with the rows its baseline was taken against,
+    where they are others now."""
+    return row.was if row.was and row.held != before.get("held") else (row.agreement, row.rows)
+
+
+def _beyond(row: Row, before: dict) -> float:
+    agrees, rows = _judged(row, before)
+    return added({"length": row.length, "agreement": agrees}, rows)
+
+
+def fall(row: Row, before: dict) -> str:
+    """How a screen reads worse than at its best so far, in a few words; empty when it doesn't."""
+    best = before.get("best", before.get("agreement"))
+    agrees, rows = _judged(row, before)
+    if agrees is None:
+        return "the script doesn't load" if best is not None else ""
+    if best is not None and (round(best - agrees, 2) > DROP or agrees < AGREE <= best):
+        return "agrees less"
+    least = before.get("added", added(before, rows))
+    if rows and _beyond(row, before) - least > max(ADDED_LEAST, ADDED * rows):
+        return "says more than its rows have"
+    return ""
+
+
+def reheld(row: Row, before: dict) -> bool:
+    """Whether a screen says what it said, and only the rows it is held to are others. A baseline from before the rows'
+    hash was kept doesn't say: there, the same text agreeing otherwise means so."""
+    if row.agreement is None or before.get("agreement") is None or row.hash != before.get("hash"):
+        return False
+    return row.held != before["held"] if "held" in before else row.agreement != before["agreement"]
+
+
+def is_accepted(row: Row, before: dict) -> bool:
+    """Whether a fall is the one its entry's line tells of: from that best, to that agreement or better, and with no
+    more text beyond its rows."""
+    if not row.accepted or row.agreement is None:
+        return False
+    old, new, beyond, _ = row.accepted
+    agrees, _ = _judged(row, before)
+    best = before.get("best", before.get("agreement"))
+    return best is not None and round(abs(best - old), 2) <= 0.01 and round(new - agrees, 2) <= 0.01 \
+        and _beyond(row, before) <= beyond + 1
 
 
 def judge(rows: list[Row], baseline: dict, accept: tuple[str, ...] = ()) -> tuple[Report, dict]:
@@ -265,21 +360,41 @@ def judge(rows: list[Row], baseline: dict, accept: tuple[str, ...] = ()) -> tupl
     report, out = Report(rows=rows), dict(baseline)
     for row in rows:
         key = f"{row.id}/{row.snap}"
-        now = {"agreement": row.agreement, "hash": row.hash, "length": row.length}
+        now = {"agreement": row.agreement, "hash": row.hash, "length": row.length,
+               "best": row.agreement, "added": added(vars(row), row.rows), "held": row.held}
         before = baseline.get(key)
         if before is None:
             report.new.append(row)
             out[key] = now
             continue
-        was = before.get("agreement")
-        fell = row.agreement is None and was is not None or \
-            (was is not None and was >= AGREE and (row.agreement is None or row.agreement < AGREE))
-        if fell and row.id not in accept:
-            report.fell.append((row, before))
-            continue
-        if row.hash != before.get("hash") or row.agreement != was:
+        if reheld(row, before):
+            report.reheld.append(row)               # its best was against other rows: it starts anew
+        elif row.id not in accept:
+            why = fall(row, before)
+            if why and is_accepted(row, before):
+                report.accepted.append((row, before))
+                out[key] = now
+                continue
+            if why:
+                report.fell.append((row, before))
+                report.why[row.id, row.snap] = why
+                continue
+            was = before.get("best", before.get("agreement"))
+            if was is not None and row.agreement is not None and not row.was:      # against other rows it starts anew
+                now["best"] = max(was, row.agreement)
+                now["added"] = min(before.get("added", added(before, row.rows)), now["added"])
+        if row.hash != before.get("hash") or row.agreement != before.get("agreement"):
             report.changed.append((row, before))
         out[key] = now
+    read = {f"{row.id}/{row.snap}" for row in rows}
+    for key in sorted(set(baseline) - read):
+        if key.split("/", 1)[0] in accept:
+            del out[key]
+        elif "best" not in baseline[key]:           # not read for some time: the last night's baseline had `best`
+            del out[key]
+            report.dropped.append(key)
+        else:
+            report.lost.append(key)
     return report, out
 
 
@@ -295,7 +410,8 @@ def markdown(report: Report, day: str) -> str:
     blanks = f" {len(blank)} more have nothing to read, as their entries say." if blank else ""
     lines = [f"# Regression check, {day}", "",
              f"{len(report.rows)} bar screens of {len(games)} games read again; {len(report.fell)} fell, "
-             f"{len(report.changed)} changed, {len(report.new)} new; {report.kept} snaps newly kept. "
+             f"{len(report.lost)} not read any more, {len(report.accepted)} worse as accepted, {len(report.changed)} changed, "
+             f"{len(report.new)} new; {report.kept} snaps newly kept. "
              f"{sum(len(r) for r in silent.values())} screens of {len(silent)} games read nothing, and aren't checked.{blanks}", "",
              "Agreeing with blind rows: the script's text agrees (80% or more) with rows read off the picture by "
              "someone who hadn't seen it. Unchanged only: it agrees with rows typed, copied or of unknown source, "
@@ -309,13 +425,31 @@ def markdown(report: Report, day: str) -> str:
         lines.append(f"| {gid} | {len(rows)} | {blind_rows} | {unchanged} | {len(silent.get(gid, ()))} "
                      f"| {sum((r.id, r.snap) in changed for r in rows)} "
                      f"| {sum((r.id, r.snap) in fell for r in rows)} |")
-    for title, items in (("Fell", report.fell), ("Changed", report.changed)):
+    again = {(r.id, r.snap) for r in report.reheld}
+    for title, items in (("Fell", report.fell), ("Worse, as accepted", report.accepted), ("Changed", report.changed)):
         if items:
             lines += ["", f"## {title}", ""]
             for row, before in items:
-                now = "didn't load" if row.agreement is None else f"{row.agreement:.2f}"
-                lines.append(f"- {row.id} {row.snap}: {before.get('agreement')} -> {now}"
+                agrees = _judged(row, before)[0] if title != "Changed" else row.agreement
+                now = "didn't load" if agrees is None else f"{agrees:.2f}"
+                was = before.get("agreement") if title == "Changed" else before.get("best", before.get("agreement"))
+                more = f"; {beyond:g} characters beyond its rows" if (beyond := _beyond(row, before)) >= 1 else ""
+                why = f" ({report.why[row.id, row.snap]}{more})" if title == "Fell" else \
+                    f" ({row.accepted[-1]})" if title == "Worse, as accepted" else \
+                    ", the same text held to other rows" if (row.id, row.snap) in again else ""
+                lines.append(f"- {row.id} {row.snap}: {was} -> {now}{why}"
                              f"{', text changed' if row.hash != before.get('hash') else ''}")
+    if report.lost:
+        lines += ["", "## Not read any more", "",
+                  "In the baseline, and not read tonight: the script is gone or renamed, or the kept snap is.", ""]
+        gone: dict[str, list[str]] = {}
+        for key in report.lost:
+            gone.setdefault(key.split("/", 1)[0], []).append(key.split("/", 1)[1])
+        lines += [f"- {gid}: {len(names)} screens: {', '.join(names[:5])}{' …' if len(names) > 5 else ''}"
+                  for gid, names in gone.items()]
+    if report.dropped:
+        lines += ["", f"{len(report.dropped)} screens of the baseline were gone before screens going were watched, and "
+                  f"are dropped from it: {', '.join(sorted({k.split('/', 1)[0] for k in report.dropped}))}."]
     if silent:
         lines += ["", "## Read nothing", "",
                   "Their scripts say nothing over these bar screens, so they aren't checked: not a pass (a fall can't "
@@ -368,15 +502,24 @@ def markdown(report: Report, day: str) -> str:
 
 def regress(scratch: Path, games: Path, catalog: Path, accept: tuple[str, ...] = (), frames: int = FRAMES,
             day: str | None = None, identify=None) -> Report:
-    """Keeps new bar snaps, reads every kept one again, writes the report and the baseline."""
+    """Keeps new bar snaps, reads every kept one again, writes the report and the baseline. Raises NothingRead, and
+    writes neither, when there was no screen to read."""
+    from .inbox import write_json
     folder = scratch / "regress"
     kept, skipped = keep(scratch, games, catalog, identify)
     rows = reread(scratch, games, catalog, frames)
+    if not rows:
+        raise NothingRead(f"no bar screens to read in {folder / KEEP}: is the scratch folder the right one, and there?")
     base_path = folder / BASELINE
     baseline = json.loads(base_path.read_text(encoding="utf-8")) if base_path.is_file() else {}
     report, after = judge(rows, baseline, accept)
     report.kept, report.skipped = kept, skipped
-    base_path.write_text(json.dumps(after, indent=1, sort_keys=True), encoding="utf-8")
+    held_path, held = folder / HELD, {}
+    if held_path.is_file():
+        held = json.loads(held_path.read_text(encoding="utf-8"))
+    held.update({key: row.ocr for row in rows if after[key := f"{row.id}/{row.snap}"].get("held") == row.held})
+    write_json(held_path, {key: held[key] for key in sorted(after) if key in held})
+    write_json(base_path, dict(sorted(after.items())))
     day = day or dt.date.today().isoformat()
     (folder / f"{day}.md").write_text(markdown(report, day), encoding="utf-8")
     return report
@@ -384,6 +527,10 @@ def regress(scratch: Path, games: Path, catalog: Path, accept: tuple[str, ...] =
 
 def summary(report: Report) -> str:
     """One line for a notifier: counts and the fallen snaps' names, no text."""
-    names = ", ".join(f"{r.id}/{r.snap}" for r, _ in report.fell[:20])
-    more = f" and {len(report.fell) - 20} more" if len(report.fell) > 20 else ""
-    return f"{len(report.fell)} bar screens fell of {len(report.rows)}: {names}{more}"
+    said = []
+    for names, what in (([f"{r.id}/{r.snap}" for r, _ in report.fell], f"fell of {len(report.rows)}"),
+                        (report.lost, "aren't read any more")):
+        if names:
+            more = f" and {len(names) - 20} more" if len(names) > 20 else ""
+            said.append(f"{len(names)} bar screens {what}: {', '.join(names[:20])}{more}")
+    return "; ".join(said)
