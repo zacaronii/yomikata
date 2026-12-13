@@ -86,6 +86,20 @@ page has read nothing, and is listed with those; so is a screen that shows the s
 Only an entry that asks is read this way. Tried over every screen that was silent at 90 frames on 2026-12-12, it
 made all 118 of Strange Journey's speak and agree, one screen of another game speak without agreeing, and no other.
 
+## Screens with nothing to read
+
+Some kept bar screens have no text for the script to say: the window had closed, or the page stands half typed and the
+script rightly waits for the rest. An entry names them, each with why (never the text), once the picture and the
+memory have both been looked at:
+
+```json
+"regress": {"nothing_to_read": {"<snap>": "no window is on the screen"}}
+```
+
+The report then counts them in one line instead of listing them as read nothing, and names one its script does say
+something over. It is not for a page the script should read and doesn't, nor for a snap taken too late to show one:
+those stay listed, and are in [regress-gaps.md](regress-gaps.md).
+
 ## What it reports
 
 `regress/<date>.md` (and the same on stdout): per game, its screens, how many agree, how many read nothing, how
