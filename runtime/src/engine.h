@@ -151,6 +151,8 @@ public:
         bool operator==(const AnswerCursor&) const = default;
     };
     void SetCursor(std::optional<AnswerCursor> cursor);
+    /// Says, once for a script, that it gave a cursor no choice can have.
+    void WarnCursor(long long index);
     void Log(LogLevel level, const std::string& message) const;
     [[nodiscard]] std::optional<std::string> LoadData(const std::string& name) const;
 
@@ -187,6 +189,7 @@ private:
     std::vector<FrameCallback> frame_callbacks;
     std::vector<int> state_callbacks;
     std::optional<AnswerCursor> cursor;
+    bool cursor_warned{};
     std::map<std::string, WindowText> windows; ///< Ordered, so closing all of them is the same every run
     std::string last_error;
 };
