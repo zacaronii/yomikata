@@ -1247,10 +1247,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if result.agrees else 1
     if args.cmd == "regress":
         from . import reader as rd
-        from .regress import markdown, regress, summary
+        from .regress import NothingRead, markdown, regress, summary
         try:
             report = regress(args.scratch, args.games, args.catalog, tuple(args.accept), args.frames)
-        except rd.ReaderUnavailable as e:
+        except (rd.ReaderUnavailable, NothingRead) as e:
             print(e, file=sys.stderr)
             return 2
         import datetime as dt

@@ -110,9 +110,14 @@
         {"enum": ["sequence"]},
         {"type": "object", "additionalProperties": false, "minProperties": 1,
          "properties": {"nothing_to_read": {"type": "object", "minProperties": 1, "propertyNames": {"pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"}, "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 200}},
+                        "sequence": {"const": true},
+                        "accepted": {"type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["why", "screens"],
+                                     "properties": {"why": {"type": "string", "minLength": 1, "maxLength": 200},
+                                                    "screens": {"type": "object", "minProperties": 1, "propertyNames": {"pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
+                                                                "additionalProperties": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number", "minimum": 0}}}}}},
                         "after_another": {"type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true,
                                           "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"}}}}],
-      "description": "How the nightly check (docs/regress.md) reads this entry's bar screens. sequence: the script says a page as it types, which a still snap never shows; each bar snap is read with the snaps taken across its page's typing (<bar>-seq-00, -01, ...), one tick each, then held. after_another: the script takes the page already up when it starts as said; each bar snap is read after one tick over the first of these two kept bar snaps of the game (that one after the second). nothing_to_read: bar snaps with no text on them for the script to say, each with why (never the text); the report doesn't list them as read nothing."},
+      "description": "How the nightly check (docs/regress.md) reads this entry's bar screens. sequence: the script says a page as it types, which a still snap never shows; each bar snap is read with the snaps taken across its page's typing (<bar>-seq-00, -01, ...), one tick each, then held. after_another: the script takes the page already up when it starts as said; each bar snap is read after one tick over the first of these two kept bar snaps of the game (that one after the second). nothing_to_read: bar snaps with no text on them for the script to say, each with why (never the text); the report doesn't list them as read nothing. accepted: bar screens a change of the script has made read worse by the check's numbers, on purpose, each with its best agreement before, its agreement now and how many characters it says beyond its rows now, and why (never the text); in the same change as the script. An object with sequence: true is read as sequence is."},
     "coverage": {
       "type": "object", "additionalProperties": false,
       "properties": {"chars_in_table": {"type": "integer", "minimum": 0}, "chars_seen_in_script": {"type": "integer", "minimum": 0}}

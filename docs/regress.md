@@ -20,12 +20,37 @@ what a bar was measured on. Each night:
    agreement with the rows read off the picture, and the hash and length of what it said, are its reading. A bar
    snap kept with a **sequence** is read as in play instead (below).
 3. **Judge.** Against `regress/baseline.json` (the first reading of each snap):
-   - a screen that agreed (80% or more) and no longer does, or over which the script no longer loads, has
-     **fallen**: it stays out of the baseline and is reported every night until fixed or accepted;
-   - a reading that changed but agrees as well as before is **changed**, noted, and becomes the baseline;
+   - a screen has **fallen** when it is read worse than at its best so far: its agreement is down by more than 5
+     points, or from 80% or more to less; the script says more beyond the rows than it did (a line twice, stray
+     characters: at least 4 characters, and over a fifth of the rows'; not for a screen that read nothing and now
+     reads its rows), which agreement doesn't show; the script no longer loads over it; or the baseline has it and
+     it wasn't read at all (its script or its snap is gone). It stays out of the baseline and is reported every night
+     until fixed or accepted;
+   - the same text agreeing less with rows that were **read anew** is no fall: the script reads as it did. It is
+     listed as changed, "the same text held to other rows", and its best starts over. Where the text has changed too,
+     it is judged by the rows its baseline was taken against, kept in `regress/held.json` (game text: as private as
+     the kept snaps), so that new rows and a worse reading on one night can't hide each other;
+   - a reading that changed otherwise is **changed**, noted, and becomes the baseline. The best agreement so far is
+     kept beside it (`best`), and the least text beyond the rows (`added`), so small drops can't add up unseen;
    - a snap kept for the first time is **new**.
 
-`--accept <id>` takes an entry's fallen readings as its baseline, once they have been looked at.
+A script that has come to say more on purpose (a speaker's name, a choice's answers) falls too where the rows don't
+have it. The change that does it says so, in its entry, so that it is reviewed with the script:
+
+```json
+"regress": {"accepted": [{"why": "says who speaks, which the rows leave out", "screens": {"<snap>": [1.0, 1.0, 5]}}]}
+```
+
+Each screen has three numbers: its best agreement before, its agreement now, and how many characters it says beyond its
+rows now, as the report's line for the fall gives them (it leaves the last out where it is 0). A fall from that best, to that agreement or better, with no more
+text beyond the rows, is listed as **worse, as accepted** with its why, becomes the baseline, and doesn't fail the night.
+Anything worse than its line is still a fall. `"sequence": true` beside it asks for what `"regress": "sequence"` does.
+
+`--accept <id>` is the way by hand: it takes all of an entry's fallen readings as its baseline, once they have been looked
+at, and drops its screens that aren't read any more.
+
+A night with no screen to read at all (a wrong scratch folder, the pool not mounted) is not a clean one: it ends with
+status 2, writes neither report nor baseline, and the job says that the check didn't run.
 
 ## What it doesn't say
 
@@ -109,7 +134,7 @@ those are not checked and not a pass; the screens read as sequences, and a seque
 by name, and after which; bar
 snaps that can't be read (kept as a difference from a snap that is gone); and games with bar snaps but no
 merged script. The exit status is 1 when anything
-fell, 0 otherwise; with `--summary <file>` a fall also writes one line of counts and snap names there.
+fell, 2 when there was nothing to read, 0 otherwise; with `--summary <file>` a fall also writes one line of counts and snap names there.
 
 ## Limits
 
