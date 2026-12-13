@@ -20,7 +20,8 @@
   "Played on through the first night: 44 screens over 4 scenes (16 are one question's loop come round again: 28 apart from those). Each screen on its own: 44 of 44 agree. From play, each screen given the rows it gained (the window scrolls and keeps old rows): 43 of 44",
   "Where the text is drawn: the window's record (corner and size in tiles) and the map of the screen, read off the cartridge's code; the font's tiles in video memory stand in the picture at those cells, one line up, in Snes9x (one scene) and in bsnes (two)",
   "The boxes over 439 pictures of play (typing, scrolls, a question and its cursor, closing): 8,679 characters of 8,726 stand in theirs pixel for pixel; the rest are the pulsing cursor (28) and two pictures taken as the window scrolled (19)",
-  "The text emitted, before the boxes and with them: the same over 633 snaps of play, 14 sayings"
+  "The text emitted, before the boxes and with them: the same over 633 snaps of play, 14 sayings",
+  "From power-on (Snes9x, memory kept, the cartridge given): the windows' memory is zero from about frame 6 to 62, which passed for an open window and was said as three rows of unknown marks; with the slot's own window number asked for, nothing is said. The 14 sayings stay the same"
  ],
  "notes": "Text is kept as the tiles on screen, not as character codes: a cell is 16 bits, the tile's number (0x40-0x1FF, tables/sfc/SHVC-MB.tbl) plus attribute bits (0x0400 the cursor's colour, 0x1800 a highlighted line; the table lists all three). All windows work this way; only the message window is read. Not read: menus, names, shops, the battle window, a mark for a waiting line. Not reached in the replay: battles, shops, phone calls. Marks used on the naming screen (tiles 0x2A, 0x2B) and item icons are not mapped. Boxes: where another window covers the message was tried on made-up memory only."
 }

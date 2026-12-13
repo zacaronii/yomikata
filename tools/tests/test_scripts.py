@@ -1182,7 +1182,8 @@ def mb_memory(rows=(), slot: int = 2, table: bytes = b"\x7F\x9C\xDD\x9C\x3B\x9D\
         buffer[i * 68:i * 68 + 34] = cells
         buffer[i * 68 + 34:i * 68 + 68] = b"\x50\x00" * 17          # the lower halves: not read
     slots = struct.pack("<8H", 0, slot if rows else 0xFFFF, *([0xFFFF] * 6))
-    return sparse({0x7E514E: table, 0x7E8C26: slots, 0x7E61F6 + 0x3F0 * (slot if rows else 0): bytes(buffer)})
+    return sparse({0x7E514E: table, 0x7E8C26: slots, 0x7E61F6 + 0x3F0 * (slot if rows else 0): bytes(buffer),
+                   0x7E89C6 + 0x4C * slot: struct.pack("<H", 1)})        # the slot's record names the window
 
 
 def test_mother_2_the_message_window_as_it_types_and_scrolls():

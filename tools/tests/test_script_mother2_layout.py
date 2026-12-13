@@ -39,7 +39,7 @@ class Game:
         if not rows:
             return self
         self.put(SLOT_OF + 2, self.slot)
-        self.put(RECORDS + 0x4C * self.slot, *self.at, 17, 6)
+        self.put(RECORDS - 2 + 0x4C * self.slot, 1, *self.at, 17, 6)
         cells = []
         for i in range(3):
             row = [CELL[c] for c in (rows[i] if i < len(rows) else "").ljust(17, "　")]
