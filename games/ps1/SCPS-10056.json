@@ -204,7 +204,9 @@
     "Calls: 46 of a budget of 46 (by the record, budget calls not counted), over eight sessions, 11 of them the check again",
     "Then the choice from lib/yarudora_choice.lua: said when the count of the mode's 64 records holding the choice goes up. Replayed over the snaps of both bar sessions, hundreds of frames apart, not over every frame",
     "Since 2026-12-12 a choice is known by the game being in its menu routine (lib/yarudora_choice.lua, shared by Vol. 1-4), not by the count of mode records, which swings while a menu is up over a film",
-    "That rule was checked offline over the same snaps, live only in Vol. 3: each choice in the pictures said, and nothing else"
+    "That rule was checked offline over the same snaps, live only in Vol. 3: each choice in the pictures said, and nothing else",
+    "The answers are read from where the menu is kept, which the stack points at (found offline, the same in Vol. 1-4): those of 10 menus here the same, word for word and in order, as read off the pictures by a reader who didn't see the said text; not yet live",
+    "Looked at again on 2026-12-12: in the second run every line in its pictures was said, the ones typed straight after an answer among them"
   ],
-  "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are ordinary two-byte Shift-JIS. `cleanup` turns it back. In the harness: a choice is said as \"[choice]\" (answers unread) from the game's mode. Some lines typed straight after an answer aren't said. In the bar runs, the first choice was pressed through unseen (its top answer, by the cursor): the script then watched one record, not yet turned; it now watches all 64."
+  "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are ordinary two-byte Shift-JIS. `cleanup` turns it back. In the harness: a choice is said (channel choice) with its answers, a row each, while the game is in its menu routine (lib/yarudora_choice.lua). In the bar runs, the first choice was pressed through unseen (its top answer, by the cursor): the script of then didn't see it, the one of now does."
 }

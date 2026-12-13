@@ -206,7 +206,8 @@
     "Checked live from the state at the second choice (dc2-choice-2): its top answer, then a run that stopped at the menu shown again, before any press; 3 calls, 17 of 20 in all. The screens counted above came before this change, which touched only the choice",
     "That live stop came under a first form of the rule, wanting all 64 records",
     "Since 2026-12-12 a choice is known by the game being in its menu routine (lib/yarudora_choice.lua, shared by Vol. 1-4), not by the count of mode records, which swings while a menu is up over a film",
-    "That rule was checked offline over this game's kept snaps, live only in Vol. 3: the menus said are the ones in the pictures, the one shown again among them"
+    "That rule was checked offline over this game's kept snaps, live only in Vol. 3: the menus said are the ones in the pictures, the one shown again among them",
+    "The answers are read from where the menu is kept, which the stack points at (found offline, the same in Vol. 1-4): those of 5 menus here the same, word for word and in order, as read off the pictures by a reader who didn't see the said text; not yet live"
   ],
-  "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are two-byte Shift-JIS. `cleanup` turns it back. The script reads the narration and the protagonist's lines as the game types them; the other characters' lines are only spoken. A choice is said as \"[choice]\" (its answers unread); a menu shown again after an answer is said again. A quote continued after a press on the same screen is said in its new part only."
+  "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are two-byte Shift-JIS. `cleanup` turns it back. The script reads the narration and the protagonist's lines as the game types them; the other characters' lines are only spoken. A choice is said on the choice channel with its answers, a row each; a menu shown again after an answer is said again. A quote continued after a press on the same screen is said in its new part only."
 }

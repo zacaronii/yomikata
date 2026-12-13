@@ -205,7 +205,8 @@
     "Frame by frame it didn't: played again on 2026-12-12, the first choice was said 41 times, every four frames while its menu was up",
     "Since 2026-12-12 a choice is known by the game being in its menu routine (lib/yarudora_choice.lua, shared by Vol. 1-4), not by the count of mode records, which swings while a menu is up over a film",
     "That rule was checked live, frame by frame, on that same way: both its menus said once, the first on the frame its call came, 200 frames before the answer, the call gone a frame after the press; the 27 lines each once (4 calls)",
+    "The answers are read from where the menu is kept, which the stack points at (found offline, the same in Vol. 1-4): those of 4 menus here the same, word for word and in order, as read off the pictures by a reader who didn't see the said text; not yet live",
     "The prompt to rename the hero, before the story, runs in the same routine and is said as a choice too; the count never showed it"
   ],
-  "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are ordinary two-byte Shift-JIS. `cleanup` turns it back. In the harness: a choice is said (channel choice, as \"[choice]\", its answers unread) while the game is in its menu routine (lib/yarudora_choice.lua), so a run can stop before answering it. Only the narration and the hero's lines are typed and read; the others are only spoken."
+  "notes": "Hiragana is stored as single bytes (the half-width katakana codes, voiced marks as bytes of their own); katakana and kanji are ordinary two-byte Shift-JIS. `cleanup` turns it back. In the harness: a choice is said (channel choice, its answers a row each) while the game is in its menu routine (lib/yarudora_choice.lua), so a run can stop before answering it. Only the narration and the hero's lines are typed and read; the others are only spoken."
 }

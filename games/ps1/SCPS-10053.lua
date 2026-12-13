@@ -24,7 +24,7 @@
 -- characters' lines, which are in the list too but were only ever spoken in what was played, whatever the
 -- game's lines setting (各種設定, 表示, 台詞設定).
 --
--- A choice is said, once, on the choice channel as "[choice]" (its answers are not read), so that a run paced on
+-- A choice is said, once, on the choice channel with its answers a row each, so that a run paced on
 -- the script can stop before a press answers it: while the game is in its menu routine, MENU, as in
 -- Vol. 2-4 (lib/yarudora_choice.lua says how). A menu shown again after one of its answers (questions asked in turn)
 -- is said each time.
@@ -48,11 +48,16 @@ end
 
 local MENU = 0x80026E60 -- the routine that runs while a menu is up
 
+--- A choice's answer as text.
+local function answer(bytes)
+    return halfkana.fold(text.sjis(bytes))
+end
+
 local said -- the string last taken, by where it is
 local pending = {} -- the strings of a line typed so far, one after another
 local quiet = 0 -- frames since the last of them began to type
 local QUIET = 20 -- frames with no new string before the line is said (its strings began 5 or 6 frames apart)
-local choice = yarudora_choice.watch(MENU)
+local choice = yarudora_choice.watch(MENU, answer)
 local choices = 0
 
 -- A line on screen can be typed from several strings, one after another, with no wait between: the game's own
@@ -77,13 +82,12 @@ end)
 
 reader.on_frame(function()
     -- A choice: said once as it comes up, so that a run paced on the script can stop before a press answers it.
-    -- Its answers aren't read (they turn round on screen, and nothing found yet points at them).
-    -- The lines are looked at all the same (while a choice is up, no line is being typed). In Vol. 2 a line typed
-    -- after one answer was on screen and not said, TOKEN and TYPING being elsewhere for it.
-    if choice.frame() then
+    -- The lines are looked at all the same: one can begin to type as soon as an answer is pressed.
+    local answers = choice.frame()
+    if answers then
         say_pending()
         choices = choices + 1
-        reader.emit{ text = "[choice]", channel = "choice", id = "choice-" .. choices }
+        reader.emit{ text = answers, channel = "choice", id = "choice-" .. choices }
     end
     quiet = quiet + 1
     if quiet >= QUIET then

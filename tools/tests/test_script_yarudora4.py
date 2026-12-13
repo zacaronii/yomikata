@@ -40,11 +40,12 @@ def yarudora4_memory(up: bool, strings: list[bytes] = (), at: int = -1, typed_in
     stack = bytearray(0x480)
     struct.pack_into("<I", stack, 0x300, token + typed_into if at >= 0 else 0)
     if up:
-        struct.pack_into("<I", stack, 0x274, 0x80020008)
-    records = bytearray(0x29 * 5)
+        struct.pack_into("<I4xI", stack, 0x274, 0x80020008, 0x801692C4)
+    menu, records = bytearray(0x55), bytearray(0x29 * 5)
+    struct.pack_into("<HHI", menu, 4, 1, 4, 0x24)
     for i, answer in enumerate(answers):
         records[0x29 * i:0x29 * i + 3 + len(answer)] = b"\x01\x00\x00" + answer
-    return sparse({0x80169319: bytes(records),0x80013808: struct.pack("<I", words[0]), 0x800395C4: struct.pack("<I", words[1]),
+    return sparse({0x801692C4: bytes(menu + records), 0x80013808: struct.pack("<I", words[0]), 0x800395C4: struct.pack("<I", words[1]),
                    0x8013224C: struct.pack("<I", token), 0x80020000: struct.pack("<I", 0x0C000000 | 0x00027BCC >> 2),
                    0x801FFB00: bytes(stack), base: blob + bytes(32)})
 

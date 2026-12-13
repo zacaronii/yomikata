@@ -2813,12 +2813,16 @@ def test_remember11_says_a_line_once_it_is_all_drawn():
 
 def yarudora_stack(up: bool, typing: int, routine: int) -> dict[int, bytes]:
     """The part of a Yarudora game's stack its script looks at (lib/yarudora_choice.lua): TYPING, and with a menu up the
-    way back from the call to the menu routine; and that call, in the program."""
+    way back from the call to the menu routine and where the menu is; and that call and menu, with two answers."""
     stack = bytearray(0x480)
     struct.pack_into("<I", stack, 0x300, typing)
     if up:
-        struct.pack_into("<I", stack, 0x274, 0x80020008)
-    return {0x801FFB00: bytes(stack), 0x80020000: struct.pack("<I", 0x0C000000 | (routine & 0x0FFFFFFF) >> 2)}
+        struct.pack_into("<I4xI", stack, 0x274, 0x80020008, 0x80030000)
+    menu = bytearray(0x55 + 0x29 * 5)
+    struct.pack_into("<HHI", menu, 4, 1, 4, 0x24)
+    for i, answer in enumerate(("ｱｲ", "ｳｴ\u21d2")):
+        menu[0x55 + 0x29 * i:0x55 + 0x29 * i + 10] = (b"\1\0\0" + answer.encode("cp932")).ljust(10, b"\0")
+    return {0x80030000: bytes(menu), 0x801FFB00: bytes(stack), 0x80020000: struct.pack("<I", 0x0C000000 | (routine & 0x0FFFFFFF) >> 2)}
 
 
 def yarudora2_memory(up: bool, words=(0x0C0049DD, 0x0C00CE59)):
@@ -2828,7 +2832,8 @@ def yarudora2_memory(up: bool, words=(0x0C0049DD, 0x0C00CE59)):
 
 
 def test_yarudora2_says_a_choice_once_as_it_comes_up():
-    """While the game is in its menu routine a choice is up: said once on the choice channel, again only at the next."""
+    """While the game is in its menu routine a choice is up: said once on the choice channel with its answers, again only
+    at the next (here with the same answers, so once it is answered)."""
     moments = [False] * 3 + [True] * 3 + [False] * 2 + [True] * 2 + [False]
     with rd.Reader(yarudora2_memory(False), platform="ps1", game_id="SCPS-10056") as r:
         r.load(bundle(ROOT / "games/ps1/SCPS-10056.lua"), "SCPS-10056.lua")
@@ -2837,7 +2842,7 @@ def test_yarudora2_says_a_choice_once_as_it_comes_up():
             r.read = yarudora2_memory(up)
             r.frame(frame)
             said += [(frame, e.get("channel"), e["text"]) for e in r.take("text")]
-        assert said == [(4, "choice", "[choice]"), (9, "choice", "[choice]")]
+        assert said == [(4, "choice", "あい\nうえ\U0001f4a7"), (11, "choice", "あい\nうえ\U0001f4a7")]
     with rd.Reader(yarudora2_memory(False, words=(0, 0)), platform="ps1", game_id="SCPS-10056") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps1/SCPS-10056.lua"))
@@ -2882,7 +2887,7 @@ def test_yarudora3_says_a_line_as_it_types_and_a_choice_once():
             r.read = yarudora3_memory(*m)
             r.frame(frame)
             said += [(frame, e.get("channel"), e["text"]) for e in r.take("text")]
-        assert said == [(2, "dialogue", "『あい』"), (5, "choice", "[choice]")]
+        assert said == [(2, "dialogue", "『あい』"), (5, "choice", "あい\nうえ⇒")]
     with rd.Reader(yarudora3_memory(False, words=(0, 0)), platform="ps1", game_id="SCPS-10067") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps1/SCPS-10067.lua"))
