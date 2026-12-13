@@ -14,9 +14,10 @@
 -- message as its page came up. The page is taken from WINDOW + 0x3C (a halfword; the count of pages is the
 -- halfword after it): it turned from 0 to 1 at a press in play, the second page then shown. The window's words
 -- are laid out as Persona 3's (games/ps2/SLPM-66445.lua, docs/engines/atlus-p3p4.md): the low byte of +0 is 4
--- while the window is up with its page (a page is taken only then), and +0x34 is 0x1FF while the choice that
--- follows the message in the table waits, past its last page: the answers are said with that page, which they
--- are drawn over, dimmed, and its speaker.
+-- while the window is up with its page (a page is taken only then). While the choice that follows the message in
+-- the table waits, the page is past the last one, that byte is 0x24 and the count of answers is at +0x56 (a
+-- halfword), not Persona 3's 0x1FF at +0x34: read in a state saved at the station attendant's choice, and the
+-- same in Digital Devil Saga (lib/dds3msg.lua). The answers are said with the page they go with, and its speaker.
 --
 -- Text is the game's own code: two bytes a character, the glyph's number in its font (games/ps2/SLPM-65242.tbl),
 -- 0x0A a new row, and a byte 0xF0-0xFF a function with (low four bits) * 2 - 1 bytes after it. Functions 0xF2
@@ -176,15 +177,16 @@ reader.on_state_loaded(function()
     last, waiting, stood = {}, {}, {}
 end)
 
---- Whether `at` holds a message window: the words every one was seen to keep (both the event window and a field's).
+--- Whether `at` holds a message window: the words every one was seen to keep (both the event window and a field's). Its
+--- top, +0x18, is 0xA20, and higher up (0x920 for two answers) while a choice is open; its text's, +0x28, 0xD8 below.
 local function is_window(at)
     return at >= 0x00100000 and at < 0x02000000 and mem.u32(at + 0x0C) == 0x00FFFFF0 and mem.u32(at + 0x14) == 0x430
-        and mem.u32(at + 0x18) == 0xA20 and mem.u32(at + 0x24) == 0x4B0 and mem.u32(at + 0x28) == 0xAF8
+        and mem.u32(at + 0x18) <= 0xA20 and mem.u32(at + 0x24) == 0x4B0 and mem.u32(at + 0x28) == mem.u32(at + 0x18) + 0xD8
 end
 
 --- What a window shows, as (key, bytes, section, count, speaker's number, answers), or nil: a page while the window
 --- is up with it (the low byte of +0 is 4: 2 or 3 while it comes in), or, past the message's last page while the
---- window waits on a choice (+0x34 is 0x1FF), the choice after the message in the table: its answers, and the
+--- window waits on a choice (the byte is 0x24), the choice after the message in the table: its answers, and the
 --- message's last page, which they are drawn over, dimmed.
 local function page_of(window)
     local section, message = mem.u32(window + 4), mem.u32(window + 0x2C)
@@ -209,12 +211,12 @@ local function page_of(window)
             count, mem.u16(message + 26)
     end
     local k = place(section, message, count)
-    if mem.u32(window + 0x34) ~= 0x1FF or not k or k + 1 >= count or mem.u32(section + 0x20 + 8 * (k + 1)) ~= 1 then
+    if (mem.u32(window) or 0) & 0xFF ~= 0x24 or not k or k + 1 >= count or mem.u32(section + 0x20 + 8 * (k + 1)) ~= 1 then
         return nil
     end
     local choice = at(section, mem.u32(section + 0x24 + 8 * (k + 1)))
     local answers = mem.u16(choice + 26)
-    if answers == 0 or answers > 16 then
+    if answers == 0 or answers > 16 or answers ~= mem.u16(window + 0x56) then
         return nil
     end
     local rows = {}
