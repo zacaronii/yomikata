@@ -176,10 +176,15 @@ int ReaderCursor(lua_State* L) {
         GetEngine(L).SetCursor(std::nullopt);
         return 0;
     }
-    const lua_Integer index = luaL_checkinteger(L, 1);
-    luaL_argcheck(L, index >= -1 && index < 64, 1, "an answer from 0, or -1 for none");
+    lua_Integer index = luaL_checkinteger(L, 1);
     const std::string_view way{luaL_optstring(L, 2, "vertical")};
     luaL_argcheck(L, way == "vertical" || way == "horizontal", 2, "\"vertical\" or \"horizontal\"");
+    if (index < -1 || index >= 64) {
+        // A game's own number, which holds anything while its choice opens or closes: on no answer, and said
+        // once. As an error, a few such frames would end the script for the rest of the game.
+        GetEngine(L).WarnCursor(index);
+        index = -1;
+    }
     GetEngine(L).SetCursor(Engine::AnswerCursor{static_cast<int>(index), way == "horizontal"});
     return 0;
 }
