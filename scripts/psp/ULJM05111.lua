@@ -1,7 +1,7 @@
 -- reader: title 街 ～運命の交差点～ 特別篇 (Machi: Unmei no Kousaten Tokubetsu-hen)
 -- reader: reads the story's text a stretch at a time, each stretch once the game waits for a press after it
 -- reader: version ULJM05111
--- reader: build ULJM05111
+-- reader: build 601acebfd3c740546fce3b451c47c8bf9197c392
 -- reader: no hooks
 -- reader: no layout the text is drawn over the whole picture, and where isn't looked into
 

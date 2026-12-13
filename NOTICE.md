@@ -1,6 +1,6 @@
 # Third-party notices
 
-The catalog is under GPL-3.0-or-later (`LICENSE`). Some entries adapt published work; each says so in its
+The catalog is under GPL-3.0-only (`LICENSE`). Some entries adapt published work; each says so in its
 `sources`, and the notices those licences ask for are kept here.
 
 ## 0xDC00/scripts (MIT)
@@ -37,7 +37,7 @@ SOFTWARE.
 
 https://github.com/HIllya51/LunaTranslator — PPSSPP hook addresses
 (`src/NativeImpl/LunaHook/LunaHook/emulators/ppsspp_1.cpp`) and the katakana remap from
-`util/stringfilters.cpp`. GPL-3.0, compatible with this repository's GPL-3.0-or-later.
+`util/stringfilters.cpp`. GPL-3.0, compatible with this repository's GPL-3.0-only.
 
 Used by: `games/psp/ULJM05603.json` (My Merry May with be), `games/psp/NPJH50515.json` (ダンガンロンパ),
 `games/psp/NPJH50631.json` (スーパーダンガンロンパ2), `games/psp/ULJM06232.json` (グリザイアの果実),
@@ -51,7 +51,7 @@ https://github.com/sommepo/furoshiki-scripts — the script API that `docs/scrip
 https://github.com/sommepo/furoshiki — the reader runtime (`runtime/`) starts from its reader engine,
 `shared/reader/core`: `lua_api.cpp`, `lua_api.h`, `text_codec.cpp`, `text_codec.h` and `sjis_table.inc`, and
 parts of `engine.cpp` and `engine.h`. Those files are "Copyright Flycast Reader fork contributors (from the
-PPSSPP and Eden Reader forks)", under GPL-2.0-or-later, used here under version 3 or later. Each file in
+PPSSPP and Eden Reader forks)", under GPL-2.0-or-later, used here under version 3. Each file in
 `runtime/src` that comes from them keeps its notice and says what was changed.
 
 ## Lua (MIT)

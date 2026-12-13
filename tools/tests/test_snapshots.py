@@ -12,7 +12,7 @@ AUTH = {"authorization": "Bearer secret"}
 
 def meta(**kw):
     m = {"id": "SLPS-01001", "platform": "ps1", "base_address": "0x80000000",
-         "ocr": ["あんなのだったらもっと早く帰ってくればよかった"], "genkan_version": "0.1"}
+         "ocr": ["テスト用に作った文"], "genkan_version": "0.1"}
     m.update(kw)
     return m
 

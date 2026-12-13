@@ -344,6 +344,7 @@ void Engine::Unload() {
     frame_callbacks.clear();
     state_callbacks.clear();
     SetCursor(std::nullopt);
+    cursor_warned = false;
     if (lua) {
         // Closing the state runs the script's finalizers, which may still call reader.*: what they
         // would add belongs to a state that is going, and is refused (closing).
@@ -446,6 +447,14 @@ void Engine::AddFrameCallback(int lua_ref) {
         return;
     }
     frame_callbacks.push_back(FrameCallback{lua_ref, 0});
+}
+
+void Engine::WarnCursor(long long index) {
+    if (cursor_warned) {
+        return;
+    }
+    cursor_warned = true;
+    Log(LogLevel::Warning, "reader.cursor(" + std::to_string(index) + "): no such answer, taken as on none");
 }
 
 void Engine::SetCursor(std::optional<AnswerCursor> cursor_) {
