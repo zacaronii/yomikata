@@ -600,10 +600,10 @@
   },
   "SLPM-65597": {
    "path": "games/ps2/SLPM-65597.json",
-   "sha256": "64a00f4909c307633c4f62baaa0d25f515e098c80d96bd225f487558871d13c2",
+   "sha256": "aaecd0001be7abedfab2bddb60c0af502837367cdbf2e1f9a1d016ff36f47687",
    "platform": "ps2",
-   "encoding": "compressed",
-   "status": "auto"
+   "encoding": "table",
+   "status": "partial"
   },
   "SLPM-65790": {
    "path": "games/ps2/SLPM-65790.json",
@@ -614,10 +614,10 @@
   },
   "SLPM-65795": {
    "path": "games/ps2/SLPM-65795.json",
-   "sha256": "2bffa8a9682605c6ff88b3943d8c5fe63c568501490ef59ca48a4e83cc3d3e93",
+   "sha256": "c80c41e24cdd2db7961dad5b3a6b60aaec753d60cc4b5396cda4c4da6ffae1b2",
    "platform": "ps2",
-   "encoding": "unknown",
-   "status": "auto"
+   "encoding": "table",
+   "status": "partial"
   },
   "SLPM-65888": {
    "path": "games/ps2/SLPM-65888.json",
@@ -2279,6 +2279,42 @@
    ],
    "needs": [],
    "data": {}
+  },
+  "SLPM-65597": {
+   "path": "scripts/ps2/SLPM-65597.lua",
+   "sha256": "e8312cb98e98da8a501558d185a8ec148d29f6132f2e344bc66145b0f0491305",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "DIGITAL DEVIL SAGA アバタール・チューナー (Digital Devil Saga: Avatar Tuner)",
+   "reads": "the message windows' pages with who speaks, and a choice's answers",
+   "builds": [
+    "SLPM-65597-44865ce1"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/ps2/SLPM-65597.tbl",
+     "sha256": "8e9fa8219b854a8350758a41dd3a440ff4c86d691e4efe02418f9e47513099e7"
+    }
+   }
+  },
+  "SLPM-65795": {
+   "path": "scripts/ps2/SLPM-65795.lua",
+   "sha256": "c3fc24b81e38d66804e97df9df37dc3e22720724142c504f9468e23466451f0c",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "DIGITAL DEVIL SAGA アバタール・チューナー2 (Digital Devil Saga 2)",
+   "reads": "the message windows' pages with who speaks, and a choice's answers",
+   "builds": [
+    "SLPM-65795-e47c1a9c"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/ps2/SLPM-65795.tbl",
+     "sha256": "10578722af2b993c142579df0af9b1f11bc2f22952384c7b8de2a20a58ae3598"
+    }
+   }
   },
   "SLPM-66445": {
    "path": "scripts/ps2/SLPM-66445.lua",
