@@ -9,10 +9,15 @@
       "exe_sha1": "29f1d095736bdbb88a16f1387681c91b9bfa9d8c"
     }
   ],
-  "encoding": "compressed",
-  "status": "auto",
+  "encoding": "table",
+  "status": "partial",
   "sources": [
-    "yomikata scan 0.2.0 of the disc files: shift_jis 272, utf16le 77 characters of prose-like text"
+    "yomikata scan 0.2.0 of the disc files: shift_jis 272, utf16le 77 characters of prose-like text",
+    "The font (font0.fnt) unpacked offline: in Nocturne's order up to glyph 2338, then this game's own glyphs, read off their pictures",
+    "The boot program, next to Nocturne's: the list of 64 windows, the window's words and the message section (lib/dds3msg.lua); a film's subtitle and a waiting choice corrected from snaps",
+    "The harness, from power-on (PCSX2), in one session with this script: the battlefield's and crater's films, the operations room's film and a talk, the corridor's three people with a choice of two and a choice of three",
+    "What the script said in play agreed with the rows a blind reader wrote off 52 of 53 pictures, over 4 scenes (battlefield 10 of 10, crater 7 of 7, room 20 of 20, corridor 15 of 16), compared live; the one that fell short is a choice, whose answers are said before the page over them",
+    "Calls: 33 of a budget of 40 (by the record)"
   ],
-  "notes": "Most of the disc is compressed data and little script reads on it; the script is likely compressed on disc. A memory sample from play will settle the encoding."
+  "notes": "Read by games/ps2/SLPM-65597.lua with SLPM-65597.tbl: the message windows' pages with who speaks, a film's subtitles and a choice's answers with the page they are drawn under, from the game's list of windows at 0x003D71AC; laid out as Nocturne's. A page that the player presses past before it is whole may go unsaid. Menus, battles and pictures aren't read."
 }
