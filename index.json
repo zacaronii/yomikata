@@ -362,7 +362,7 @@
   },
   "NUS-NAFJ": {
    "path": "games/n64/NUS-NAFJ.json",
-   "sha256": "de8bfc3b54b48fd9c85ec75482f4150b6babb358ee1c303a08a158ec72274e72",
+   "sha256": "31361d2ab2c56c34fa66829bc6f6332a97f6654134dcf997bc7a9f3caa30d394",
    "platform": "n64",
    "encoding": "table",
    "status": "partial",
