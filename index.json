@@ -621,10 +621,10 @@
   },
   "SLPM-65888": {
    "path": "games/ps2/SLPM-65888.json",
-   "sha256": "32d815c07c665ad471fb91d8182634b90abb5d3c54a1b9af8710457cd43beb96",
+   "sha256": "6608b04b143e3e45820193b8f23b516db39d599aaa980ead72d0faddfeed3e25",
    "platform": "ps2",
    "encoding": "shift_jis",
-   "status": "auto"
+   "status": "partial"
   },
   "SLPM-66375": {
    "path": "games/ps2/SLPM-66375.json",
@@ -2315,6 +2315,19 @@
      "sha256": "10578722af2b993c142579df0af9b1f11bc2f22952384c7b8de2a20a58ae3598"
     }
    }
+  },
+  "SLPM-65888": {
+   "path": "scripts/ps2/SLPM-65888.lua",
+   "sha256": "58e78fbb391a5026eaf2ef14a9096f1e84a77d7c0ac610a7a015337383e74c78",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "ドラゴンクエストVIII 空と海と大地と呪われし姫君 (Dragon Quest VIII)",
+   "reads": "the message window's page and its speaker, and a choice's answers",
+   "builds": [
+    "SLPM-65888-1f3d5031"
+   ],
+   "needs": [],
+   "data": {}
   },
   "SLPM-66445": {
    "path": "scripts/ps2/SLPM-66445.lua",
