@@ -23,7 +23,7 @@ CHARS = "Aあめがくるはれたいえ　ハルさん！"
 
 class Game:
     def __init__(self, build=True):
-        self.ram, self.frame = bytearray(0x2000000), 0
+        self.ram, self.frame, self.reads = bytearray(0x2000000), 0, 0
         if build:
             self.word(0x2F74A0, 0x27BDFFD0), self.word(0x2F7C30, 0x282D)
         for at, chars in ((LARGE, CHARS), (SMALL, CHARS[::-1])):
@@ -32,8 +32,11 @@ class Game:
             self.ram[at + 8:at + 8 + len(table)] = table
         self.word(SLOTS, STORY), self.word(SLOTS + 0x3C, ANSWERS), self.word(FIGHT, FIGHTS)
         self.word(STORY + 0x188, MESSAGE), self.word(ANSWERS + 0x188, LIST)
-        self.r = rd.Reader(lambda a, n: bytes(self.ram[a:a + n]) if a + n <= len(self.ram) else b"", platform="ps2",
-                           game_id="SLPM-65888")
+        self.r = rd.Reader(self.read, platform="ps2", game_id="SLPM-65888")
+
+    def read(self, a, n):
+        self.reads += 1
+        return bytes(self.ram[a:a + n]) if a + n <= len(self.ram) else b""
 
     def load(self):
         self.r.load(bundle(SCRIPT), "SLPM-65888.lua")
@@ -107,6 +110,48 @@ def test_a_window_with_the_small_font_is_read_by_that_font():
     g = Game().load()
     g.show(STORY, "Aはれ", END, small=True)
     assert g.run() == [("dialogue", None, "Aはれ")]
+
+
+def test_a_page_that_stands_is_read_in_blocks_and_decoded_once():
+    g = Game().load()
+    g.run()
+    g.reads = 0
+    assert g.run(50) == []
+    closed, g.reads = g.reads, 0
+    page = "\n".join(["あめがくるはれたいえ" * 2] * 3)
+    codes = [p for row in page.split("\n") for p in (row, ROW)]
+    g.show(STORY, *codes, END)
+    assert g.run(2) == [("dialogue", None, page)] and g.reads < 60
+    g.reads = 0
+    assert g.run(50) == [] and g.reads <= closed + 50 * 3             # its words, its glyphs, its font's count
+    before = g.reads
+    for frame in range(50):                                    # its colours and places change as it is drawn
+        for i in range(60):
+            struct.pack_into("<2hB", g.ram, STORY + 0x1D4 + 8 * i + 2, i, frame, frame)
+        assert g.run(1) == []
+    assert g.reads == 2 * before
+    g.show(STORY, "はれ", *codes[1:], END)                     # one that differs in its codes alone
+    assert g.run() == [("dialogue", None, "はれ\n" + "\n".join(page.split("\n")[1:]))]
+
+
+@pytest.mark.parametrize("anew", ["state", "count"])
+def test_a_font_s_characters_are_read_anew(anew):
+    g = Game().load()
+    g.show(STORY, "あめ", END)
+    assert g.run() == [("dialogue", None, "あめ")]
+    struct.pack_into("2s", g.ram, LARGE + 8 + 2 * CHARS.index("め"), "さ".encode("cp932"))
+    if anew == "state":
+        g.r.state_loaded()
+    else:
+        struct.pack_into("<H", g.ram, LARGE + 4, len(CHARS) - 1)
+    assert g.run() == [("dialogue", None, "あさ")]
+
+
+def test_a_character_of_one_byte_is_shift_jis_too():
+    g = Game().load()
+    struct.pack_into("<2s", g.ram, LARGE + 8 + 2 * CHARS.index("A"), "ｱ".encode("cp932") + b"\0")
+    g.show(STORY, "Aめ", END)
+    assert g.run() == [("dialogue", None, "ｱめ")]
 
 
 def test_another_build_is_refused():

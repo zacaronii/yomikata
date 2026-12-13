@@ -39,31 +39,40 @@ end
 
 local MARKS = { [0xFD22] = "＊", [0xFD34] = "＊", [0xFD23] = "「", [0xFD35] = "「", [0xFD36] = "「", [0xFF02] = " " }
 
---- The character `code` draws in the font at `font`, or "" when it draws none.
+local fonts = {} -- for each font: its count of characters, and those read so far
+
+--- The font at `at` as it is now: its count, and its characters by code, forgotten when the count is another.
+local function font_of(at)
+    local count, font = mem.u16(at + 4), fonts[at]
+    if not font or font.count ~= count then
+        font = { at = at, count = count, chars = {} }
+        fonts[at] = font
+    end
+    return font
+end
+
+--- The character `code` draws in `font`, or "" when it draws none.
 local function char(font, code)
     if code >= 0xF000 then
         return MARKS[code] or ""
     end
-    if code >= mem.u16(font + 4) then
+    if code >= font.count then
         return "\u{FFFD}"
     end
-    local a, b = mem.u8(font + 8 + 2 * code), mem.u8(font + 9 + 2 * code)
-    if b == 0 or b == 0x20 then
-        return string.char(a)
+    if not font.chars[code] then
+        local bytes = mem.read(font.at + 8 + 2 * code, 2)
+        local b = bytes:byte(2)
+        font.chars[code] = text.sjis((b == 0 or b == 0x20) and bytes:sub(1, 1) or bytes)
     end
-    return text.sjis(string.char(a, b))
+    return font.chars[code]
 end
 
---- What `window` shows: the page it is on as text, or nil when it is closed.
-local function page_of(window)
-    local count = mem.u32(window + COUNT)
-    if count == 0 or count > MOST then
-        return nil
-    end
-    local font = mem.u32(window + SMALL_FONT) ~= 0 and SMALL or LARGE
-    local page, on, out = mem.u32(window + PAGE), 0, {}
-    for i = 0, count - 1 do
-        local code = mem.u16(window + GLYPHS + 8 * i)
+--- The codes of `glyphs` (8 bytes each, the code first) on `page` as text in `font`, or nil when nothing is drawn.
+local function decode(glyphs, page, font)
+    local on, out = 0, {}
+    for i = 1, #glyphs, 8 do
+        local low, high = glyphs:byte(i, i + 1)
+        local code = low + 256 * high
         if code == 0xFF01 then
             break
         elseif code == 0xFF03 then
@@ -88,6 +97,44 @@ local function page_of(window)
     return shown ~= "" and shown or nil
 end
 
+--- Whether two blocks of glyphs have the same codes, wherever they are drawn and in whatever colour.
+local function same_codes(a, b)
+    if #a ~= #b then
+        return false
+    end
+    for i = 1, #a, 8 do
+        local low, high = a:byte(i, i + 1)
+        local low2, high2 = b:byte(i, i + 1)
+        if low ~= low2 or high ~= high2 then
+            return false
+        end
+    end
+    return true
+end
+
+local read = {} -- for each window: the glyphs, page and font it was last decoded from, and what came of them
+
+--- What `window`, called `n`, shows: the page it is on as text, or nil when it is closed. Three reads and the font's
+--- count while it stands as it was; decoded only when its codes, its page or its font are others.
+local function page_of(n, window)
+    local count = mem.u32(window + COUNT)
+    if count == 0 or count > MOST then
+        read[n] = nil
+        return nil
+    end
+    local words = mem.read(window + SMALL_FONT, PAGE + 4 - SMALL_FONT)
+    local glyphs = mem.read(window + GLYPHS, 8 * count)
+    local font = font_of(string.unpack("<I4", words) ~= 0 and SMALL or LARGE)
+    local page, was = string.unpack("<I4", words, PAGE - SMALL_FONT + 1), read[n]
+    if not was or was.page ~= page or was.font ~= font
+        or (was.glyphs ~= glyphs and not same_codes(was.glyphs, glyphs)) then
+        was = { page = page, font = font, shown = decode(glyphs, page, font) }
+        read[n] = was
+    end
+    was.glyphs = glyphs
+    return was.shown
+end
+
 --- A page's speaker, the name before the bracket its first row opens with, and the rest.
 local function parts(shown)
     local at = shown:find("「", 1, true)
@@ -103,12 +150,12 @@ end
 local last, stood = {}, {} -- for each window: what it shows, and for how many frames
 
 reader.on_state_loaded(function()
-    last, stood = {}, {}
+    last, stood, read, fonts = {}, {}, {}, {}
 end)
 
 --- Says what the window at `window`, called `n`, shows, once it has stood.
 local function look(n, window)
-    local shown = window >= 0x00460000 and window < 0x02000000 and page_of(window) or nil
+    local shown = window >= 0x00460000 and window < 0x02000000 and page_of(n, window) or nil
     if shown ~= last[n] then
         last[n], stood[n] = shown, 0
     end

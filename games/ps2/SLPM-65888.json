@@ -18,7 +18,8 @@
     "Harness (harness image, PCSX2 core), played from a new game: the clearing with its scene and the first fight, the town gate with its scene, a yes/no and a talk, then the market with a scene and the item shop",
     "What the script said in play agreed with the rows a blind reader wrote off 37 of 40 pictures, over 3 scenes (the clearing 17 of 20, the town gate 14 of 14, the market 6 of 6), compared live: every row word for word",
     "The three that fell short had been said, word for word, at the picture before, while the page was still being drawn: nothing was new by the second picture",
+    "The bar ran on the version before this one, which read every glyph anew each frame. This one reads a window's words and glyphs in blocks and decodes them when they change; over the 179 snaps kept of the game, the bar's 40 among them, the two say the same, run offline",
     "Calls: 47 of a budget of 50 (by the record)"
   ],
-  "notes": "Read by games/ps2/SLPM-65888.lua: story scenes, talks and a shopkeeper's lines with who speaks, lists of answers, and a fight's lines. Menus, a shop's commands and list of goods, and the fight's commands aren't read. Only the opening was played: an event has nine windows, and those not seen there are read by the same rules, untried."
+  "notes": "Read by games/ps2/SLPM-65888.lua: story scenes, talks and a shopkeeper's lines with who speaks, lists of answers, and a fight's lines. Menus, a shop's commands and list of goods, and the fight's commands aren't read. Only the opening was played: an event has nine windows, and those not seen there are read by the same rules, untried. Whether a fight empties its window between two equal lines in a row isn't known: if not, the second goes unsaid."
 }

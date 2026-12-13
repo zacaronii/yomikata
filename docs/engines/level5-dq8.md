@@ -29,3 +29,6 @@ looked into.
 - A message added to one still up is put after it: the first's end (0xFF01) becomes 0xFF03, and the page goes on.
 - An event's windows are emptied as they close; a shop's keep their last text, and only the list of menu windows
   that are up tells. The addresses are in the script.
+- A fight's two windows are emptied at the end of a round, and the second (what came of it) when a line without one
+  follows (seen in snaps). Not known: whether the first is emptied between two equal lines in a row (the same enemy,
+  the same damage). Every damage line kept had the next blow's own line after it, so the case never came up.
