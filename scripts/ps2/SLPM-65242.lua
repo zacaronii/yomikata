@@ -319,10 +319,20 @@ reader.on_frame(function()
     if is_window(WINDOW) then
         found[1] = WINDOW
     end
+    local open = { [WINDOW] = true }
     for k = 0, NODES - 1 do
         local object = mem.u32(NODE_LIST + 0x14 * k + 4)
+        if object and object >= 0x00100000 and object < 0x02000000 and mem.u32(object + 0x2C) ~= 0 then
+            open[object] = true
+        end
         if object and object ~= WINDOW and is_window(object) then
             found[#found + 1] = object
+        end
+    end
+    -- A field's window that has closed leaves the list: the same page may come up, and be said, again.
+    for window in pairs(last) do
+        if not open[window] then
+            last[window], waiting[window] = nil, nil
         end
     end
     for _, window in ipairs(found) do
