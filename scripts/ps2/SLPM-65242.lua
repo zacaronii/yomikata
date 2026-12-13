@@ -1,7 +1,7 @@
 -- reader: title 真・女神転生III-NOCTURNE (Shin Megami Tensei III: Nocturne)
 -- reader: reads the message window's page and its speaker, and a choice's answers
 -- reader: version SLPM-65242
--- reader: build SLPM-65242
+-- reader: build SLPM-65242-d60da6d4
 -- reader: no hooks
 -- reader: no layout where the window's rows are drawn isn't looked into
 

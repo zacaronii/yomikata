@@ -11,7 +11,7 @@ Python's ctypes (`tools/src/yomikata/reader.py`).
   ids, `reader.changed` and the decoders behave as they do there. Each file says what was changed.
   `src/engine.*` is a smaller engine written for this, after Furoshiki's.
 - `third_party/lua` is Lua 5.4.8, unchanged, compiled as C++ inside the library.
-- The library is GPL-3.0-or-later as a whole; see `NOTICE.md`.
+- The library is GPL-3.0-only as a whole; see `NOTICE.md`.
 
 ## Building
 

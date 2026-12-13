@@ -1,7 +1,7 @@
 -- reader: title 英雄伝説 空の軌跡 the 3rd (Eiyuu Densetsu: Sora no Kiseki the 3rd)
 -- reader: reads the message window's page as it stands
 -- reader: version ULJM05353
--- reader: build ULJM05353
+-- reader: build 0e7de6ff9e951f75069c12e54f9e9f76af7ae042
 -- reader: no hooks
 -- reader: no layout where the window and its rows are drawn isn't looked into
 

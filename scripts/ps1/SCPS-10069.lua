@@ -1,7 +1,7 @@
 -- reader: title やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)
 -- reader: reads each line under the film as the game starts to type it
 -- reader: version SCPS-10069
--- reader: build SCPS-10069
+-- reader: build 2fda3b9e79b71a727d6d787b43dbb584f49a7752
 -- reader: no hooks
 -- reader: no layout where the lines are drawn isn't looked into
 
