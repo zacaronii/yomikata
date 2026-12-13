@@ -12,8 +12,9 @@
 -- section at +4, 0x00FFFFF0 at +0xC, the message it shows at +0x2C, the page at +0x3C (a halfword; their count after
 -- it), the message 0 again once the window has closed. The low byte of +0 is 4 while it is up with a page that waits
 -- for the button, 2 and 3 while that comes in; a page with a time of its own (a film's subtitle: it ends with the
--- function 0xF2 0x14 or 0xF2 0x15) stays at 3 for as long as it shows. +0x34 is 0x1FF while the choice that follows the
--- message in the section waits, past its last page: the answers are said with that page, which stays up under them.
+-- function 0xF2 0x14 or 0xF2 0x15) stays at 3 for as long as it shows. While a choice waits the byte is 0x24, the page
+-- past the last one, the cursor at +0x54 and the count of answers at +0x56 (halfwords); the choice is the record after
+-- the message's in the section. The answers are said with the last page, which stays up over them.
 --
 -- Text: two bytes a character, (first - 0x80) * 128 + (second - 0x80) the glyph's number in font0.fnt; 0x0A a new
 -- row; a byte 0xF1, 0xF2 or 0xF4 a function of 2, 4 or 6 bytes in all (the voice to play is 0xF4 0x13), left out.
@@ -128,12 +129,12 @@ function dds3msg.start(windows, source)
             end
             return string.format("%x:%d", message, page), text, speaker(section, count, who), nil, passing and TIMED or STAND
         end
-        if mem.u32(window + 0x34) ~= 0x1FF or k + 1 >= count or mem.u32(section + 0x28 + 8 * k) ~= 1 then
+        if mem.u8(window) ~= 0x24 or k + 1 >= count or mem.u32(section + 0x28 + 8 * k) ~= 1 then
             return nil
         end
         local choice = mem.u32(section + 0x2C + 8 * k)
         local many = ram(choice) and mem.u16(choice + 26) or 0
-        if many == 0 or many > 16 then
+        if many == 0 or many > 16 or many ~= mem.u16(window + 0x56) then
             return nil
         end
         local answers = {}

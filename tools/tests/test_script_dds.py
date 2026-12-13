@@ -65,13 +65,13 @@ class Game:
             self.ram[free + 0x40 + 0x40 * n:free + 0x40 + 0x40 * n + len(name) * 2] = self.put(name)
         return out
 
-    def window(self, message, page, up=4, waits=0x101, record=3, at=WINDOW):
+    def window(self, message, page, up=4, answers=0, cursor=0, record=3, at=WINDOW):
         self.word(self.list + 0x14 * record, at)
         self.word(at, 0x3000 | up, SECTION)
         self.word(at + 0xC, 0x00FFFFF0)
         self.word(at + 0x2C, message)
-        self.word(at + 0x34, waits)
         struct.pack_into("<H", self.ram, at + 0x3C, page)
+        struct.pack_into("<2H", self.ram, at + 0x54, cursor, answers)
 
     def run(self, frames=25):
         for _ in range(frames):
@@ -122,12 +122,16 @@ def test_a_films_subtitle_is_said_while_it_passes(g):
         g.run(2)
 
 
-def test_a_choice_is_said_with_the_page_under_it(g):
+def test_a_choice_is_said_with_the_page_over_it(g):
     talk = told(g)[0]
     g.window(talk, 2)
     assert g.run() == []                                       # past its last page, and no choice waits
-    g.window(talk, 2, waits=0x1FF)
+    g.window(talk, 2, up=0x24, answers=3)
+    assert g.run() == []                                       # the count isn't that of the choice that follows
+    g.window(talk, 2, up=0x24, answers=2)
     assert g.run() == [("choice", "声の人", "はい\nいいえ\n出かけようか?")]
+    g.window(talk, 2, up=0x24, answers=2, cursor=1)
+    assert g.run() == []                                       # only the cursor moved
 
 
 def test_two_windows_and_one_that_goes(g):
