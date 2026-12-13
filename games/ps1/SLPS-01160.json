@@ -28,7 +28,7 @@
     "The ground-floor villager's 17 pages came after the table was made from the font, so they check its characters as well as the messages; the narration's and the first scene's pages were read in play before and helped build it",
     "This second measurement took 58 harness calls (the first, to 25 of 25 screens, took 516), with no play outside the harness"
   ],
-  "notes": "Read by the script games/ps1/SLPS-01160.lua: a window's pointer walks through a message as it types, and each page of it is said once the pointer stands on the page's end, with who speaks from the message's first row. The table has the whole font, 1,777 codes; 8 glyphs not settled come out as U+FFFD. Not checked: the second disc (SLPS-01161), several windows at once, choices, fights, menus. A state loaded after a window has closed says its last page again.",
+  "notes": "Read by the script games/ps1/SLPS-01160.lua: a window's pointer walks through a message as it types, and each page of it is said once the pointer stands on the page's end, with who speaks from the message's first row. The table has the whole font, 1,777 codes; 8 glyphs not settled come out as U+FFFD. Not checked: the second disc (SLPS-01161), several windows at once, choices, fights, menus. A state loaded after a window has closed says its last page again. A state loaded while a page inside a message waits says that page.",
   "tables": [
     "tables/ps1/SLPS-01160.tbl"
   ],

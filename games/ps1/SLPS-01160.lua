@@ -17,7 +17,10 @@
 -- Other bytes:
 --   0x00        the message's end
 --   0x01        a new row
---   0x02        a wait for a button inside a message; the window is then cleared for the message's next page
+--   0x02        a wait for a button inside a message; the window is then cleared for the message's next page. The
+--               pointer steps past it at once, and a bit of the window's flags (WAITING) is up while it waits: a
+--               state loaded then is read by that (as in the 7 kept snaps of such a wait, and in none of the 46
+--               at a message's end)
 --   0x0F a b    a command: 0x0F 0x00 n waits n frames; 0x0F 0x05 n is a name, by its number in the game's
 --               list of names (NAMES, 20 bytes each).
 -- A spoken message has who speaks as its first row (a name by its number, or written out) and an opening
@@ -34,6 +37,7 @@
 -- (most kanji so far) come out as U+FFFD.
 
 local AT = 0x1C -- in a window, a word: where in its message it has got to
+local FLAGS, WAITING = 0x10, 0x40 -- in a window, a byte of flags; the one up while a page inside a message waits
 local FIELD_WINDOW = 0x800C1B84 -- in the field: the window
 local FIELD_BLOCK = 0x800AD0C8 -- word, in the field: the place's block of messages
 local SCENE_WINDOW = 0x800D24CC -- word, in a scene played by the fight's program: the window being typed in
@@ -133,6 +137,9 @@ local function typing()
     end
     local at = mem.u32(window + AT)
     if at and at > block and at < HIGH then
+        if (mem.u8(window + FLAGS) or 0) & WAITING ~= 0 and mem.u8(at - 1) == PAGE then
+            at = at - 1 -- past a page's end, waiting: the page is the one that ends there
+        end
         return at, block
     end
 end
