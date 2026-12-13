@@ -55,6 +55,16 @@ def test_a_screen_that_reads_more_of_its_rows_is_no_fall():
     assert not nights(row(1.0, "a", 20), row(1.0, "b", 23))[0].failed       # a mark or two
 
 
+def test_a_silent_screen_that_comes_to_read_its_rows_is_no_fall():
+    """It says who speaks as well: that is the measure from then on, not the silence before."""
+    silent, speaks = row(0.0, "a", 0), row(1.0, "b", 27)
+    report, base = nights(silent, speaks)
+    assert not report.failed and len(report.changed) == 1 and base["GXXJ01/s"]["added"] == 7
+    assert not judge([speaks], base)[0].failed
+    assert judge([row(1.0, "c", 40)], base)[0].failed                       # more again
+    assert nights(silent, row(0.5, "b", 60))[0].failed                      # garbage, and half of the rows
+
+
 def test_text_beyond_the_rows_does_not_creep_in_unseen():
     assert nights(row(1.0, "a", 20), row(1.0, "b", 23), row(1.0, "c", 26))[0].failed
 

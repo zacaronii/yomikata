@@ -321,6 +321,12 @@ def _beyond(row: Row, before: dict) -> float:
     return added({"length": row.length, "agreement": agrees}, rows)
 
 
+def speaks(row: Row, before: dict) -> bool:
+    """Whether a screen that read nothing now reads what its rows have: what else it says has no earlier reading to
+    be held to, and is the measure from now on."""
+    return before.get("length") == 0 and row.length > 0 and (_judged(row, before)[0] or 0) >= AGREE
+
+
 def fall(row: Row, before: dict) -> str:
     """How a screen reads worse than at its best so far, in a few words; empty when it doesn't."""
     best = before.get("best", before.get("agreement"))
@@ -330,7 +336,7 @@ def fall(row: Row, before: dict) -> str:
     if best is not None and (round(best - agrees, 2) > DROP or agrees < AGREE <= best):
         return "agrees less"
     least = before.get("added", added(before, rows))
-    if rows and _beyond(row, before) - least > max(ADDED_LEAST, ADDED * rows):
+    if rows and not speaks(row, before) and _beyond(row, before) - least > max(ADDED_LEAST, ADDED * rows):
         return "says more than its rows have"
     return ""
 
@@ -382,7 +388,8 @@ def judge(rows: list[Row], baseline: dict, accept: tuple[str, ...] = ()) -> tupl
             was = before.get("best", before.get("agreement"))
             if was is not None and row.agreement is not None and not row.was:      # against other rows it starts anew
                 now["best"] = max(was, row.agreement)
-                now["added"] = min(before.get("added", added(before, row.rows)), now["added"])
+                if not speaks(row, before):
+                    now["added"] = min(before.get("added", added(before, row.rows)), now["added"])
         if row.hash != before.get("hash") or row.agreement != before.get("agreement"):
             report.changed.append((row, before))
         out[key] = now

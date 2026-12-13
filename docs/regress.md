@@ -22,9 +22,10 @@ what a bar was measured on. Each night:
 3. **Judge.** Against `regress/baseline.json` (the first reading of each snap):
    - a screen has **fallen** when it is read worse than at its best so far: its agreement is down by more than 5
      points, or from 80% or more to less; the script says more beyond the rows than it did (a line twice, stray
-     characters: at least 4 characters, and over a fifth of the rows'), which agreement doesn't show; the script no
-     longer loads over it; or the baseline has it and it wasn't read at all (its script or its snap is gone). It
-     stays out of the baseline and is reported every night until fixed or accepted;
+     characters: at least 4 characters, and over a fifth of the rows'; not for a screen that read nothing and now
+     reads its rows), which agreement doesn't show; the script no longer loads over it; or the baseline has it and
+     it wasn't read at all (its script or its snap is gone). It stays out of the baseline and is reported every night
+     until fixed or accepted;
    - the same text agreeing less with rows that were **read anew** is no fall: the script reads as it did. It is
      listed as changed, "the same text held to other rows", and its best starts over. Where the text has changed too,
      it is judged by the rows its baseline was taken against, kept in `regress/held.json` (game text: as private as
