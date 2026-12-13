@@ -25,9 +25,9 @@
 -- game's lines setting (各種設定, 表示, 台詞設定).
 --
 -- A choice is said, once, on the choice channel as "[choice]" (its answers are not read), so that a run paced on
--- the script can stop before a press answers it: from the game's mode, kept in a ring of 64 records from RING, as
--- in Vol. 2-4 (lib/yarudora_choice.lua says how), said when the count of records holding the choice goes up. A menu
--- shown again after one of its answers (questions asked in turn) is said each time.
+-- the script can stop before a press answers it: while the game is in its menu routine, MENU, as in
+-- Vol. 2-4 (lib/yarudora_choice.lua says how). A menu shown again after one of its answers (questions asked in turn)
+-- is said each time.
 --
 -- A line on screen can be typed from several strings one after another (as in Vol. 4): they are said joined.
 --
@@ -46,13 +46,13 @@ if mem.u32(0x80011EE0) ~= 0x0C016C42 or mem.u32(0x80033708) ~= 0x0C006201 then
     error("this script is for another build of the game", 0)
 end
 
-local RING = 0x80091DE8 -- the first of the mode's 64 records
+local MENU = 0x80026E60 -- the routine that runs while a menu is up
 
 local said -- the string last taken, by where it is
 local pending = {} -- the strings of a line typed so far, one after another
 local quiet = 0 -- frames since the last of them began to type
 local QUIET = 20 -- frames with no new string before the line is said (its strings began 5 or 6 frames apart)
-local choice = yarudora_choice.watch(RING)
+local choice = yarudora_choice.watch(MENU)
 local choices = 0
 
 -- A line on screen can be typed from several strings, one after another, with no wait between: the game's own
@@ -78,8 +78,7 @@ end)
 reader.on_frame(function()
     -- A choice: said once as it comes up, so that a run paced on the script can stop before a press answers it.
     -- Its answers aren't read (they turn round on screen, and nothing found yet points at them).
-    -- The lines are looked at all the same: the mode still says choice for a moment after one is answered,
-    -- while the next line may type (and while a choice is up, no line is being typed). In Vol. 2 a line typed
+    -- The lines are looked at all the same (while a choice is up, no line is being typed). In Vol. 2 a line typed
     -- after one answer was on screen and not said, TOKEN and TYPING being elsewhere for it.
     if choice.frame() then
         say_pending()

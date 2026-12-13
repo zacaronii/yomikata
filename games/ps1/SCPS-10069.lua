@@ -15,9 +15,8 @@
 -- stop before a press answers it. The answers are records ANSWERS_STRIDE bytes apart from ANSWERS (found offline in
 -- snaps of four choices): a byte 1, two bytes, then the answer's string; the records end at a byte other than 1. They
 -- may still hold the last choice's answers as it comes up, so the script waits up to WAIT frames for others (and says
--- "[choice]" if none come). When it is said comes from the game's mode, kept in a ring of 64 records from RING, as in
--- Vol. 1-3 (lib/yarudora_choice.lua says how). The ring was found at the first line, in Vol. 3's layout, holding
--- Vol. 3's values for a line and for films. The system's prompt to rename the hero turns one record: it is said too.
+-- "[choice]" if none come). It is said when the game goes into its menu routine, MENU, as in Vol. 1-3
+-- (lib/yarudora_choice.lua says how). The prompts to rename the hero and to save run in it: they are said too.
 --
 -- Disc 1 only.
 
@@ -28,7 +27,7 @@ local TOKEN = 0x8013224C  -- word: the string the scene is at
 local TYPING = 0x801FFE00 -- word: how far into a line the typing has got, while it types
 local RAM, RAM_END = 0x80010000, 0x80200000
 local LONGEST = 400 -- bytes of a line
-local RING = 0x800A4FE8 -- the first of the mode's 64 records
+local MENU = 0x80027BCC -- the routine that runs while a menu is up
 
 -- Two calls of the program that is there from power-on.
 if mem.u32(0x80013808) ~= 0x0C004B96 or mem.u32(0x800395C4) ~= 0x0C00D396 then
@@ -39,7 +38,7 @@ local said -- the string last taken, by where it is
 local pending = {} -- the strings of a line typed so far, one after another
 local quiet = 0 -- frames since the last of them began to type
 local QUIET = 20 -- frames with no new string before the line is said (its strings began 5 or 6 frames apart)
-local choice = yarudora_choice.watch(RING)
+local choice = yarudora_choice.watch(MENU)
 local choices = 0
 local ANSWERS, ANSWERS_STRIDE, MOST_ANSWERS = 0x80169319, 0x29, 4 -- the choice's answers (see above)
 local WAIT = 30 -- frames to wait for a new choice's answers
@@ -106,8 +105,7 @@ end)
 reader.on_frame(function()
     -- A choice: said once as it comes up, so that a run paced on the script can stop before a press answers it.
     -- Its answers are said with it, once they are the new choice's (see above).
-    -- The lines are looked at all the same: the mode still says choice for a moment after one is answered,
-    -- while the next line may type (and while a choice is up, no line is being typed). In Vol. 2 a line typed
+    -- The lines are looked at all the same (while a choice is up, no line is being typed). In Vol. 2 a line typed
     -- after one answer was on screen and not said, TOKEN and TYPING being elsewhere for it.
     if choice.frame() then
         say_pending()

@@ -28,21 +28,25 @@ def sparse(chunks):
     return read
 
 
-def yarudora4_memory(mode: int, strings: list[bytes] = (), at: int = -1, typed_into: int = 1,
+def yarudora4_memory(up: bool, strings: list[bytes] = (), at: int = -1, typed_into: int = 1,
                      words=(0x0C004B96, 0x0C00D396), answers: list[bytes] = ()):
-    """What Yarudora Vol. 4's script looks at: the build's two words, the mode word, and a scene's strings laid one
-    after another from 0x80188A00 with TOKEN on string `at` (none if -1) and TYPING `typed_into` bytes into it."""
+    """What Yarudora Vol. 4's script looks at: the build's two words, its stack (with the way back from the
+    menu routine while a menu is up), and a scene's strings laid one after another from 0x80188A00 with TOKEN on string `at` (none if -1) and TYPING `typed_into` bytes into it."""
     base, blob, starts = 0x80188A00, b"", []
     for s in strings:
         starts.append(base + len(blob))
         blob += s + b"\0"
     token = starts[at] if at >= 0 else 0
+    stack = bytearray(0x480)
+    struct.pack_into("<I", stack, 0x300, token + typed_into if at >= 0 else 0)
+    if up:
+        struct.pack_into("<I", stack, 0x274, 0x80020008)
     records = bytearray(0x29 * 5)
     for i, answer in enumerate(answers):
         records[0x29 * i:0x29 * i + 3 + len(answer)] = b"\x01\x00\x00" + answer
     return sparse({0x80169319: bytes(records),0x80013808: struct.pack("<I", words[0]), 0x800395C4: struct.pack("<I", words[1]),
-                   0x800A5BE8: struct.pack("<I", mode), 0x8013224C: struct.pack("<I", token),
-                   0x801FFE00: struct.pack("<I", token + typed_into if at >= 0 else 0), base: blob + bytes(32)})
+                   0x8013224C: struct.pack("<I", token), 0x80020000: struct.pack("<I", 0x0C000000 | 0x00027BCC >> 2),
+                   0x801FFB00: bytes(stack), base: blob + bytes(32)})
 
 
 def test_yarudora4_says_a_line_typed_from_several_strings_as_one():
@@ -52,7 +56,7 @@ def test_yarudora4_says_a_line_typed_from_several_strings_as_one():
     last answers waits for its own; one with none says "[choice]" after 30 frames; another build refuses."""
     enc = lambda t: t.encode("cp932")
     strings = [enc("『あ"), enc("い"), enc("う』"), enc("『か"), b"#!"]
-    line, film, choice = 0x000C0003, 0x00A00010, 0x00010010
+    line, film, choice = False, False, True
     first, second = [enc("\u3000 ｱｲ"), enc("ｳｴ")], [enc("「ｶｷ」"), enc("「ｸｹ」"), enc("「ｺ」")]
     moments = ([(film, -1, ())] + [(line, 0, ())] * 5 + [(line, 1, ())] * 5 + [(line, 2, ())] * 3
                + [(line, 4, ())] * 3 + [(line, 3, ())] * 3 + [(line, 4, ())] * 25 + [(choice, -1, first)] * 3
@@ -69,6 +73,6 @@ def test_yarudora4_says_a_line_typed_from_several_strings_as_one():
     assert said == [(12, "dialogue", "『あいう』"), (38, "dialogue", "『か"),
                     (46, "choice", "あい\nうえ"), (58, "choice", "「かき」\n「くけ」\n「こ」"),
                     (95, "choice", "[choice]")]
-    with rd.Reader(yarudora4_memory(0, words=(0, 0)), platform="ps1", game_id="SCPS-10069") as r:
+    with rd.Reader(yarudora4_memory(False, words=(0, 0)), platform="ps1", game_id="SCPS-10069") as r:
         with pytest.raises(rd.ScriptError, match="another build"):
             r.load(bundle(ROOT / "games/ps1/SCPS-10069.lua"))
