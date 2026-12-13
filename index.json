@@ -569,7 +569,7 @@
   },
   "SHVC-MB": {
    "path": "games/sfc/SHVC-MB.json",
-   "sha256": "832d8ba03d41755d518558e64470454f154cd7976463c7e4896677257e811a69",
+   "sha256": "08187bf3d4fbc20df9e0a6e2db9719628cf9b50ad8a26149a624b0af3eb36c01",
    "platform": "sfc",
    "encoding": "table",
    "status": "partial",
@@ -2233,7 +2233,7 @@
   },
   "SHVC-MB": {
    "path": "scripts/sfc/SHVC-MB.lua",
-   "sha256": "19ed26f017186b2d57b3115a6418e9dd173bec5030e78023aaaf084978067648",
+   "sha256": "6a4be4d0e8210da494e85d8dd3452be73f2927acd1cb9cac9b263df18d5a0da4",
    "platform": "sfc",
    "runtime": 1,
    "title": "MOTHER2 ギーグの逆襲 (Mother 2: Gyiyg no Gyakushuu)",
