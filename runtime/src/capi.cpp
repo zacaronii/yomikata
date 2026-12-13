@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Yomikata contributors
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-only
 //
 // The C functions of yomikata_reader.h over the engine. No exception leaves them.
 
