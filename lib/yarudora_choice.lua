@@ -1,57 +1,66 @@
--- A choice in the Yarudora series (PlayStation, Vol. 1-4), known by the game's mode.
+-- A choice in the Yarudora series (PlayStation, Vol. 1-4), known by the routine that runs while a menu is up.
 --
--- The game keeps its mode in a ring of 64 records 0x60 apart (a return address, a pointer to the word before the
--- mode, two words, the mode). Each record takes the mode of its moment: a line typing 0x000C0003, a film
--- 0x00A00010, a choice up 0x00010010. When a choice comes up, records turn to the choice a few at a time (6, 9 or
--- 13 had turned when the answers were first on screen, in play) up to all 64; when it is answered they turn to other
--- modes a few at a time (64, 63, 59, 47, 30 ... 0), and a menu shown again after an answer turns them back up.
--- One record alone can still hold the choice long after an answer, or not yet hold it when the answers are up.
+-- The game runs each menu in one routine, called from a dozen places (a scene's choices and the prompts to save or
+-- to rename the hero from one of them; the others weren't seen in use), and stays in it until it is answered. So
+-- while a menu is up, the way back from that call is on the game's stack: a word whose call, two instructions
+-- before it, is a call to the routine. A scene's choice has it at 0x801FFD74, the prompts elsewhere, so the stack is
+-- looked through. Of 2,700 snaps of the four games it was there in 145, all with a menu up or just coming up, and in
+-- none of the others, which show no menu that waits (taken just after an answer, some of them).
 --
--- So a choice is said when the count of records holding it goes up, and again only after the count has gone down.
--- After a savestate is loaded, a choice is said if all 64 hold it on the first frame; otherwise the count is only
--- taken, and a rise from it is a choice.
+-- A choice is said when the call comes onto the stack, and again only once it has left it: a menu shown again after
+-- an answer is another call. With a savestate loaded while a menu is up, the menu is said.
+--
+-- The stack is read below its present end too, where the word could outlive the call, and a menu shown again soon
+-- would then be missed. It doesn't: played frame by frame in Vol. 3, the word was there on every frame from the one
+-- its first menu was said on to the one of the answering press, and gone on the next. It comes while the menu's bars
+-- are still empty, 3 or 4 frames before the answers can be read.
+--
+-- Before this the choice was known by the game's mode, kept in 64 records: said when the count of them holding the
+-- choice went up. Over a film that moves, the film's mode goes on being written among them: in Vol. 3's first menu
+-- the count went 6, 7, 8, 9, 6, 7 ... until it was answered, and the choice was said every four frames.
 
 local M = {}
 
-local CHOOSING, RECORDS, STRIDE = 0x00010010, 64, 0x60
+local STACK, STACK_END = 0x801FFB00, 0x801FFF80 -- where the game's main stack was seen to reach while a menu is up
+local CODE, CODE_END = 0x80010000, 0x80080000 -- the game's program
+local WORDS = (STACK_END - STACK) // 4
 
--- A watch on the ring whose first record's mode is at `ring`. `watch.frame()` is true on a frame a choice is to be
--- said; `watch.loaded()` is called when a savestate is loaded.
-function M.watch(ring)
-    local last = 0 -- the count on the frame before
-    local armed = true -- a rise is a new choice
-    local fresh = false -- the first frame after a savestate
+-- A watch for calls to the menu routine at `routine`. `watch.frame()` is true on a frame a choice is to be said;
+-- `watch.loaded()` is called when a savestate is loaded.
+function M.watch(routine)
+    local call = 0x0C000000 | ((routine & 0x0FFFFFFF) >> 2) -- the instruction that calls it
+    local returns = {} -- by an address in the program: whether it is the way back from such a call
+    local said = false -- the menu that is up has been said
     local watch = {}
 
-    local function count()
-        local n = 0
-        for i = 0, RECORDS - 1 do
-            if mem.u32(ring + i * STRIDE) == CHOOSING then
-                n = n + 1
+    local function up()
+        local stack = mem.read(STACK, WORDS * 4)
+        if not stack or #stack < WORDS * 4 then
+            return false
+        end
+        for i = 0, WORDS - 1 do
+            local word = string.unpack("<I4", stack, i * 4 + 1)
+            if word >= CODE and word < CODE_END and word % 4 == 0 then
+                if returns[word] == nil then
+                    returns[word] = mem.u32(word - 8) == call
+                end
+                if returns[word] then
+                    return true
+                end
             end
         end
-        return n
+        return false
     end
 
     function watch.loaded()
-        fresh = true
+        returns, said = {}, false
     end
 
     function watch.frame()
-        local n = count()
-        local up = false
-        if fresh then
-            fresh = false
-            up = n == RECORDS
-            armed = not up
-        elseif n > last then
-            up = armed
-            armed = false
-        elseif n < last then
-            armed = true
-        end
-        last = n
-        return up
+        local now = up()
+        local new = now and not said
+        said = now
+        return new
     end
 
     return watch

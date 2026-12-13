@@ -28,9 +28,8 @@
 -- game's lines setting (各種設定, 表示, 台詞設定); and the answers of choices.
 --
 -- A choice is said, once, on the choice channel as "[choice]" (its answers are not read), so that a run paced on
--- the script can stop before a press answers it: from the game's mode, kept in a ring of 64 records from
--- RING (lib/yarudora_choice.lua says how). One record alone was watched before; it can not yet hold the choice when
--- the answers are up, or still hold it when a menu is shown again after an answer.
+-- the script can stop before a press answers it: while the game is in its menu routine, MENU
+-- (lib/yarudora_choice.lua says how).
 --
 -- Disc 1 only.
 
@@ -41,7 +40,7 @@ local TOKEN = 0x80121DE4  -- word: the string the scene is at
 local TYPING = 0x801FFE00 -- word: how far into a line the typing has got, while it types
 local RAM, RAM_END = 0x80010000, 0x80200000
 local LONGEST = 400 -- bytes of a line
-local RING = 0x80094BD0 -- the first of the mode's 64 records
+local MENU = 0x80026AD8 -- the routine that runs while a menu is up
 
 -- Two calls of the program that is there from power-on.
 if mem.u32(0x80013124) ~= 0x0C0049DD or mem.u32(0x80038250) ~= 0x0C00CE59 then
@@ -49,7 +48,7 @@ if mem.u32(0x80013124) ~= 0x0C0049DD or mem.u32(0x80038250) ~= 0x0C00CE59 then
 end
 
 local said -- the line last said, by where it is
-local choice = yarudora_choice.watch(RING)
+local choice = yarudora_choice.watch(MENU)
 local choices = 0
 
 reader.on_state_loaded(function()
@@ -61,8 +60,7 @@ end)
 reader.on_frame(function()
     -- A choice: said once as it comes up, so that a run paced on the script can stop before a press answers it.
     -- Its answers aren't read (they turn round on screen, and nothing found yet points at them).
-    -- The lines are looked at all the same: the mode still says choice for a moment after one is answered,
-    -- while the next line may type (and while a choice is up, no line is being typed). That catches some lines
+    -- The lines are looked at all the same (while a choice is up, no line is being typed). That catches some lines
     -- typed straight after an answer, not all: after one choice of the first scene the line typed is on screen and
     -- not said, TOKEN and TYPING being elsewhere for it (a deeper call, as Double Cast's notes have it).
     if choice.frame() then
