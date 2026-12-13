@@ -1,0 +1,162 @@
+-- The message windows of Atlus's Digital Devil Saga games (PlayStation 2): the engine of Shin Megami Tensei III:
+-- Nocturne (games/ps2/SLPM-65242.lua, docs/engines/atlus-p3p4.md), in the form both games share. Everything below was
+-- read off the two boot programs, whose code for it is Nocturne's nearly word for word.
+--
+-- An event's or a field's script is loaded whole with its messages, an MSG1 section: "MSG1" at +8, the count of
+-- messages at +0x18, from +0x20 a pair for each, its kind (0 a dialogue, 1 a choice) and its record; after them the
+-- speakers' names (an address, a count). A dialogue's record is a name (24 bytes), the count of its pages, the
+-- speaker's number (0xFFFF none) and the pages' addresses from +28; a choice's the count of its answers at +26 and
+-- their addresses from +32. Addresses are absolute once loaded.
+--
+-- The game keeps its windows in a list of 64 records 0x14 bytes apart, a record's window at +0xC. A window holds its
+-- section at +4, 0x00FFFFF0 at +0xC, the message it shows at +0x2C, the page at +0x3C (a halfword; their count after
+-- it); the low byte of +0 is 4 while it is up with its page, and +0x34 is 0x1FF while the choice that follows the
+-- message in the section waits, past its last page: the answers are said with that page, which stays up under them.
+--
+-- Text: two bytes a character, (first - 0x80) * 128 + (second - 0x80) the glyph's number in font0.fnt; 0x0A a new
+-- row; a byte 0xF1, 0xF2 or 0xF4 a function of 2, 4 or 6 bytes in all (the voice to play is 0xF4 0x13), left out.
+
+local tbl = require("lib.tbl")
+
+local dds3msg = {}
+
+local NODES, MOST, STAND = 64, 600, 20 -- records; bytes of a page; frames a page stands before it is said
+local ARGUMENTS = { [0xF1] = 1, [0xF2] = 3, [0xF4] = 5 } -- bytes after a function's first
+
+--- Text from a page's bytes, with a parsed table.
+function dds3msg.decode(bytes, chars)
+    local out, i = {}, 1
+    while i <= #bytes do
+        local c = bytes:byte(i)
+        if c >= 0xF0 then
+            i = i + 1 + (ARGUMENTS[c] or math.max(0, 2 * (c & 0x0F) - 1))
+        elseif c >= 0x80 and i < #bytes then
+            out[#out + 1] = chars[bytes:sub(i, i + 1)] or "\u{FFFD}"
+            i = i + 2
+        elseif c == 0x0A then
+            out[#out + 1] = "\n"
+            i = i + 1
+        elseif c == 0 then
+            break
+        else
+            i = i + 1
+        end
+    end
+    return (table.concat(out):gsub("^\n+", ""):gsub("\n+$", ""))
+end
+
+--- Reads the windows of the list whose first record's window is at `windows`, with the table's text `source`.
+function dds3msg.start(windows, source)
+    local chars = tbl.parse(source).chars
+    local function decode(bytes)
+        return dds3msg.decode(bytes or "", chars)
+    end
+    local function ram(address)
+        return address and address >= 0x00100000 and address < 0x02000000
+    end
+
+    -- A section's messages: their count and, by record, their place in it. Nil for what is no section.
+    local function messages(section)
+        local count = ram(section) and mem.read(section + 8, 4) == "MSG1" and mem.u32(section + 0x18)
+        return count and count > 0 and count <= 2000 and count or nil
+    end
+
+    local function place(section, count, message)
+        for k = 0, count - 1 do
+            if mem.u32(section + 0x24 + 8 * k) == message then
+                return k, mem.u32(section + 0x20 + 8 * k)
+            end
+        end
+    end
+
+    local function speaker(section, count, n)
+        local names, many = mem.u32(section + 0x20 + 8 * count), mem.u32(section + 0x24 + 8 * count)
+        if n == 0xFFFF or not ram(names) or not many or many > 500 or n >= many then
+            return nil
+        end
+        local at = mem.u32(names + 4 * n)
+        local name = ram(at) and decode(mem.read(at, 64)):gsub("\n", "") or ""
+        return name:find("%S") and name or nil
+    end
+
+    --- What a window shows, as (key, page's bytes, speaker, answers), or nil.
+    local function shown(window)
+        local section, message = mem.u32(window + 4), mem.u32(window + 0x2C)
+        local count = messages(section)
+        if not count or not ram(message) then
+            return nil
+        end
+        local k, kind = place(section, count, message)
+        if kind ~= 0 then
+            return nil
+        end
+        local pages, who, page = mem.u16(message + 24), mem.u16(message + 26), mem.u16(window + 0x3C)
+        if pages == 0 or pages > 64 then
+            return nil
+        end
+        local function bytes(n)
+            local from, to = mem.u32(message + 28 + 4 * n), n + 1 < pages and mem.u32(message + 32 + 4 * n)
+            local size = to and to > from and math.min(MOST, to - from) or MOST
+            return ram(from) and mem.read(from, size) or ""
+        end
+        if page < pages then
+            if mem.u8(window) ~= 4 then
+                return nil -- still coming in
+            end
+            return string.format("%x:%d", message, page), bytes(page), speaker(section, count, who)
+        end
+        if mem.u32(window + 0x34) ~= 0x1FF or k + 1 >= count or mem.u32(section + 0x28 + 8 * k) ~= 1 then
+            return nil
+        end
+        local choice = mem.u32(section + 0x2C + 8 * k)
+        local many = ram(choice) and mem.u16(choice + 26) or 0
+        if many == 0 or many > 16 then
+            return nil
+        end
+        local answers = {}
+        for a = 0, many - 1 do
+            local from = mem.u32(choice + 32 + 4 * a)
+            answers[#answers + 1] = ram(from) and decode(mem.read(from, 128)) or ""
+        end
+        return string.format("%x:choice", choice), bytes(pages - 1), speaker(section, count, who), answers
+    end
+
+    local last, waiting, stood = {}, {}, {} -- for each record: what was said last, what it shows, for how long
+    reader.on_state_loaded(function()
+        last, waiting, stood = {}, {}, {}
+    end)
+
+    reader.on_frame(function()
+        for n = 0, NODES - 1 do
+            local window = mem.u32(windows + 0x14 * n)
+            local key, page, who, answers
+            if ram(window) and mem.u32(window + 0xC) == 0x00FFFFF0 then
+                key, page, who, answers = shown(window)
+            end
+            if not key then
+                waiting[n] = nil
+            elseif key ~= last[n] then
+                -- The page's number turns at the press and its text comes in over the next frames.
+                if key ~= waiting[n] then
+                    waiting[n], stood[n] = key, 0
+                end
+                stood[n] = stood[n] + 1
+                if stood[n] >= STAND then
+                    last[n] = key
+                    local text = decode(page)
+                    if answers then
+                        local rows = table.concat(answers, "\n")
+                        reader.emit({ text = text ~= "" and rows .. "\n" .. text or rows, speaker = who, channel = "choice" })
+                    elseif text:find("%S") then
+                        reader.emit({ text = text, speaker = who })
+                    end
+                end
+            end
+            if not ram(window) then
+                last[n] = nil -- the window is gone: the next one here may say the same page again
+            end
+        end
+    end)
+end
+
+return dds3msg

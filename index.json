@@ -2078,6 +2078,42 @@
    "needs": [],
    "data": {}
   },
+  "SLPM-65597": {
+   "path": "scripts/ps2/SLPM-65597.lua",
+   "sha256": "8802c712e52228e3b991d37ca1e8bcd7d4b6ed574ae9a1c273ec1301de9fe4f2",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "DIGITAL DEVIL SAGA アバタール・チューナー (Digital Devil Saga: Avatar Tuner)",
+   "reads": "the message windows' pages with who speaks, and a choice's answers",
+   "builds": [
+    "SLPM-65597-44865ce1"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/ps2/SLPM-65597.tbl",
+     "sha256": "8e9fa8219b854a8350758a41dd3a440ff4c86d691e4efe02418f9e47513099e7"
+    }
+   }
+  },
+  "SLPM-65795": {
+   "path": "scripts/ps2/SLPM-65795.lua",
+   "sha256": "be1c4cb9e25fbff6c5605345122c28588f4ad8564a8ae5a5af6c996bd82477e0",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "DIGITAL DEVIL SAGA アバタール・チューナー2 (Digital Devil Saga 2)",
+   "reads": "the message windows' pages with who speaks, and a choice's answers",
+   "builds": [
+    "SLPM-65795-e47c1a9c"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/ps2/SLPM-65795.tbl",
+     "sha256": "918110045953e48856fa1481c35cd79c9cc423448a2c6f64e963787bec5580c5"
+    }
+   }
+  },
   "SLPM-66445": {
    "path": "scripts/ps2/SLPM-66445.lua",
    "sha256": "2386ef3636b72324d243bb96070adc61b9efb4fb99480fedd0d5b8d52b23b4b5",
