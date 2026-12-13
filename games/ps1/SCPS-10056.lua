@@ -25,9 +25,9 @@
 --
 -- Read: the narration and the protagonist's lines, which the game types under the film. Not read: the other
 -- characters' lines, which are in the list too but were only ever spoken in what was played, whatever the
--- game's lines setting (各種設定, 表示, 台詞設定); and the answers of choices.
+-- game's lines setting (各種設定, 表示, 台詞設定).
 --
--- A choice is said, once, on the choice channel as "[choice]" (its answers are not read), so that a run paced on
+-- A choice is said, once, on the choice channel with its answers a row each, so that a run paced on
 -- the script can stop before a press answers it: while the game is in its menu routine, MENU
 -- (lib/yarudora_choice.lua says how).
 --
@@ -47,8 +47,14 @@ if mem.u32(0x80013124) ~= 0x0C0049DD or mem.u32(0x80038250) ~= 0x0C00CE59 then
     error("this script is for another build of the game", 0)
 end
 
+-- The game draws a drop of sweat and a heart where its codes are 0x81CB and 0x81B8 (in Shift-JIS an arrow and the
+-- sign for "is in"): they are given as it draws them.
+local function drawn(bytes)
+    return (halfkana.fold(text.sjis(bytes)):gsub("\u{21D2}", "\u{1F4A7}"):gsub("\u{2208}", "\u{2661}"))
+end
+
 local said -- the line last said, by where it is
-local choice = yarudora_choice.watch(MENU)
+local choice = yarudora_choice.watch(MENU, drawn)
 local choices = 0
 
 reader.on_state_loaded(function()
@@ -59,13 +65,11 @@ end)
 
 reader.on_frame(function()
     -- A choice: said once as it comes up, so that a run paced on the script can stop before a press answers it.
-    -- Its answers aren't read (they turn round on screen, and nothing found yet points at them).
-    -- The lines are looked at all the same (while a choice is up, no line is being typed). That catches some lines
-    -- typed straight after an answer, not all: after one choice of the first scene the line typed is on screen and
-    -- not said, TOKEN and TYPING being elsewhere for it (a deeper call, as Double Cast's notes have it).
-    if choice.frame() then
+    -- The lines are looked at all the same: one can begin to type as soon as an answer is pressed.
+    local answers = choice.frame()
+    if answers then
         choices = choices + 1
-        reader.emit{ text = "[choice]", channel = "choice", id = "choice-" .. choices }
+        reader.emit{ text = answers, channel = "choice", id = "choice-" .. choices }
     end
     local at = mem.u32(TOKEN)
     if not at or at < RAM or at >= RAM_END then
@@ -86,9 +90,7 @@ reader.on_frame(function()
         return
     end
     said = at
-    -- The game draws a drop of sweat and a heart where its codes are 0x81CB and 0x81B8 (in Shift-JIS an arrow and the
-    -- sign for "is in"): they are given as it draws them.
-    local line = halfkana.fold(text.sjis(bytes)):gsub("^\u{3000}+", ""):gsub("\u{21D2}", "\u{1F4A7}"):gsub("\u{2208}", "\u{2661}")
+    local line = drawn(bytes):gsub("^\u{3000}+", "")
     if line ~= "" then
         reader.emit{ text = line, id = text.hash(line) }
     end

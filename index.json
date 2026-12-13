@@ -339,14 +339,14 @@
   },
   "SCPS-10053": {
    "path": "games/ps1/SCPS-10053.json",
-   "sha256": "e4d4db0b5865393109e49b0d905dd4c183f554751b0600bf9788707e33f004c0",
+   "sha256": "60a77ba314a11e7a12b1f48de769be0b60c62b75f1fcd39c887e18b5c3b7ac04",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial"
   },
   "SCPS-10054": {
    "path": "games/ps1/SCPS-10053.json",
-   "sha256": "e4d4db0b5865393109e49b0d905dd4c183f554751b0600bf9788707e33f004c0",
+   "sha256": "60a77ba314a11e7a12b1f48de769be0b60c62b75f1fcd39c887e18b5c3b7ac04",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial",
@@ -354,14 +354,14 @@
   },
   "SCPS-10056": {
    "path": "games/ps1/SCPS-10056.json",
-   "sha256": "e241112bd33c46853534e65543bc28e168ba6b691352dfb024ddcaf20b4dae50",
+   "sha256": "e881d229d28adffb758119bd3d1dd4789bb02e30b9089763aae4ece92d0ed55c",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial"
   },
   "SCPS-10057": {
    "path": "games/ps1/SCPS-10056.json",
-   "sha256": "e241112bd33c46853534e65543bc28e168ba6b691352dfb024ddcaf20b4dae50",
+   "sha256": "e881d229d28adffb758119bd3d1dd4789bb02e30b9089763aae4ece92d0ed55c",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial",
@@ -369,14 +369,14 @@
   },
   "SCPS-10067": {
    "path": "games/ps1/SCPS-10067.json",
-   "sha256": "259e46bce8aaf406655f39a1be11046aefd0d520e3b81901d743e637a1c01cb4",
+   "sha256": "c43be1c1328a771cf7c3c72829ebdd4f933c906a38c82809c287f55432c987ce",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial"
   },
   "SCPS-10068": {
    "path": "games/ps1/SCPS-10067.json",
-   "sha256": "259e46bce8aaf406655f39a1be11046aefd0d520e3b81901d743e637a1c01cb4",
+   "sha256": "c43be1c1328a771cf7c3c72829ebdd4f933c906a38c82809c287f55432c987ce",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial",
@@ -384,14 +384,14 @@
   },
   "SCPS-10069": {
    "path": "games/ps1/SCPS-10069.json",
-   "sha256": "ce4b796ff0ea4c9d30e0321a9c46079273b92e7c2267da081551e9fb24ca1ff3",
+   "sha256": "45379ab9821d7bb84e4499c42a94e81fd0e6ee198c6826b89681e88810f11dac",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial"
   },
   "SCPS-10070": {
    "path": "games/ps1/SCPS-10069.json",
-   "sha256": "ce4b796ff0ea4c9d30e0321a9c46079273b92e7c2267da081551e9fb24ca1ff3",
+   "sha256": "45379ab9821d7bb84e4499c42a94e81fd0e6ee198c6826b89681e88810f11dac",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial",
@@ -1797,7 +1797,7 @@
   },
   "SCPS-10053": {
    "path": "scripts/ps1/SCPS-10053.lua",
-   "sha256": "32112f3a512ba4999010b4cdd00c26e4118332fd5051f5947354c7bb9f2175dc",
+   "sha256": "2286620a803be08818886f1f6cb51a089c5f1c26f345572ccd0d8620831e097a",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.1 ダブルキャスト (Yarudora Series Vol. 1: Double Cast)",
@@ -1810,7 +1810,7 @@
   },
   "SCPS-10056": {
    "path": "scripts/ps1/SCPS-10056.lua",
-   "sha256": "f3fe10218ed1bbbfadbc87ff24e4310553851b2aac524fec9246c6a2f6100ed6",
+   "sha256": "66a01cfd4374ff77cc6a9d9c8527047143db8bc89daad40a0c372c0c782f2aea",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.2 季節を抱きしめて (Yarudora Series Vol. 2: Kisetsu o Dakishimete)",
@@ -1823,7 +1823,7 @@
   },
   "SCPS-10067": {
    "path": "scripts/ps1/SCPS-10067.lua",
-   "sha256": "4cd964b83653c40b0b340732e5c68deeee989f762b533a527e99f199a8bf6ed2",
+   "sha256": "5522a1972bea65401da252c4676d8203fee1b15457f3aba2afcfe5a5fe129b57",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.3 サンパギータ (Yarudora Series Vol. 3: Sampaguita)",
@@ -1836,7 +1836,7 @@
   },
   "SCPS-10069": {
    "path": "scripts/ps1/SCPS-10069.lua",
-   "sha256": "ea44a83536531e1f43ddbfd9a8f0114520d101b58c0f8249e9f911e6326dc3fa",
+   "sha256": "6f04fd6d916410b5f0d999bddc536a6055b570b8f71c6b739657bc790b1c0a85",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)",

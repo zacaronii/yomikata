@@ -11,7 +11,7 @@
 -- TOKEN pointed at the string after it, the wait for a press, as in Vol. 2. The two calls checked are Vol. 2's,
 -- found here by the code around them.
 --
--- A choice is said, once, on the choice channel as "[choice]" (its answers are not read), so that a run paced on
+-- A choice is said, once, on the choice channel with its answers a row each, so that a run paced on
 -- the script can stop before a press answers it: while the game is in its menu routine, MENU
 -- (lib/yarudora_choice.lua says how). The prompt to rename the hero, before the story, is a menu too.
 --
@@ -31,8 +31,13 @@ if mem.u32(0x800139B8) ~= 0x0C004C02 or mem.u32(0x80039BCC) ~= 0x0C00D571 then
     error("this script is for another build of the game", 0)
 end
 
+--- A choice's answer as text.
+local function answer(bytes)
+    return halfkana.fold(text.sjis(bytes))
+end
+
 local said -- the line last said, by where it is
-local choice = yarudora_choice.watch(MENU)
+local choice = yarudora_choice.watch(MENU, answer)
 local choices = 0
 
 reader.on_state_loaded(function()
@@ -43,13 +48,11 @@ end)
 
 reader.on_frame(function()
     -- A choice: said once as it comes up, so that a run paced on the script can stop before a press answers it.
-    -- Its answers aren't read (they turn round on screen, and nothing found yet points at them).
-    -- The lines are looked at all the same (while a choice is up, no line is being typed). That catches some lines
-    -- typed straight after an answer, not all (in Vol. 2 a line typed after one answer was on screen and not said,
-    -- TOKEN and TYPING being elsewhere for it).
-    if choice.frame() then
+    -- The lines are looked at all the same: one can begin to type as soon as an answer is pressed.
+    local answers = choice.frame()
+    if answers then
         choices = choices + 1
-        reader.emit{ text = "[choice]", channel = "choice", id = "choice-" .. choices }
+        reader.emit{ text = answers, channel = "choice", id = "choice-" .. choices }
     end
     local at = mem.u32(TOKEN)
     if not at or at < RAM or at >= RAM_END then
