@@ -31,4 +31,4 @@ looked into.
   that are up tells. The addresses are in the script.
 - A fight's two windows are emptied at the end of a round, and the second (what came of it) when a line without one
   follows (seen in snaps). Not known: whether the first is emptied between two equal lines in a row (the same enemy,
-  the same damage). Every damage line kept had the next blow's own line after it, so the case never came up.
+  the same damage). Every damage line kept was followed by another line or by the end of the round.
