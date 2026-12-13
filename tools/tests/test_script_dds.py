@@ -134,6 +134,28 @@ def test_a_choice_is_said_with_the_page_over_it(g):
     assert g.run() == []                                       # only the cursor moved
 
 
+def test_a_films_choice_is_read_off_its_glyphs(g):
+    """No message is up, and nothing in the window names the choice."""
+    told(g)
+    g.window(0, 0, up=0x23, answers=2)
+    rows, free = (0x00A00000, 0x00A00100), 0x00A01000
+    for n, text in enumerate(("はい", "いいえ")):
+        codes = g.put(text)
+        g.word(rows[n] + 0x18, len(text), free)
+        g.word(rows[n] + 0x24, rows[n - 1] if n else 0)
+        for k in range(len(text)):
+            g.word(free, 0x0BDA0000 | codes[2 * k] << 8 | codes[2 * k + 1])
+            g.word(free + 0x28, free + 0x34 if k + 1 < len(text) else 0)
+            free += 0x34
+    assert g.run() == []                                       # its rows aren't there yet
+    g.word(WINDOW + 0x48, rows[1])
+    assert g.run() == [("choice", "", "はい\nいいえ")] and g.run() == []
+    g.window(0, 0, up=0, answers=0)
+    assert g.run() == []
+    g.window(0, 0, up=0x23, answers=2)
+    assert g.run() == [("choice", "", "はい\nいいえ")]          # closed, and asked again
+
+
 def test_two_windows_and_one_that_goes(g):
     talk, _, alone = told(g)
     g.window(talk, 0)

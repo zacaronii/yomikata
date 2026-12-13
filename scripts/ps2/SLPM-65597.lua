@@ -38,6 +38,9 @@ __module["lib.dds3msg"] = function()
 -- function 0xF2 0x14 or 0xF2 0x15) stays at 3 for as long as it shows. While a choice waits the byte is 0x24, the page
 -- past the last one, the cursor at +0x54 and the count of answers at +0x56 (halfwords); the choice is the record after
 -- the message's in the section. The answers are said with the last page, which stays up over them.
+-- A film asks with no page up: no message, 0x20 in the byte, and nothing that names the choice. Its answers are read as
+-- drawn: +0x48 is the last one's row, a row's glyphs a chain from +0x1C, the row before it at +0x24; a glyph has its two
+-- bytes in the low half of its first word (the first byte the higher) and the next glyph at +0x28.
 --
 -- Text: two bytes a character, (first - 0x80) * 128 + (second - 0x80) the glyph's number in font0.fnt; 0x0A a new
 -- row; a byte 0xF1, 0xF2 or 0xF4 a function of 2, 4 or 6 bytes in all (the voice to play is 0xF4 0x13), left out.
@@ -124,10 +127,35 @@ function dds3msg.start(windows, source)
         return name:find("%S") and name or nil
     end
 
+    --- The answers a window draws, off their rows' glyphs, as many as it says it has; nil if there aren't.
+    local function drawn(window)
+        local many, row, answers = mem.u16(window + 0x56), mem.u32(window + 0x48), {}
+        if many == 0 or many > 16 then
+            return nil
+        end
+        for _ = 1, many do
+            local codes, glyph = {}, ram(row) and mem.u32(row + 0x1C)
+            while ram(glyph) and #codes < 64 do
+                codes[#codes + 1] = string.pack(">I2", mem.u16(glyph))
+                glyph = mem.u32(glyph + 0x28)
+            end
+            if #codes == 0 then
+                return nil
+            end
+            table.insert(answers, 1, decode(table.concat(codes)))
+            row = mem.u32(row + 0x24)
+        end
+        return row == 0 and answers or nil
+    end
+
     --- What a window shows, as (key, page's bytes, speaker, answers, frames it has to stand), or nil.
     local function shown(window)
         local section, message = mem.u32(window + 4), mem.u32(window + 0x2C)
         local count = messages(section)
+        if message == 0 and count and mem.u8(window) & 0x20 ~= 0 then
+            local answers = drawn(window)
+            return answers and "drawn:" .. table.concat(answers, "\n"), "", nil, answers, STAND
+        end
         if not count or not ram(message) then
             return nil
         end
@@ -199,7 +227,7 @@ function dds3msg.start(windows, source)
                     end
                 end
             end
-            if not ram(window) or mem.u32(window + 0x2C) == 0 then
+            if not ram(window) or not key and mem.u32(window + 0x2C) == 0 then
                 last[n] = nil -- closed: the same page may come up, and be said, again
             end
         end

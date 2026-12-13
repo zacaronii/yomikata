@@ -2282,7 +2282,7 @@
   },
   "SLPM-65597": {
    "path": "scripts/ps2/SLPM-65597.lua",
-   "sha256": "8659320fda64312514ae9994d117bc6100c745885c16d7cbf4644c667f67d052",
+   "sha256": "e8312cb98e98da8a501558d185a8ec148d29f6132f2e344bc66145b0f0491305",
    "platform": "ps2",
    "runtime": 1,
    "title": "DIGITAL DEVIL SAGA アバタール・チューナー (Digital Devil Saga: Avatar Tuner)",
@@ -2300,7 +2300,7 @@
   },
   "SLPM-65795": {
    "path": "scripts/ps2/SLPM-65795.lua",
-   "sha256": "f017456281c56358ce813e72798bc71cc054312da66f005e25bcf90c6961c6ff",
+   "sha256": "c3fc24b81e38d66804e97df9df37dc3e22720724142c504f9468e23466451f0c",
    "platform": "ps2",
    "runtime": 1,
    "title": "DIGITAL DEVIL SAGA アバタール・チューナー2 (Digital Devil Saga 2)",
@@ -2312,7 +2312,7 @@
    "data": {
     "tbl": {
      "path": "games/ps2/SLPM-65795.tbl",
-     "sha256": "918110045953e48856fa1481c35cd79c9cc423448a2c6f64e963787bec5580c5"
+     "sha256": "10578722af2b993c142579df0af9b1f11bc2f22952384c7b8de2a20a58ae3598"
     }
    }
   },
