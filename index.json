@@ -586,7 +586,7 @@
   },
   "SLPM-65242": {
    "path": "games/ps2/SLPM-65242.json",
-   "sha256": "157d86959501e9bd8613a021b78b3bc8a96f909024612649877690225630b765",
+   "sha256": "86841ffab536641c7a875b51e5a687ef1f1bb50234425466c69d53e3538f9a48",
    "platform": "ps2",
    "encoding": "table",
    "status": "partial"
