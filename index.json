@@ -339,14 +339,14 @@
   },
   "SCPS-10053": {
    "path": "games/ps1/SCPS-10053.json",
-   "sha256": "2d4b87ab1e49d406a4d395e9e3b87a198493bf2edb096301b1fb1c9f6745e8b1",
+   "sha256": "e84fe6df9749bda52be1737ed4b6ef10f63e05e1d5524d6e7ec796f66571a3b1",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial"
   },
   "SCPS-10054": {
    "path": "games/ps1/SCPS-10053.json",
-   "sha256": "2d4b87ab1e49d406a4d395e9e3b87a198493bf2edb096301b1fb1c9f6745e8b1",
+   "sha256": "e84fe6df9749bda52be1737ed4b6ef10f63e05e1d5524d6e7ec796f66571a3b1",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial",
@@ -369,14 +369,14 @@
   },
   "SCPS-10067": {
    "path": "games/ps1/SCPS-10067.json",
-   "sha256": "08884daff8ad4b3cbd153c9df07eaa5fe25ed151922581486402ba87bf10e061",
+   "sha256": "d2c92b98bcbe69b7ffaf265f7054f859a4da3899437e264d6cee69d73b8b9ae9",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial"
   },
   "SCPS-10068": {
    "path": "games/ps1/SCPS-10067.json",
-   "sha256": "08884daff8ad4b3cbd153c9df07eaa5fe25ed151922581486402ba87bf10e061",
+   "sha256": "d2c92b98bcbe69b7ffaf265f7054f859a4da3899437e264d6cee69d73b8b9ae9",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial",
@@ -384,14 +384,14 @@
   },
   "SCPS-10069": {
    "path": "games/ps1/SCPS-10069.json",
-   "sha256": "86e54006df52a67850729fe8d1dccccedce04d4a3a9508a2cb9bb4e2e21b5193",
+   "sha256": "28ad9323e8cc2ed43c2c1de718c220efad77b4e20eeb1a72fe2b9e8f687ab2bc",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial"
   },
   "SCPS-10070": {
    "path": "games/ps1/SCPS-10069.json",
-   "sha256": "86e54006df52a67850729fe8d1dccccedce04d4a3a9508a2cb9bb4e2e21b5193",
+   "sha256": "28ad9323e8cc2ed43c2c1de718c220efad77b4e20eeb1a72fe2b9e8f687ab2bc",
    "platform": "ps1",
    "encoding": "shift_jis",
    "status": "partial",

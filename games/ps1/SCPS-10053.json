@@ -193,6 +193,7 @@
     }
   ],
   "status": "partial",
+  "regress": "sequence",
   "sources": [
     "yomikata scan 0.2.0 of the disc files: shift_jis 30,538 characters of prose-like text, 18,724 of them hiragana stored as single bytes",
     "Furoshiki's reader profile for this game (GPL-3.0; github.com/sommepo/furoshiki, station/reader/profiles/SCPS-10053.lua at 209f31d): the script keeps its hiragana as single bytes; the lines under the film are off until the game's own setting turns them on",

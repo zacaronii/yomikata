@@ -193,6 +193,7 @@
     }
   ],
   "status": "partial",
+  "regress": "sequence",
   "sources": [
     "yomikata scan 0.2.0 of the disc files: shift_jis 29,596 characters of prose-like text, 18,216 of them hiragana stored as single bytes",
     "The harness, from the game's file (PCSX ReARMed): the script games/ps1/SCPS-10067.lua, Vol. 2's with this game's TOKEN, build words and mode word, found in snaps of the first line and the first choice",
