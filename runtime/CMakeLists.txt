@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Yomikata contributors
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: GPL-3.0-only
 #
 # The Yomikata reader: one library, with Lua 5.4 inside it and only the functions of
 # include/yomikata_reader.h showing. See README.md for building it, for Android too.

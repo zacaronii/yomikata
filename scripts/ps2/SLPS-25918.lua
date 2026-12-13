@@ -1,7 +1,7 @@
 -- reader: title アマガミ (Amagami)
 -- reader: reads the message window's page
 -- reader: version SLPS-25918
--- reader: build SLPS-25918
+-- reader: build SLPS-25918-d72c9e2a
 -- reader: no hooks
 -- reader: no layout where the window's rows are drawn isn't looked into
 

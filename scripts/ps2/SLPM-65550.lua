@@ -1,7 +1,7 @@
 -- reader: title Remember11 -the age of infinity- (Remember11: The Age of Infinity)
 -- reader: reads the message window's line and its speaker
 -- reader: version SLPM-65550
--- reader: build SLPM-65550
+-- reader: build SLPM-65550-b33522cd
 -- reader: no hooks
 -- reader: no layout where the window's rows are drawn isn't looked into
 

@@ -1,7 +1,7 @@
 -- reader: title 英雄伝説 空の軌跡SC (Eiyuu Densetsu: Sora no Kiseki SC)
 -- reader: reads the message window's page as it stands
 -- reader: version ULJM05277
--- reader: build ULJM05277
+-- reader: build 84c24add02190c3ec55a6dc7d06a79cb6271fb24
 -- reader: no hooks
 -- reader: no layout where the window and its rows are drawn isn't looked into
 

@@ -9,8 +9,8 @@ def encode(text: str, table: dict, width=2, order="little") -> bytes:
 
 def test_finds_a_line_in_ram_by_its_repeats_and_reads_the_gojuon_offset():
     table = {c: 0x50 + i for i, c in enumerate(GOJUON)}
-    table.update({"早": 0x104, "帰": 0x105, "っ": 0x9F, "だ": 0x88, "ば": 0x8D})
-    line = "もっと早く帰ってくればよかった"
+    table.update({"早": 0x104, "行": 0x105, "店": 0x106, "っ": 0x9F, "だ": 0x88, "ば": 0x8D})
+    line = "もっと早く店へ行ってくればよかった"
     ram = bytearray(os.urandom(300_000))
     at = 123_457                                                      # odd: alignment is searched too
     ram[at:at + 2 * len(line)] = encode(line, table, order="big")
@@ -23,7 +23,7 @@ def test_finds_a_line_in_ram_by_its_repeats_and_reads_the_gojuon_offset():
 
 def test_windows_need_enough_repeats():
     assert windows("あいうえおかきく") == []                              # no repeats: proves nothing
-    assert windows("もっと早く帰ってくればよかった")[0][0].count("っ") >= 2
+    assert windows("もっと早く店へ行ってくればよかった")[0][0].count("っ") >= 2
 
 
 def test_the_pattern_search_agrees_with_checking_every_pair_everywhere():

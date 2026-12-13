@@ -59,7 +59,7 @@ or a CRC-32 of the header (cartridges). A client that finds no match should warn
 | `versions` | `{exe, exe_sha1, id?, note?}` or `{header_crc32, …}` |
 | `encoding` | `shift_jis`, `utf16le`, `utf8`, `table`, `compressed` (script only compressed on disc; read from memory), `unknown` |
 | `tables` | Thingy files applied in order; later ones win |
-| `unit` | Bytes per code for table decoding (1 or 2); required with `tables` |
+| `unit` | Bytes of the tables' shortest code (1 or 2); required with `tables`. Every code has that many, but in a table of two widths (see Table) |
 | `controls` | Hex code (memory byte order) → `end`, `newline`, `wait`, `clear`, `page`, `name`, `color`, `pause`, `choice`, `ignore` |
 | `cleanup` | In order: `{regex, replace}` or `{remap: {from: to}}`. Declarative only, so any language can apply it |
 | `hooks` | `{address, register, charset, versions?, cleanup?}`: code addresses each line passes through (PSP via PPSSPP) |
@@ -368,3 +368,16 @@ Thingy format, UTF-8, hex keys in **memory byte order** (so no separate endianne
 `/` marks an end-of-string code and `*` a newline code. Values are a character or a few characters; the validator
 refuses longer values, because tables map codes, they don't hold text. Pieces shared between games (one developer's
 kana order) go in their own file, e.g. `tables/human-kana.tbl`, listed before the game's own table.
+
+**Codes of two widths.** Some games write kana in one byte and kanji in two: a lead byte, then another. Their tables
+list both (`4A=あ`, `F90C=山`), and `unit` is the shorter, 1. No code begins a longer one (`validate` refuses a table
+where one does), so the first byte says how long a code is. Cutting such a text into codes of `unit` bytes is wrong: a
+kanji's second byte is then read as a kana. At each place:
+
+1. take the longest code the tables list there;
+2. where they list none, and longer codes of theirs begin with the byte there, it is a code they lack, as long as those;
+3. else it is a code they lack of `unit` bytes.
+
+`unit` doesn't say that a table has two widths: its codes do. Reference implementation:
+`cut` in `tools/src/yomikata/tbl.py`. A layout's `table` texts are read in codes of `unit` bytes, so an entry with
+such a table can't have layouts.

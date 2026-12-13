@@ -1,5 +1,5 @@
 /* SPDX-FileCopyrightText: Yomikata contributors
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: GPL-3.0-only
  *
  * The Yomikata reader: runs one game's script (docs/script-api.md) against memory the host reads for it,
  * and hands back what the script says is on screen.

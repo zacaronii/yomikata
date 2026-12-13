@@ -105,6 +105,10 @@ end)
                          "data": {"tbl": {"path": "games/gc/GXXJ01.tbl", "sha256": "…"}}}}
   ```
 
+  A set of discs has one script, under its first disc's id. The other discs the entry names (`aliases`) are listed
+  with it too, as `alias_of` that id, where the entry's `versions` give them the same boot program. A disc with
+  another program isn't: the script may not fit it.
+
   The key is the release's id, as for `entries` and as in the file's name. A host fetches the index, takes the
   script for the running game's id when its `runtime` is no more than the host's runtime gives and one of its
   `builds` is the game's (or when it can't tell the build: the script's own check decides then), and fetches the script and each of
@@ -121,7 +125,7 @@ Comment lines at the very top, before any code. A host reads them without runnin
 | `-- reader: title <name>` | required | The title as on the title screen, then the English or romanised name in brackets |
 | `-- reader: reads <what>` | required | In one line, what the script reads; what it doesn't goes in the comment below the header |
 | `-- reader: version <release>` | required | The release or disc version it was written for |
-| `-- reader: build <id>` | required, **added** | A build it was checked on: the SHA-1 of the boot executable, a cartridge's `header_crc32` (`docs/format.md`), for a GameCube disc its id and version, or for a PlayStation 2 game its serial and CRC (both below). One line per build. The index is made from these |
+| `-- reader: build <id>` | required, **added** | A build it was checked on: by its platform's form ("The build", below). One line per build; `validate` refuses a form no host gives. The index is made from these |
 | `-- reader: no hooks` | required | Every script here is memory-only |
 | `-- reader: no layout <why>` | when so | The script can't say where its text is drawn, and why |
 | `-- reader: needs <name> …` | when so, **added** | Regions the script can't work without (`vram`). A host that lacks one doesn't load the script, and says so |
@@ -169,6 +173,20 @@ Addresses belong to one build of one game. A script is tied to its build twice:
 2. **A check in memory when the script loads**, which every script must have, because a host that only sees
    memory can't hash anything: compare a few words of the game's code, or the id and version the console keeps
    (a GameCube game's are at `0x80000000` and `0x80000007`), and call `error(…, 0)` when they differ.
+
+A host compares its own id of the build with the `build` lines whole, and leaves the script alone when none is the
+same, so a line in another form is a script that never runs:
+
+| Platform | A build | |
+|---|---|---|
+| `ps1`, `psp` | the SHA-1 of the boot program (PSP: `EBOOT.BIN`), 40 lowercase hex digits | `exe_sha1` in the entry's `versions`; the game's id only while that isn't known |
+| `ps2` | `<serial>-<crc>` | below |
+| `gc`, `wii`, `n64`, `fds` | `<id>-<version>`, two uppercase hex digits | |
+| `saturn`, `dc` | `<id>-<version>`, as `V1.002` | |
+| `md` | `<id>-<revision>` | |
+| the others | the header's CRC-32, 8 lowercase hex digits | `header_crc32` in the entry's `versions` |
+
+`yomikata identify` gives them, and `validate` refuses another form, or a hash the entry's `versions` don't have.
 
 **GameCube:** a build is the disc's id and its version as two hex digits, `G8MJ01-00`. The console keeps both
 at the start of memory (the id's six characters at `0x80000000`, the version's byte at `0x80000007`), so a host
@@ -219,7 +237,7 @@ emulator reached over a socket can't answer sixty times a second), so:
 | `reader.picture()` | Width and height of the game's picture in pixels; nothing before one was shown |
 | `reader.emit{…}` | Text is on screen (below) |
 | `reader.layout(window, {…})` | Where that text is drawn (below) |
-| `reader.cursor(index [, "horizontal"])` | Which answer of the choice the game's cursor is on, from 0; -1 on none yet; `reader.cursor(nil)` when there is no choice |
+| `reader.cursor(index [, "horizontal"])` | Which answer of the choice the game's cursor is on, from 0; -1 on none yet (a number no choice has, under -1 or over 63, is taken as that, with one warning); `reader.cursor(nil)` when there is no choice |
 | `reader.changed(slot, value)` | True when `value` differs from the last one passed for `slot`, and remembers it. The first value is a change unless it is nil |
 | `reader.forget(slot)`, `reader.forget()` | Forget one slot's value, or all |
 | `reader.builder()` | Builds a text with furigana: `b:add(s)`, `b:add_ruby(base, reading)`, then `b:text()` and `b:ruby()` for `emit` |

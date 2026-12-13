@@ -1,7 +1,7 @@
 -- reader: title やるドラシリーズVol.2 季節を抱きしめて (Yarudora Series Vol. 2: Kisetsu o Dakishimete)
 -- reader: reads each line under the film as the game starts to type it
 -- reader: version SCPS-10056
--- reader: build SCPS-10056
+-- reader: build d21d5e9c5779fd15ea58aaf9e1032ac75332d062
 -- reader: no hooks
 -- reader: no layout where the lines are drawn isn't looked into
 

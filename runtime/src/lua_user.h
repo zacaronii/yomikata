@@ -1,5 +1,5 @@
 /* SPDX-FileCopyrightText: Yomikata contributors
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: GPL-3.0-only
  *
  * Included by Lua's own sources (LUA_USER_H). Lua seeds the hashes of its strings from the clock and from
  * addresses, which makes the order `pairs` walks a table in differ from run to run. A script must give the

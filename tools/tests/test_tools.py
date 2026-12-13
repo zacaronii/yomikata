@@ -158,7 +158,7 @@ def test_validation_catches_mistakes(tmp_path):
 def test_scan_finds_script_runs_per_encoding_and_ignores_kanji_lists():
     import os
     from yomikata.scan import ScanResult, compressed, runs
-    line = "「そんな学園への入学資格は２つしかない。」と彼は言った。"
+    line = "「これはテスト用に作った文が１つあるだけ。」と箱に書いた。"
     for codec, enc in (("cp932", "shift_jis"), ("utf-16-le", "utf16le"), ("utf-8", "utf8")):
         pad = b"\x00\x01" * 100                           # fixed, so the run can't be extended by chance
         found = {k: v[0] for k, v in runs(pad + line.encode(codec) + pad).items()}

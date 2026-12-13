@@ -1,7 +1,7 @@
 -- reader: title ペルソナ4 (Persona 4)
 -- reader: reads the message window's page and its speaker, and a choice's answers
 -- reader: version SLPM-66978
--- reader: build SLPM-66978
+-- reader: build SLPM-66978-4e63e63c
 -- reader: no hooks
 -- reader: no layout where the window's rows are drawn isn't looked into
 
