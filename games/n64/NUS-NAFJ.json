@@ -15,6 +15,8 @@
  ],
  "unit": 1,
  "status": "partial",
+ "regress": {"accepted": [{"why": "says who speaks, which these screens' rows leave out; the page itself is the rows', word for word",
+  "screens": {"dmr-00": [1.0, 1.0, 9], "dmr-03": [1.0, 1.0, 8], "dmr-06": [1.0, 1.0, 7], "dmr-08": [1.0, 1.0, 7], "dmr-09": [1.0, 1.0, 6], "dmr-12": [1.0, 1.0, 5], "dmr-13": [1.0, 1.0, 8], "dmr-15": [1.0, 1.0, 9], "dmr-16": [1.0, 1.0, 9], "dmr-17": [1.0, 1.0, 7], "dmr-18": [1.0, 1.0, 9], "dmr-27": [1.0, 1.0, 10], "dmr-34": [1.0, 1.0, 20], "dmr-42": [1.0, 1.0, 8], "dmr-49": [1.0, 1.0, 11], "dmra-00": [1.0, 1.0, 9], "dmra-03": [1.0, 1.0, 8], "dmra-06": [1.0, 1.0, 7], "dmra-08": [1.0, 1.0, 7], "dmra-09": [1.0, 1.0, 6], "dmra-12": [1.0, 1.0, 5], "dmra-13": [1.0, 1.0, 8], "dmra-15": [1.0, 1.0, 9], "dmra-16": [1.0, 1.0, 9], "dmra-17": [1.0, 1.0, 7], "dmra-18": [1.0, 1.0, 9], "dmra-22": [1.0, 1.0, 9], "dmra-24": [1.0, 1.0, 8], "dmra-27": [1.0, 1.0, 10], "dmra-28": [1.0, 1.0, 11], "dmra-30": [1.0, 1.0, 9], "dmra-31": [1.0, 1.0, 21], "dmra-32": [1.0, 1.0, 20], "dmra-34": [1.0, 1.0, 20], "dmra-37": [1.0, 1.0, 18], "dmra-42": [1.0, 1.0, 8], "dmra-46": [1.0, 1.0, 10], "dmra-48": [1.0, 1.0, 11]}}]},
  "sources": [
   "The harness alone, from the game's cartridge (docs/first-script.md): no reader's snapshots, no memory written, no play outside the harness",
   "The table: 100 codes read in play, beside what the screen showed. The other 79 are the places between them in the same order, checked against common words in the cartridge. Digits and signs are ASCII. No font was read",
