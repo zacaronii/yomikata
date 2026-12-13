@@ -33,7 +33,9 @@ __module["lib.dds3msg"] = function()
 --
 -- The game keeps its windows in a list of 64 records 0x14 bytes apart, a record's window at +0xC. A window holds its
 -- section at +4, 0x00FFFFF0 at +0xC, the message it shows at +0x2C, the page at +0x3C (a halfword; their count after
--- it); the low byte of +0 is 4 while it is up with its page, and +0x34 is 0x1FF while the choice that follows the
+-- it), the message 0 again once the window has closed. The low byte of +0 is 4 while it is up with a page that waits
+-- for the button, 2 and 3 while that comes in; a page with a time of its own (a film's subtitle: it ends with the
+-- function 0xF2 0x14 or 0xF2 0x15) stays at 3 for as long as it shows. +0x34 is 0x1FF while the choice that follows the
 -- message in the section waits, past its last page: the answers are said with that page, which stays up under them.
 --
 -- Text: two bytes a character, (first - 0x80) * 128 + (second - 0x80) the glyph's number in font0.fnt; 0x0A a new
@@ -43,8 +45,27 @@ local tbl = require("lib.tbl")
 
 local dds3msg = {}
 
-local NODES, MOST, STAND = 64, 600, 20 -- records; bytes of a page; frames a page stands before it is said
+local NODES, MOST = 64, 600 -- records; bytes of a page
+local STAND, TIMED = 20, 5 -- frames a page stands before it is said; a subtitle, which may be up for a moment only
 local ARGUMENTS = { [0xF1] = 1, [0xF2] = 3, [0xF4] = 5 } -- bytes after a function's first
+
+--- Whether a page goes by itself after its time, instead of waiting for the button.
+local function timed(bytes)
+    local i = 1
+    while i <= #bytes do
+        local c = bytes:byte(i)
+        if c == 0 then
+            return false
+        elseif c == 0xF2 and (bytes:byte(i + 1) == 0x14 or bytes:byte(i + 1) == 0x15) then
+            return true
+        elseif c >= 0xF0 then
+            i = i + 1 + (ARGUMENTS[c] or math.max(0, 2 * (c & 0x0F) - 1))
+        else
+            i = i + (c >= 0x80 and 2 or 1)
+        end
+    end
+    return false
+end
 
 --- Text from a page's bytes, with a parsed table.
 function dds3msg.decode(bytes, chars)
@@ -102,7 +123,7 @@ function dds3msg.start(windows, source)
         return name:find("%S") and name or nil
     end
 
-    --- What a window shows, as (key, page's bytes, speaker, answers), or nil.
+    --- What a window shows, as (key, page's bytes, speaker, answers, frames it has to stand), or nil.
     local function shown(window)
         local section, message = mem.u32(window + 4), mem.u32(window + 0x2C)
         local count = messages(section)
@@ -123,10 +144,12 @@ function dds3msg.start(windows, source)
             return ram(from) and mem.read(from, size) or ""
         end
         if page < pages then
-            if mem.u8(window) ~= 4 then
+            local text, state = bytes(page), mem.u8(window)
+            local passing = state == 3 and timed(text)
+            if state ~= 4 and not passing then
                 return nil -- still coming in
             end
-            return string.format("%x:%d", message, page), bytes(page), speaker(section, count, who)
+            return string.format("%x:%d", message, page), text, speaker(section, count, who), nil, passing and TIMED or STAND
         end
         if mem.u32(window + 0x34) ~= 0x1FF or k + 1 >= count or mem.u32(section + 0x28 + 8 * k) ~= 1 then
             return nil
@@ -141,7 +164,7 @@ function dds3msg.start(windows, source)
             local from = mem.u32(choice + 32 + 4 * a)
             answers[#answers + 1] = ram(from) and decode(mem.read(from, 128)) or ""
         end
-        return string.format("%x:choice", choice), bytes(pages - 1), speaker(section, count, who), answers
+        return string.format("%x:choice", choice), bytes(pages - 1), speaker(section, count, who), answers, STAND
     end
 
     local last, waiting, stood = {}, {}, {} -- for each record: what was said last, what it shows, for how long
@@ -152,9 +175,9 @@ function dds3msg.start(windows, source)
     reader.on_frame(function()
         for n = 0, NODES - 1 do
             local window = mem.u32(windows + 0x14 * n)
-            local key, page, who, answers
+            local key, page, who, answers, stand
             if ram(window) and mem.u32(window + 0xC) == 0x00FFFFF0 then
-                key, page, who, answers = shown(window)
+                key, page, who, answers, stand = shown(window)
             end
             if not key then
                 waiting[n] = nil
@@ -164,7 +187,7 @@ function dds3msg.start(windows, source)
                     waiting[n], stood[n] = key, 0
                 end
                 stood[n] = stood[n] + 1
-                if stood[n] >= STAND then
+                if stood[n] >= stand then
                     last[n] = key
                     local text = decode(page)
                     if answers then
@@ -175,8 +198,8 @@ function dds3msg.start(windows, source)
                     end
                 end
             end
-            if not ram(window) then
-                last[n] = nil -- the window is gone: the next one here may say the same page again
+            if not ram(window) or mem.u32(window + 0x2C) == 0 then
+                last[n] = nil -- closed: the same page may come up, and be said, again
             end
         end
     end)

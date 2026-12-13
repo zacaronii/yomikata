@@ -105,6 +105,23 @@ def test_pages_with_who_speaks_once_each(g):
     assert g.run() == [("dialogue", "", "出かけようか?")]
 
 
+def test_a_films_subtitle_is_said_while_it_passes(g):
+    """It never comes to wait for the button; one that does isn't said before."""
+    line, shows = g.put("雨が来る") + b"\n", b"\xf2\x08\xff\xff\xf2\x07\x81\xff"
+    for end in (b"\xf2\x14\x9b\x01", b"\xf2\x15\x00\x00"):
+        passing, waits = g.section([(0xFFFF, [shows + line + end]), (0xFFFF, [shows + line + b"\xf1\x04"])], [])
+        g.window(waits, 0, up=3)
+        assert g.run() == []
+        g.window(passing, 0, up=3)
+        assert g.run(4) == [] and g.run(1) == [("dialogue", "", "雨が来る")] and g.run() == []
+        g.window(0, 0, up=0)
+        g.run(2)
+        g.window(passing, 0, up=3)
+        assert g.run() == [("dialogue", "", "雨が来る")]        # closed, and up again
+        g.window(0, 0, up=0)
+        g.run(2)
+
+
 def test_a_choice_is_said_with_the_page_under_it(g):
     talk = told(g)[0]
     g.window(talk, 2)
