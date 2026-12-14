@@ -64,6 +64,13 @@ struct TextLayout {
     std::optional<ScreenRect> box; ///< The text box as a whole, if known
     /// One entry per Unicode code point of the event's text; empty where nothing is drawn.
     std::vector<std::optional<ScreenRect>> glyphs;
+    /// A text said before in the same window that still shows there, in the same space and screen.
+    struct Earlier {
+        u64 sequence{}; ///< Its own event's
+        std::string source_id;
+        std::vector<std::optional<ScreenRect>> glyphs;
+    };
+    std::vector<Earlier> earlier; ///< Oldest first; never the latest text, nor one with no glyph showing
 
     [[nodiscard]] std::string ToJson() const;
 };
@@ -140,9 +147,10 @@ public:
     [[nodiscard]] std::string ReadRegion(const std::string& name, u64 offset, std::size_t size) const;
     void AddFrameCallback(int lua_ref);
     void AddStateCallback(int lua_ref);
-    void Emit(TextEvent event);
-    /// Reports where the latest text of `layout.window` is on screen. Returns false when no text was
-    /// emitted for that window.
+    /// Returns the event's sequence number, or 0 when nothing was sent (a text without a character).
+    u64 Emit(TextEvent event);
+    /// Reports where the latest text of `layout.window` is on screen, and the earlier ones still there.
+    /// Returns false when no text was emitted for that window.
     bool ShowLayout(TextLayout layout);
     void CloseLayout(const std::string& window);
     struct AnswerCursor {
@@ -165,7 +173,14 @@ private:
     struct WindowText {
         u64 sequence{};
         std::size_t code_points{};
+        std::string source_id;
         bool shown{}; ///< A layout was reported and not closed since
+        struct Past {
+            u64 sequence{};
+            std::size_t code_points{};
+            std::string source_id;
+        };
+        std::vector<Past> past; ///< The texts before it, oldest first, the last MaxPastTexts of them
     };
 
     bool StartState();

@@ -34,7 +34,7 @@ extern "C" {
 /* What this runtime offers a script (docs/script-api.md): it goes up when scripts get something an older
  * runtime hasn't got. A script says the level it needs ("-- reader: runtime <n>", 1 without the line), the
  * index repeats it, and a host leaves alone a script that needs more than yk_script_level() gives. */
-#define YK_SCRIPT_LEVEL 1
+#define YK_SCRIPT_LEVEL 2
 
 typedef struct yk_reader yk_reader;
 
@@ -44,8 +44,12 @@ typedef struct yk_reader yk_reader;
  *              channel is "dialogue", "choice" or "interface". Interface text (menus, item names, status
  *              screens) is for looking up on the picture only: a host keeps it out of its reader, its
  *              backlog and its reading counts, and drops a channel it doesn't know.
- *   YK_LAYOUT  {"window","seq","screen"?:1,"space":[w,h],"box"?:[x,y,w,h],"glyphs":[[x,y,w,h]|null…]}
+ *   YK_LAYOUT  {"window","seq","screen"?:1,"space":[w,h],"box"?:[x,y,w,h],"glyphs":[[x,y,w,h]|null…],
+ *              "earlier"?:[{"seq","id","glyphs":[[x,y,w,h]|null…]}…]}
  *              or {"window","seq","closed":true}
+ *              "seq" and "glyphs" are the window's latest text. "earlier": texts said before it in that window
+ *              which still show, oldest first, each by the "seq" and "id" of its own YK_TEXT, in the same
+ *              space and screen; left out when there are none. Each layout replaces the window's last one whole.
  *   YK_CURSOR  {"index":n,"horizontal":bool} or {"closed":true}
  *   YK_LOG     {"level":"info"|"warning"|"error","message"} */
 enum { YK_TEXT = 1, YK_LAYOUT = 2, YK_CURSOR = 3, YK_LOG = 4 };
