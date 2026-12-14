@@ -306,8 +306,14 @@ int ReaderEmit(lua_State* L) {
     }
     lua_pop(L, 1);
 
-    GetEngine(L).Emit(std::move(event));
-    return 0;
+    // What names the text from now on, in a layout's `earlier`; nil when there was nothing to send.
+    const u64 sequence = GetEngine(L).Emit(std::move(event));
+    if (sequence == 0) {
+        lua_pushnil(L);
+    } else {
+        lua_pushinteger(L, static_cast<lua_Integer>(sequence));
+    }
+    return 1;
 }
 
 /// Reads {x, y, width, height} from the table at `index`.
@@ -329,6 +335,35 @@ bool ReadRect(lua_State* L, int index, ScreenRect& out) {
 
 /// More glyphs than this in one text box is a mistake in the script.
 constexpr lua_Integer MaxLayoutGlyphs = 4096;
+
+/// More texts than this still showing in one text box is a mistake too.
+constexpr lua_Integer MaxEarlierTexts = 64;
+
+/// Reads the list `glyphs` of the table on top of the stack; false when it isn't one.
+bool ReadGlyphs(lua_State* L, std::vector<std::optional<ScreenRect>>& out) {
+    lua_getfield(L, -1, "glyphs");
+    if (!lua_istable(L, -1)) {
+        lua_pop(L, 1);
+        return false;
+    }
+    const lua_Integer count = luaL_len(L, -1);
+    if (count < 0 || count > MaxLayoutGlyphs) {
+        luaL_error(L, "layout: too many glyphs");
+    }
+    out.reserve(static_cast<std::size_t>(count));
+    for (lua_Integer i = 1; i <= count; ++i) {
+        lua_rawgeti(L, -1, i);
+        ScreenRect rect;
+        if (lua_istable(L, -1) && ReadRect(L, -1, rect)) {
+            out.emplace_back(rect);
+        } else {
+            out.emplace_back(std::nullopt);
+        }
+        lua_pop(L, 1);
+    }
+    lua_pop(L, 1);
+    return true;
+}
 
 int ReaderLayout(lua_State* L) {
     const int key_type = lua_type(L, 1);
@@ -405,24 +440,36 @@ int ReaderLayout(lua_State* L) {
     }
     lua_pop(L, 1);
 
-    lua_getfield(L, 2, "glyphs");
-    if (!lua_istable(L, -1)) {
+    lua_settop(L, 2);
+    if (!ReadGlyphs(L, layout.glyphs)) {
         return luaL_error(L, "layout: glyphs must be a list with an entry per character");
     }
-    const lua_Integer count = luaL_len(L, -1);
-    if (count < 0 || count > MaxLayoutGlyphs) {
-        return luaL_error(L, "layout: too many glyphs");
-    }
-    layout.glyphs.reserve(static_cast<std::size_t>(count));
-    for (lua_Integer i = 1; i <= count; ++i) {
-        lua_rawgeti(L, -1, i);
-        ScreenRect rect;
-        if (lua_istable(L, -1) && ReadRect(L, -1, rect)) {
-            layout.glyphs.emplace_back(rect);
-        } else {
-            layout.glyphs.emplace_back(std::nullopt);
+
+    // Texts said before in this window that still show.
+    lua_getfield(L, 2, "earlier");
+    if (lua_istable(L, -1)) {
+        const lua_Integer texts = luaL_len(L, -1);
+        if (texts < 0 || texts > MaxEarlierTexts) {
+            return luaL_error(L, "layout: too many earlier texts");
         }
-        lua_pop(L, 1);
+        for (lua_Integer i = 1; i <= texts; ++i) {
+            lua_rawgeti(L, -1, i);
+            TextLayout::Earlier text;
+            int known = 0;
+            if (lua_istable(L, -1)) {
+                lua_getfield(L, -1, "seq");
+                text.sequence = static_cast<u64>(lua_tointegerx(L, -1, &known));
+                lua_pop(L, 1);
+            }
+            if (!known || !ReadGlyphs(L, text.glyphs)) {
+                return luaL_error(L, "layout: earlier[%d] must be {seq = what reader.emit returned, glyphs = {...}}",
+                                  static_cast<int>(i));
+            }
+            layout.earlier.push_back(std::move(text));
+            lua_pop(L, 1);
+        }
+    } else if (!lua_isnil(L, -1)) {
+        return luaL_error(L, "layout: earlier must be a list");
     }
     lua_pop(L, 1);
 

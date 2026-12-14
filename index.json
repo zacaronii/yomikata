@@ -2233,7 +2233,7 @@
   },
   "SHVC-MB": {
    "path": "scripts/sfc/SHVC-MB.lua",
-   "sha256": "df31cfeb7c315005423a0c30253e4903aba7ed826cb94fb01d704919b1950004",
+   "sha256": "91c31c98643fb1b2231cf4ae4d6a1ac618cdd43666409032fdc874cbc6200464",
    "platform": "sfc",
    "runtime": 1,
    "title": "MOTHER2 ギーグの逆襲 (Mother 2: Gyiyg no Gyakushuu)",

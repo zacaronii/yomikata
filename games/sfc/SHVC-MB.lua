@@ -25,9 +25,11 @@
 -- the console's doing, not a crop, as the font's pixels stand there alike in Snes9x and in bsnes, each with a
 -- picture of 224 lines. The layer's own scroll, 0 in all that was seen, is taken off.
 --
--- The text said last is followed as the window scrolls: its rows go up with the window's, and one that has left it
--- has no boxes any more. An answer taken or a cursor moved takes away the boxes of the characters that went. A row
--- still being typed has none until it is said. As a window scrolls, memory is a frame ahead of the picture.
+-- A text said is followed as the window scrolls: its rows go up with the window's, and one that has left it has no
+-- boxes any more. An answer taken or a cursor moved takes away the boxes of the characters that went. A row still
+-- being typed has none until it is said. As a window scrolls, memory is a frame ahead of the picture. The game may
+-- pause after a row and go on: the texts said before the last one are followed with it, as long as a row of theirs
+-- is left, and given as the layout's `earlier`.
 --
 -- Not read: menus, names, shops, the battle window. A question's answers are a row of the message window, with
 -- boxes like any other; lists of choices in windows of their own aren't emitted.
@@ -82,14 +84,33 @@ local function gained(before, now)
     return out
 end
 
--- The text said last, a line each: its row in the window, and for each character its column and its tile. Then
--- what its boxes were worked out from, and the boxes as reported.
+-- The texts said that still stand in the window, the last one last: the number the host knows each by, and its lines,
+-- for each its row in the window, and for each character its column and its tile. Then what their boxes were worked
+-- out from, and the boxes as reported.
 local placed, seen, reported = nil, nil, nil
 
+--- Whether a text has no line left in the window.
+local function is_gone(said_before)
+    for _, line in ipairs(said_before.lines) do
+        if not line.gone then
+            return false
+        end
+    end
+    return true
+end
+
 --- Where `new`, just said, stands: its lines are the last of the window's `lines`, the first of them perhaps the
---- end of a row. A cell is one character.
-local function place(new, lines, buffer)
-    placed, seen, reported = {}, nil, nil
+--- end of a row. A cell is one character. `seq` is nil on a host that can't take earlier texts: none are kept then.
+local function place(new, lines, buffer, seq)
+    local still = {}
+    for _, before in ipairs(seq and placed or {}) do
+        if not is_gone(before) then
+            still[#still + 1] = before
+        end
+    end
+    local said_now = { seq = seq, lines = {} }
+    still[#still + 1] = said_now
+    placed, seen, reported = still, nil, nil
     for i, words in ipairs(new) do
         local row = #lines - #new + i
         local length = utf8.len(words)
@@ -98,11 +119,11 @@ local function place(new, lines, buffer)
         for n = 1, length do
             line.tiles[n] = string.unpack("<I2", bytes, 2 * (line.column + n) - 1) & TILE_NUMBER
         end
-        placed[i] = line
+        said_now.lines[i] = line
     end
 end
 
---- Closes the layout: the text said last is no longer shown.
+--- Closes the layout: nothing that was said is shown any more.
 local function unplace()
     if reported then
         reader.layout("message", nil)
@@ -125,28 +146,36 @@ local function standing(line, up, cells)
     return same, all
 end
 
---- Follows the lines of the text said last to the rows they have now: up by what leaves the most of them standing.
+--- Follows the lines of the texts said to the rows they have now: all up alike, by what leaves the most of their
+--- characters standing; where rows are the same words, by what leaves the fewest missing from a row they should be in.
 --- A line that isn't there any more is let go for good.
 local function follow(cells)
-    local best, up = 0, 0
+    local best, missing, up = 0, 0, 0
     for by = 0, ROWS - 1 do
-        local count = 0
-        for _, line in ipairs(placed) do
-            count = count + (line.gone and 0 or (standing(line, by, cells)))
+        local count, lost = 0, 0
+        for _, one in ipairs(placed) do
+            for _, line in ipairs(one.lines) do
+                if not line.gone and line.row >= by then
+                    local same, all = standing(line, by, cells)
+                    count, lost = count + same, lost + all - same
+                end
+            end
         end
-        if count > best then
-            best, up = count, by
+        if count > best or count == best and count > 0 and lost < missing then
+            best, missing, up = count, lost, by
         end
     end
-    for _, line in ipairs(placed) do
-        local same, all = standing(line, up, cells)
-        line.gone = line.gone or line.row < up or 2 * same < all
-        line.row = line.row - up
+    for _, one in ipairs(placed) do
+        for _, line in ipairs(one.lines) do
+            local same, all = standing(line, up, cells)
+            line.gone = line.gone or line.row < up or 2 * same < all
+            line.row = line.row - up
+        end
     end
     return best > 0
 end
 
---- Reports where the text said last is drawn, when that has changed.
+--- Reports where the text said last is drawn, and the earlier ones that still are, when that has changed.
 local function lay_out(slot, buffer)
     local record = mem.read(CORNERS + slot * RECORD_SIZE, 8)
     local scroll = mem.read(SCROLL, 4)
@@ -175,27 +204,42 @@ local function lay_out(slot, buffer)
     end
     local across, down = string.unpack("<i2 i2", scroll)
     local left, top = (x + 1) * TILE - across, (y + 1) * TILE - FIRST_LINE - down
-    local glyphs, key = {}, {}
-    for i, line in ipairs(placed) do
-        if i > 1 then
-            glyphs[#glyphs + 1] = false -- the line break
-        end
-        for n, tile in ipairs(line.tiles) do
-            local column, box = line.column + n, false
-            local cell = not line.gone and cells[line.row][column]
-            if cell and cell & TILE_NUMBER == tile and x + column < SCREEN_ROW // 2
-                and string.unpack("<I2", drawn, line.row * 2 * SCREEN_ROW + 2 * (x + column) + 1) == cell + DRAWN then
-                box = { left + (column - 1) * TILE, top + line.row * 2 * TILE, TILE, 2 * TILE }
+    local taken, key = {}, {}
+    -- A text's boxes, and whether any character has one. A cell is the last text's that was said there.
+    local function boxes_of(one)
+        local glyphs, shows = {}, false
+        for i, line in ipairs(one.lines) do
+            if i > 1 then
+                glyphs[#glyphs + 1] = false -- the line break
             end
-            glyphs[#glyphs + 1] = box
-            key[#key + 1] = box and box[1] .. "," .. box[2] or "-"
+            for n, tile in ipairs(line.tiles) do
+                local column, box = line.column + n, false
+                local cell = not line.gone and cells[line.row][column]
+                local at = line.row * CELLS + column
+                if cell and cell & TILE_NUMBER == tile and x + column < SCREEN_ROW // 2 and not taken[at]
+                    and string.unpack("<I2", drawn, line.row * 2 * SCREEN_ROW + 2 * (x + column) + 1) == cell + DRAWN then
+                    box = { left + (column - 1) * TILE, top + line.row * 2 * TILE, TILE, 2 * TILE }
+                    taken[at], shows = true, shows or tile ~= BLANK
+                end
+                glyphs[#glyphs + 1] = box
+                key[#key + 1] = box and box[1] .. "," .. box[2] or "-"
+            end
+        end
+        key[#key + 1] = ";"
+        return glyphs, shows
+    end
+    local glyphs, earlier = boxes_of(placed[#placed]), {}
+    for i = #placed - 1, 1, -1 do
+        local theirs, shows = boxes_of(placed[i])
+        if shows then
+            table.insert(earlier, 1, { seq = placed[i].seq, glyphs = theirs })
         end
     end
     local box = { left - TILE, top - TILE, (width + 2) * TILE, (height + 2) * TILE }
     key = table.concat(box, ",") .. ":" .. table.concat(key, " ")
     if key ~= reported then
         reported = key
-        reader.layout("message", { space = { 256, 224 }, box = box, glyphs = glyphs })
+        reader.layout("message", { space = { 256, 224 }, box = box, glyphs = glyphs, earlier = earlier })
     end
 end
 
@@ -226,8 +270,8 @@ reader.on_frame(function()
             local words = table.concat(new, "\n")
             said = lines
             if words:find("%S") then
-                reader.emit{ text = words, id = text.hash(words), window = "message" }
-                place(new, lines, buffer)
+                local seq = reader.emit{ text = words, id = text.hash(words), window = "message" }
+                place(new, lines, buffer, seq)
             end
         end
     end

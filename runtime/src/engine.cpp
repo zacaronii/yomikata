@@ -106,6 +106,34 @@ bool IsSane(const ScreenRect& rect) {
            rect.width >= 0.0f && rect.height >= 0.0f;
 }
 
+/// A glyph for each of the text's code points, no more and no fewer, and none that is nonsense.
+void FitGlyphs(std::vector<std::optional<ScreenRect>>& glyphs, std::size_t code_points) {
+    glyphs.resize(code_points);
+    for (auto& glyph : glyphs) {
+        if (glyph && !IsSane(*glyph)) {
+            glyph.reset();
+        }
+    }
+}
+
+void AppendGlyphs(std::string& out, const std::vector<std::optional<ScreenRect>>& glyphs) {
+    out += "\"glyphs\":[";
+    for (std::size_t i = 0; i < glyphs.size(); ++i) {
+        if (i != 0) {
+            out.push_back(',');
+        }
+        if (glyphs[i]) {
+            AppendRect(out, *glyphs[i]);
+        } else {
+            out += "null";
+        }
+    }
+    out.push_back(']');
+}
+
+/// How many texts of a window are remembered besides its latest: more than a window can show at once.
+constexpr std::size_t MaxPastTexts = 64;
+
 bool IsSaneSpace(float value) {
     return std::isfinite(value) && value >= 1.0f && value <= 16384.0f;
 }
@@ -132,18 +160,21 @@ std::string TextLayout::ToJson() const {
         out += ",\"box\":";
         AppendRect(out, *box);
     }
-    out += ",\"glyphs\":[";
-    for (std::size_t i = 0; i < glyphs.size(); ++i) {
-        if (i != 0) {
-            out.push_back(',');
+    out.push_back(',');
+    AppendGlyphs(out, glyphs);
+    if (!earlier.empty()) {
+        out += ",\"earlier\":[";
+        for (std::size_t i = 0; i < earlier.size(); ++i) {
+            out += i == 0 ? "{\"seq\":" : ",{\"seq\":";
+            out += std::to_string(earlier[i].sequence) + ",\"id\":\"";
+            AppendJsonString(out, earlier[i].source_id);
+            out += "\",";
+            AppendGlyphs(out, earlier[i].glyphs);
+            out.push_back('}');
         }
-        if (glyphs[i]) {
-            AppendRect(out, *glyphs[i]);
-        } else {
-            out += "null";
-        }
+        out.push_back(']');
     }
-    out += "]}";
+    out.push_back('}');
     return out;
 }
 
@@ -470,13 +501,13 @@ void Engine::SetCursor(std::optional<AnswerCursor> cursor_) {
                         (cursor->horizontal ? "true" : "false") + "}");
 }
 
-void Engine::Emit(TextEvent event) {
+u64 Engine::Emit(TextEvent event) {
     if (closing) {
-        return;
+        return 0;
     }
     event.text = SanitizeUtf8(event.text);
     if (event.text.empty()) {
-        return;
+        return 0;
     }
     event.speaker = SanitizeUtf8(event.speaker);
     event.channel = event.channel.empty() ? "dialogue" : SanitizeUtf8(event.channel);
@@ -513,9 +544,21 @@ void Engine::Emit(TextEvent event) {
     event.window = SanitizeUtf8(event.window);
     if (!event.window.empty()) {
         // New text in the window: a layout reported earlier was for the text it replaces.
-        windows[event.window] = WindowText{event.sequence, text_length, false};
+        // That text may still show, above the new one: it can be named as an earlier one from now on.
+        WindowText& known = windows[event.window];
+        if (known.sequence != 0) {
+            if (known.past.size() == MaxPastTexts) {
+                known.past.erase(known.past.begin());
+            }
+            known.past.push_back({known.sequence, known.code_points, std::move(known.source_id)});
+        }
+        known.sequence = event.sequence;
+        known.code_points = text_length;
+        known.source_id = event.source_id;
+        known.shown = false;
     }
     Send(YK_TEXT, event.ToJson());
+    return event.sequence;
 }
 
 bool Engine::ShowLayout(TextLayout layout) {
@@ -536,13 +579,21 @@ bool Engine::ShowLayout(TextLayout layout) {
     if (layout.box && !IsSane(*layout.box)) {
         layout.box.reset();
     }
-    // One entry per code point of the text, no more and no fewer.
-    layout.glyphs.resize(known.code_points);
-    for (auto& glyph : layout.glyphs) {
-        if (glyph && !IsSane(*glyph)) {
-            glyph.reset();
+    FitGlyphs(layout.glyphs, known.code_points);
+    // The earlier texts that this window did say and that show somewhere, each once, in the order said.
+    std::vector<TextLayout::Earlier> earlier;
+    for (const auto& past : known.past) {
+        const auto given = std::find_if(layout.earlier.begin(), layout.earlier.end(),
+                                        [&](const auto& e) { return e.sequence == past.sequence; });
+        if (given == layout.earlier.end()) {
+            continue;
+        }
+        FitGlyphs(given->glyphs, past.code_points);
+        if (std::any_of(given->glyphs.begin(), given->glyphs.end(), [](const auto& g) { return g.has_value(); })) {
+            earlier.push_back({past.sequence, past.source_id, std::move(given->glyphs)});
         }
     }
+    layout.earlier = std::move(earlier);
     known.shown = true;
     Send(YK_LAYOUT, layout.ToJson());
     return true;

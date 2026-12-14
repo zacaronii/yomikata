@@ -138,13 +138,16 @@ A host ignores a header line it doesn't know. *Open: whether Furoshiki's `tools/
 
 ## The runtime's level
 
-What this page describes is level 1. When scripts are given something an older runtime hasn't got (a function,
+What this page describes is level 2. When scripts are given something an older runtime hasn't got (a function,
 a region, a channel a script relies on), the level goes up by one, this page says from which level the thing is
 there, and a script that uses it says `-- reader: runtime <n>`. A runtime refuses a script that needs more than
 it gives, with a message saying so; the index repeats each script's level as `runtime`, so a host with an older
 runtime leaves the script alone without fetching it, and falls back as if there were none. The level is the
 runtime's `YK_SCRIPT_LEVEL`, and has nothing to do with the version of its C interface (`YK_ABI`), which a host
 is compiled against.
+
+Level 2 added the number that `reader.emit` returns and a layout's `earlier`. A runtime of level 1 passes over
+`earlier`, so a script that only adds it needs no line for it.
 
 ## Dump: a script's reading of everything in memory
 
@@ -260,6 +263,9 @@ hosts count what was read. A text that types out is emitted when it starts, whol
 | `window` | A name or number for what the text is shown in. Needed for `reader.layout`; a later text in the same window takes this one's place |
 | `meta` | A flat table of strings, numbers and booleans, kept with the event and not shown |
 
+It returns the text's number, the `seq` a host gets with it (from level 2 on; nil when nothing was emitted): what
+names the text in a layout's `earlier`.
+
 ### The `interface` channel
 
 **Added.** A game shows text that isn't its story: menu labels, the names of items and skills, their
@@ -321,6 +327,12 @@ reader.layout("message", {
   not listed here a layout without `space` is an error. *Open: Furoshiki's size for the PSP is taken to be that
   of "the PlayStations", and its DS size isn't known.*
 - `screen = "bottom"` on a console with two screens; `"top"` is the default.
+- `earlier` (from level 2 on, optional): the texts said before in this window that still show, so that they can be
+  pointed at too: `{ { seq = <what reader.emit returned for it>, glyphs = {…} }, … }`, each with its own `glyphs`
+  of one entry for each of its characters, in the layout's `space` and `screen`. `glyphs` beside it stays the
+  latest text's. A host gets them oldest first with each text's `seq` and `id`; one without a cell left, or that
+  wasn't said in this window, is left out. They go by `seq`, not `id`: the same words said twice have one `id`.
+  A layout says all that shows: without `earlier`, only the latest text does.
 - Report a layout again when it changes, not every frame. Close it with `reader.layout(window, nil)` when the
   window closes or shows something else.
 - It returns true when taken, false when no text was emitted for that window.
