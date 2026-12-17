@@ -4,7 +4,6 @@
 -- reader: build 8530b0da
 -- reader: needs vram
 -- reader: no hooks
--- reader: no layout the window's place on screen isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -26,6 +25,16 @@
 -- choose: beside katakana (or another of them) it stays so, otherwise it is the kanji (or the hiragana); ー after
 -- any kana stays ー.
 --
+-- Where a character is drawn. The window is a band of the screen that the game cuts out with HDMA: a table at BAND (a
+-- line count and a pointer for each stretch of lines, from the picture's top) gives, for the stretch that repeats,
+-- the layer's scroll a line, four bytes a line (across, then down). The band moves (its first line and its scroll
+-- down were 38 and 0x59 for a window of one row, 15 and 0x70 for one of three), and a map row r stands on the picture
+-- at 8r + ORIGIN_Y less the scroll down, a column c at 16c + ORIGIN_X across a picture of 512: the origins measured
+-- off 46 frames with text, both bands, every cell's ink where its tiles put it; measured, not worked out from memory.
+-- The scroll across was 0 in all of them: another is taken off as it is, unchecked. A cell has a box while its map
+-- entry still holds its tile, the window is open, and its row lies inside the band; on a picture of 256 the boxes are
+-- halved across. A page is said whole, so the text said last is all there is to point at: nothing comes as `earlier`.
+--
 -- Not covered: menus, the ring menu, names entered, the prologue's scrolling text, battle numbers.
 
 local MAP, ROWS, ACROSS = 0x7E3C00, 32, 32
@@ -34,6 +43,8 @@ local FLAGS = 0x3000 -- a text cell's entry: in front, its palette (other pictur
 local OPEN = { 0x7E3146, 0x7E314C } -- both 1 while the message window is up (its map stays behind when it closes)
 local LOADING, LOADING_SIZE = 0x7E3082, 0x3E -- the line being loaded: blanks (0x0020) when none is
 local STILL = 30
+local BAND = 0x7FE710 -- the window band's HDMA table: a count and a pointer a stretch of lines (bank 0x7F)
+local ORIGIN_X, ORIGIN_Y, PICTURE = 4, 60, { 512, 224 }
 
 -- The build: the cartridge's own header (its title, and its checksum with its complement), the cartridge being at
 -- 0xC00000 on (HiROM).
@@ -62,7 +73,8 @@ local function picture(tile)
     return table.concat(out)
 end
 
---- The window's rows: for each map row with cells, the cells' tiles in order.
+--- The window's rows: for each map row with cells, the cells' tiles in order (false for a blank between two), with
+--- the row's number in the map as `row` and each cell's column in `columns`.
 local function cells()
     local map = mem.read(MAP, ROWS * ACROSS * 2)
     if not map or #map < ROWS * ACROSS * 2 then
@@ -70,20 +82,21 @@ local function cells()
     end
     local rows = {}
     for r = 0, ROWS - 1 do
-        local row = {}
+        local row, columns = { row = r }, {}
         for c = 0, ACROSS - 1 do
             local at = 2 * (r * ACROSS + c) + 1
             local entry = map:byte(at) + 256 * map:byte(at + 1)
             local tile = entry & 0x3FF
             if entry & 0xFC00 == FLAGS and tile >= FIRST and tile < LAST and tile % 4 == 0 then
-                row[#row + 1] = tile
+                row[#row + 1], columns[#row + 1] = tile, c
             elseif tile == 0x3F and #row > 0 then
-                row[#row + 1] = false -- a blank between characters
+                row[#row + 1], columns[#row + 1] = false, c -- a blank between characters
             end
         end
         while #row > 0 and row[#row] == false do
-            row[#row] = nil
+            row[#row], columns[#row] = nil, nil
         end
+        row.columns = columns
         if #row > 0 then
             rows[#rows + 1] = row
         end
@@ -120,21 +133,99 @@ local function chosen(chars)
 end
 
 local said, before, stood = nil, nil, 0
+-- The page said last: for each of its characters, the map row and column of its cell and the tile it showed (nil for
+-- a line break). Then the boxes as reported.
+local placed, reported = nil, nil
+
+--- The window's band: its first line, how many lines, and the layer's scroll across and down there; nil without one.
+local function band()
+    local table_ = mem.read(BAND, 30)
+    if not table_ or #table_ < 30 then
+        return nil
+    end
+    local line, at = 0, 1
+    while at + 2 <= #table_ do
+        local count = table_:byte(at)
+        if count == 0 then
+            return nil
+        end
+        if count & 0x80 ~= 0 then
+            local data = mem.read(0x7F0000 + table_:byte(at + 1) + 256 * table_:byte(at + 2), 4)
+            if not data or #data < 4 then
+                return nil
+            end
+            local across, down = string.unpack("<i2 i2", data)
+            return line, count & 0x7F, across, down
+        end
+        line, at = line + count, at + 3
+    end
+    return nil
+end
+
+--- Closes the layout: the page said last isn't shown any more.
+local function unplace()
+    if reported then
+        reader.layout("message", nil)
+    end
+    placed, reported = nil, nil
+end
+
+--- Reports where the page said last is drawn, when that has changed.
+local function lay_out()
+    local first, lines, across, down = band()
+    local map = mem.read(MAP, ROWS * ACROSS * 2)
+    if not first or not map or #map < ROWS * ACROSS * 2 then
+        unplace()
+        return
+    end
+    local width = reader.picture() or PICTURE[1]
+    local scale = width / PICTURE[1]
+    local glyphs, key = {}, { width }
+    for i, cell in ipairs(placed) do
+        local box = false
+        if cell.tile then
+            local at = 2 * (cell.row * ACROSS + cell.column) + 1
+            local x = 16 * cell.column + ORIGIN_X - across
+            local y = 8 * cell.row + ORIGIN_Y - down
+            if (map:byte(at) + 256 * map:byte(at + 1)) == FLAGS | cell.tile and y >= first and y + 16 <= first + lines then
+                box = { x * scale, y, 16 * scale, 16 }
+            end
+        end
+        glyphs[i] = box
+        key[#key + 1] = box and box[1] .. "," .. box[2] or "-"
+    end
+    local box = { 0, first, width, lines }
+    key = table.concat(box, ",") .. ":" .. table.concat(key, " ")
+    if key ~= reported then
+        reported = key
+        reader.layout("message", { space = { width, PICTURE[2] }, box = box, glyphs = glyphs })
+    end
+end
 
 reader.on_state_loaded(function()
     reader.forget()
     said, before, stood = nil, nil, 0
+    placed, reported = nil, nil
 end)
 
 reader.on_frame(function()
+    local open = mem.u8(OPEN[1]) == 1 and mem.u8(OPEN[2]) == 1
     local loading = mem.read(LOADING, LOADING_SIZE)
     local idle = loading and loading == string.rep("\x20\x00", LOADING_SIZE // 2)
-    local rows = idle and mem.u8(OPEN[1]) == 1 and mem.u8(OPEN[2]) == 1 and cells()
+    if placed and not idle then
+        unplace() -- the next line is loading: the page said is giving way, its cells' tiles to the next one's
+    end
+    if placed and not open then
+        unplace()
+    elseif placed then
+        lay_out()
+    end
+    local rows = idle and open and cells()
     if not rows or #rows == 0 then
         before = nil
         return
     end
-    local lines, keys = {}, {}
+    local lines, keys, cells_of = {}, {}, {}
     for _, row in ipairs(rows) do
         local chars, hashes = {}, {}
         for _, tile in ipairs(row) do
@@ -156,13 +247,23 @@ reader.on_frame(function()
         end
         dictionary:line(hashes)
         local kept = chosen(chars)
-        while kept[1] == "\u{3000}" do
-            table.remove(kept, 1)
+        local first, last = 1, #kept
+        while first <= last and kept[first] == "\u{3000}" do
+            first = first + 1
         end
-        while kept[#kept] == "\u{3000}" do
-            kept[#kept] = nil
+        while last >= first and kept[last] == "\u{3000}" do
+            last = last - 1
         end
-        lines[#lines + 1] = table.concat(kept)
+        if #lines > 0 then
+            cells_of[#cells_of + 1] = {} -- the line break
+        end
+        for n = first, last do
+            -- A character the dictionary gives as more than one code point has a box for each.
+            for _ in utf8.codes(kept[n]) do
+                cells_of[#cells_of + 1] = { row = row.row, column = row.columns[n], tile = row[n] or nil }
+            end
+        end
+        lines[#lines + 1] = table.concat(kept, "", first, last)
     end
     local key = table.concat(keys, " ")
     stood = key == before and stood + 1 or 0
@@ -173,6 +274,8 @@ reader.on_frame(function()
     said = key
     local page = table.concat(lines, "\n")
     if page:find("%S") then
-        reader.emit{ text = page, channel = "dialogue", id = text.hash(key) }
+        reader.emit{ text = page, channel = "dialogue", id = text.hash(key), window = "message" }
+        placed, reported = cells_of, nil
+        lay_out()
     end
 end)
