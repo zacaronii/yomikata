@@ -3,7 +3,6 @@
 -- reader: version SHVC-ACTJ
 -- reader: build bd8d62db
 -- reader: no hooks
--- reader: no layout where the text is drawn isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -21,6 +20,16 @@
 --
 -- A code is the character's number in the game's font (the table beside this script). Who speaks is in the
 -- message itself: a name, then 「.
+--
+-- Where it is drawn. The window's text is drawn into tiles that the map at VRAM word 0x1C00 lays out in four lines
+-- of 16 pixels, one map pixel to a screen pixel across (a character at NEXT_X before it is drawn, as wide as NEXT_X
+-- moves; after a line break, where NEXT_X has gone back to the line's start and on past an indent, a cell of CELL
+-- before where it stands). The window is at the top of the screen or at the bottom, and the game moves the layer
+-- there with HDMA: a table it builds in work RAM (SCROLL, a line count and a pointer an entry) points the window's
+-- lines at a pair of scrolls the game keeps at TOP or BOTTOM. The text's scroll in that pair says where the map's
+-- first line falls on screen. So while a page stands (WINDOW 7), its characters are boxed from the pair the table
+-- points at; with the table pointing at neither, or its two copies not agreeing (the window moving), the layout is
+-- closed.
 --
 -- Not covered: menus, battle messages, names of places and items (drawn another way); a character the
 -- table hasn't got comes out as U+FFFD.
@@ -117,7 +126,14 @@ local NEXT_X = 0x7E0234 -- where the next character will be drawn across the win
 local CODE = 0x7E0235   -- the code of the character being drawn, 16 bits
 local WINDOW = 0x7E0129 -- what the message window is doing
 local TYPING = 6
+local WAITING = 7
 local NAME_MOST = 8     -- characters of a speaker's name
+local SCROLL = { 0x7F0FD7, 0x7F128F } -- the HDMA table for the window's scrolls, and the copy the game swaps it with
+local TOP, BOTTOM = 0x14F8, 0x1500   -- the pairs of scrolls for a window at the top and at the bottom (bank 0x7F)
+local CELL = 12         -- a character's width: the font's cells are all as wide
+local LINE = 16         -- a line of the window, in pixels
+local INK_TOP, INK_TALL = 4, 12      -- where a character's ink lies in its line
+local SPACE_PX = { 256, 224 }
 
 -- The cartridge's own header, where a host gives the cartridge; else a table the game writes into work RAM.
 local title, sums = mem.read(0xC0FFC0, 8), mem.read(0xC0FFDC, 4)
@@ -142,30 +158,114 @@ local last_x          -- NEXT_X a frame ago
 local last_at         -- and the unpacker's state
 local last_from       -- and where it read the message
 local page = {}       -- what has been drawn of the page: characters and line breaks
+local boxes = {}      -- and where each was drawn: { x, w, line } (nothing for a line break)
+local line = 0        -- the line being drawn
+local placed          -- the scroll the layout was placed with, while it stands
+local shown           -- the boxes of the page said last, while its window stands
 
 reader.on_state_loaded(function()
     reader.forget()
-    last_x, last_at, last_from, page = nil, nil, nil, {}
+    last_x, last_at, last_from, page, boxes, line = nil, nil, nil, {}, {}, 0
+    placed, shown = nil, nil
 end)
 
-local function say()
+local function s16(address)
+    local v = mem.u16(address)
+    return v and (v >= 0x8000 and v - 0x10000 or v)
+end
+
+--- Where the window's text map is on screen: the text's vertical scroll from the pair the HDMA table points the
+--- window at, or nil when it points at neither or its two copies don't agree.
+local function scroll()
+    local found
+    for _, table_at in ipairs(SCROLL) do
+        local pair
+        for k = 0, 7 do
+            local count, to = mem.u8(table_at + 3 * k), mem.u16(table_at + 3 * k + 1)
+            if not count or count == 0 or not to then
+                break
+            end
+            if to == TOP or to == BOTTOM then
+                pair = to
+                break
+            end
+        end
+        if not pair or (found and found ~= pair) then
+            return nil
+        end
+        found = pair
+    end
+    local x, y = s16(0x7F0000 + found + 4), s16(0x7F0000 + found + 6)
+    return x and y and { x = -x, y = -y - 2, pair = found }
+end
+
+local function unplace()
+    if placed then
+        reader.layout("message", nil)
+    end
+    placed = nil
+end
+
+local function lay_out()
+    local at = scroll()
+    if not at or not shown then
+        return unplace()
+    end
+    if placed == at.pair then
+        return
+    end
+    local glyphs, top, bottom = {}, nil, nil
+    for _, b in ipairs(shown) do
+        if b then
+            local y = at.y + LINE * b[3] + INK_TOP
+            glyphs[#glyphs + 1] = { at.x + b[1], y, b[2], INK_TALL }
+            top, bottom = math.min(top or y, y), math.max(bottom or 0, y + INK_TALL)
+        else
+            glyphs[#glyphs + 1] = false
+        end
+    end
+    if not top then
+        return unplace()
+    end
+    placed = at.pair
+    reader.layout("message", { space = SPACE_PX, glyphs = glyphs, box = { at.x, at.y, 256, 4 * LINE } })
+end
+
+local function say(waiting)
     while page[#page] == "\n" or page[#page] == "　" do
-        page[#page] = nil
+        page[#page], boxes[#page] = nil, nil
     end
     while page[1] == "\n" or page[1] == "　" do
         table.remove(page, 1)
+        table.remove(boxes, 1)
     end
-    local line = table.concat(page)
-    page = {}
-    if line == "" then
+    local said, where = page, boxes
+    page, boxes, line = {}, {}, 0
+    if #said == 0 then
         return
     end
-    local speaker
-    local at = line:find("「", 1, true)
-    if at and at > 1 and utf8.len(line:sub(1, at - 1)) <= NAME_MOST and not line:sub(1, at - 1):find("\n") then
-        speaker, line = line:sub(1, at - 1), line:sub(at)
+    local glyphs = {}
+    for i, c in ipairs(said) do
+        for _ = 1, utf8.len(c) do
+            glyphs[#glyphs + 1] = c ~= "\n" and where[i] or false
+        end
     end
-    reader.emit{ text = line, speaker = speaker, channel = "dialogue", id = text.hash(line) }
+    local text_out, speaker = table.concat(said), nil
+    local at = text_out:find("「", 1, true)
+    local name = at and at > 1 and text_out:sub(1, at - 1)
+    if name and utf8.len(name) <= NAME_MOST and not name:find("\n") then
+        speaker, text_out = name, text_out:sub(at)
+        local n = utf8.len(name)
+        table.move(glyphs, n + 1, #glyphs, 1)
+        for k = #glyphs - n + 1, #glyphs do
+            glyphs[k] = nil
+        end
+    end
+    unplace()
+    reader.emit{ text = text_out, speaker = speaker, channel = "dialogue", id = text.hash(text_out),
+                 window = "message" }
+    shown = waiting and glyphs or nil
+    lay_out()
 end
 
 reader.on_frame(function()
@@ -178,13 +278,26 @@ reader.on_frame(function()
     local on = last_from and from - last_from
     if window ~= TYPING then
         if #page > 0 then
-            say()
+            say(window == WAITING)
         end
-    elseif last_x and x ~= last_x and at ~= last_at and on >= 0 and on <= 3 then
+        if window == WAITING then
+            lay_out()
+        else
+            shown = nil
+            unplace()
+        end
+    else
+        shown = nil
+        unplace()
+    end
+    if window == TYPING and last_x and x ~= last_x and at ~= last_at and on >= 0 and on <= 3 then
         if x < last_x and #page > 0 then
-            page[#page + 1] = "\n"
+            page[#page + 1], boxes[#page + 1] = "\n", false
+            line = line + 1
         end
         page[#page + 1] = characters[code] or "\u{FFFD}"
+        local from_x = x < last_x and x - CELL or last_x
+        boxes[#page] = x > from_x and { from_x, x - from_x, line } or false
     end
     last_x, last_at, last_from = x, at, from
 end)

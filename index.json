@@ -2179,7 +2179,7 @@
   },
   "SHVC-ACTJ": {
    "path": "scripts/sfc/SHVC-ACTJ.lua",
-   "sha256": "a4a21de362856fb56c0e0c4abd03af8222c07442cfa2a1c8bf1b8653d7fe3f6b",
+   "sha256": "790a7f9086f1a0e641e0fe0d2565d84b82754e2a88a2833823c3908fd1964073",
    "platform": "sfc",
    "runtime": 1,
    "title": "クロノ・トリガー (Chrono Trigger)",
