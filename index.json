@@ -214,7 +214,7 @@
   },
   "FC-20CC079D": {
    "path": "games/fc/FC-20CC079D.json",
-   "sha256": "8ec41948bd699df073c0db9891170120c2e1fb4037d69b77fa347a9d01523347",
+   "sha256": "10f3b6790f5ca5fc34fbcf1193e6f9956bc8cdbbbb06da2330fe7dc68704fba9",
    "platform": "fc",
    "encoding": "table",
    "status": "partial",
@@ -1630,7 +1630,7 @@
   },
   "FC-20CC079D": {
    "path": "scripts/fc/FC-20CC079D.lua",
-   "sha256": "c67022248805722f00269aa3e02e56e94993333e57e8d54b662cbde7d4a15fec",
+   "sha256": "143db6f4cd84e83db6037ccf983e8e1e86cf9576237809669d201e3d02dd9726",
    "platform": "fc",
    "runtime": 1,
    "title": "マザー (Mother, Famicom)",
