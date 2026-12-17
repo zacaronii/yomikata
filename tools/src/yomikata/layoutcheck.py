@@ -18,8 +18,9 @@ off from the others (a screen that shakes), its boxes are found "1 px off", a mi
 character is; where as many frames stand one way as another, which are off can't be told, and their boxes are
 unsure. Ink is what differs from the ground: the colour that is half the box or more, or else, row by row, the colour
 half the row is across the box and beside it (a window shaded from top to bottom). Over a picture, where neither
-holds, ink is the text's own colour, the one far more common in such boxes than in the rest of their frames; scenery
-of that very colour inside a box still makes it differ.
+holds, ink is the text's own colour, the one far more common in such boxes than in the rest of their frames and
+than on the ground round their lines (so a window's textured ground isn't taken for it); scenery of that very colour
+inside a box still makes it differ.
 
 What comes out: for each snap, a picture with the boxes drawn (the latest text's red and blue by turns, `earlier`
 ones yellow and orange, the window's box green), and a table of counts with a verdict for each screen, which holds
@@ -115,16 +116,20 @@ def _row_ground(pixels, width, y, x0, x1) -> tuple[tuple, bool]:
 def text_colour(frames) -> tuple | None:
     """For boxes over a picture rather than a window (no colour is half the box, nor half its pixel rows across the
     box and three boxes' width either side): the colour the text is drawn in, found as the colour far more common
-    inside such boxes than in the rest of their frames. `frames` are (image, [rect, …], space). None where no
-    colour stands out so."""
-    inside, outside = Counter(), Counter()
+    inside such boxes than in the rest of their frames, and than on the ground round their lines (the rows between
+    and about them, across them, that no box takes in): a window's ground of many colours, a texture, is as common
+    there as in the boxes and the text is not. `frames` are (image, [rect, …], space). None where no colour stands
+    out so."""
+    inside, outside, around = Counter(), Counter(), Counter()
     for image, rects, space in frames:
         pixels = image.load()
         within = Counter()
+        corners_all = []
         for rect in rects:
             corners = _pixels(image, rect, space)
             if corners is None:
                 continue
+            corners_all.append(corners)
             x0, y0, x1, y1 = corners
             box = Counter(pixels[x, y] for x in range(x0, x1) for y in range(y0, y1))
             within.update(box)
@@ -135,11 +140,29 @@ def text_colour(frames) -> tuple | None:
             inside.update(box)
         if within:
             outside.update(Counter({c: n for n, c in image.getcolors(1 << 24)}) - within)
+            around.update(_around(pixels, image, corners_all))
     if not inside:
         return None
     rate = sum(outside.values()) / max(1, sum(inside.values()))
-    standing = [(n, c) for c, n in inside.items() if n >= 4 * (outside[c] / max(rate, 1e-9) + 1)]
+    near = sum(around.values()) / max(1, sum(inside.values()))
+    standing = [(n, c) for c, n in inside.items() if n >= 4 * (outside[c] / max(rate, 1e-9) + 1)
+                and (not around or n >= 4 * (around[c] / max(near, 1e-9) + 1))]
     return max(standing)[1] if standing else None
+
+
+def _around(pixels, image, corners) -> Counter:
+    """The colours of the ground round a frame's lines of boxes: across the boxes, from half a box's height above
+    the first to half one below the last, the pixels no box takes in."""
+    if not corners:
+        return Counter()
+    tall = max(y1 - y0 for _, y0, _, y1 in corners)
+    left, right = min(c[0] for c in corners), max(c[2] for c in corners)
+    top = max(0, min(c[1] for c in corners) - tall // 2)
+    bottom = min(image.height, max(c[3] for c in corners) + tall // 2)
+    taken = set()
+    for x0, y0, x1, y1 in corners:
+        taken.update((x, y) for x in range(x0, x1) for y in range(y0, y1))
+    return Counter(pixels[x, y] for y in range(top, bottom) for x in range(left, right) if (x, y) not in taken)
 
 
 def _cut_out(image, rect, space, colour: tuple | None = None) -> tuple[tuple | None, bool]:
