@@ -24,14 +24,20 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "games/gba/AGB-AGSJ.lua"
 HEADER = b"OugonTaiyo_AAGSJ"
 CODE = b"\x01\x33\xA0\xE3\x00\x22\xB3\xE5\xB8\x10\xD3\xE1\x00\x00\x4F\xE1"
-CHARACTERS = "あいうかきさし"
+CHARACTERS = "あいうかきさしだ"
+MARKED = "だ"
 
 
 def cell(k: int) -> bytes:
-    """An invented character's four tiles (4 bits a pixel), each character's own."""
+    """An invented character's four tiles (4 bits a pixel, the left pixel of a byte in its low bits): ink of its own
+    in columns 1 to 9 and rows 0 to 11, and for a voiced one (MARKED) a mark reaching column 11."""
+    pixels = {(1 + (k * 3 + n) % 9, (k + 5 * n) % 12) for n in range(12)}
+    if CHARACTERS[k] in MARKED:
+        pixels |= {(10, 1), (11, 1), (11, 0)}
     out = bytearray(128)
-    for i in range(0, 128, 5):
-        out[i] = (k * 37 + i) & 0xFF or 1
+    for x, y in pixels:
+        at = ((y // 8) * 2 + x // 8) * 32 + (y % 8) * 4 + (x % 8) // 2
+        out[at] |= 0xF << (4 * (x % 2))
     return bytes(out)
 
 
@@ -172,6 +178,18 @@ def test_the_sprites_going_close_the_layout():
     game.sprites = []
     run.tick(2)
     assert run.layouts()[1:] == [None]
+
+
+def test_a_voiced_kanas_box_takes_in_its_mark_and_is_cut_at_the_next():
+    """A character whose picture has ink in columns 11 or 12 (a voiced kana's mark) is boxed 12 across, cut where the
+    next character's box begins; a space after it begins past its mark."""
+    game = Game()
+    game.page((109, ((30, "だ"), (40, "い"), (50, "だ"), (70, "う"))))
+    run = Run(game)
+    run.tick(30)
+    assert run.said() == ["だいだ　う"]
+    assert run.layouts()[0]["glyphs"] == [[31, 109, 10, 12], [41, 109, 10, 12], [51, 109, 12, 12],
+                                          [63, 109, 8, 12], [71, 109, 10, 12]]
 
 
 def test_an_affine_sprite_gets_no_box():
