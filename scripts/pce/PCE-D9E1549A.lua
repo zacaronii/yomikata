@@ -3,7 +3,6 @@
 -- reader: version PCE-D9E1549A
 -- reader: build d9e1549a
 -- reader: no hooks
--- reader: no layout the window is found on the tile map each frame, not given as a layout
 
 -- How the game keeps what it shows.
 --
@@ -25,6 +24,16 @@
 --
 -- It reads video memory (the region `vram`): where the host doesn't give it, it reads nothing.
 --
+-- Where it shows. The screen shows the map scrolled: the game keeps the scroll it gives the video chip in RAM
+-- (SCROLL_X and SCROLL_Y, words, copied there from what it asked for and written to the chip's BXR and BYR in its
+-- vblank, but while HOLD's byte isn't 0: then no layout). A cell is on the screen at 8 a column less BXR, and 8 a
+-- row less BYR less LINE_ONE, round the map (64 by 32 cells: the chip's MWR is 0x10 in every state seen). The
+-- picture is the chip's 256 across from SCREENS' left, its lines from SCREENS' top, by the picture's size; another
+-- size gets no layout. A character is two tiles stacked, so its box is 8 by 16: the pen steps 8 across and two rows
+-- down, and the frame's bottom row is below its last pair. A page said is laid out over the window it was read from
+-- once that has stood a frame showing it; closed when the window moves, changes or goes, or the screen scrolls. A
+-- fade to black is in the chip's palette, which isn't read: the boxes stay while it fades.
+--
 -- Not covered: who speaks (the game doesn't show it but in the text), menus and other windows, fights' numbers.
 -- A character the rules here don't give comes out as U+FFFD.
 
@@ -35,6 +44,10 @@ local BLANK = 0x080                                -- the window's own blank cel
 -- Characters of their own from 0x0E0, a top tile over its bottom 0x10 after, read in play.
 local OWN = { [0x0E3] = "両", [0x0E6] = "王", [0x0ED] = "…" }
 local STILL = 20
+local SCROLL_X, SCROLL_Y = 0x1F022F, 0x1F0231 -- $222F, $2231: the scroll the vblank writes to BXR and BYR
+local HOLD = 0x1F0091   -- $2091, a byte: while not 0 the vblank leaves BXR and BYR as they were
+local LINE_ONE = 0                          -- the map's line the screen's first shows, less BYR (from frames)
+local SCREENS = { ["256x240"] = { 0, 0 } }  -- a picture's size: where the chip's screen is in it (from frames)
 
 -- The build: a routine the game copies into the console's RAM and keeps there (seen the same from the title
 -- through the opening).
@@ -161,7 +174,7 @@ end
 
 --- The message window's text: of the framed windows, the one with the most characters these rules give, if
 --- they outnumber those they don't (the party's status and the command menu are framed the same way, in other
---- tiles).
+--- tiles); and the window.
 local function window_text()
     local best, most = nil, 0
     for _, w in ipairs(find_windows()) do
@@ -170,26 +183,91 @@ local function window_text()
             best, most = w, known
         end
     end
-    return best and (text_of(best, true))     -- the cells it doesn't know logged once
+    if best then
+        return (text_of(best, true)), best     -- the cells it doesn't know logged once
+    end
 end
 
 local said, last, stood = nil, nil, 0
+local placed, last_key -- whether the said page is laid out, and the window and scroll a frame ago
 
 reader.on_state_loaded(function()
     reader.forget()
     said, last, stood = nil, nil, 0
+    placed, last_key = nil, nil
 end)
+
+local function unplace()
+    if placed then
+        reader.layout("message", nil)
+    end
+    placed = nil
+end
+
+--- Lays the said page out over window w, at the scroll the game has given the chip.
+local function place(w, sx, sy)
+    local width, height = reader.picture()
+    local screen = SCREENS[string.format("%dx%d", width or 0, height or 0)]
+    if not screen then
+        return
+    end
+    local function at(row, col)
+        local x = (8 * col - sx) % (8 * MAP_ACROSS)
+        local y = (8 * row - sy - LINE_ONE) % (8 * MAP_ROWS)
+        if x > 256 - 8 then
+            return nil
+        end
+        return screen[1] + x, screen[2] + y
+    end
+    local top, left, right, bottom = w[1], w[2], w[3], w[4]
+    local wx, wy = at(top, left)
+    local ex, ey = at(bottom, right)
+    if not wx or not ex or ex < wx or ey < wy or ey + 8 > screen[2] + height then
+        return -- the window runs off the screen, or round it
+    end
+    local glyphs, r = {}, 0
+    for row in (said .. "\n"):gmatch("(.-)\n") do
+        if r > 0 then
+            glyphs[#glyphs + 1] = false
+        end
+        local col = 0
+        for _ in row:gmatch(utf8.charpattern) do
+            col = col + 1
+            local x, y = at(top + 2 + 2 * r, left + col)
+            glyphs[#glyphs + 1] = x and { x, y, 8, 16 } or false
+        end
+        r = r + 1
+    end
+    reader.layout("message", { space = { width, height }, box = { wx, wy, ex + 8 - wx, ey + 8 - wy },
+                               glyphs = glyphs })
+    placed = true
+end
 
 reader.on_frame(function()
     if not vram then
         return
     end
-    local page = window_text()
+    local page, w = window_text()
     stood = page == last and stood + 1 or 0
     last = page
-    if not page or page == "" or stood ~= STILL or page == said then
-        return
+    if page and page ~= "" and stood == STILL and page ~= said then
+        unplace()
+        said = page
+        reader.emit{ text = page, channel = "dialogue", id = text.hash(page), window = "message" }
     end
-    said = page
-    reader.emit{ text = page, channel = "dialogue", id = text.hash(page) }
+    -- The window as it shows: laid out over once it has stood a frame showing the page said.
+    local sx, sy = mem.u16(SCROLL_X), mem.u16(SCROLL_Y)
+    if mem.u8(HOLD) ~= 0 then
+        sx = nil -- the chip's scroll may not be the copy's: no layout
+    end
+    local width, height = reader.picture()
+    local key = w and sx and sy and table.concat({ w[1], w[2], w[3], w[4], sx, sy, width or 0, height or 0, page },
+                                                 ",")
+    if key ~= last_key then
+        unplace() -- the window moved, changed or went, or the screen scrolled
+    end
+    if key and key == last_key and not placed and page == said then
+        place(w, sx, sy)
+    end
+    last_key = key
 end)

@@ -17,7 +17,8 @@
   "The script reads the background's tile map: each character a top and a bottom tile, from pages laid out in the half-width katakana order (hiragana, katakana) and ASCII; voiced kana by a top tile of their own; 王, 両 and … read in play. All found in snaps of the opening's pages",
   "Played from the title through the opening's narration, the king of hell's speech and the grandfather's talk, and the grandmother in the field: two stretches from states with the script loaded",
   "What the script said agreed with the rows read off 35 of 35 pictures, over 4 scenes (3, 14, 12 and 6); no page was said inside a press, and no screen without text was among them. Three of the grandfather's pages were held against their snaps' rows only, not seen in a picture",
-  "54 harness calls in all (by the record), none failed"
+  "54 harness calls in all (by the record), none failed",
+  "Layout: the map scrolled by the words the vblank gives BXR and BYR ($222F, $2231; never held by $2091 in play), its first line the screen's top, over 1200 frames of talks at 256 by 240: 13818 boxes, 329 missed, all on one fade to black in the VCE's palette, which the script can't read"
  ],
- "notes": "Read by the script games/pce/PCE-D9E1549A.lua off the tile map in video memory (it needs the host to give vram): of the framed windows, the message window, its rows once they stand. Not read: menus, the party's status, fights' numbers; who speaks only where the text says it. Kanji the rules don't give come out as U+FFFD and are logged by their tiles."
+ "notes": "Read by the script games/pce/PCE-D9E1549A.lua off the tile map in video memory (it needs the host to give vram): of the framed windows, the message window, its rows once they stand. Not read: menus, the party's status, fights' numbers; who speaks only where the text says it. Kanji the rules don't give come out as U+FFFD and are logged by their tiles. Each character is laid out in its 8 by 16 pair of cells where the scroll shows it, once the page stands; a fade to black isn't seen (the palette isn't read)."
 }
