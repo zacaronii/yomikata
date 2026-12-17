@@ -132,7 +132,7 @@
   },
   "CGB-AAUJ": {
    "path": "games/gbc/CGB-AAUJ.json",
-   "sha256": "c1e72316cb2ed73861c50c49eb150a82ceaefa131de428ed29b181672feb6f79",
+   "sha256": "1b66a6b0f0c2bd3341db38fc485ed260a7026a29a03bd8d243dd7362f4b8e9d5",
    "platform": "gbc",
    "encoding": "table",
    "status": "partial",
@@ -142,7 +142,7 @@
   },
   "CGB-AAXJ": {
    "path": "games/gbc/CGB-AAXJ.json",
-   "sha256": "2a2ed48f9d7d6f0963fcb526239e09939f2643b51085154995582f54b7dfd0ce",
+   "sha256": "fcb67bb4e538afbb549e1b1459282ded0ccfc2379d465946636254e961421764",
    "platform": "gbc",
    "encoding": "table",
    "status": "partial",
@@ -1476,7 +1476,7 @@
   },
   "CGB-AAUJ": {
    "path": "scripts/gbc/CGB-AAUJ.lua",
-   "sha256": "15ab6fb540106e370915f8e0a62b6c7d79c307280c04f4939cfd2e55b64b08be",
+   "sha256": "a78822c5b453b559165b6074b2aa49ecac62b7cade3f3f714526043c64969d4c",
    "platform": "gbc",
    "runtime": 1,
    "title": "ポケットモンスター 金 (Pocket Monsters Kin, Game Boy Color)",
@@ -1494,7 +1494,7 @@
   },
   "CGB-AAXJ": {
    "path": "scripts/gbc/CGB-AAXJ.lua",
-   "sha256": "44a1d0daeefe9b6aaa4747ea83c275d291ec66c0f8923e899a5e35066d60d237",
+   "sha256": "7b249e0359bf8f176bd62b6f0944c1bcabf4ef7ad922983aab58874f3f369dc9",
    "platform": "gbc",
    "runtime": 1,
    "title": "ポケットモンスター 銀 (Pocket Monsters Gin, Game Boy Color)",
