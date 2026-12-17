@@ -152,7 +152,7 @@
   },
   "CGB-AEDJ": {
    "path": "games/gbc/CGB-AEDJ.json",
-   "sha256": "604022ab148c3d96a5c30bff7ace3b738b3bbe685bd7c9ac42b5c8a5ba26e450",
+   "sha256": "da2fcde3ec10e139f5243863f8a4b6101971fea0f20aa8a9b1a3a6a1e78e2732",
    "platform": "gbc",
    "encoding": "table",
    "status": "partial",
@@ -1512,7 +1512,7 @@
   },
   "CGB-AEDJ": {
    "path": "scripts/gbc/CGB-AEDJ.lua",
-   "sha256": "bfd675db0d754233c97d3065faf70d43d7e88bcead62b75c4f0f6594ad222439",
+   "sha256": "e10e0a875cafe531080fbf34ce6269f6f5a2404b47986f081edebf73cd091fd1",
    "platform": "gbc",
    "runtime": 1,
    "title": "ドラゴンクエストI・II (Dragon Quest I & II, Game Boy Color)",
