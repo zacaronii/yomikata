@@ -24,7 +24,8 @@
   "The signs, digits and 21 kanji were read in play, a page's codes beside its picture",
   "Played from the naming through the opening duel, an old servant's news and the shore: three stretches, each replayed from a state with the script loaded",
   "What the script said agreed with the rows read off 36 of 36 pictures, over 3 scenes. No screen without text was among them",
-  "The signs and kanji were read off the same pictures the comparison holds the script to; the kana plan was not, past the first two pages"
+  "The signs and kanji were read off the same pictures the comparison holds the script to; the kana plan was not, past the first two pages",
+  "Layout: the band the STAT handler shows (HRAM 0xFFBC, 0xFFBE, 0xFFBF, 0xFFC0), its first line one after 0xFFBE's on every frame, over 1480 frames of talks at 160 by 144: 21389 boxes, none missed; no ink outside them, spaces blank"
  ],
- "notes": "Read by the script games/gb/GB-7F805941.lua: a page of the window or a speech bubble, once it has begun to type and stands, from the page unpacked in work RAM through its list of codes. Not read: who speaks, pages of big letters (a laugh in the opening), the naming screen, menus and status rows. Kanji not met in play come out as U+FFFD."
+ "notes": "Read by the script games/gb/GB-7F805941.lua: a page of the window or a speech bubble, once it has begun to type and stands, from the page unpacked in work RAM through its list of codes. Not read: who speaks, pages of big letters (a laugh in the opening), the naming screen, menus and status rows. Kanji not met in play come out as U+FFFD. Each character is laid out in its 8 by 8 cell where the box's band shows, once the cells agree with the page; 160 by 144 only."
 }
