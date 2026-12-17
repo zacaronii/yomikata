@@ -2197,7 +2197,7 @@
   },
   "SHVC-AMXJ": {
    "path": "scripts/sfc/SHVC-AMXJ.lua",
-   "sha256": "dbe7079d74f6f14636c3ea8325a33dcf6749c8f14c7f40a09ab80ca9adca2f04",
+   "sha256": "14a6c39be0186f739ecee3649f95b3ba520b79d29cb297c52e8fa26337c47e95",
    "platform": "sfc",
    "runtime": 1,
    "title": "真・女神転生if... (Shin Megami Tensei if..., Super Famicom)",
