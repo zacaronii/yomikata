@@ -2159,7 +2159,7 @@
   },
   "SHVC-A3DJ": {
    "path": "scripts/sfc/SHVC-A3DJ.lua",
-   "sha256": "af9a682f85ca41aebfa003def243179ea5e1f6b34238d87ac0c7598ec1a5277c",
+   "sha256": "a66db99f40691b0086a4a7acbeddf5c8e235a05dd1f645fe0fe42f76ce6f6618",
    "platform": "sfc",
    "runtime": 1,
    "title": "聖剣伝説3 (Seiken Densetsu 3)",

@@ -268,14 +268,18 @@ reader.on_frame(function()
     local key = table.concat(keys, " ")
     stood = key == before and stood + 1 or 0
     before = key
-    if stood < STILL or said == key then
+    if stood ~= STILL then
         return
     end
-    said = key
     local page = table.concat(lines, "\n")
     if page:find("%S") then
-        reader.emit{ text = page, channel = "dialogue", id = text.hash(key), window = "message" }
+        if said ~= key then
+            reader.emit{ text = page, channel = "dialogue", id = text.hash(key), window = "message" }
+        end
+        -- Placed whenever a page stands, said before or not: one shown again (the window shut and opened on it,
+        -- or a line loaded over it and the page drawn anew) gets its boxes back.
         placed, reported = cells_of, nil
         lay_out()
     end
+    said = key
 end)
