@@ -3,7 +3,6 @@
 -- reader: version SFC-9EA60A02
 -- reader: build 9ea60a02
 -- reader: no hooks
--- reader: no layout the window's place on screen isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -23,6 +22,15 @@
 -- A page is said once PAGE and LEADS have stood the same for STILL frames with its window open; rows of nothing but
 -- spaces are left out, and the spaces a row is indented by. Each page once, until another comes.
 --
+-- Where a character is drawn. The window's row is at WINDOW_ROW, in rows of 16 pixels on the console's screen (1 at
+-- the top, 8 at the bottom: the only two seen); the picture starts a line below the screen's top (the console
+-- hides its first line), so the window's frame is at 16 * row - 1, WIDE by TALL from LEFT, and the page's cell r, c
+-- at x = TEXT_X + 13 * c, y = 16 * row + 9 + 16 * r, 12 by 12. Measured off the frames of the game's sessions
+-- (the 13 pixels a cell, the 9 down), not worked out from its program. The page is typed into the window a
+-- character at a time; TYPED is how far into PAGE the game has read, two cells ahead of the last one drawn (both
+-- while the page types and once it stands, when it is two past the page's end), so the cells before TYPED - 2 are
+-- the ones on screen. A shaking screen moves the whole picture a pixel, the boxes not.
+--
 -- Not covered: menus, a fight's messages, the screens before the story. A code the table hasn't got comes out as
 -- U+FFFD.
 
@@ -33,6 +41,9 @@ local BLANK, ROW_END, PAGE_END, CLOSE, PAUSE = 0xFF, 0x01, 0x00, 0x17, 0x0C
 local LEAD_BYTES = { 0x1E, 0x1F }
 local WINDOW, OPEN = 0x7E0BB5, 5
 local STILL = 6
+local WINDOW_ROW, TYPED = 0x7E0BB4, 0x7E0BAB
+local LEFT, WIDE, TALL, TEXT_X = 16, 224, 80, 24
+local SPACE = { 256, 224 }
 
 -- The build: the cartridge's header (its title), in its first bank.
 if mem.read(0xC0FFC0, 21) ~= "FINAL FANTASY 5      " then
@@ -46,10 +57,12 @@ if not source then
 end
 local characters = tbl.parse(source).chars
 
+--- The page's text, and beside it each of its code points' cell in PAGE (counted from 0), false for a line break or
+--- a gap.
 local function page_text(cells, leads)
-    local kept = {}
+    local kept, at = {}, {}
     for r = 0, ROWS - 1 do
-        local row, closed = {}, false
+        local row, where, closed = {}, {}, false
         for i = r * ACROSS + 1, (r + 1) * ACROSS do
             local b, lead = cells:byte(i), leads:byte(i)
             if lead == 0 and (b == ROW_END or b == PAGE_END or b == CLOSE) then
@@ -59,30 +72,76 @@ local function page_text(cells, leads)
                 -- a pause: the blanks around it already make its gap
             elseif lead == 0 and b == BLANK then
                 if #row > 0 and row[#row] ~= "\u{3000}" then
-                    row[#row + 1] = "\u{3000}"
+                    row[#row + 1], where[#row + 1] = "\u{3000}", false
                 end
             elseif lead ~= 0 then
                 row[#row + 1] = characters[string.char(LEAD_BYTES[lead] or 0, b)] or "\u{FFFD}"
+                where[#row] = i - 1
             else
                 row[#row + 1] = characters[string.char(b)] or "\u{FFFD}"
+                where[#row] = i - 1
             end
         end
-        local line = table.concat(row):gsub("\u{3000}+$", "")
-        if line ~= "" then
-            kept[#kept + 1] = line
+        while row[#row] == "\u{3000}" do
+            row[#row], where[#row] = nil, nil
+        end
+        if #row > 0 then
+            if #kept > 0 then
+                at[#at + 1] = false -- the line break
+            end
+            kept[#kept + 1] = table.concat(row)
+            for n, ch in ipairs(row) do
+                -- A character the table gives as more than one code point has a box for each.
+                for _ in utf8.codes(ch) do
+                    at[#at + 1] = where[n]
+                end
+            end
         end
         if closed then
             break
         end
     end
-    return table.concat(kept, "\n")
+    return table.concat(kept, "\n"), at
 end
 
 local said, last, stood = nil, nil, 0
+local placed, shown, reported = nil, nil, nil
+
+--- Closes the layout: the page said last isn't shown any more.
+local function unplace()
+    if reported then
+        reader.layout("message", nil)
+    end
+    placed, shown, reported = nil, nil, nil
+end
+
+--- Reports where the page said last is drawn, as far as it is typed, when that has changed.
+local function lay_out()
+    local row, typed = mem.u8(WINDOW_ROW), mem.u8(TYPED)
+    if not row or not typed then
+        unplace()
+        return
+    end
+    local glyphs, key = {}, { row }
+    for i, cell in ipairs(placed) do
+        local box = false
+        if cell and cell < typed - 2 then
+            box = { TEXT_X + 13 * (cell % ACROSS), 16 * row + 9 + 16 * (cell // ACROSS), 12, 12 }
+        end
+        glyphs[i] = box
+        key[#key + 1] = box and cell or "-"
+    end
+    key = table.concat(key, " ")
+    if key ~= reported then
+        reported = key
+        reader.layout("message", { space = SPACE, box = { LEFT, 16 * row - 1, WIDE, TALL }, glyphs = glyphs })
+    end
+end
 
 reader.on_state_loaded(function()
     reader.forget()
     said, last, stood = nil, nil, 0
+    placed, shown, reported = nil, nil, nil
 end)
 
 reader.on_frame(function()
@@ -90,24 +149,31 @@ reader.on_frame(function()
     if not cells or #cells < CELLS or not leads or #leads < CELLS then
         return
     end
+    local now = cells .. leads
+    if placed and (mem.u8(WINDOW) ~= OPEN or now ~= shown) then
+        unplace() -- the window shut, or the next page is coming into the buffer
+    elseif placed then
+        lay_out()
+    end
     if mem.u8(WINDOW) ~= OPEN then
         -- No window showing its page: what the buffer holds is yet to be shown, was said already, or belongs to
         -- no page on screen.
         last, stood = nil, 0
         return
     end
-    local now = cells .. leads
     stood = now == last and stood + 1 or 0
     last = now
     if stood ~= STILL then
         return
     end
-    local page = page_text(cells, leads)
+    local page, at = page_text(cells, leads)
     -- Before the story the buffer holds no page (zeros, which the table doesn't give): not a page.
     local unknown = select(2, page:gsub("\u{FFFD}", ""))
     local known = utf8.len((page:gsub("\u{FFFD}", ""):gsub("\u{3000}", ""):gsub("\n", ""))) or 0
     if page ~= "" and page ~= said and known > unknown then
         said = page
-        reader.emit{ text = page, channel = "dialogue", id = text.hash(page) }
+        reader.emit{ text = page, channel = "dialogue", id = text.hash(page), window = "message" }
+        placed, shown, reported = at, now, nil
+        lay_out()
     end
 end)
