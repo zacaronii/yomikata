@@ -13,6 +13,14 @@ miss, and so are all the boxes of a character whose picture at the most places h
 ink holds the whole picture each time, and lines up: what it misses is a box cut through a character. A space's box
 lines up when it is blank.
 
+Pictures of a character that are the same but for a pixel's shift are one picture. Where a whole frame stands a pixel
+off from the others (a screen that shakes), its boxes are found "1 px off", a miss, rather than taken for where the
+character is; where as many frames stand one way as another, which are off can't be told, and their boxes are
+unsure. Ink is what differs from the ground: the colour that is half the box or more, or else, row by row, the colour
+half the row is across the box and beside it (a window shaded from top to bottom). Over a picture, where neither
+holds, ink is the text's own colour, the one far more common in such boxes than in the rest of their frames; scenery
+of that very colour inside a box still makes it differ.
+
 What comes out: for each snap, a picture with the boxes drawn (the latest text's red and blue by turns, `earlier`
 ones yellow and orange, the window's box green), and a table of counts with a verdict for each screen, which holds
 no game text and can go into a pull request. The pictures are the game's: they stay in a scratch folder."""
@@ -40,8 +48,8 @@ class Box:
     earlier: bool
     mask: tuple | None = None       # its picture as ink or not, pixel by pixel; None where it falls off the frame
     cut: bool = False               # ink runs on across its edge
-    verdict: str = ""               # "lines up", "differs", "unsure", "blank", "not blank", "empty", "off its character",
-    #                                 "off the frame"
+    verdict: str = ""               # "lines up", "differs", "1 px off", "unsure", "blank", "not blank", "empty",
+    #                                 "off its character", "off the frame"
 
 
 @dataclass
@@ -59,7 +67,7 @@ class Screen:
         cut = sum(b.cut for b in self.boxes if b.verdict == "lines up")
         return {"boxes": len(self.boxes), "earlier": sum(b.earlier for b in self.boxes),
                 "lines up": c["lines up"] + c["blank"] - cut, "unsure": c["unsure"],
-                "misses": c["differs"] + c["not blank"] + c["off the frame"] + c["empty"] + c["off its character"] + cut}
+                "misses": c["differs"] + c["1 px off"] + c["not blank"] + c["off the frame"] + c["empty"] + c["off its character"] + cut}
 
     def verdict(self) -> str:
         if self.state != "layout":
@@ -67,6 +75,8 @@ class Screen:
         c = self.counts()
         if not c["boxes"]:
             return "no boxes"
+        if c["misses"] and c["misses"] == sum(b.verdict == "1 px off" for b in self.boxes):
+            return f"{c['misses']} a pixel off"
         if c["misses"]:
             return f"{c['misses']} miss" + ("" if c["misses"] == 1 else "es")
         if not c["lines up"]:
@@ -80,9 +90,59 @@ def _picture(path: Path):
 
 
 NEAR = 40           # how far apart two colours may be (in any of red, green, blue) and still be one ground
+SAME = 8            # how far a pixel may be from the text's colour and still be the text, over a picture
 
 
-def _cut_out(image, rect, space) -> tuple[tuple | None, bool]:
+def _pixels(image, rect, space) -> tuple | None:
+    """The box's corners in the frame's pixels, or None where it falls off the frame."""
+    sx, sy = image.width / space[0], image.height / space[1]
+    x0, y0 = round(rect[0] * sx), round(rect[1] * sy)
+    x1, y1 = round((rect[0] + rect[2]) * sx), round((rect[1] + rect[3]) * sy)
+    if x0 < 0 or y0 < 0 or x1 > image.width or y1 > image.height or x1 <= x0 or y1 <= y0:
+        return None
+    return x0, y0, x1, y1
+
+
+def _row_ground(pixels, width, y, x0, x1) -> tuple[tuple, bool]:
+    """The colour a pixel row shows most across the box and three boxes' width either side, and whether it is half
+    that stretch or more (a window's ground, even one shaded from top to bottom) rather than a picture's."""
+    reach = 3 * (x1 - x0)
+    row = Counter(pixels[u, y] for u in range(max(0, x0 - reach), min(width, x1 + reach)))
+    (colour, most), = row.most_common(1)
+    return colour, 2 * most >= sum(row.values())
+
+
+def text_colour(frames) -> tuple | None:
+    """For boxes over a picture rather than a window (no colour is half the box, nor half its pixel rows across the
+    box and three boxes' width either side): the colour the text is drawn in, found as the colour far more common
+    inside such boxes than in the rest of their frames. `frames` are (image, [rect, …], space). None where no
+    colour stands out so."""
+    inside, outside = Counter(), Counter()
+    for image, rects, space in frames:
+        pixels = image.load()
+        within = Counter()
+        for rect in rects:
+            corners = _pixels(image, rect, space)
+            if corners is None:
+                continue
+            x0, y0, x1, y1 = corners
+            box = Counter(pixels[x, y] for x in range(x0, x1) for y in range(y0, y1))
+            within.update(box)
+            if 2 * box.most_common(1)[0][1] >= (x1 - x0) * (y1 - y0):
+                continue                                    # a plain ground
+            if 2 * sum(_row_ground(pixels, image.width, y, x0, x1)[1] for y in range(y0, y1)) >= y1 - y0:
+                continue                                    # a shaded window: its rows have grounds
+            inside.update(box)
+        if within:
+            outside.update(Counter({c: n for n, c in image.getcolors(1 << 24)}) - within)
+    if not inside:
+        return None
+    rate = sum(outside.values()) / max(1, sum(inside.values()))
+    standing = [(n, c) for c, n in inside.items() if n >= 4 * (outside[c] / max(rate, 1e-9) + 1)]
+    return max(standing)[1] if standing else None
+
+
+def _cut_out(image, rect, space, colour: tuple | None = None) -> tuple[tuple | None, bool]:
     """The box's picture as ink or not, and whether ink runs on past its edge. The ground is the colour that is half
     the box or more, and colours near it; in a box with no such colour (a window shaded from top to bottom) it is
     taken a pixel row at a time, the colour the row shows most across the box and three boxes' width either side."""
@@ -92,16 +152,16 @@ def _cut_out(image, rect, space) -> tuple[tuple | None, bool]:
     if x0 < 0 or y0 < 0 or x1 > image.width or y1 > image.height or x1 <= x0 or y1 <= y0:
         return None, False
     pixels = image.load()
-    reach = 3 * (x1 - x0)
     grounds = {}
     (whole, most), = Counter(pixels[x, y] for x in range(x0, x1) for y in range(y0, y1)).most_common(1)
     plain = 2 * most >= (x1 - x0) * (y1 - y0)       # one colour is half the box or more: the ground
 
     def ink(x, y):
         if y not in grounds:
-            row = Counter(pixels[u, y] for u in range(max(0, x0 - reach), min(image.width, x1 + reach)))
-            grounds[y] = whole if plain else row.most_common(1)[0][0]
-        return max(abs(a - b) for a, b in zip(pixels[x, y], grounds[y])) > NEAR
+            grounds[y] = (whole, True) if plain else _row_ground(pixels, image.width, y, x0, x1)
+        if colour is not None and not grounds[y][1]:    # a row of a picture, not of a window: ink is the text's colour
+            return max(abs(a - b) for a, b in zip(pixels[x, y], colour)) <= SAME
+        return max(abs(a - b) for a, b in zip(pixels[x, y], grounds[y][0])) > NEAR
     mask = tuple(tuple(ink(x, y) for x in range(x0, x1)) for y in range(y0, y1))
     cut = False
     # Ink on an edge with the same colour just past it, on two of that edge's pixels or more.
@@ -185,35 +245,115 @@ def centred(mask: tuple) -> bool:
     return any(mask[y][x] for y in range(y0, h - y0) for x in range(x0, w - x0))
 
 
+SHIFTS = sorted(((dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1)), key=lambda d: (abs(d[0]) + abs(d[1]), d))
+
+
+def _matches(base: tuple, mask: tuple, dx: int, dy: int) -> bool:
+    """Whether `mask` is `base` moved by dx, dy where both have the pixels: the row or column the move takes past
+    the box's edge, or brings in from beyond it, isn't held against it, so long as most of the ink stays."""
+    h, w = len(base), len(base[0])
+    kept = 0
+    for y in range(max(0, dy), h + min(0, dy)):
+        for x in range(max(0, dx), w + min(0, dx)):
+            if mask[y][x] != base[y - dy][x - dx]:
+                return False
+            kept += mask[y][x]
+    return kept > 0 and 4 * kept >= 3 * sum(map(sum, base))
+
+
+def _offset(base: tuple, mask: tuple) -> tuple | None:
+    """How far `mask` shows `base`'s picture from where `base` shows it (a pixel at most each way), or None."""
+    if len(base) != len(mask) or len(base[0]) != len(mask[0]):
+        return None
+    if base == mask:
+        return (0, 0)
+    for d in SHIFTS[1:]:
+        if _matches(base, mask, *d):
+            return d
+    return None
+
+
+def _most(counter: Counter) -> tuple:
+    """The most common shift, (0, 0) where it ties for most."""
+    top = max(counter.values())
+    return (0, 0) if counter.get((0, 0)) == top else max(counter, key=counter.get)
+
+
 def judge(screens: list[Screen]) -> None:
-    """Cuts each box out of its frame and holds it against the others of its character."""
-    by_char: dict[str, dict[tuple, set]] = {}
-    for screen in screens:
+    """Cuts each box out of its frame and holds it against the others of its character. A character's pictures
+    that are the same but for a pixel's shift are one picture; where a whole frame stands a pixel off from the
+    others (a screen that shakes), its boxes are found a pixel off rather than taken for where the character is."""
+    by_char: dict[str, list[list]] = {}            # a character's pictures: [mask, places, [(box, screen, shift)]]
+    images = {n: _picture(screen.frame) for n, screen in enumerate(screens) if screen.boxes}
+    colour = text_colour([(images[n], [box.rect for box in screen.boxes if box.char not in SPACES], screen.space)
+                          for n, screen in enumerate(screens) if screen.boxes])
+    for n, screen in enumerate(screens):
         if not screen.boxes:
             continue
-        image = _picture(screen.frame)
+        image = images[n]
         for box in screen.boxes:
-            box.mask, box.cut = _cut_out(image, box.rect, screen.space)
-            if box.mask is not None and box.char not in SPACES:
-                by_char.setdefault(box.char, {}).setdefault(box.mask, set()).add(box.rect)
+            box.mask, box.cut = _cut_out(image, box.rect, screen.space, colour)
+            if box.mask is None or box.char in SPACES or not any(any(row) for row in box.mask):
+                continue
+            pictures = by_char.setdefault(box.char, [])
+            for picture in pictures:
+                d = _offset(picture[0], box.mask)
+                if d is not None:
+                    picture[1].add(box.rect)
+                    picture[2].append((box, n, d))
+                    break
+            else:
+                pictures.append([box.mask, {box.rect}, [(box, n, (0, 0))]])
+    main = {char: max(pictures, key=lambda p: len(p[1])) for char, pictures in by_char.items()}
+    # Each frame's shift and each character's own, from one another: a frame's is what most of its characters
+    # show, a character's what most of its places show once their frames' shifts are taken off.
+    frame_shift = {n: (0, 0) for n in range(len(screens))}
+    char_shift = {char: (0, 0) for char in main}
+    for _ in range(3):
+        per_frame: dict[int, Counter] = {}
+        for char, picture in main.items():
+            if len(picture[1]) < 2:
+                continue                            # boxed at one place: it tells nothing of a frame's shift
+            for box, n, d in picture[2]:
+                per_frame.setdefault(n, Counter())[(d[0] - char_shift[char][0], d[1] - char_shift[char][1])] += 1
+        frame_shift.update({n: _most(c) for n, c in per_frame.items()})
+        overall = _most(Counter(frame_shift[n] for n in per_frame)) if per_frame else (0, 0)
+        frame_shift = {n: (f[0] - overall[0], f[1] - overall[1]) for n, f in frame_shift.items()}
+        for char, picture in main.items():
+            char_shift[char] = _most(Counter((d[0] - frame_shift[n][0], d[1] - frame_shift[n][1])
+                                             for box, n, d in picture[2]))
+    # Where as many frames stand one way as another, which of them is off can't be told: their boxes are unsure.
+    ways = Counter(frame_shift[n] for n in per_frame)
+    top = max(ways.values(), default=0)
+    tied = {d for d, k in ways.items() if k == top} if sum(k == top for k in ways.values()) > 1 else set()
+    off = {}
+    frame_of = {}
+    for char, picture in main.items():
+        for box, n, d in picture[2]:
+            off[id(box)] = (d[0] - char_shift[char][0], d[1] - char_shift[char][1])
+            frame_of[id(box)] = frame_shift[n]
     for screen in screens:
         for box in screen.boxes:
             if box.mask is None:
                 box.verdict = "off the frame"
             elif box.char in SPACES:
                 box.verdict = "blank" if not any(any(row) for row in box.mask) else "not blank"
+            elif not any(any(row) for row in box.mask):
+                box.verdict = "empty"
             else:
-                if not any(any(row) for row in box.mask):
-                    box.verdict = "empty"
-                    continue
-                places = sorted((len(at) for at in by_char[box.char].values()), reverse=True)
-                common = max(by_char[box.char], key=lambda mask: len(by_char[box.char][mask]))
-                if not centred(common):
+                places = sorted((len(p[1]) for p in by_char[box.char]), reverse=True)
+                if not centred(main[box.char][0]):
                     box.verdict = "off its character"
                 elif places[0] < 2 or places[1:2] == places[:1]:
                     box.verdict = "unsure"
+                elif id(box) not in off:
+                    box.verdict = "differs"
+                elif frame_of[id(box)] in tied:
+                    box.verdict = "unsure"
+                elif off[id(box)] == (0, 0):
+                    box.verdict = "lines up"
                 else:
-                    box.verdict = "lines up" if box.mask == common else "differs"
+                    box.verdict = "1 px off" if max(map(abs, off[id(box)])) == 1 else "differs"
 
 
 def table(screens: list[Screen]) -> str:
@@ -255,7 +395,7 @@ def draw(screen: Screen, scale: int = 3):
         rectangle(screen.window_box, (0, 255, 0))
     for n, box in enumerate(b for b in screen.boxes if b.char not in SPACES):
         colours = ((255, 255, 0), (255, 140, 0)) if box.earlier else ((255, 0, 0), (0, 170, 255))
-        rectangle(box.rect, (255, 0, 255) if box.verdict in ("differs", "off the frame") else colours[n % 2])
+        rectangle(box.rect, (255, 0, 255) if box.verdict in ("differs", "1 px off", "off the frame") else colours[n % 2])
     return image
 
 
@@ -274,7 +414,7 @@ def check(script: Path, snaps: list[Path], out: Path | None = None, **options) -
         (out / "screens.json").write_text(json.dumps(
             [{"screen": s.name, "state": s.state, **s.counts(), "verdict": s.verdict(),
               "misses": [{"rect": b.rect, "earlier": b.earlier, "verdict": b.verdict, "cut": b.cut}
-                         for b in s.boxes if b.verdict in ("differs", "not blank", "off the frame", "empty",
+                         for b in s.boxes if b.verdict in ("differs", "1 px off", "not blank", "off the frame", "empty",
                                                            "off its character") or
                          (b.cut and b.verdict == "lines up")]} for s in screens], indent=1), encoding="utf-8")
     return screens
