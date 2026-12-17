@@ -5,7 +5,9 @@
 # cartridge's glyphs (`yomikata rom-font`: 0x14AA00 + 24 x the number from 1D00, 16x12 a bit a pixel), once, by
 # one reader; the 74 read in play agree with the sheets. They stand in the order of their readings.
 # 0A (a wide space), 2D, 3D and 60 were read off the SF chapter's console pages, the codes from the cartridge.
+# 5D was read in play: the opening demo's first page.
 5B=「
+5D=『
 07=‥‥
 08=‥‥
 09=‥‥

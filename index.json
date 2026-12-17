@@ -515,12 +515,12 @@
   },
   "SFC-A07624CD": {
    "path": "games/sfc/SFC-A07624CD.json",
-   "sha256": "8a5d2ce176fee4c926b35aa55d82e9545431406e308df5aca2b0fc6e513d25db",
+   "sha256": "26135ac4916c6a9c19357cb97f89e53de91b4b404b4bc69862ec29c7bf744caa",
    "platform": "sfc",
    "encoding": "table",
    "status": "partial",
    "tables": {
-    "tables/sfc/SFC-A07624CD.tbl": "ec747ce12bba0636de0e910a3fb6bf95cc80cf3d57ecca5b037ce629be6304f2"
+    "tables/sfc/SFC-A07624CD.tbl": "72e44f5172ddd02a1bf54196ed0c6684ddc1987e1d8c3575dbe3269a5a1ff7d5"
    }
   },
   "SFC-F061BF93": {
@@ -2123,7 +2123,7 @@
   },
   "SFC-A07624CD": {
    "path": "scripts/sfc/SFC-A07624CD.lua",
-   "sha256": "56dc9f7447196cc7396d7f2cb4cb4f23e00a5c463a03ffdeef6053c96444580c",
+   "sha256": "5ce2782b068a20764633fcdb6d0d8a26c3091bf86d0f11ee3815357060105335",
    "platform": "sfc",
    "runtime": 1,
    "title": "ライブ・ア・ライブ (Live A Live)",
@@ -2135,7 +2135,7 @@
    "data": {
     "tbl": {
      "path": "games/sfc/SFC-A07624CD.tbl",
-     "sha256": "ec747ce12bba0636de0e910a3fb6bf95cc80cf3d57ecca5b037ce629be6304f2"
+     "sha256": "72e44f5172ddd02a1bf54196ed0c6684ddc1987e1d8c3575dbe3269a5a1ff7d5"
     }
    }
   },
