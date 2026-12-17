@@ -337,6 +337,12 @@ reader.layout("message", {
   window closes or shows something else.
 - It returns true when taken, false when no text was emitted for that window.
 
+Check a layout on the frames of a harness session before a pull request: `yomikata layout-check <script> <snaps…>`
+runs the script over the snaps in the order of their frames and draws the boxes it gives on each frame (a scratch
+folder: they are the game's pictures). Each box is held against the others of its character, at other places: a
+character is drawn alike each time, so a box that shows another picture, or cuts through ink, is a miss. It prints
+a table of counts and a verdict for each screen, without game text, for the pull request.
+
 A memory-only script often can't know the cells: the game works them out as it draws. Then it says
 `-- reader: no layout <why>`, and the host falls back on what it does without one.
 

@@ -139,6 +139,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--dump", action="store_true", help="everything the game has in memory at each snapshot, as the script's own dump function says it: for reading a place's whole text through the script's decoder")
     p.add_argument("--containing", default="", help="with --dump: only, for each of these characters, the two shortest texts that have it (a doubtful reading shows in its sentence)")
     p.add_argument("--unconfirmed", type=Path, help="with --dump: a file of the characters already confirmed in a sentence; prints the texts that hold a kanji not among them, each such kanji in 【 】, shortest first: a place's text to read through")
+    p = sub.add_parser("layout-check", help="whether a script's layouts line up with the frames of one run's snaps: its boxes drawn on each (scratch), and a table of counts and a verdict a screen, without game text (for a pull request)")
+    p.add_argument("script", type=Path, help="games/<platform>/<id>.lua (its data files beside it)")
+    p.add_argument("snapshots", nargs="+", type=Path, help="the snaps of one run, each with its frame (<name>.png) beside it; taken in the order of their frames")
+    p.add_argument("-o", "--out", type=Path, help="folder for the pictures, table.md and screens.json (the pictures are game text: a scratch folder)")
+    p.add_argument("--rom", type=Path, help="the game's file, unpacked, for a script that reads the cartridge")
+    p.add_argument("--platform", help="whose memory the snapshots are (default: their .json, else the script's folder)")
+    p.add_argument("--hold", type=int, default=40, help="frames a snap is held for at most, until the next one's")
     p = sub.add_parser("bundle", help="a script as it is run and published: one file, with the lib/ modules it asks for inside it")
     p.add_argument("script", type=Path, help="games/<platform>/<id>.lua")
     p.add_argument("-o", "--out", type=Path, help="write it here (default: print it)")
@@ -1259,6 +1266,17 @@ def main(argv: list[str] | None = None) -> int:
             args.summary.write_text(summary(report) + "\n", encoding="utf-8")
         return 1 if report.failed else 0
 
+    if args.cmd == "layout-check":
+        from . import reader as rd
+        from .layoutcheck import check, table
+        try:
+            screens = check(args.script, args.snapshots, args.out, rom=args.rom.read_bytes() if args.rom else None,
+                            hold=args.hold, platform=args.platform)
+        except (rd.ReaderUnavailable, rd.ScriptError, ValueError, OSError) as e:
+            print(e, file=sys.stderr)
+            return 1
+        print(table(screens), end="")
+        return 0
     if args.cmd == "run":
         from . import reader as rd
         from .run import STORY_CHANNELS, run
