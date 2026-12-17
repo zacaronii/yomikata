@@ -16,8 +16,9 @@ lines up when it is blank.
 Pictures of a character that are the same but for a pixel's shift are one picture. Where a whole frame stands a pixel
 off from the others (a screen that shakes), its boxes are found "1 px off", a miss, rather than taken for where the
 character is; where as many frames stand one way as another, which are off can't be told, and their boxes are
-unsure. Ink is what differs from the ground: the colour that is half the box or more, or else, row by row, the colour
-half the row is across the box and beside it (a window shaded from top to bottom). Over a picture, where neither
+unsure. Ink is what differs from the ground: the colour that, with its near shades, is half the box or more, or else,
+row by row, the colour half the row is across the box and beside it within its line of text (a window shaded from top
+to bottom, not the scene past its edge). Over a picture, where neither
 holds, ink is the text's own colour, the one far more common in such boxes than in the rest of their frames and
 than on the ground round their lines (so a window's textured ground isn't taken for it); scenery of that very colour
 inside a box still makes it differ.
@@ -104,13 +105,32 @@ def _pixels(image, rect, space) -> tuple | None:
     return x0, y0, x1, y1
 
 
-def _row_ground(pixels, width, y, x0, x1) -> tuple[tuple, bool]:
+def _row_ground(pixels, width, y, x0, x1, line: tuple | None = None) -> tuple[tuple, bool]:
     """The colour a pixel row shows most across the box and three boxes' width either side, and whether it is half
-    that stretch or more (a window's ground, even one shaded from top to bottom) rather than a picture's."""
+    that stretch or more (a window's ground, even one shaded from top to bottom) rather than a picture's. Where the
+    box's line of text is given (its first box's left and last box's right), the stretch keeps to it: a box at a
+    line's end isn't judged by the scenery past the window's edge."""
     reach = 3 * (x1 - x0)
-    row = Counter(pixels[u, y] for u in range(max(0, x0 - reach), min(width, x1 + reach)))
+    left, right = max(0, x0 - reach), min(width, x1 + reach)
+    if line is not None:
+        left, right = min(x0, max(left, line[0])), max(x1, min(right, line[1]))
+    row = Counter(pixels[u, y] for u in range(left, right))
     (colour, most), = row.most_common(1)
     return colour, 2 * most >= sum(row.values())
+
+
+def _near(colours: Counter, colour: tuple) -> int:
+    """How many of `colours` are `colour` or near it: a ground and its shades."""
+    return sum(n for c, n in colours.items() if max(abs(a - b) for a, b in zip(c, colour)) <= NEAR)
+
+
+def _lines(corners: list) -> dict:
+    """Each line of boxes (by its top and bottom in the frame's pixels): its first box's left and last box's right."""
+    out = {}
+    for x0, y0, x1, y1 in corners:
+        a, b = out.get((y0, y1), (x0, x1))
+        out[(y0, y1)] = (min(a, x0), max(b, x1))
+    return out
 
 
 def text_colour(frames) -> tuple | None:
@@ -124,18 +144,16 @@ def text_colour(frames) -> tuple | None:
     for image, rects, space in frames:
         pixels = image.load()
         within = Counter()
-        corners_all = []
-        for rect in rects:
-            corners = _pixels(image, rect, space)
-            if corners is None:
-                continue
-            corners_all.append(corners)
+        corners_all = [c for c in (_pixels(image, rect, space) for rect in rects) if c is not None]
+        lines = _lines(corners_all)
+        for corners in corners_all:
             x0, y0, x1, y1 = corners
             box = Counter(pixels[x, y] for x in range(x0, x1) for y in range(y0, y1))
             within.update(box)
             if 2 * box.most_common(1)[0][1] >= (x1 - x0) * (y1 - y0):
                 continue                                    # a plain ground
-            if 2 * sum(_row_ground(pixels, image.width, y, x0, x1)[1] for y in range(y0, y1)) >= y1 - y0:
+            if 2 * sum(_row_ground(pixels, image.width, y, x0, x1, lines[(y0, y1)])[1]
+                       for y in range(y0, y1)) >= y1 - y0:
                 continue                                    # a shaded window: its rows have grounds
             inside.update(box)
         if within:
@@ -165,10 +183,11 @@ def _around(pixels, image, corners) -> Counter:
     return Counter(pixels[x, y] for y in range(top, bottom) for x in range(left, right) if (x, y) not in taken)
 
 
-def _cut_out(image, rect, space, colour: tuple | None = None) -> tuple[tuple | None, bool]:
-    """The box's picture as ink or not, and whether ink runs on past its edge. The ground is the colour that is half
-    the box or more, and colours near it; in a box with no such colour (a window shaded from top to bottom) it is
-    taken a pixel row at a time, the colour the row shows most across the box and three boxes' width either side."""
+def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None = None) -> tuple[tuple | None, bool]:
+    """The box's picture as ink or not, and whether ink runs on past its edge. The ground is the colour that, with the
+    colours near it, is half the box or more, or else (a box denser than its ground) half its line of text, where
+    that is given; in a box with neither (a window shaded from top to bottom) it is taken a pixel row at a time, the
+    colour the row shows most across the box and three boxes' width either side, kept to the box's line of text."""
     sx, sy = image.width / space[0], image.height / space[1]
     x0, y0 = round(rect[0] * sx), round(rect[1] * sy)
     x1, y1 = round((rect[0] + rect[2]) * sx), round((rect[1] + rect[3]) * sy)
@@ -176,12 +195,20 @@ def _cut_out(image, rect, space, colour: tuple | None = None) -> tuple[tuple | N
         return None, False
     pixels = image.load()
     grounds = {}
-    (whole, most), = Counter(pixels[x, y] for x in range(x0, x1) for y in range(y0, y1)).most_common(1)
-    plain = 2 * most >= (x1 - x0) * (y1 - y0)       # one colour is half the box or more: the ground
+    colours = Counter(pixels[x, y] for x in range(x0, x1) for y in range(y0, y1))
+    (whole, _), = colours.most_common(1)
+    plain = 2 * _near(colours, whole) >= (x1 - x0) * (y1 - y0)   # a colour and its shades half the box: the ground
+    if not plain and line is not None:
+        # A box denser than its ground (a kanji): the ground its line of text shows, where one colour and its shades
+        # are half the line.
+        across = Counter(pixels[x, y] for x in range(line[0], line[1]) for y in range(y0, y1))
+        (ground, _), = across.most_common(1)
+        if 2 * _near(across, ground) >= sum(across.values()):
+            whole, plain = ground, True
 
     def ink(x, y):
         if y not in grounds:
-            grounds[y] = (whole, True) if plain else _row_ground(pixels, image.width, y, x0, x1)
+            grounds[y] = (whole, True) if plain else _row_ground(pixels, image.width, y, x0, x1, line)
         if colour is not None and not grounds[y][1]:    # a row of a picture, not of a window: ink is the text's colour
             return max(abs(a - b) for a, b in zip(pixels[x, y], colour)) <= SAME
         return max(abs(a - b) for a, b in zip(pixels[x, y], grounds[y][0])) > NEAR
@@ -314,8 +341,11 @@ def judge(screens: list[Screen]) -> None:
         if not screen.boxes:
             continue
         image = images[n]
+        lines = _lines([c for c in (_pixels(image, box.rect, screen.space) for box in screen.boxes) if c is not None])
         for box in screen.boxes:
-            box.mask, box.cut = _cut_out(image, box.rect, screen.space, colour)
+            corners = _pixels(image, box.rect, screen.space)
+            line = lines[(corners[1], corners[3])] if corners else None
+            box.mask, box.cut = _cut_out(image, box.rect, screen.space, colour, line)
             if box.mask is None or box.char in SPACES or not any(any(row) for row in box.mask):
                 continue
             pictures = by_char.setdefault(box.char, [])
