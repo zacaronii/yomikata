@@ -22,22 +22,25 @@
 -- the first as it unpacks): the name is then mended from the speaker's next message in the queue, and stays
 -- a character short where there is none.
 --
--- Where it is drawn: the game draws each character into a picture of the window it keeps in work RAM (CANVAS,
--- 26 tiles across and 9 down, a bit a pixel: the text's ink), which it copies into video memory as the first plane
--- of the window's tiles, shown by a tile map. The ink a character adds to that picture as its code leaves the queue
--- is where it stands; the 「 the game draws itself is the ink drawn before a message's first code. Where several
--- codes leave in one frame, each has its own run of columns, in reading order, if the runs are as many. Its box is
--- the cell the pen steps by: from its ink to the next character's, or GAP past its ink before a space or at a
--- line's end (a space fills the rest), LINE apart line from line and CELL tall. When a new message pushes the
--- window's lines up, the picture moves up a few pixels a frame: the boxes move with it, by as much as all the ink
--- before is found moved. Where the window shows is found from the map: the place of the window's first tile
--- (WINDOW_TILE), the rows whose tiles hold the picture the script read, and the layer scrolled up by LIFT pixels;
--- in a picture that shows the console's overscan (this game turns it on), all of it is BELOW lines lower. The
--- boxes are laid out once the message has been drawn and the picture stands STILL frames, and go when the picture
--- changes or the map stops showing the window; they come back when the picture the message stood with does. A
--- message with no layout: one begun before the script, with the hero's name (several characters drawn for one
--- code), with characters said that were drawn together in one frame whose ink doesn't part into a run each, or
--- whose picture was wiped while it was drawn. Where the host gives no video memory, there is no layout.
+-- Where it is drawn: the game draws each character into a picture of the window it keeps in work RAM (CANVAS, 26
+-- tiles across and 9 down, a bit a pixel: the text's ink), which it copies into video memory as the first plane of
+-- the window's tiles, shown by a tile map. The ink a character adds to that picture as its code leaves the queue is
+-- where it stands; the 「 the game draws itself is the ink drawn before a message's first code. Where several codes
+-- leave in one frame, each has its own run of columns, in reading order, if the runs are as many. Its box is the
+-- cell the pen steps by: from its ink to the next character's, or GAP past its ink before a space or at a line's
+-- end (a space fills the rest), LINE apart line from line and CELL tall. When a new message pushes the window's
+-- lines up, the picture moves up a few pixels a frame: the boxes move with it, by as much as all the ink before is
+-- found moved. Where the window shows is found from the map: the place of the window's first tile (WINDOW_TILE),
+-- the rows whose tiles hold the picture the script read, and the layer scrolled up by LIFT pixels; in a picture
+-- that shows the console's overscan (this game turns it on), all of it is BELOW lines lower. The boxes are laid out
+-- once the message has been drawn and the picture stands STILL frames, and go when the picture changes or the map
+-- stops showing the window; they come back when the picture the message stood with does. The hero's name, drawn for
+-- one code, can be parted into its characters by its runs of ink; that waits on HERO_LAYOUT, until it is seen in
+-- play. Where several codes leave in one frame, … counts as three runs (its dots). A message with no layout: one
+-- begun before the script, one with the hero's name (or, with HERO_LAYOUT, whose name doesn't part into a run for
+-- each of its characters), one with characters said that were drawn together in one frame whose ink doesn't part
+-- into a run each, or one whose picture was wiped while it was drawn. Where the host gives no video memory, there
+-- is no layout.
 --
 -- Not covered: menus, battle messages, names and shops (other codes, drawn as tiles); a voiced kana in the
 -- hero's name; a character the table hasn't got comes out as U+FFFD, and the
@@ -149,6 +152,10 @@ local STILL = 30       -- frames the picture stands before a drawn message is la
 local MOST_LIFT = 18   -- pixels the picture may move up in a frame
 local LINE, CELL = 18, 13 -- pixels from a line to the next, and a line's cell's height
 local GAP = 2          -- pixels the pen steps past a character's ink
+local RUNS = { [0x366] = 3 } -- characters whose ink is more than one run of columns: … is three dots
+-- Whether a message with the hero's name is laid out, its name parted by its runs of ink: not yet, until that is
+-- seen in play.
+local HERO_LAYOUT = false
 local TALL, BELOW = 239, 7 -- a picture with the overscan: its lines, and how far down the rest of it is drawn
 local vram = mem.region("vram")
 
@@ -449,6 +456,9 @@ local function lift(d)
         if cell.box then
             cell.box[2], cell.box[4] = cell.box[2] - d, cell.box[4] - d
         end
+        for _, part in ipairs(cell.parts or {}) do
+            part[2], part[4] = part[2] - d, part[4] - d
+        end
     end
     for _, list in ipairs{ cells, lead, finished and finished.cells or {}, finished and finished.lead or {} } do
         for _, cell in ipairs(list) do
@@ -506,6 +516,26 @@ local function unplace()
     placed, shown_now = nil, nil
 end
 
+--- Runs of ink kept over several frames as one row's runs: those less than GAP apart are one, left to right.
+local function merged(parts)
+    local sorted = {}
+    for _, part in ipairs(parts) do
+        sorted[#sorted + 1] = { part[1], part[2], part[3], part[4] }
+    end
+    table.sort(sorted, function(a, b) return a[1] < b[1] end)
+    local out = {}
+    for _, part in ipairs(sorted) do
+        local last = out[#out]
+        if last and part[1] - last[3] - 1 < GAP then
+            last[2], last[3] = math.min(last[2], part[2]), math.max(last[3], part[3])
+            last[4] = math.max(last[4], part[4])
+        else
+            out[#out + 1] = part
+        end
+    end
+    return out
+end
+
 --- The said text of a drawn message and a box for each of its code points (false for a line break), or nil where
 --- they can't be told.
 local function glyphs_of(message)
@@ -515,9 +545,23 @@ local function glyphs_of(message)
     local pieces = {}
     for _, cell in ipairs(message.cells) do
         if cell.code == HERO or cell.code == HERO_TOO then
-            return nil
+            -- The hero's name: a run of ink for each of its characters, else no layout.
+            if not HERO_LAYOUT then
+                return nil
+            end
+            local runs = merged(cell.parts or {})
+            local name = hero()
+            if #runs ~= utf8.len(name) then
+                return nil
+            end
+            local k = 0
+            for _, point in utf8.codes(name) do
+                k = k + 1
+                pieces[#pieces + 1] = { text = utf8.char(point), cell = { code = cell.code, box = runs[k] } }
+            end
+        else
+            pieces[#pieces + 1] = { text = decode{ cell.code }, cell = cell }
         end
-        pieces[#pieces + 1] = { text = decode{ cell.code }, cell = cell }
     end
     while #pieces > 0 and (pieces[#pieces].text == "" or pieces[#pieces].text == "　") do
         pieces[#pieces] = nil
@@ -651,23 +695,41 @@ local function follow(bytes)
         -- Characters drawn together in one frame: each its own run of ink, in reading order (a line's before the
         -- next's), where the runs are as many as they are; else they can't be told apart, and a message that says
         -- any of them has no layout (a speaker's name, drawn at once, isn't said).
-        table.sort(runs, function(a, b)
-            if math.abs(a[2] - b[2]) < LINE // 2 then
+        table.sort(runs, function(a, b) -- by line (their ink's bottoms, which a line's characters share), then across
+            if math.abs(a[4] - b[4]) < LINE // 2 then
                 return a[1] < b[1]
             end
-            return a[2] < b[2]
+            return a[4] < b[4]
         end)
-        if #runs ~= #fresh then
+        local wanted, named = 0, false
+        for _, cell in ipairs(fresh) do
+            wanted = wanted + (RUNS[cell.code] or 1)
+            named = named or cell.code == HERO or cell.code == HERO_TOO
+        end
+        if wanted ~= #runs or named then
             for _, cell in ipairs(fresh) do
                 cell.unknown = true
             end
         else
-            for k, cell in ipairs(fresh) do
-                grow(cell, runs[k])
+            local k = 1
+            for _, cell in ipairs(fresh) do
+                for _ = 1, RUNS[cell.code] or 1 do
+                    grow(cell, runs[k])
+                    k = k + 1
+                end
             end
         end
     elseif box then
-        if latest then
+        -- The character drawn this frame, though its message's wait left after it; else the one drawn last.
+        local latest = fresh[1] or latest
+        if latest and (latest.code == HERO or latest.code == HERO_TOO) then
+            -- The hero's name, drawn for one code: its runs kept, to be parted into its characters.
+            latest.parts = latest.parts or {}
+            for _, run in ipairs(runs) do
+                latest.parts[#latest.parts + 1] = run
+            end
+            grow(latest, box)
+        elseif latest then
             grow(latest, box)
         elseif begun then
             lead[#lead + 1] = { box = box }
@@ -708,7 +770,7 @@ reader.on_frame(function()
             drawn[#drawn + 1] = code
             local cell = { code = code }
             cells[#cells + 1] = cell
-            if code ~= 0 and code < 0x1000 then
+            if (code ~= 0 and code < 0x1000) or code == HERO or code == HERO_TOO then
                 latest, finished = cell, nil
                 fresh[#fresh + 1] = cell
             end
