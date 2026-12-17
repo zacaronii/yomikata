@@ -22,17 +22,18 @@
 -- Only the message window is read: its characters are drawn at places from FIRST to LAST, a step of 0x10 apart;
 -- menus and status boxes draw elsewhere.
 --
--- Where it is drawn: the game draws each character into a picture of the window it keeps in work RAM (WINDOW, 24
--- tiles across and 6 down, two bits a pixel, the text in the second plane), and copies it into video memory, where
--- a tile map shows it. As each character is drawn, the ink it adds to that picture (in the frame its number is
--- written, or the next) is its box, 12 pixels high on its row; a space's box is the gap it leaves. Shin Megami
--- Tensei if... draws its window the same way, and where the window shows is found as that script finds it: the
+-- Where it is drawn: the game draws each character into a picture of the window it keeps in work RAM (WINDOW, 24 tiles
+-- across and 6 down, two bits a pixel, the text in the second plane), and copies it into video memory, where a tile map
+-- shows it. As each character is drawn, the ink it adds to that picture (in the frame its number is written, or the
+-- next) is where it stands. Its box is the cell the pen steps by, 12 pixels high on its row: from its ink to the next
+-- character's, or GAP past its ink before a space or at a row's end; a space's box fills the rest of the way. Shin
+-- Megami Tensei if... draws its window the same way, and where the window shows is found as that script finds it: the
 -- map's place for the window's first tile (WINDOW_TILE), the rows whose tiles there hold the picture the script read (a
 -- menu leaves the picture in work RAM without copying it), the layer scrolled up by LIFT pixels, and only while the
 -- game's copy of the screen's mode (MODE) is 9. The boxes are laid out once the page stands and has been said, and go
--- when a character is drawn, the picture changes or the map stops showing the window; they come back when the
--- picture the page stood with does. A page with a character that added no ink has none. Where the host gives no
--- video memory, there is no layout.
+-- when a character is drawn, the picture changes or the map stops showing the window; they come back when the picture
+-- the page stood with does. A page with a character that added no ink has none. Where the host gives no video memory,
+-- there is no layout.
 --
 -- Not covered: menus, choices' answers, fights' messages, the screens before the story. A character the table
 -- hasn't got comes out as U+FFFD.
@@ -45,6 +46,7 @@ local VOICES, HALF = 0x2000, 0x1000
 local WINDOW, ACROSS, TILE_ROWS = 0x7E2900, 24, 6 -- the window's picture in work RAM: tiles across and down
 local LINES, LINE_HEIGHT, GLYPH_HEIGHT = 3, 16, 12
 local SPACE_W = 6  -- a space's box where it has no character on one side
+local GAP = 2      -- pixels the pen steps past a character's ink
 local MAP, WINDOW_TILE = 0x6000, 0x170 -- the tile map (a byte offset in video memory) and the window's first tile there
 local TILES = 0xB700 -- where in video memory the window's tiles are copied (a byte offset): WINDOW_TILE's
 local LIFT = 5 -- pixels the window's layer is scrolled up
@@ -217,11 +219,15 @@ local function boxes_of(keys)
             for i = 1, last do
                 local c = cells[i]
                 local box
+                local before, after = cells[i - 1], cells[i + 1]
                 if c.from then
-                    box = { c.line, c.from, c.to - c.from + 1 }
+                    -- The cell the pen steps by: to the next character's ink, or GAP past its own before a space
+                    -- or at the row's end.
+                    local to = after and after.from and after.ch ~= "\u{3000}" and after.from - 1 or c.to + GAP
+                    box = { c.line, c.from, to - c.from + 1 }
                 elseif c.ch == "\u{3000}" then
-                    local before, after = cells[i - 1], cells[i + 1]
-                    local x = before and before.to and before.to + 1
+                    -- A space fills the rest of the way to the next character.
+                    local x = before and before.to and before.to + 1 + GAP
                         or (after and after.from and after.from - SPACE_W) or 0
                     local to = after and after.from or x + SPACE_W
                     box = { c.line, x, math.max(1, to - x) }
