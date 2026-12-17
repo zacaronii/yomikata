@@ -3,7 +3,6 @@
 -- reader: version CGB-AEDJ
 -- reader: build 4fa1dc98
 -- reader: no hooks
--- reader: no layout the window's place on screen isn't looked into
 
 -- How the game keeps what it shows. As in Dragon Quest III on the same console (games/gbc/CGB-BD3J.lua), whose
 -- way of reading this is, with this game's places in memory and some codes of its own.
@@ -23,6 +22,16 @@
 --   that turns without the button), and 0xF0 after it clears the window; a short one is within the page
 --   the signs and kanji by the table (read off this game's screens; Dragon Quest III numbers its kanji otherwise)
 --
+-- Where it shows. The message window is drawn into the background layer's map, where the screen is scrolled to:
+-- a frame of tiles (FRAME: its corners and top row; its bottom row 4 below), and inside it two lines of 18 cells
+-- on its 2nd and 4th rows, a tile a character, the 3rd row blank between. A cell is on the screen at its place in
+-- the map less the scroll (SCX, SCY). A page said is laid out where the window shows when the tiles' ink agrees
+-- with it, read from the host's video memory: its last row on the second line and the row before on the first,
+-- or its last row alone on either line; characters inked, spaces and the cells after a row's end blank. A cell
+-- is the tile, 8 by 8: the pen steps 16 down, but below the second line is the frame's bottom row. Laid out once
+-- the window has stood a frame; closed when it moves or changes, or goes. The picture is the console's 160 by
+-- 144, or the Super Game Boy's 256 by 224 with the game's screen from 48, 40; another size gets no layout.
+--
 -- Not covered: who speaks but where the text says it, the yes/no box, menus, fights' messages (not looked at),
 -- names other than the hero's; a sign or kanji the table hasn't got comes out as U+FFFD.
 
@@ -35,6 +44,10 @@ local PAUSE, LONG, PAGE = 0xFC, 0x80, 0xE1
 local ENDS = { [END] = true, [WAIT] = true }
 local HERO = 0xF6
 local NAMES = { [0x00] = { 0xC200, 4 } } -- a name by its number: where it is, how long at most (it ends at 0xF0)
+-- the window's frame in the map: corners, top row, bottom corners
+local CORNER, TOP_ROW, CORNER_RIGHT, BOTTOM_LEFT = 0x64, 0x6A, 0x65, 0x66
+local ACROSS, LINES = 18, { 1, 3 }      -- the cells of a line; the lines' rows below the frame's top
+local LCDC, SCY, SCX = 0xFF40, 0xFF42, 0xFF43
 local HIRAGANA = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん"
 
 -- The build: the cartridge's header, read from the whole cartridge where the host gives it (from power-on), or
@@ -136,13 +149,251 @@ local function decode(bytes)
 end
 
 local before, stood, said, warned = nil, 0, nil, false
+local standing, placed, last_key -- the said page's rows, its layout's window, the window a frame ago
+local before_page, before_seq     -- the page said before it, and what reader.emit gave it
+local last_seq                    -- what reader.emit gave the said page
 
 reader.on_state_loaded(function()
     reader.forget()
     before, stood, said = nil, 0, nil
+    standing, placed, last_key = nil, nil, nil
+    before_page, before_seq = nil, nil
 end)
 
+local function unplace()
+    if placed then
+        reader.layout("message", nil)
+    end
+    placed = nil
+end
+
+--- A tile's 64 colours (0-3), as the map's cell and its attributes give it.
+local function pixels(vram, control, tile, attributes)
+    local at = control & 0x10 ~= 0 and tile * 16 or 0x1000 + (tile < 128 and tile or tile - 256) * 16
+    at = at + (attributes & 0x08 ~= 0 and 0x2000 or 0)
+    local bytes = vram.read(at, 16) or ""
+    local out = {}
+    for y = 0, 7 do
+        local row = attributes & 0x40 ~= 0 and 7 - y or y
+        local lo, hi = bytes:byte(2 * row + 1) or 0, bytes:byte(2 * row + 2) or 0
+        for x = 0, 7 do
+            local bit = attributes & 0x20 ~= 0 and x or 7 - x
+            out[#out + 1] = ((lo >> bit) & 1) | (((hi >> bit) & 1) << 1)
+        end
+    end
+    return out
+end
+
+--- The window in the map: its frame's top row and left column, or nil.
+local function find_window(map)
+    for row = 0, 31 do
+        for col = 0, 31 do
+            local at = 32 * row + col
+            if map:byte(at + 1) == CORNER and map:byte(32 * row + (col + ACROSS + 1) % 32 + 1) == CORNER_RIGHT
+                    and map:byte(32 * ((row + 4) % 32) + col + 1) == BOTTOM_LEFT then
+                local whole = true
+                for k = 1, ACROSS do
+                    if map:byte(32 * row + (col + k) % 32 + 1) ~= TOP_ROW then
+                        whole = false
+                        break
+                    end
+                end
+                if whole then
+                    return row, col
+                end
+            end
+        end
+    end
+end
+
+--- What the window shows: where it is, and for each line, whether each cell is inked ("1") or not ("0").
+local function window()
+    local vram = mem.region and mem.region("vram")
+    local control = mem.u8(LCDC)
+    if not vram or not control then
+        return nil
+    end
+    local base = control & 0x08 ~= 0 and 0x1C00 or 0x1800
+    local map, attributes = vram.read(base, 0x400) or "", vram.read(0x2000 + base, 0x400) or ""
+    if #map < 0x400 or #attributes < 0x400 then
+        return nil
+    end
+    local top, left = find_window(map)
+    if not top then
+        return nil
+    end
+    local function cell(row, col)
+        local at = 32 * (row % 32) + col % 32 + 1
+        return pixels(vram, control, map:byte(at), attributes:byte(at))
+    end
+    local counts = {}
+    for _, line in ipairs(LINES) do
+        for k = 1, ACROSS do
+            for _, c in ipairs(cell(top + line, left + k)) do
+                counts[c] = (counts[c] or 0) + 1
+            end
+        end
+    end
+    local ground, most = 0, -1
+    for c, n in pairs(counts) do
+        if n > most then
+            ground, most = c, n
+        end
+    end
+    local lines = {}
+    for j, line in ipairs(LINES) do
+        local marks = {}
+        for k = 1, ACROSS do
+            local inked = false
+            for _, c in ipairs(cell(top + line, left + k)) do
+                if c ~= ground then
+                    inked = true
+                    break
+                end
+            end
+            marks[k] = inked and "1" or "0"
+        end
+        lines[j] = table.concat(marks)
+    end
+    return { top = top, left = left, lines = lines, sx = mem.u8(SCX) or 0, sy = mem.u8(SCY) or 0 }
+end
+
+--- A row's characters as ink: "1" for a character, "0" for a space; nil if it is longer than a line.
+local function ink_of(row)
+    local marks = {}
+    for ch in row:gmatch(utf8.charpattern) do
+        marks[#marks + 1] = (ch == "\u{3000}" or ch == " ") and "0" or "1"
+    end
+    if #marks > ACROSS then
+        return nil
+    end
+    return table.concat(marks) .. string.rep("0", ACROSS - #marks)
+end
+
+--- Where the picture has the game's screen, and the picture's size; nil for another size.
+local function screen()
+    local width, height = reader.picture()
+    if width == 160 and height == 144 then
+        return 0, 0, width, height
+    elseif width == 256 and height == 224 then
+        return 48, 40, width, height
+    end
+end
+
+--- Lays the said page out over the window, if the window shows it.
+local function place(shown)
+    local left, down, width, height = screen()
+    if not left then
+        return
+    end
+    local function rows_of(page)
+        local out = {}
+        for row in (page .. "\n"):gmatch("(.-)\n") do
+            out[#out + 1] = row
+        end
+        return out
+    end
+    local rows = rows_of(standing)
+    local n = #rows
+    local blank = string.rep("0", ACROSS)
+    local candidates = {}                    -- for each line, the page's row it shows (or none)
+    if n >= 2 then
+        candidates[#candidates + 1] = { n - 1, n }
+    end
+    candidates[#candidates + 1] = { n, false }
+    candidates[#candidates + 1] = { false, n }
+    local lines
+    for _, c in ipairs(candidates) do
+        local fits = true
+        for j = 1, 2 do
+            local want = c[j] and ink_of(rows[c[j]]) or (j == 2 and blank or nil)
+            if want and want ~= shown.lines[j] then
+                fits = false
+            end
+            if c[j] and not want then
+                fits = false
+            end
+        end
+        if fits then
+            lines = c
+            break
+        end
+    end
+    if not lines then
+        return
+    end
+    local function at(row, col)
+        local x = (8 * col - shown.sx) % 256
+        local y = (8 * row - shown.sy) % 256
+        if x > 160 - 8 or y > 144 - 8 then
+            return nil
+        end
+        return left + x, down + y
+    end
+    local wx, wy = at(shown.top, shown.left)
+    local ex, ey = at(shown.top + 4, shown.left + ACROSS + 1)
+    if not wx or not ex or ex < wx or ey < wy then
+        return -- the window runs off the screen, or round it
+    end
+    local on = {}
+    for j = 1, 2 do
+        if lines[j] then
+            on[lines[j]] = LINES[j]
+        end
+    end
+    local function glyphs_of(page_rows, lines_of)
+        local glyphs = {}
+        for r, row in ipairs(page_rows) do
+            if r > 1 then
+                glyphs[#glyphs + 1] = false
+            end
+            local k = 0
+            for _ in row:gmatch(utf8.charpattern) do
+                k = k + 1
+                local x, y
+                if lines_of[r] then
+                    x, y = at(shown.top + lines_of[r], shown.left + k)
+                end
+                glyphs[#glyphs + 1] = x and { x, y, 8, 8 } or false
+            end
+        end
+        return glyphs
+    end
+    local layout = { space = { width, height }, box = { wx, wy, ex + 8 - wx, ey + 8 - wy },
+                     glyphs = glyphs_of(rows, on) }
+    -- The page alone on the second line: the first may show the last row of the page said before it.
+    if not lines[1] and before_page and before_seq then
+        local earlier = rows_of(before_page)
+        if ink_of(earlier[#earlier]) == shown.lines[1] then
+            layout.earlier = { { seq = before_seq, glyphs = glyphs_of(earlier, { [#earlier] = LINES[1] }) } }
+        end
+    end
+    reader.layout("message", layout)
+    placed = true
+end
+
+--- Each frame: the window as it shows, laid out over once it has stood a frame with the said page in it.
+local function follow()
+    local shown = window()
+    local key = shown and table.concat({ shown.top, shown.left, shown.sx, shown.sy, shown.lines[1],
+                                         shown.lines[2], (select(3, screen())) or 0 }, ",")
+    if key ~= last_key then
+        unplace() -- the window moved, changed or went
+    end
+    if standing and not placed and shown and key == last_key then
+        place(shown)
+    end
+    last_key = key
+end
+
+local read_page
+
 reader.on_frame(function()
+    read_page()
+    follow()
+end)
+
+read_page = function()
     local bank, at = mem.u8(BANK), mem.u16(AT)
     if not bank or not at or at < 0x4000 or at > 0x7FFF or bank == 0 then
         return
@@ -193,6 +444,12 @@ reader.on_frame(function()
     local shown = decode(bytes:sub(first, last))
     said = place
     if shown:find("%S") then
-        reader.emit{ text = shown, channel = "dialogue", id = text.hash(string.format("%X", place) .. shown) }
+        unplace()
+        if standing then
+            before_page, before_seq = standing, last_seq
+        end
+        last_seq = reader.emit{ text = shown, channel = "dialogue", window = "message",
+                                id = text.hash(string.format("%X", place) .. shown) }
+        standing = shown
     end
-end)
+end
