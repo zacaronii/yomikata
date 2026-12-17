@@ -372,7 +372,7 @@
   },
   "PCE-D9E1549A": {
    "path": "games/pce/PCE-D9E1549A.json",
-   "sha256": "9dd044a3ca99a130da8c96f2021a60c7498ffb2b6ecdd11e73b9534e2d8eeda1",
+   "sha256": "bffd7b5e2524c0802d75bfb7fb467a4a0a810c97d8d16eed9ac907df799af667",
    "platform": "pce",
    "encoding": "unknown",
    "status": "partial"
@@ -1904,7 +1904,7 @@
   },
   "PCE-D9E1549A": {
    "path": "scripts/pce/PCE-D9E1549A.lua",
-   "sha256": "928a2b103f93e6854181cefb254175589d5dbd27c8ffb407493b89e8ccd7054b",
+   "sha256": "a7229df584a609d44a27699047c6a0cb2239ad0c85a6657befbbc6c517e2361d",
    "platform": "pce",
    "runtime": 1,
    "title": "桃太郎伝説II (Momotarou Densetsu II, PC Engine)",
