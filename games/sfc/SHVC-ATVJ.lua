@@ -180,10 +180,15 @@ reader.on_frame(function()
         return
     end
     local page, at = page_text(map, tiles)
-    if page ~= "" and page ~= said then
+    if page == "" then
+        return
+    end
+    if page ~= said then
         said = page
         reader.emit{ text = page, channel = "dialogue", id = text.hash(page), window = "message" }
-        placed, shown, reported = at, now, nil
-        lay_out()
     end
+    -- Placed whenever a page stands, said before or not: one shown again (after a menu, or drawn anew) gets its
+    -- boxes back.
+    placed, shown, reported = at, now, nil
+    lay_out()
 end)

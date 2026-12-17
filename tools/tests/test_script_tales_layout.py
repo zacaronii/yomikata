@@ -106,3 +106,14 @@ def test_a_loaded_state_lays_the_page_out_again():
     said, layouts = run([moment([[True]])] * 30 + [moment([[True]], place=64)] * 30, loaded_at=31)
     assert said == [U, U]
     assert [e["glyphs"] for e in layouts if not e.get("closed")][-1] == [box(0, 0, 64)]
+
+
+def test_a_page_shown_again_gets_its_boxes_again():
+    shown = moment([[True]])
+    said, layouts = run([shown] * 30 + [moment([[True]], shown=False)] * 5 + [shown] * 30)
+    assert said == [U]
+    assert [bool(e.get("closed")) for e in layouts] == [False, True, False]
+    assert layouts[-1]["glyphs"] == [box(0, 0)]
+    redrawn = moment([[True]], mark=1)                    # the same text drawn anew: other tiles, the same reading
+    said, layouts = run([shown] * 30 + [redrawn] * 30)
+    assert [bool(e.get("closed")) for e in layouts] == [False, True, False]
