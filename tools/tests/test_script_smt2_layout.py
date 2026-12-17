@@ -168,3 +168,14 @@ def test_another_mode_a_picture_not_copied_or_no_video_memory_has_no_layout():
                        (typing(PAGE), {"video_memory": False})):
         said, layouts = run(frames, **kw)
         assert len(said) == 1 and layouts == []
+
+
+def test_the_boxes_come_back_with_the_pages_picture():
+    frames = typing(PAGE)
+    stood = frames[-1]
+    over = picture([(0, 0, "丙")])                     # something drawn over the window meanwhile
+    read = memory(over, CODES["甲"], FIRST + 0x10 * 2 + 0x200, 3)
+    said, layouts = run(frames + [(read, over)] * 5 + [stood] * 5)
+    assert [e["text"] for e in said] == ["甲乙\n丙　甲"]
+    assert [bool(e.get("closed")) for e in layouts] == [False, True, False]
+    assert layouts[0]["glyphs"] == layouts[-1]["glyphs"] == BOXES

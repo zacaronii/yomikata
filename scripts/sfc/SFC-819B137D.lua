@@ -30,8 +30,9 @@
 -- map's place for the window's first tile (WINDOW_TILE), the rows whose tiles there hold the picture the script read (a
 -- menu leaves the picture in work RAM without copying it), the layer scrolled up by LIFT pixels, and only while the
 -- game's copy of the screen's mode (MODE) is 9. The boxes are laid out once the page stands and has been said, and go
--- when a character is drawn, the picture changes or the map stops showing the window; a page with a character that
--- added no ink has none. Where the host gives no video memory, there is no layout.
+-- when a character is drawn, the picture changes or the map stops showing the window; they come back when the
+-- picture the page stood with does. A page with a character that added no ink has none. Where the host gives no
+-- video memory, there is no layout.
 --
 -- Not covered: menus, choices' answers, fights' messages, the screens before the story. A character the table
 -- hasn't got comes out as U+FFFD.
@@ -197,12 +198,13 @@ local pending = 0                    -- characters drawn whose move of AT is sti
 local picture                        -- the window's picture a frame ago
 local latest                         -- the character drawn last: { line, ink columns from, to }
 local placed, shown_now, standing    -- the layout's place, the picture it is for, and the page's boxes
+local stood_with                     -- the picture the page stood with (its text part)
 
 reader.on_state_loaded(function()
     reader.forget()
     rows, last_at, last_row, last_value, stood, said = {}, nil, nil, nil, 0, true
     begun, last_page, pending = false, nil, 0
-    picture, latest, placed, shown_now, standing = nil, nil, nil, nil, nil
+    picture, latest, placed, shown_now, standing, stood_with = nil, nil, nil, nil, nil, nil
 end)
 
 --- The picture's rows of tiles but each one's last tile (the prompt's arrow, which blinks).
@@ -304,7 +306,8 @@ local function boxes_of(keys)
                     box = { c.line, c.from, c.to - c.from + 1 }
                 elseif c.ch == "\u{3000}" then
                     local before, after = cells[i - 1], cells[i + 1]
-                    local x = before and before.to and before.to + 1 or (after and after.from and after.from - SPACE_W) or 0
+                    local x = before and before.to and before.to + 1
+                        or (after and after.from and after.from - SPACE_W) or 0
                     local to = after and after.from or x + SPACE_W
                     box = { c.line, x, math.max(1, to - x) }
                 else
@@ -347,6 +350,7 @@ local function say()
         reader.emit{ text = page, channel = "dialogue", id = text.hash(page), window = "message" }
     end
     standing = whole and page == last_page and boxes_of(keys) or nil
+    stood_with = standing and picture and table.concat(text_part(picture)) or nil
     if picture and stood >= STILL then
         lay_out(picture)
     end
@@ -447,7 +451,9 @@ reader.on_frame(function()
             end
         end
     end
-    if placed then
+    if not placed and standing and stood_with == table.concat(text_part(bytes)) then
+        lay_out(bytes) -- the page's picture is back (a menu or a status box drawn over it gone)
+    elseif placed then
         local part = text_part(bytes)
         if table.concat(part) ~= shown_now then
             unplace() -- the picture changed
