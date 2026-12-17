@@ -2141,7 +2141,7 @@
   },
   "SFC-F061BF93": {
    "path": "scripts/sfc/SFC-F061BF93.lua",
-   "sha256": "610699702a41832644c0cf6e7026021c92e20a6c7045b9791c4c92a07fd7c406",
+   "sha256": "97e3e5729c42ea371252575ac66de0af3a73cba5e347917419464247dc342080",
    "platform": "sfc",
    "runtime": 1,
    "title": "ドラゴンクエストV 天空の花嫁 (Dragon Quest V: Tenkuu no Hanayome)",
