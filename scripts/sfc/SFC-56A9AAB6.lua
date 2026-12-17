@@ -3,7 +3,6 @@
 -- reader: version SFC-56A9AAB6
 -- reader: build 56a9aab6
 -- reader: no hooks
--- reader: no layout where the window is drawn isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -18,6 +17,18 @@
 -- katakana likewise from 0x5D, the digits from 0x01 and capitals from 0x0B; the rest are in the table beside this script, read in play. A voiced kana is the plain one with its mark
 -- (0x9E, or 0x9F for the half-voiced) in the cell over it. 0xCF is a space, 0xAB the mark that waits for a
 -- button, and 0x97 the mark a speech begins with.
+--
+-- Where a row is drawn: the list's address is a place in a tile map, which the script holds against video memory
+-- (the region `vram`) each frame, so a row has boxes for as long as its cells stand there; the rows said before
+-- it that still stand are its layout's `earlier`. The message window's map is at MAP, its rows of text on the
+-- map's rows 14, 16, 18 and on, each under its row of marks; how many rows the window has is at ROWS (its box
+-- grows by 14 pixels a row). The game splits the screen as it draws it, so that the rows show 14 pixels apart
+-- rather than 16: the map's row R of text shows from 7R + 17 down (the window's first row 3 pixels below the
+-- map's place, its second 1 pixel, its third 1 pixel above). No memory keeps that split (it is the same each
+-- frame), so the step is fixed here. A cell is 8 pixels wide and 13 high: what shows of its marks' row (the
+-- window's top border covers the first row's upper lines) and the row itself, the same in every row. A row
+-- written anywhere else (the name entry's letters, other maps) has no layout: the layout is closed while it is
+-- the latest. Where the host gives no video memory, there is no layout.
 --
 -- Not covered: who speaks; a window's rows as one text (each row is a text of its own, a question's answers
 -- too); menus, fights, the map's names.
@@ -112,6 +123,11 @@ local MOST = 32 -- cells of a row at most
 local SPACE, WAIT, PROMPT = 0xCF, 0xAB, 0x97
 local VOICED, HALF_VOICED = 0x9E, 0x9F
 local DRAWN = 0x98 -- from here on: cursors, gauges and frames, which aren't text
+local MAP = 0x3C00 -- the message window's tile map, in video memory's words
+local ROWS = 0x7E0A2A -- how many rows of text the message window has
+local FIRST_ROW = 14 -- the map's row of the window's first row of text; the next are 2 apart
+local SPACE_PX = { 256, 224 }
+local vram = mem.region("vram")
 
 -- The build: this game writes nothing into work RAM that is its own from the first second on, so the
 -- cartridge's own header is checked, in its first bank (its title's start, and its checksum with its
@@ -160,13 +176,77 @@ end
 
 local waiting -- the write of the tick before
 local said = {} -- the row last said at each place on screen
+local shown = {} -- rows said in the window, oldest first: { where, cells, columns, glyphs, box, seq, seen }
+local latest -- the row said last, placed or not
+local reported -- what the layout last reported holds
+
+--- The cells of a row written at `where`, column by column, and the window's box; nil where it isn't one of the
+--- window's rows.
+local function cells_at(where, columns)
+    local offset = where - MAP
+    if offset < 0 or offset >= 0x400 then
+        return nil
+    end
+    local row, rows = offset >> 5, mem.u8(ROWS) or 0
+    if row < FIRST_ROW or (row - FIRST_ROW) % 2 ~= 0 or (row - FIRST_ROW) // 2 >= rows then
+        return nil
+    end
+    local out = {}
+    for i, column in ipairs(columns) do
+        out[i] = { 8 * ((offset & 0x1F) + column), 7 * row + 12, 8, 13 }
+    end
+    return out, { 24, 107, 208, 7 + 14 * rows }
+end
+
+--- Reports the rows that stand in video memory, the one said last with those before it, when that has changed.
+local function lay_out()
+    if not vram then
+        return
+    end
+    local kept = {}
+    for _, row in ipairs(shown) do
+        local standing = true -- the cells of its characters, not the mark that blinks
+        for _, column in ipairs(row.columns) do
+            local at = 2 * column + 1
+            standing = standing and vram.read(2 * (row.where + column), 2) == row.cells:sub(at, at + 1)
+        end
+        row.seen = row.seen or standing
+        if standing or not row.seen then
+            kept[#kept + 1] = row
+        end
+    end
+    shown = kept
+    local key, earlier = nil, {}
+    if latest and latest.glyphs and latest.seen and shown[#shown] == latest then
+        key = ""
+        for i, row in ipairs(shown) do
+            if row.seen then
+                key = key .. row.where .. ":" .. tostring(row.seq) .. ";"
+                if i < #shown and row.seq then
+                    earlier[#earlier + 1] = { seq = row.seq, glyphs = row.glyphs }
+                end
+            end
+        end
+    end
+    if key == reported then
+        return
+    end
+    reported = key
+    if key then
+        reader.layout("message", { space = SPACE_PX, box = latest.box, glyphs = latest.glyphs, earlier = earlier })
+    else
+        reader.layout("message", nil)
+    end
+end
 
 reader.on_state_loaded(function()
     reader.forget()
     waiting, said = nil, {}
+    shown, latest, reported = {}, nil, nil
 end)
 
 reader.on_frame(function()
+    lay_out()
     local where, cells = mem.u16(LIST), mem.u16(LIST + 2)
     if not where or not cells or cells == 0 or cells > MOST then
         return
@@ -193,7 +273,7 @@ reader.on_frame(function()
         waiting = key
         return
     end
-    local out = {}
+    local out, columns = {}, {} -- the row's characters, a code point each, and the column each is drawn in
     for i = 1, #bytes, 2 do
         local code = string.unpack("<I2", bytes, i) & 0x3FF
         if code ~= PROMPT and code ~= WAIT and code ~= 0 then
@@ -202,20 +282,39 @@ reader.on_frame(function()
             if (mark == VOICED or mark == HALF_VOICED) and #ch == 3 then
                 ch = utf8.char(utf8.codepoint(ch) + (mark == VOICED and 1 or 2))
             end
-            out[#out + 1] = ch
+            for _, point in utf8.codes(ch) do
+                out[#out + 1], columns[#columns + 1] = utf8.char(point), (i - 1) // 2
+            end
         end
     end
+    while out[#out] == "\u{3000}" do
+        out[#out], columns[#columns] = nil, nil
+    end
+    while out[1] == "\u{3000}" do
+        table.remove(out, 1)
+        table.remove(columns, 1)
+    end
     local row = table.concat(out)
-    while row:sub(-3) == "\u{3000}" do
-        row = row:sub(1, -4)
-    end
-    while row:sub(1, 3) == "\u{3000}" do
-        row = row:sub(4)
-    end
     -- A row is said when it is put where another stood, or where none did: the mark that waits for a button
     -- blinks in its cell, which writes the row again and again.
     if row ~= "" and said[where] ~= row then
         said[where] = row
-        reader.emit{ text = row, channel = "dialogue", id = text.hash(where .. row) }
+        local glyphs, box = cells_at(where, columns)
+        if not glyphs and reported then -- a row with no place: the boxes of the rows before it go first
+            reader.layout("message", nil)
+            reported = nil
+        end
+        local seq = reader.emit{ text = row, channel = "dialogue", id = text.hash(where .. row), window = "message" }
+        latest = { where = where, cells = bytes, columns = columns, glyphs = glyphs, box = box, seq = seq,
+                   seen = false }
+        for i = #shown, 1, -1 do
+            if shown[i].where == where then
+                table.remove(shown, i)
+            end
+        end
+        if latest.glyphs then
+            shown[#shown + 1] = latest
+        end
+        lay_out()
     end
 end)
