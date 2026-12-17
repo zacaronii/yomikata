@@ -2105,7 +2105,7 @@
   },
   "SFC-9EA60A02": {
    "path": "scripts/sfc/SFC-9EA60A02.lua",
-   "sha256": "1278fad6bf26af90e3e719830baa01715771a11a50a08b33f7f5027e179a4490",
+   "sha256": "c7d34afaab14992a5112c48352a1a5c341c384a078423083d8d68698f55c2832",
    "platform": "sfc",
    "runtime": 1,
    "title": "ファイナルファンタジーV (Final Fantasy V, Super Famicom)",
