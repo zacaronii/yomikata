@@ -7,7 +7,9 @@ same picture (its ink, whatever colour the window gives it), and the picture mos
 A picture counts once for each place it is boxed at, not each snap that holds it: a page standing for many snaps
 agrees with itself. A box lines up when it shows the picture its character shows at the most places, two or more,
 and its ink isn't cut by the box's edge. A character boxed at one place only, or whose places all differ, can't be
-told this way: it is counted as unsure, never as lined up. A box off by less than the blank a font leaves round its
+told this way: it is counted as unsure, never as lined up. A box that is blank where its character isn't a space is a
+miss, and so are all the boxes of a character whose picture at the most places has no ink away from the box's edge
+(inside its outer eighth): boxes that all fall on empty ground, or all straddle two cells, agree with each other too. A box off by less than the blank a font leaves round its
 ink holds the whole picture each time, and lines up: what it misses is a box cut through a character. A space's box
 lines up when it is blank.
 
@@ -38,7 +40,8 @@ class Box:
     earlier: bool
     mask: tuple | None = None       # its picture as ink or not, pixel by pixel; None where it falls off the frame
     cut: bool = False               # ink runs on across its edge
-    verdict: str = ""               # "lines up", "differs", "unsure", "blank", "not blank", "off the frame"
+    verdict: str = ""               # "lines up", "differs", "unsure", "blank", "not blank", "empty", "off its character",
+    #                                 "off the frame"
 
 
 @dataclass
@@ -49,13 +52,14 @@ class Screen:
     window_box: tuple | None = None
     space: tuple[float, float] | None = None
     boxes: list[Box] = field(default_factory=list)
+    size: tuple[int, int] | None = None      # the frame's, in pixels
 
     def counts(self) -> dict:
         c = Counter(b.verdict for b in self.boxes)
         cut = sum(b.cut for b in self.boxes if b.verdict == "lines up")
         return {"boxes": len(self.boxes), "earlier": sum(b.earlier for b in self.boxes),
                 "lines up": c["lines up"] + c["blank"] - cut, "unsure": c["unsure"],
-                "misses": c["differs"] + c["not blank"] + c["off the frame"] + cut}
+                "misses": c["differs"] + c["not blank"] + c["off the frame"] + c["empty"] + c["off its character"] + cut}
 
     def verdict(self) -> str:
         if self.state != "layout":
@@ -65,6 +69,8 @@ class Screen:
             return "no boxes"
         if c["misses"]:
             return f"{c['misses']} miss" + ("" if c["misses"] == 1 else "es")
+        if not c["lines up"]:
+            return "unsure"
         return "lines up" if not c["unsure"] else "lines up, some unsure"
 
 
@@ -130,6 +136,8 @@ def run_sequence(script: Path, snaps: list[Path], *, rom: bytes | None = None, h
                         layouts[event["window"]] = event
             _, picture = sidecars(path)
             screen = Screen(path.name.split(".")[0], picture)
+            if picture:
+                screen.size = _picture(picture).size
             shown = [e for e in layouts.values() if not e.get("closed")]
             if not picture:
                 screen.state = "no frame"
@@ -153,6 +161,13 @@ def run_sequence(script: Path, snaps: list[Path], *, rom: bytes | None = None, h
     return screens
 
 
+def centred(mask: tuple) -> bool:
+    """Whether a picture has ink inside its outer eighth: a character drawn in the box, not one beside it."""
+    h, w = len(mask), len(mask[0])
+    y0, x0 = h // 8, w // 8
+    return any(mask[y][x] for y in range(y0, h - y0) for x in range(x0, w - x0))
+
+
 def judge(screens: list[Screen]) -> None:
     """Cuts each box out of its frame and holds it against the others of its character."""
     by_char: dict[str, dict[tuple, set]] = {}
@@ -171,10 +186,14 @@ def judge(screens: list[Screen]) -> None:
             elif box.char in SPACES:
                 box.verdict = "blank" if not any(any(row) for row in box.mask) else "not blank"
             else:
+                if not any(any(row) for row in box.mask):
+                    box.verdict = "empty"
+                    continue
                 places = sorted((len(at) for at in by_char[box.char].values()), reverse=True)
                 common = max(by_char[box.char], key=lambda mask: len(by_char[box.char][mask]))
-                inked = any(any(row) for row in common)
-                if places[0] < 2 or not inked or places[1:2] == places[:1]:
+                if not centred(common):
+                    box.verdict = "off its character"
+                elif places[0] < 2 or places[1:2] == places[:1]:
                     box.verdict = "unsure"
                 else:
                     box.verdict = "lines up" if box.mask == common else "differs"
@@ -184,6 +203,12 @@ def table(screens: list[Screen]) -> str:
     """The counts and the verdict for each screen, as a Markdown table: no game text."""
     rows = ["| Screen | Layout | Boxes | Of them earlier | Line up | Unsure | Misses | Verdict |",
             "|---|---|---|---|---|---|---|---|"]
+    frames = Counter(s.size for s in screens if s.size)
+    spaces = Counter(s.space for s in screens if s.space)
+    head = ("Frames " + ", ".join(f"{w} × {h} ({n})" for (w, h), n in sorted(frames.items())) +
+            "; space " + (", ".join(f"{w:g} × {h:g} ({n})" for (w, h), n in sorted(spaces.items())) or "none") +
+            ". A box is drawn at its place in space scaled to the frame's size, the frame's top left at space's 0, 0.")
+    rows.insert(0, head + "\n")
     total = Counter()
     for screen in screens:
         c = screen.counts()
@@ -232,6 +257,7 @@ def check(script: Path, snaps: list[Path], out: Path | None = None, **options) -
         (out / "screens.json").write_text(json.dumps(
             [{"screen": s.name, "state": s.state, **s.counts(), "verdict": s.verdict(),
               "misses": [{"rect": b.rect, "earlier": b.earlier, "verdict": b.verdict, "cut": b.cut}
-                         for b in s.boxes if b.verdict in ("differs", "not blank", "off the frame") or
+                         for b in s.boxes if b.verdict in ("differs", "not blank", "off the frame", "empty",
+                                                           "off its character") or
                          (b.cut and b.verdict == "lines up")]} for s in screens], indent=1), encoding="utf-8")
     return screens

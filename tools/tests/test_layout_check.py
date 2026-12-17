@@ -29,7 +29,7 @@ def glyph(char):
             for y in range(16)]
 
 
-def snap(folder, name, frame, game, shift=0):
+def snap(folder, name, frame, game, shift=0, down=0):
     """The game's memory as a snap, with a frame: its rows drawn where the window shows them, `shift` pixels right."""
     (folder / f"{name}.ram.gz").write_bytes(gzip.compress(bytes(game.ram)))
     (folder / f"{name}.json").write_text(json.dumps({"platform": "sfc", "base_address": "0x7E0000", "frame": frame}))
@@ -41,7 +41,7 @@ def snap(folder, name, frame, game, shift=0):
             for y, line in enumerate(glyph(char)):
                 for x, ink in enumerate(line):
                     if ink:
-                        image.putpixel((104 + 8 * column + x + shift, 15 + 16 * row + y), (255, 255, 255))
+                        image.putpixel((104 + 8 * column + x + shift, 15 + 16 * row + y + down), (255, 255, 255))
     image.save(folder / f"{name}.png")
     return folder / f"{name}.ram.gz"
 
@@ -65,7 +65,7 @@ def test_boxes_that_line_up_are_counted_so(tmp_path):
         assert sum(s.counts()["earlier"] for s in shown) > 0              # the rows said before still have boxes
     assert sum(s.counts()["lines up"] for s in shown) > sum(s.counts()["unsure"] for s in shown)
     table = (tmp_path / "out/table.md").read_text()
-    assert table.startswith("| Screen |") and "はれ" not in table                # counts only, no game text
+    assert table.splitlines()[2].startswith("| Screen |") and "はれ" not in table               # counts only, no game text
     assert (tmp_path / "out" / f"{shown[0].name}.png").is_file()
 
 
@@ -76,10 +76,22 @@ def test_boxes_half_a_cell_off_are_misses(tmp_path):
     assert all(s.verdict().endswith(("miss", "misses")) for s in screens if s.state == "layout" and s.counts()["boxes"] > 4)
 
 
+def test_boxes_all_on_empty_ground_are_misses(tmp_path):
+    # The window's rows drawn two rows lower than the script says: its boxes fall on ground, alike each time.
+    g, snaps = Game(), []
+    for n, rows in enumerate([("◆はれた。",), ("◆はれた。", "◆あめ"), ("◆ゆき", "◆はれた。")]):
+        g.show(*rows)
+        for k in range(2):
+            snaps.append(snap(tmp_path, f"e-{n}{k}", 100 + 30 * n + 15 * k, g, down=64))
+    shown = [s for s in check(SCRIPT, snaps) if s.counts()["boxes"]]
+    assert shown and all(s.counts()["lines up"] == 0 and s.counts()["misses"] for s in shown)
+
+
 def test_the_command_prints_the_table(tmp_path, capsys):
     snaps = session(tmp_path)
     assert main(["layout-check", str(SCRIPT), *map(str, snaps), "-o", str(tmp_path / "out")]) == 0
-    assert capsys.readouterr().out.splitlines()[-1].startswith("| **all 15**")
+    out = capsys.readouterr().out.splitlines()
+    assert out[0].startswith("Frames 256 × 224 (15); space 256 × 224") and out[-1].startswith("| **all 15**")
 
 
 @pytest.mark.skipif(not os.environ.get("YOMIKATA_SNAPS"), reason="needs the harness's kept snaps (YOMIKATA_SNAPS)")
