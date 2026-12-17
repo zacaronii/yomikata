@@ -54,7 +54,7 @@
   },
   "AGB-AGSJ": {
    "path": "games/gba/AGB-AGSJ.json",
-   "sha256": "35d2c6931cb194cebfc6ce2aa1428b710272a69f3c15f1950191d65974a4b803",
+   "sha256": "04e71be555ed4677d200b7fd0c81ca2121013658ed634643e6490db18ca103c3",
    "platform": "gba",
    "encoding": "compressed",
    "status": "partial"
@@ -1329,7 +1329,7 @@
   },
   "AGB-AGSJ": {
    "path": "scripts/gba/AGB-AGSJ.lua",
-   "sha256": "5e5474dd50fb242139ebd0fb7af0021cfd271c14f720eb7bc2b998ec041ac72e",
+   "sha256": "04d393db8d0ca503592dfea78d509ed7cd4c79b3c0668be905ae9bd816d5f73f",
    "platform": "gba",
    "runtime": 1,
    "title": "黄金の太陽 開かれし封印 (Ougon no Taiyou: Hirakareshi Fuuin, Game Boy Advance)",
