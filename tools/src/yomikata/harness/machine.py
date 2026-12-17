@@ -124,8 +124,12 @@ def with_rom(read, rom):
 # A Game Boy's I/O registers and high RAM (0xFF00-0xFFFF), where the core maps them (mGBA does): the LCD's
 # registers say what the screen shows (LCDC at 0xFF40: the window on or off, which map; WY and WX at 0xFF4A
 # where it is), which the game's copy of the screen in work RAM doesn't. Read through the core's map, and kept
-# in a snap as the region `io`, answering at its own addresses there too (docs/script-api.md).
-IO = {"gb": (0xFF00, 0x100), "gbc": (0xFF00, 0x100)}
+# in a snap as the region `io`, answering at its own addresses there too (docs/script-api.md). A Game Boy
+# Advance's I/O registers (1 KB at 0x04000000, where mGBA's map gives them) likewise: they say how the screen is
+# blended (BLDCNT, BLDY: a fade to black or white), which nothing in its RAM does. Kept only where the map gives
+# them whole as one stretch, as the sprite table is.
+IO = {"gb": (0xFF00, 0x100), "gbc": (0xFF00, 0x100), "gba": (0x04000000, 0x400)}
+WHOLE_IO = {"gba"}
 # A Game Boy Advance's sprite table (OAM: 128 sprites, 8 bytes each), where a game that draws each character as a
 # sprite of its own places them (Ougon no Taiyou); a stretch of the core's map, kept in a snap as the region
 # `oam`. Its video memory, the region `vram` already, answers at the console's address over a snap as well.
@@ -394,7 +398,12 @@ class Machine:
             other = stretch(self.core.maps, start)
             if other:
                 out[name] = C.string_at(other[2], other[1])
-        if self.platform in IO:
+        if self.platform in WHOLE_IO:
+            start, length = IO[self.platform]
+            registers = stretch(self.core.maps, start)
+            if registers and registers[1] >= length:
+                out["io"] = C.string_at(registers[2], length)
+        elif self.platform in IO:
             # Read a stretch of the core's map at a time: a core gives the registers and the high RAM as
             # stretches of their own (mGBA: 0xFF00-0xFF7F, 0xFF80-0xFFFE, and not 0xFFFF). What none gives is 0.
             start, length = IO[self.platform]
