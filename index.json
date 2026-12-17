@@ -2215,7 +2215,7 @@
   },
   "SHVC-ATVJ": {
    "path": "scripts/sfc/SHVC-ATVJ.lua",
-   "sha256": "9034b8d585cd443a7d205389b7a07e9ccec7caefe01b729dbd6008201c9a9bbf",
+   "sha256": "7d7f345fbd28419bfd910e0c0d8c535af01e79aff12c57794640102db7a6f125",
    "platform": "sfc",
    "runtime": 1,
    "title": "テイルズ オブ ファンタジア (Tales of Phantasia, Super Famicom)",
