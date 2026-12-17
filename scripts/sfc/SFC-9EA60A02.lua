@@ -255,10 +255,15 @@ reader.on_frame(function()
     -- Before the story the buffer holds no page (zeros, which the table doesn't give): not a page.
     local unknown = select(2, page:gsub("\u{FFFD}", ""))
     local known = utf8.len((page:gsub("\u{FFFD}", ""):gsub("\u{3000}", ""):gsub("\n", ""))) or 0
-    if page ~= "" and page ~= said and known > unknown then
-        said = page
-        reader.emit{ text = page, channel = "dialogue", id = text.hash(page), window = "message" }
-        placed, shown, reported = at, now, nil
-        lay_out()
+    if page ~= "" and known > unknown then
+        if page ~= said then
+            said = page
+            reader.emit{ text = page, channel = "dialogue", id = text.hash(page), window = "message" }
+        end
+        -- Placed whenever a page stands, said before or not: a window shut and opened on the same page shows it again.
+        if not placed then
+            placed, shown, reported = at, now, nil
+            lay_out()
+        end
     end
 end)
