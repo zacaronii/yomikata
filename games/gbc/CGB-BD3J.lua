@@ -3,7 +3,6 @@
 -- reader: version CGB-BD3J
 -- reader: build b70423cf
 -- reader: no hooks
--- reader: no layout the window's place on screen isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -24,6 +23,20 @@
 -- The yes/no box after a question is read off its tiles (lib/gbtiles.lua) through a dictionary of their pictures
 -- beside this script, with its cursor; it is at one place on the screen. Needs the host's `vram` for that.
 --
+-- Where it shows. The message window is a band of the screen the game sets apart line by line: a handler of the
+-- LCD's STAT interrupt (from 0x03FA) points the background at the map at 0x9C00 from line TOP_AT's byte down, and
+-- scrolls it so the band shows that map's row 18 (the frame's top) for 7 lines, then the text's rows from 20 on,
+-- scrolled up by SCROLL's byte, for 23 lines or 31 (TALL's bit 3), then row 19 (the frame's bottom) for 7. The
+-- text's lines are two map rows each, a character 8 by 16 in two tiles stacked, 18 cells from column 1, at x 8 a
+-- column. The window shows while TOP_AT's byte is on the screen (0xFF when there's none). A page said is laid out
+-- where the band shows its lines whole when the tiles' ink agrees with it, read from the host's video memory: its
+-- last rows on the band's last inked lines, characters inked, spaces and the cells after a row's end blank; a row
+-- of the page before still showing above it is laid out as earlier. A box is the pen's cell, 8 by 16, less its
+-- 16th row, 8 by 15: the band ends a line short of the second line's cell, its 16th row under the frame's bottom,
+-- and that row is always blank (the ink is in rows 1 to 11), so every line's box is the same. Laid out once the
+-- window has stood a frame; closed when it moves, scrolls or changes, or goes. The picture is the console's 160 by
+-- 144 (the game is for the Color alone); another size gets no layout.
+--
 -- Not covered: who speaks, other menus,
 -- fights, the names of companions (0xF9 with other numbers comes out as U+FFFD); a sign or kanji the table hasn't
 -- got comes out as U+FFFD. A page the game types while no window shows (a byte says so, at a place's entrance)
@@ -39,6 +52,9 @@ local MOST = 400                        -- bytes of a page looked back through
 local END, END2, WAIT, ROW, ROW2, SPACE, NAME, KANJI = 0xF7, 0xFF, 0xFA, 0xF1, 0xF0, 0xDB, 0xF9, 0xE5
 local ENDS = { [END] = true, [END2] = true, [WAIT] = true }
 local ARGS = { [0xF9] = 1, [0xFC] = 1, [0xE5] = 1 }
+local TOP_AT, SCROLL, TALL = 0xC217, 0xC216, 0xC205 -- bytes: the band's top line, its text's scroll, its height
+local TEXT_MAP, FIRST_ROW, ACROSS = 0x1C00, 20, 18    -- the text's map, its first row, the cells of a line
+local CELL = 15                                       -- a box's height: the pen's 16 less the last row
 local HIRAGANA = "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん"
 local VOICED = "がぎぐげござじずぜぞだぢづでどばびぶべぼ"
 
@@ -169,11 +185,203 @@ end
 
 local before, stood, said, warned, offered = nil, 0, nil, false, nil
 local page
+local standing, placed, last_key -- the said page, whether it is laid out, the window a frame ago
+local before_page, before_seq     -- the page said before it, and what reader.emit gave it
+local last_seq                    -- what reader.emit gave the said page
 
 reader.on_state_loaded(function()
     reader.forget()
     before, stood, said, offered = nil, 0, nil, nil
+    standing, placed, last_key = nil, nil, nil
+    before_page, before_seq, last_seq = nil, nil, nil
 end)
+
+local function unplace()
+    if placed then
+        reader.layout("message", nil)
+    end
+    placed = nil
+end
+
+--- A map cell's 64 colours (0-3): its tile from 0x9000 on (signed, as the band's LCDC has it), bank and flips by
+--- its attributes.
+local function pixels(tile, attributes)
+    local at = 0x1000 + (tile < 128 and tile or tile - 256) * 16 + (attributes & 0x08 ~= 0 and 0x2000 or 0)
+    local bytes = vram.read(at, 16) or ""
+    local out = {}
+    for y = 0, 7 do
+        local row = attributes & 0x40 ~= 0 and 7 - y or y
+        local lo, hi = bytes:byte(2 * row + 1) or 0, bytes:byte(2 * row + 2) or 0
+        for x = 0, 7 do
+            local bit = attributes & 0x20 ~= 0 and x or 7 - x
+            out[#out + 1] = ((lo >> bit) & 1) | (((hi >> bit) & 1) << 1)
+        end
+    end
+    return out
+end
+
+--- The band as it shows: its top and bottom lines, and its text's lines shown whole, top to bottom, each with its
+--- screen line and whether each cell is inked ("1") or not ("0"); nil when there is no window.
+local function window()
+    local top, scroll, tall = mem.u8(TOP_AT), mem.u8(SCROLL), mem.u8(TALL)
+    if not vram or not top or not scroll or not tall or top >= 144 then
+        return nil
+    end
+    local map, attributes = vram.read(TEXT_MAP, 0x400) or "", vram.read(0x2000 + TEXT_MAP, 0x400) or ""
+    if #map < 0x400 or #attributes < 0x400 then
+        return nil
+    end
+    local from, to = top + 7, top + 7 + 0x17 + (tall & 0x08) -- the text's lines: from, up to (not with) to
+    local lines = {}
+    for k = 0, 5 do
+        local row = FIRST_ROW + 2 * k
+        local y = from + (8 * row - 8 * FIRST_ROW - scroll) % 256
+        if y >= from and y + CELL <= math.min(to, 144) then -- whole but for its last row (always blank)
+            lines[#lines + 1] = { row = row, y = y, height = CELL }
+        end
+    end
+    local cells, counts = {}, {}
+    for j, line in ipairs(lines) do
+        cells[j] = {}
+        for col = 1, ACROSS do
+            local colours = {}
+            for half = 0, 1 do
+                local at = 32 * ((line.row + half) % 32) + col + 1
+                for _, c in ipairs(pixels(map:byte(at), attributes:byte(at))) do
+                    colours[#colours + 1] = c
+                    counts[c] = (counts[c] or 0) + 1
+                end
+            end
+            cells[j][col] = colours
+        end
+    end
+    local ground, most = 0, -1
+    for c, n in pairs(counts) do
+        if n > most then
+            ground, most = c, n
+        end
+    end
+    for j, line in ipairs(lines) do
+        local marks = {}
+        for col = 1, ACROSS do
+            local inked = false
+            for _, c in ipairs(cells[j][col]) do
+                if c ~= ground then
+                    inked = true
+                    break
+                end
+            end
+            marks[col] = inked and "1" or "0"
+        end
+        line.ink = table.concat(marks)
+    end
+    return { top = top, bottom = math.min(144, to + 7), scroll = scroll, lines = lines }
+end
+
+--- A row's characters as ink: "1" for a character, "0" for a space; nil if it is longer than a line.
+local function ink_of(row)
+    local marks = {}
+    for ch in row:gmatch(utf8.charpattern) do
+        marks[#marks + 1] = (ch == "\u{3000}" or ch == " ") and "0" or "1"
+    end
+    if #marks > ACROSS then
+        return nil
+    end
+    return table.concat(marks) .. string.rep("0", ACROSS - #marks)
+end
+
+local function rows_of(page_text)
+    local out = {}
+    for row in (page_text .. "\n"):gmatch("(.-)\n") do
+        out[#out + 1] = row
+    end
+    return out
+end
+
+--- Each row's boxes, a false between rows and for a row not shown; `on` gives a row's line.
+local function glyphs_of(rows, on)
+    local glyphs = {}
+    for r, row in ipairs(rows) do
+        if r > 1 then
+            glyphs[#glyphs + 1] = false
+        end
+        local col = 0
+        for _ in row:gmatch(utf8.charpattern) do
+            col = col + 1
+            local line = on[r]
+            glyphs[#glyphs + 1] = line and { 8 * col, line.y, 8, line.height } or false
+        end
+    end
+    return glyphs
+end
+
+--- Lays the said page out over the band, if its lines show it: the page's last row on a line with only blank
+--- lines below it, the rows before it on the lines above as far as the page and the band go.
+local function place(shown)
+    local width, height = reader.picture()
+    if width ~= 160 or height ~= 144 then
+        return
+    end
+    local rows, lines = rows_of(standing), shown.lines
+    local n, blank = #rows, string.rep("0", ACROSS)
+    for j = #lines, 1, -1 do
+        local fits = ink_of(rows[n]) == lines[j].ink and lines[j].ink ~= blank
+        for below = j + 1, #lines do
+            fits = fits and lines[below].ink == blank
+        end
+        if fits then
+            local on, first = {}, j
+            for k = 0, j - 1 do
+                local r = n - k
+                if r < 1 or ink_of(rows[r]) ~= lines[j - k].ink then
+                    break
+                end
+                on[r], first = lines[j - k], j - k
+            end
+            local layout = { space = { width, height }, box = { 0, shown.top, 160, shown.bottom - shown.top },
+                             glyphs = glyphs_of(rows, on) }
+            -- Lines above the page's: the last rows of the page said before it, if they show there.
+            if first > 1 and before_page and before_seq then
+                local earlier, at, any = rows_of(before_page), {}, false
+                local m = #earlier
+                for k = 1, first - 1 do
+                    local r = m - k + 1
+                    if r < 1 or ink_of(earlier[r]) ~= lines[first - k].ink then
+                        break
+                    end
+                    at[r], any = lines[first - k], true
+                end
+                if any then
+                    layout.earlier = { { seq = before_seq, glyphs = glyphs_of(earlier, at) } }
+                end
+            end
+            reader.layout("message", layout)
+            placed = true
+            return
+        end
+    end
+end
+
+--- Each frame: the band as it shows, laid out over once it has stood a frame with the said page in it.
+local function follow()
+    local shown = window()
+    local key
+    if shown then
+        local width, height = reader.picture()
+        local parts = { shown.top, shown.bottom, shown.scroll, width or 0, height or 0 }
+        for _, line in ipairs(shown.lines) do
+            parts[#parts + 1] = line.row .. ":" .. line.ink
+        end
+        key = table.concat(parts, ",")
+    end
+    if key ~= last_key then
+        unplace() -- the window moved, scrolled, changed or went
+    end
+    if standing and not placed and shown and key == last_key then
+        place(shown)
+    end
+    last_key = key
+end
 
 --- The yes/no box: its answers said once it is up and the question's page has been said.
 local function choices()
@@ -193,6 +401,7 @@ end
 reader.on_frame(function()
     page()
     choices()
+    follow()
 end)
 
 page = function()
@@ -235,6 +444,12 @@ page = function()
     local shown = decode(bytes:sub(first, last))
     said = place
     if shown:find("%S") then
-        reader.emit{ text = shown, channel = "dialogue", id = text.hash(string.format("%X", place) .. shown) }
+        unplace()
+        if standing then
+            before_page, before_seq = standing, last_seq
+        end
+        last_seq = reader.emit{ text = shown, channel = "dialogue", window = "message",
+                                id = text.hash(string.format("%X", place) .. shown) }
+        standing = shown
     end
 end
