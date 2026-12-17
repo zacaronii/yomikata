@@ -490,7 +490,7 @@
    "encoding": "table",
    "status": "partial",
    "tables": {
-    "tables/sfc/SFC-56A9AAB6.tbl": "f434435d55356382b357cb89c480e4bee58696e38777857a8495c6653e60dc78"
+    "tables/sfc/SFC-56A9AAB6.tbl": "15f6869e391d73fa8da4cd370e06a69cb13d5afc1ec8c5896ff858ca7d7fec52"
    }
   },
   "SFC-819B137D": {
@@ -2081,7 +2081,7 @@
    "data": {
     "tbl": {
      "path": "games/sfc/SFC-56A9AAB6.tbl",
-     "sha256": "f434435d55356382b357cb89c480e4bee58696e38777857a8495c6653e60dc78"
+     "sha256": "15f6869e391d73fa8da4cd370e06a69cb13d5afc1ec8c5896ff858ca7d7fec52"
     }
    }
   },
