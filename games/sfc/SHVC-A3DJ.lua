@@ -25,15 +25,15 @@
 -- choose: beside katakana (or another of them) it stays so, otherwise it is the kanji (or the hiragana); ー after
 -- any kana stays ー.
 --
--- Where a character is drawn. The window is a band of the screen that the game cuts out with HDMA: a table at BAND
--- (a line count and a pointer for each stretch of lines, from the picture's top) gives, for the stretch that repeats,
--- the layer's scroll a line, four bytes a line (across, then down). The band moves (its first line and its scroll down
--- were 38 and 0x59 for a window of one row, 15 and 0x70 for one of three), and a map row r stands on the picture at
--- 8r + ORIGIN_Y less the scroll down, a column c at 16c + ORIGIN_X across a picture of 512: the origins measured off
--- 46 frames with text, both bands, every cell's ink where its tiles put it. The scroll across was 0 in all of them:
--- another is taken off as it is, unchecked. A cell has a box while its map entry still holds its tile, the window is
--- open, and its row lies inside the band; on a picture of 256 the boxes are halved across. A page is said whole, so
--- the text said last is all there is to point at: nothing comes as `earlier`.
+-- Where a character is drawn. The window is a band of the screen that the game cuts out with HDMA: a table at BAND (a
+-- line count and a pointer for each stretch of lines, from the picture's top) gives, for the stretch that repeats,
+-- the layer's scroll a line, four bytes a line (across, then down). The band moves (its first line and its scroll
+-- down were 38 and 0x59 for a window of one row, 15 and 0x70 for one of three), and a map row r stands on the picture
+-- at 8r + ORIGIN_Y less the scroll down, a column c at 16c + ORIGIN_X across a picture of 512: the origins measured
+-- off 46 frames with text, both bands, every cell's ink where its tiles put it; measured, not worked out from memory.
+-- The scroll across was 0 in all of them: another is taken off as it is, unchecked. A cell has a box while its map
+-- entry still holds its tile, the window is open, and its row lies inside the band; on a picture of 256 the boxes are
+-- halved across. A page is said whole, so the text said last is all there is to point at: nothing comes as `earlier`.
 --
 -- Not covered: menus, the ring menu, names entered, the prologue's scrolling text, battle numbers.
 
