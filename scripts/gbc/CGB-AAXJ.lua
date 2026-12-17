@@ -3,7 +3,6 @@
 -- reader: version CGB-AAXJ
 -- reader: build dc152f29
 -- reader: no hooks
--- reader: no layout the window's place is fixed (the screen's last six rows) and not given as a layout
 
 -- How the game keeps what it shows. As in its sister cartridge Pocket Monsters Kin (games/gbc/CGB-AAUJ.lua), whose
 -- script this is but for the header; that one is Pocket Monsters Aka's (games/gb/GB-29D07340.lua) but for how a
@@ -23,6 +22,16 @@
 -- shows that the page waits for the button, or, for a page that ends without it, once they have stood the same for
 -- STILL frames; and when it closes, the rows it showed are said if they had stood a moment (typed out). Each pair
 -- is said once. A row scrolling up stands a moment with no arrow, shorter than STILL, and isn't said.
+--
+-- Where it shows. The copy is the screen: the game sends it to the background's map at 0x9800 (LCDC bit 3 would
+-- say 0x9C00) where the scroll (SCX, SCY) shows it, the copy's top left at the map's row SCY / 8 and column SCX / 8,
+-- wrapping round the map's 32. A cell is on the screen at its place in the map less the scroll. A page said is laid
+-- out where the window shows once the map there holds the copy's text rows and their marks' rows, and the frame's
+-- corners (the prompt's arrow, which blinks, isn't looked at); closed when the window moves, changes or goes. A
+-- character's cell is the 8 across its column steps by and the 16 down its row does, its marks' row above it. The
+-- cartridge is for the Super Game Boy too: a host that draws its border gives a 256 by 224 picture, the game's 160
+-- by 144 from LEFT, DOWN; without it the picture is the game's; another size gets no layout. Needs the host's
+-- `vram`: without it, no layout.
 --
 -- Not covered: who speaks (the game doesn't show it), menus and other boxes (a choice, the start menu), the
 -- screens before the story.
@@ -122,6 +131,8 @@ local DAKUTEN, HANDAKUTEN = 0xE5, 0xE4
 local STILL = 30 -- frames rows with no arrow stand before they are said (a row scrolling up stands about 26)
 local PROMPT, ARROW = 0xC3A0 + 20 * 17 + 18, 0xEE -- the arrow that says a page waits
 local TYPED = 4 -- frames rows stand before a window closed is taken to have shown them whole
+local LCDC, SCY, SCX = 0xFF40, 0xFF42, 0xFF43 -- the LCD's control and the background's scroll
+local LEFT, DOWN = 48, 40 -- where the game's screen is in a 256 by 224 picture, inside the Super Game Boy's border
 
 -- The build: the cartridge's header, from its title to its checksum.
 if mem.read(0x0134, 26) ~= "POKEMON_SLVAAXJ\x80" .. "01\x03\x10\x05\x03\x00\x33\x00\x27" then
@@ -180,19 +191,112 @@ local function row_text(row)
     while #cells > 0 and (cells[#cells] == "" or cells[#cells] == "　") do
         cells[#cells] = nil
     end
-    return table.concat(cells)
+    local columns = {} -- each character's column
+    for k, ch in ipairs(cells) do
+        if ch ~= "" then
+            columns[#columns + 1] = FIRST + k - 1
+        end
+    end
+    return table.concat(cells), columns
 end
 
 local said, last, stood = nil, nil, 0
+local standing, placed, last_key -- the said page's cells, whether it is laid out, the window a frame ago
 
 reader.on_state_loaded(function()
     reader.forget()
     said, last, stood = nil, nil, 0
+    standing, placed, last_key = nil, nil, nil
 end)
 
-local function say(page)
+local function unplace()
+    if placed then
+        reader.layout("message", nil)
+    end
+    placed = nil
+end
+
+local function say(page, cells)
+    unplace()
     said = page
-    reader.emit{ text = page, channel = "dialogue", id = text.hash(page) }
+    reader.emit{ text = page, channel = "dialogue", id = text.hash(page), window = "message" }
+    standing = cells
+end
+
+--- Where the window's top left is on the screen, when the map in video memory holds what the copy has for it
+--- there; nil otherwise (no video memory, or the map not sent yet).
+local function where()
+    local vram = mem.region and mem.region("vram")
+    local control, sy, sx = mem.u8(LCDC), mem.u8(SCY), mem.u8(SCX)
+    if not vram or not control or not sy or not sx then
+        return nil
+    end
+    local map = control & 0x08 ~= 0 and 0x1C00 or 0x1800
+    local top, left = sy // 8 + TOP, sx // 8
+    local function holds(row, from, to)
+        local want = mem.read(SCREEN + WIDTH * row + from, to - from + 1) or ""
+        local have = {}
+        for col = from, to do
+            have[#have + 1] = vram.read(map + 32 * ((top + row - TOP) % 32) + (left + col) % 32, 1) or ""
+        end
+        return #want == to - from + 1 and table.concat(have) == want
+    end
+    if not holds(TOP, 0, 0) or not holds(BOTTOM, 0, 0) then
+        return nil
+    end
+    for row = ROWS[1] - 1, ROWS[#ROWS] do
+        if not holds(row, FIRST, LAST) then
+            return nil
+        end
+    end
+    local x, y = (8 * left - sx) % 256, (8 * top - sy) % 256
+    if x ~= 0 or y > 144 - 8 * (BOTTOM - TOP + 1) then
+        return nil -- the window runs off the screen (the scroll stands between two cells across)
+    end
+    return x, y
+end
+
+--- Where the game's screen is in the picture, and the picture's size: nil for a picture of another size.
+local function screen()
+    local width, height = reader.picture()
+    if width == 256 and height == 224 then
+        return LEFT, DOWN, width, height
+    elseif width == 160 and height == 144 then
+        return 0, 0, width, height
+    end
+end
+
+local function place(x, y)
+    local left, down, width, height = screen()
+    if not left then
+        return
+    end
+    x, y = left + x, down + y
+    local glyphs = {}
+    for _, at in ipairs(standing) do
+        glyphs[#glyphs + 1] = at and { x + 8 * at[1], y + 8 * (at[2] - TOP - 1), 8, 16 } or false
+    end
+    reader.layout("message", { space = { width, height }, box = { x, y, 8 * WIDTH, 8 * (BOTTOM - TOP + 1) },
+                               glyphs = glyphs })
+    placed = true
+end
+
+--- Each frame: laid out once the window has stood a frame where the map holds the said page, and shows it.
+local function follow(open)
+    local x, y
+    if open then
+        x, y = where()
+    end
+    local width, height = reader.picture()
+    local key = x and table.concat({ x, y, width or 0, height or 0,
+        mem.read(SCREEN + WIDTH * (ROWS[1] - 1), WIDTH * (ROWS[#ROWS] - ROWS[1] + 2)) or "" }, ",")
+    if key ~= last_key then
+        unplace() -- the window moved, changed or went
+    end
+    if standing and not placed and key and key == last_key and last == said then
+        place(x, y) -- the window shows the page said (not the next one typing)
+    end
+    last_key = key
 end
 
 local function shown()
@@ -208,20 +312,34 @@ local function shown()
     return true
 end
 
+local read_window
+
 reader.on_frame(function()
-    if not shown() then
-        -- Closed now: the rows it showed last, if they were typed out and not said yet.
+    local open = shown()
+    read_window(open)
+    follow(open)
+end)
+
+read_window = function(open)
+    if not open then
+        -- Closed now: the rows it showed last, if they were typed out and not said yet (with no place).
         if last and last ~= "" and last ~= said and stood >= TYPED then
-            say(last)
+            say(last, nil)
         end
-        last, stood = nil, 0
+        last, stood, standing = nil, 0, nil
         return
     end
-    local rows = {}
+    local rows, cells = {}, {}
     for _, row in ipairs(ROWS) do
-        local line = row_text(row)
+        local line, columns = row_text(row)
         if line ~= "" then
+            if #rows > 0 then
+                cells[#cells + 1] = false
+            end
             rows[#rows + 1] = line
+            for _, column in ipairs(columns) do
+                cells[#cells + 1] = { column, row }
+            end
         end
     end
     local page = table.concat(rows, "\n")
@@ -231,5 +349,5 @@ reader.on_frame(function()
     if page == "" or (stood < STILL and not waits) or page == said then
         return
     end
-    say(page)
-end)
+    say(page, cells)
+end
