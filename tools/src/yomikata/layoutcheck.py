@@ -79,26 +79,36 @@ def _picture(path: Path):
     return Image.open(path).convert("RGB")
 
 
+NEAR = 40           # how far apart two colours may be (in any of red, green, blue) and still be one ground
+
+
 def _cut_out(image, rect, space) -> tuple[tuple | None, bool]:
-    """The box's picture as ink or not (the colour it shows most is the ground), and whether ink runs on past its edge."""
+    """The box's picture as ink or not, and whether ink runs on past its edge. The ground is the colour that is half
+    the box or more, and colours near it; in a box with no such colour (a window shaded from top to bottom) it is
+    taken a pixel row at a time, the colour the row shows most across the box and three boxes' width either side."""
     sx, sy = image.width / space[0], image.height / space[1]
     x0, y0 = round(rect[0] * sx), round(rect[1] * sy)
     x1, y1 = round((rect[0] + rect[2]) * sx), round((rect[1] + rect[3]) * sy)
     if x0 < 0 or y0 < 0 or x1 > image.width or y1 > image.height or x1 <= x0 or y1 <= y0:
         return None, False
     pixels = image.load()
-    colours = [[pixels[x, y] for x in range(x0, x1)] for y in range(y0, y1)]
-    ground = Counter(c for row in colours for c in row).most_common(1)[0][0]
-    mask = tuple(tuple(c != ground for c in row) for row in colours)
-    inks = {c for row in colours for c in row if c != ground}
+    reach = 3 * (x1 - x0)
+    grounds = {}
+    (whole, most), = Counter(pixels[x, y] for x in range(x0, x1) for y in range(y0, y1)).most_common(1)
+    plain = 2 * most >= (x1 - x0) * (y1 - y0)       # one colour is half the box or more: the ground
+
+    def ink(x, y):
+        if y not in grounds:
+            row = Counter(pixels[u, y] for u in range(max(0, x0 - reach), min(image.width, x1 + reach)))
+            grounds[y] = whole if plain else row.most_common(1)[0][0]
+        return max(abs(a - b) for a, b in zip(pixels[x, y], grounds[y])) > NEAR
+    mask = tuple(tuple(ink(x, y) for x in range(x0, x1)) for y in range(y0, y1))
     cut = False
-    # Ink on an edge with the same colour of ink just past it, on most of that edge's inked pixels' neighbours.
-    for edge, outside in (([(x, y0) for x in range(x0, x1)], (0, -1)), ([(x, y1 - 1) for x in range(x0, x1)], (0, 1)),
-                          ([(x0, y) for y in range(y0, y1)], (-1, 0)), ([(x1 - 1, y) for y in range(y0, y1)], (1, 0))):
-        inked = [(x, y) for x, y in edge if pixels[x, y] in inks]
-        past = [(x + outside[0], y + outside[1]) for x, y in inked]
-        runs = sum(1 for (x, y), (u, v) in zip(inked, past)
-                   if 0 <= u < image.width and 0 <= v < image.height and pixels[u, v] == pixels[x, y])
+    # Ink on an edge with the same colour just past it, on two of that edge's pixels or more.
+    for edge, (dx, dy) in (([(x, y0) for x in range(x0, x1)], (0, -1)), ([(x, y1 - 1) for x in range(x0, x1)], (0, 1)),
+                           ([(x0, y) for y in range(y0, y1)], (-1, 0)), ([(x1 - 1, y) for y in range(y0, y1)], (1, 0))):
+        runs = sum(1 for x, y in edge if 0 <= x + dx < image.width and 0 <= y + dy < image.height
+                   and ink(x, y) and pixels[x + dx, y + dy] == pixels[x, y])
         cut = cut or runs >= 2
     return mask, cut
 
@@ -120,9 +130,16 @@ def run_sequence(script: Path, snaps: list[Path], *, rom: bytes | None = None, h
                 reader = rd.Reader(lambda a, s: current["read"](a, s), platform=plat,
                                    game_id=meta.get("id") or script.stem, regions=_regions(path),
                                    data=data_files(script))
+                _, picture = sidecars(path)
+                if picture:
+                    reader.picture(*_picture(picture).size)
                 reader.load(source, script.name)
             else:
                 reader.regions = _regions(path)
+            _, picture = sidecars(path)
+            if picture:
+                # As a host does: the picture's size as the core gives it, before the frames that show it.
+                reader.picture(*_picture(picture).size)
             frame = meta.get("frame", n)
             following = sidecars(snaps[n + 1])[0].get("frame", frame + 1) if n + 1 < len(snaps) else frame + hold
             for tick in range(max(1, min(following - frame, hold))):
