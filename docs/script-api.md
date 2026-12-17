@@ -340,7 +340,9 @@ reader.layout("message", {
 Check a layout on the frames of a harness session before a pull request: `yomikata layout-check <script> <snaps…>`
 runs the script over the snaps in the order of their frames and draws the boxes it gives on each frame (a scratch
 folder: they are the game's pictures). Each box is held against the others of its character, at other places: a
-character is drawn alike each time, so a box that shows another picture, or cuts through ink, is a miss. It prints
+character is drawn alike each time, so a box that shows another picture, or cuts through ink, is a miss. A frame
+drawn a pixel off from the others (a screen that shakes) gives "1 px off" for its boxes; text over a picture is told
+by its own colour. It prints
 a table of counts and a verdict for each screen, without game text, for the pull request.
 
 A memory-only script often can't know the cells: the game works them out as it draws. Then it says
