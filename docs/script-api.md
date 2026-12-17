@@ -452,8 +452,8 @@ start. `vram` is laid out per console as `docs/inbox.md` says for a snapshot's `
 do without it says `-- reader: needs vram`; one that can do something without it tests for nil.
 
 The other regions are stretches a platform keeps beside main memory: `iwram` (Game Boy Advance), `wram`
-(PC Engine CD), `lwram` (Saturn) and `io` (Game Boy). Over a snap they answer at their console addresses as
-well, as they do in play.
+(PC Engine CD), `lwram` (Saturn) and `io` (Game Boy, Game Boy Advance). Over a snap they answer at their console
+addresses as well, as they do in play.
 
 ## `text`
 
