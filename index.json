@@ -265,7 +265,7 @@
   },
   "GB-7F805941": {
    "path": "games/gb/GB-7F805941.json",
-   "sha256": "62645ddc8219dff7bf5df8bcd0a122a0304fb06ff343b8f4922b216041be09e5",
+   "sha256": "82b64fcee4a748e35bdf910f0a84b23b3a6657b57759b43c56abb5fbccf5b227",
    "platform": "gb",
    "encoding": "table",
    "status": "partial",
@@ -1733,7 +1733,7 @@
   },
   "GB-7F805941": {
    "path": "scripts/gb/GB-7F805941.lua",
-   "sha256": "e105ccba1f84425ad1554b3ab17d8d9ec6c16d5fdbb5dde9c6b0651ebbd17acf",
+   "sha256": "803343758124f1049014debafdfc5f14475bc3bacf809f8c368e8e4784ddb6f1",
    "platform": "gb",
    "runtime": 1,
    "title": "カエルの為に鐘は鳴る (Kaeru no Tame ni Kane wa Naru, Game Boy)",
