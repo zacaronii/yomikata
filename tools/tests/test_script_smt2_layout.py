@@ -129,7 +129,9 @@ def run(frames, rows=3, copied=True, video_memory=True):
 
 
 PAGE = [[(0, "甲"), (9, "乙")], [(0, "丙"), (10, "　"), (20, "甲")]]
-BOXES = [[32, 123, 7, 12], [41, 123, 5, 12], None, [32, 139, 9, 12], [41, 139, 11, 12], [52, 139, 7, 12]]
+# Cells the pen steps by: to the next character's ink, or GAP (2) past a character's own before a space or at a
+# row's end; the space the rest of the way.
+BOXES = [[32, 123, 9, 12], [41, 123, 7, 12], None, [32, 139, 11, 12], [43, 139, 9, 12], [52, 139, 9, 12]]
 
 
 def test_each_character_is_boxed_by_the_ink_it_added():
@@ -154,7 +156,7 @@ def test_the_boxes_go_when_the_next_page_is_typed():
     said, layouts = run(frames)
     assert [e["text"] for e in said] == ["甲乙\n丙　甲", "乙丙"]
     assert [bool(e.get("closed")) for e in layouts] == [False, True, False]
-    assert layouts[-1]["glyphs"] == [[32, 123, 5, 12], [37, 123, 9, 12]]
+    assert layouts[-1]["glyphs"] == [[32, 123, 5, 12], [37, 123, 11, 12]]
 
 
 def test_a_row_the_map_doesnt_show_has_no_boxes():
