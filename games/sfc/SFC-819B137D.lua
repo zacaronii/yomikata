@@ -3,7 +3,6 @@
 -- reader: version SFC-819B137D
 -- reader: build 819b137d
 -- reader: no hooks
--- reader: no layout where the window is drawn isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -23,6 +22,17 @@
 -- Only the message window is read: its characters are drawn at places from FIRST to LAST, a step of 0x10 apart;
 -- menus and status boxes draw elsewhere.
 --
+-- Where it is drawn: the game draws each character into a picture of the window it keeps in work RAM (WINDOW, 24
+-- tiles across and 6 down, two bits a pixel, the text in the second plane), and copies it into video memory, where
+-- a tile map shows it. As each character is drawn, the ink it adds to that picture (in the frame its number is
+-- written, or the next) is its box, 12 pixels high on its row; a space's box is the gap it leaves. Shin Megami
+-- Tensei if... draws its window the same way, and where the window shows is found as that script finds it: the
+-- map's place for the window's first tile (WINDOW_TILE), the rows whose tiles there hold the picture the script read (a
+-- menu leaves the picture in work RAM without copying it), the layer scrolled up by LIFT pixels, and only while the
+-- game's copy of the screen's mode (MODE) is 9. The boxes are laid out once the page stands and has been said, and go
+-- when a character is drawn, the picture changes or the map stops showing the window; a page with a character that
+-- added no ink has none. Where the host gives no video memory, there is no layout.
+--
 -- Not covered: menus, choices' answers, fights' messages, the screens before the story. A character the table
 -- hasn't got comes out as U+FFFD.
 
@@ -31,6 +41,15 @@ local STILL = 30   -- frames with nothing added before the page is said
 local SPACE = 0x00
 local FIRST, LAST = 0x180, 0x900 -- the message window's places; menus and status boxes draw elsewhere
 local VOICES, HALF = 0x2000, 0x1000
+local WINDOW, ACROSS, TILE_ROWS = 0x7E2900, 24, 6 -- the window's picture in work RAM: tiles across and down
+local LINES, LINE_HEIGHT, GLYPH_HEIGHT = 3, 16, 12
+local SPACE_W = 6  -- a space's box where it has no character on one side
+local MAP, WINDOW_TILE = 0x6000, 0x170 -- the tile map (a byte offset in video memory) and the window's first tile there
+local TILES = 0xB700 -- where in video memory the window's tiles are copied (a byte offset): WINDOW_TILE's
+local LIFT = 5 -- pixels the window's layer is scrolled up
+local MODE, WINDOWED = 0x7E0945, 0x09 -- the game's copy of the screen's mode: 9 on every screen with the window
+local SPACE_PX = { 256, 224 }
+local vram = mem.region("vram")
 
 -- The build: the cartridge's own header, in its first bank (its title's start, and its checksum with its
 -- complement). A host that gives a script no cartridge can't run this script.
@@ -90,12 +109,130 @@ end
 local rows, last_at, last_row, last_value, stood, said = {}, nil, nil, nil, 0, true
 local begun, last_page = false, nil -- whether this page's start was seen; the page said last
 local pending = 0                    -- characters drawn whose move of AT is still to come
+local picture                        -- the window's picture a frame ago
+local latest                         -- the character drawn last: { line, ink columns from, to }
+local placed, shown_now, standing    -- the layout's place, the picture it is for, and the page's boxes
 
 reader.on_state_loaded(function()
     reader.forget()
     rows, last_at, last_row, last_value, stood, said = {}, nil, nil, nil, 0, true
     begun, last_page, pending = false, nil, 0
+    picture, latest, placed, shown_now, standing = nil, nil, nil, nil, nil
 end)
+
+--- The picture's rows of tiles but each one's last tile (the prompt's arrow, which blinks).
+local function text_part(bytes)
+    local out = {}
+    for row = 0, TILE_ROWS - 1 do
+        out[#out + 1] = bytes:sub(row * ACROSS * 16 + 1, row * ACROSS * 16 + (ACROSS - 1) * 16)
+    end
+    return out
+end
+
+--- Where the map shows the window: its left and top on screen, the lines that show, and what the map holds there
+--- (to tell when that changes); nil where it shows none of it. As Shin Megami Tensei if... finds it.
+local function window_place(part)
+    if mem.u8(MODE) ~= WINDOWED then
+        return nil
+    end
+    local map = vram and vram.read(MAP, 2048)
+    if not map or #map < 2048 then
+        return nil
+    end
+    for i = 0, 1023 do
+        if string.unpack("<I2", map, 2 * i + 1) & 0x3FF == WINDOW_TILE then
+            local column, line = i % 32, i // 32
+            local shown, held = {}, {}
+            for row = 0, LINES - 1 do
+                local ok = true
+                for half = 0, 1 do
+                    local at = (line + 2 * row + half) % 32 * 32 + column
+                    local tile = string.unpack("<I2", map, 2 * at + 1) & 0x3FF
+                    held[#held + 1] = tile
+                    ok = ok and tile == WINDOW_TILE + (2 * row + half) * ACROSS
+                    local from = (2 * row + half) * ACROSS * 16
+                    ok = ok and vram.read(TILES + from, (ACROSS - 1) * 16) == part[2 * row + half + 1]
+                end
+                shown[row + 1] = ok
+            end
+            if not shown[1] then
+                return nil
+            end
+            local key = table.concat(held, ",")
+            for row = 1, LINES do
+                key = key .. (shown[row] and "+" or "-")
+            end
+            return { x = 8 * column, y = 8 * line - LIFT, shown = shown, key = key }
+        end
+    end
+    return nil
+end
+
+local function unplace()
+    if placed then
+        reader.layout("message", nil)
+    end
+    placed, shown_now = nil, nil
+end
+
+--- Lays the standing page out where the map shows it.
+local function lay_out(bytes)
+    local part = text_part(bytes)
+    local place = window_place(part)
+    if not place or not standing then
+        return unplace()
+    end
+    local glyphs, tall = {}, 0
+    for _, g in ipairs(standing) do
+        if g == false then
+            glyphs[#glyphs + 1] = false
+        else
+            local line = g[1]
+            tall = math.max(tall, place.shown[line + 1] and line + 1 or 0)
+            glyphs[#glyphs + 1] = place.shown[line + 1]
+                and { place.x + g[2], place.y + line * LINE_HEIGHT, g[3], GLYPH_HEIGHT } or false
+        end
+    end
+    placed, shown_now = place.key, table.concat(part)
+    reader.layout("message", { space = SPACE_PX, glyphs = glyphs,
+                               box = { place.x, place.y, 8 * ACROSS, tall * LINE_HEIGHT } })
+end
+
+--- The page's boxes, a code point at a time as the page is said ({line, x, width}; false between rows), or nil
+--- where a character other than a space added no ink.
+local function boxes_of(keys)
+    local out = {}
+    for n, row in ipairs(keys) do
+        local cells = rows[row]
+        local last = #cells
+        while last > 0 and cells[last].ch == "\u{3000}" do
+            last = last - 1
+        end
+        if last > 0 then
+            if #out > 0 then
+                out[#out + 1] = false
+            end
+            for i = 1, last do
+                local c = cells[i]
+                local box
+                if c.from then
+                    box = { c.line, c.from, c.to - c.from + 1 }
+                elseif c.ch == "\u{3000}" then
+                    local before, after = cells[i - 1], cells[i + 1]
+                    local x = before and before.to and before.to + 1 or (after and after.from and after.from - SPACE_W) or 0
+                    local to = after and after.from or x + SPACE_W
+                    box = { c.line, x, math.max(1, to - x) }
+                else
+                    return nil
+                end
+                for _ in utf8.codes(c.ch) do
+                    out[#out + 1] = box
+                end
+            end
+        end
+    end
+    return out
+end
 
 local function say()
     local keys = {}
@@ -105,7 +242,11 @@ local function say()
     table.sort(keys)
     local out = {}
     for _, row in ipairs(keys) do
-        local line = table.concat(rows[row]):gsub("\u{3000}+$", "")
+        local chars = {}
+        for i, c in ipairs(rows[row]) do
+            chars[i] = c.ch
+        end
+        local line = table.concat(chars):gsub("\u{3000}+$", "")
         if line ~= "" then
             out[#out + 1] = line
         end
@@ -114,13 +255,41 @@ local function say()
     local page = table.concat(out, "\n")
     -- A page begun before the script was (a state loaded in the middle of one) isn't whole: not said. Nor
     -- one said already (a blank drawn after it).
-    if begun and page:find("%S") and page ~= last_page then
+    local whole = begun and page:find("%S")
+    if whole and page ~= last_page then
         last_page = page
-        reader.emit{ text = page, channel = "dialogue", id = text.hash(page) }
+        unplace()
+        reader.emit{ text = page, channel = "dialogue", id = text.hash(page), window = "message" }
+    end
+    standing = whole and page == last_page and boxes_of(keys) or nil
+    if picture and stood >= STILL then
+        lay_out(picture)
     end
 end
 
-reader.on_frame(function()
+--- The text's ink (the picture's second plane) on a line of the window's picture: for each column that has
+--- some, which of the line's 16 pixel rows.
+local function inked(bytes, line)
+    local out = {}
+    for half = 0, 1 do
+        local base = (2 * line + half) * ACROSS * 16
+        for tile = 0, ACROSS - 2 do
+            for y = 0, 7 do
+                local bits = bytes:byte(base + tile * 16 + 2 * y + 2)
+                for bit = 0, 7 do
+                    if bits & (0x80 >> bit) ~= 0 then
+                        local x = tile * 8 + bit
+                        out[x] = (out[x] or 0) | (1 << (8 * half + y))
+                    end
+                end
+            end
+        end
+    end
+    return out
+end
+
+--- Follows the typing: a character drawn, a page begun, a page standing.
+local function follow()
     local at, row, value = mem.u16(AT), mem.u16(ROW), mem.u16(CODE)
     if not at or not row or not value then
         return
@@ -163,10 +332,45 @@ reader.on_frame(function()
         if not said then
             say()
         end
-        rows, begun = {}, true
+        rows, begun, latest = {}, true, nil
     end
     rows[row] = rows[row] or {}
-    table.insert(rows[row], marked(value & 0x3FFF))
+    latest = { ch = marked(value & 0x3FFF), line = (row - 1) // 2 }
+    table.insert(rows[row], latest)
+    standing = nil
+    unplace()
     said = false
     last_at, last_row, stood = at, row, 0
+end
+
+reader.on_frame(function()
+    local size = ACROSS * TILE_ROWS * 16
+    local bytes = mem.read(WINDOW, size)
+    if not bytes or #bytes < size then
+        return
+    end
+    local before = picture
+    picture = bytes
+    follow()
+    -- The ink a character adds to its line is its box: the columns with pixels inked there since the last frame.
+    if latest and before and before ~= bytes and latest.line < LINES then
+        local was, now = inked(before, latest.line), inked(bytes, latest.line)
+        for x, rows_inked in pairs(now) do
+            if rows_inked & ~(was[x] or 0) ~= 0 then
+                latest.from = math.min(latest.from or x, x)
+                latest.to = math.max(latest.to or x, x)
+            end
+        end
+    end
+    if placed then
+        local part = text_part(bytes)
+        if table.concat(part) ~= shown_now then
+            unplace() -- the picture changed
+        else
+            local place = window_place(part)
+            if not place or place.key ~= placed then
+                lay_out(bytes) -- the map shows the window elsewhere, or less of it
+            end
+        end
+    end
 end)
