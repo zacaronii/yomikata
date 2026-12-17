@@ -750,8 +750,32 @@ def test_a_game_boys_io_is_a_region_where_the_cores_map_gives_it():
     assert machine.regions()["io"] == bytes(range(256)) and region_starts("gb")["io"] == 0xFF00
     machine.read = lambda address, size: b""                            # a core that doesn't map it
     assert "io" not in machine.regions()
-    machine.platform = "gba"
-    assert "io" not in machine.regions() and "io" not in region_starts("gba")
+    machine.platform = "snes"
+    assert "io" not in machine.regions() and "io" not in region_starts("snes")
+
+
+def test_a_game_boy_advances_io_registers_are_kept_and_read_at_their_address():
+    """A Game Boy Advance's I/O registers (1 KB at 0x04000000, a stretch of the core's map) are kept as `io` and
+    answer there over a snap, as in play: a fade's BLDCNT and BLDY; none where the map doesn't give them whole."""
+    import ctypes as C
+    from yomikata.harness.machine import Machine, region_starts
+    from yomikata.run import with_regions
+    registers = bytes((3 * k) & 0xFF for k in range(0x400))
+    held = C.create_string_buffer(registers, 0x400)
+
+    class Core:
+        maps = [(0x04000000, 0x400, C.addressof(held))]
+        def video_ram(self): return None
+    machine = Machine.__new__(Machine)
+    machine.platform, machine.core = "gba", Core()
+    regions = machine.regions()
+    assert regions["io"] == registers and region_starts("gba")["io"] == 0x04000000
+    read = with_regions(lambda address, size: b"", "gba", regions)
+    assert read(0x04000050, 2) == registers[0x50:0x52] and read(0x04000054, 1) == registers[0x54:0x55]
+    machine.core.maps = [(0x04000000, 0x200, C.addressof(held))]                         # half given
+    assert "io" not in machine.regions()
+    machine.core.maps = []                                              # a core that doesn't map them
+    assert "io" not in machine.regions()
 
 
 def test_a_game_boy_advances_sprite_table_and_video_memory_are_kept_and_read_at_their_addresses():
