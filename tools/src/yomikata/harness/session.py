@@ -247,6 +247,34 @@ class Session:
     def _state_file(self, name: str) -> Path:
         return self.roots.inside("scratch", f"states/{self._name(name)}.state.gz")
 
+    def _state_fits(self, name: str, game: str, core_hash: str) -> None:
+        """Refuses a kept state whose way (beside it) says it is another game's, or was saved with another core that
+        the cores folder has, before the core is given it: the store is shared, and a name two games hold (tp-* is
+        Tales of Phantasia's and Twilight Princess's) would otherwise cost a call on the core's refusal. A state
+        from another build of the same core (a hash no core here has) is left to the core."""
+        if name.endswith(".state.gz"):
+            return                                  # a reader's state from the inbox: no way kept beside it
+        way = self._state_file(name).with_name(f"{self._name(name)}.route.json")
+        kept = json.loads(way.read_text(encoding="utf-8")) if way.is_file() else {}
+        if kept.get("game") and kept["game"] != game:
+            raise HarnessError(f"{name} is a state of {kept['game']}, not of {game}: another game's state under "
+                               "the same name")
+        made = kept.get("core")
+        if made and made != core_hash:
+            other = self._core_by_hash(made)
+            if other:
+                raise HarnessError(f"{name} was saved with {other}: load the game with that core to use it")
+
+    def _core_by_hash(self, digest: str) -> str | None:
+        """The name of the core here (the cores folder, then the image's own) whose file has this sha256."""
+        known = getattr(self, "_core_hashes", None)
+        if known is None:
+            known = self._core_hashes = {}
+            for folder in (self.roots.cores, self.roots.built):
+                for path in sorted(folder.glob("*.so")) if folder is not None and folder.is_dir() else []:
+                    known.setdefault(hashlib.sha256(path.read_bytes()).hexdigest(), path.name)
+        return known.get(digest)
+
     def _collect(self, events: list, out: list) -> None:
         for kind, event in events:
             if kind == "layout":
@@ -686,6 +714,9 @@ class Session:
                 raise HarnessError(f"system/{folder}/{named} is {'empty' if bios.is_file() else 'not there'}: the "
                                    "BIOS isn't in place (an empty file is the place a real one is mounted over, "
                                    "read-only); the core would crash without it")
+        core_hash = hashlib.sha256(core_path.read_bytes()).hexdigest()
+        if state:
+            self._state_fits(state, game, core_hash)
         self.machine = self.make_machine(core_path, play_path, platform, system_dir,
                                          {str(k): str(v) for k, v in (options or {}).items() if k != DISCS_OPTION})
         self.saves_at = self._saves_place(core, game)
@@ -701,7 +732,7 @@ class Session:
             warned["no_bios"] = absent
         self.game, self.loaded = game, (game, core, platform, dict(options or {}))
         self.route = {"base": "power-on", "moves": []}
-        self.core_hash = hashlib.sha256(core_path.read_bytes()).hexdigest()
+        self.core_hash = core_hash
         self.once = bool(getattr(self.machine, "once", False)) or Path(core).name in ONCE_CORES
         if state:
             # A core takes a state only once it has run: a few frames from power-on first, then the state,
@@ -4710,8 +4741,13 @@ class Session:
     def state_save(self, name: str, note: str = "", waypoint: bool = False) -> dict:
         if waypoint:
             return {**self._waypoint_save(name, note), **self.state_save(name)}
-        path = self._state_file(name)
-        state = self._need().save_state()
+        path, machine = self._state_file(name), self._need()
+        way = path.with_name(f"{name}.route.json")
+        held = json.loads(way.read_text(encoding="utf-8")).get("game") if way.is_file() else None
+        if held and held != self.game:
+            raise HarnessError(f"{name} is already a state of {held}: give this game's state a name of its own "
+                               "(begin it with the game's prefix)")
+        state = machine.save_state()
         path.write_bytes(gzip.compress(state, 1))
         # A state saved after a write carries it. A file beside the state says how many, so that loading it
         # (in this session or a later one) marks what follows; the record says which state.
@@ -4740,6 +4776,7 @@ class Session:
         path = self.roots.inside("inbox", name) if name.endswith(".state.gz") else self._state_file(name)
         if not path.is_file():
             raise HarnessError(f"no such state: {name}")
+        self._state_fits(name, self.game, self.core_hash)
         try:
             machine.load_state(path.read_bytes())
         except RuntimeError as e:
