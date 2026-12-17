@@ -23,7 +23,8 @@
   "What the script said agreed with the rows read off 45 of 45 pictures, over 4 scenes; it said nothing on the 2 screens without text",
   "Added after that run: 「, 」 and 』 (0x70, 0x71, 0x73), from their pictures in the cartridge beside 『; none was on a page played, so they are not checked on screen",
   "The rows were the script's pages, each held against its picture. In the lab the presses came 300 frames apart, as a reader reading: at 150 the game hides one page without an arrow 23 frames after it has typed, and the script says it then, when no picture can show it",
-  "168 harness calls in all (by the record), none failed: 122 to the first bar, 46 for the window's registers and the bar again with them"
+  "168 harness calls in all (by the record), none failed: 122 to the first bar, 46 for the window's registers and the bar again with them",
+  "Layout: the window's place from the LCD's window registers and its map in video memory, held against every frame of two runs of the lab's talk (800 snaps each), with the Super Game Boy's border (256x224) and without (160x144): 1925 boxes each, none missed; no ink outside them, spaces blank"
  ],
- "notes": "Read by the script games/gb/GB-29D07340.lua: the message window's two rows while the window shows, when the page waits on its arrow or has stood half a second; and a page the game hides before that, when it hides it. Not read: who speaks but where the game writes it into the text, menus and other boxes, battles (not looked at). Names chosen in play come out as typed."
+ "notes": "Read by the script games/gb/GB-29D07340.lua: the message window's two rows while the window shows, when the page waits on its arrow or has stood half a second; and a page the game hides before that, when it hides it. Not read: who speaks but where the game writes it into the text, menus and other boxes, battles (not looked at). Names chosen in play come out as typed. Each character is laid out in its cell where the LCD's window shows it, with or without the Super Game Boy's border."
 }

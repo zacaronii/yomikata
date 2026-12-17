@@ -24,7 +24,8 @@
   "The rows were the script's pages, each held against its picture (compare's scrolls)",
   "The rival's fight in the lab was played with advance_through on the fight's mode byte (0xD034: 0 on the field, 2 in a fight). The game shows a Super Game Boy border, so a page typing changes too little of the picture for still_share's default; at 0.002, A alone won the fight in 104 presses",
   "With the fight's cursor first put on the items command, A opened that list over and over, and the cycle check stopped it after 33 presses",
-  "88 harness calls in all (by the record), none failed"
+  "88 harness calls in all (by the record), none failed",
+  "Layout: Pocket Monsters Aka's (games/gb/GB-29D07340.lua), held against every frame of a run of the rival's talk in the lab (800 snaps, with the Super Game Boy's border): 8850 boxes, none missed; no ink outside them, spaces blank"
  ],
- "notes": "Read by the script games/gb/GB-65EF364B.lua: the message window's two rows while the window shows, when the page waits on its arrow or has stood half a second; and a page the game hides before that, when it hides it. Not read: who speaks but where the game writes it into the text, menus and other boxes, battles (their text not compared). Names chosen in play come out as typed."
+ "notes": "Read by the script games/gb/GB-65EF364B.lua: the message window's two rows while the window shows, when the page waits on its arrow or has stood half a second; and a page the game hides before that, when it hides it. Not read: who speaks but where the game writes it into the text, menus and other boxes, battles (their text not compared). Names chosen in play come out as typed. Each character is laid out in its cell where the LCD's window shows it, with or without the Super Game Boy's border."
 }

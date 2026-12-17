@@ -245,7 +245,7 @@
   },
   "GB-29D07340": {
    "path": "games/gb/GB-29D07340.json",
-   "sha256": "ac756321c75928ad09af5497565d5faf9077d9422e154abe864bc3d01ae0a6b8",
+   "sha256": "f2ea3f6d9ec3a8d7421c164bbe41162897829aaf42967e685ffc08451bb270d7",
    "platform": "gb",
    "encoding": "table",
    "status": "partial",
@@ -255,7 +255,7 @@
   },
   "GB-65EF364B": {
    "path": "games/gb/GB-65EF364B.json",
-   "sha256": "4650086d0b11182bcdb137faf0a2f043b5edc5d2573c38c5068deb0b489b0315",
+   "sha256": "1f76170d6e85de410a0815e931308f3cd6d2b3d2b31ce6830b289ee18a3f7002",
    "platform": "gb",
    "encoding": "table",
    "status": "partial",
@@ -275,7 +275,7 @@
   },
   "GB-923D46DD": {
    "path": "games/gb/GB-923D46DD.json",
-   "sha256": "ac6092db8e4a18cbea6c2559a06df8d1e7a7f692fcdcf9bdda7e75206fd68653",
+   "sha256": "4e62f8073eeca273ea4de74f1e68e63445d7a167f718e82d5eef5197751cf7d1",
    "platform": "gb",
    "encoding": "table",
    "status": "partial",
@@ -1697,7 +1697,7 @@
   },
   "GB-29D07340": {
    "path": "scripts/gb/GB-29D07340.lua",
-   "sha256": "a2cb64774fdd6d1858678e6510caff25c13b33339cc247e80cdc4394fbdc6869",
+   "sha256": "4cbad47049180c460002495fc72c0cb734adf9faee9e1f695c6c465f56f43366",
    "platform": "gb",
    "runtime": 1,
    "title": "ポケットモンスター 赤 (Pocket Monsters Aka, Game Boy)",
@@ -1715,7 +1715,7 @@
   },
   "GB-65EF364B": {
    "path": "scripts/gb/GB-65EF364B.lua",
-   "sha256": "558f962b7dfc327ce0356989841fbed267cf51f5e8c6df4d38a6ef472412feda",
+   "sha256": "6fffad82e862a28ad632343ab71a29e22b4eb03420ee9a07753beb5539da7c35",
    "platform": "gb",
    "runtime": 1,
    "title": "ポケットモンスター 青 (Pocket Monsters Ao, Game Boy)",
@@ -1751,7 +1751,7 @@
   },
   "GB-923D46DD": {
    "path": "scripts/gb/GB-923D46DD.lua",
-   "sha256": "ab3846745890a9b53e50ee5e1518de7db48e0d313f8db9561bd94861ec604ae1",
+   "sha256": "1b81490305f83186aa78586a6f8bafdc364c16694d6ca941dcf90f74c2390ce8",
    "platform": "gb",
    "runtime": 1,
    "title": "ポケットモンスター 緑 (Pocket Monsters Midori, Game Boy)",
