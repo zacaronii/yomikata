@@ -3,7 +3,6 @@
 -- reader: version SFC-F061BF93
 -- reader: build f061bf93
 -- reader: no hooks
--- reader: no layout where the text is drawn isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -23,6 +22,23 @@
 -- the first as it unpacks): the name is then mended from the speaker's next message in the queue, and stays
 -- a character short where there is none.
 --
+-- Where it is drawn: the game draws each character into a picture of the window it keeps in work RAM (CANVAS,
+-- 26 tiles across and 9 down, a bit a pixel: the text's ink), which it copies into video memory as the first plane
+-- of the window's tiles, shown by a tile map. The ink a character adds to that picture as its code leaves the queue
+-- is where it stands; the 「 the game draws itself is the ink drawn before a message's first code. Where several
+-- codes leave in one frame, each has its own run of columns, in reading order, if the runs are as many. Its box is
+-- the cell the pen steps by: from its ink to the next character's, or GAP past its ink before a space or at a
+-- line's end (a space fills the rest), LINE apart line from line and CELL tall. When a new message pushes the
+-- window's lines up, the picture moves up a few pixels a frame: the boxes move with it, by as much as all the ink
+-- before is found moved. Where the window shows is found from the map: the place of the window's first tile
+-- (WINDOW_TILE), the rows whose tiles hold the picture the script read, and the layer scrolled up by LIFT pixels;
+-- in a picture that shows the console's overscan (this game turns it on), all of it is BELOW lines lower. The
+-- boxes are laid out once the message has been drawn and the picture stands STILL frames, and go when the picture
+-- changes or the map stops showing the window; they come back when the picture the message stood with does. A
+-- message with no layout: one begun before the script, with the hero's name (several characters drawn for one
+-- code), with characters said that were drawn together in one frame whose ink doesn't part into a run each, or
+-- whose picture was wiped while it was drawn. Where the host gives no video memory, there is no layout.
+--
 -- Not covered: menus, battle messages, names and shops (other codes, drawn as tiles); a voiced kana in the
 -- hero's name; a character the table hasn't got comes out as U+FFFD, and the
 -- table has only those met in play so far. Checked from the opening to the pier of the first port: 48 screens
@@ -39,6 +55,17 @@ local PAGE = 0x1010    -- a wait within such a message
 local HERO, HERO_TOO = 0x1011, 0x1012 -- the hero's name
 local NAME = 0x7E2001  -- where it is kept: 4 codes of the menus' font, 0x01 where it is shorter
 local NAME_MOST = 8    -- characters of a speaker's name
+local CANVAS = 0x7E5800 -- the window's picture: its text's ink, 8 bytes a tile (a row of 8 pixels each)
+local ACROSS, DOWN = 26, 9
+local MAP, WINDOW_TILE = 0x3800, 0x096 -- the tile map (a byte offset in video memory) and the window's first tile
+local TILES = 0x2000   -- where in video memory tile 0 is (a byte offset), 16 bytes a tile
+local LIFT = 8         -- pixels the window's layer is scrolled up
+local STILL = 30       -- frames the picture stands before a drawn message is laid out
+local MOST_LIFT = 18   -- pixels the picture may move up in a frame
+local LINE, CELL = 18, 13 -- pixels from a line to the next, and a line's cell's height
+local GAP = 2          -- pixels the pen steps past a character's ink
+local TALL, BELOW = 239, 7 -- a picture with the overscan: its lines, and how far down the rest of it is drawn
+local vram = mem.region("vram")
 
 -- The cartridge's own header, where a host gives the cartridge; else a table the game writes into work RAM.
 local title, sums = mem.read(0x00FFC0, 8), mem.read(0x00FFDC, 4)
@@ -148,6 +175,17 @@ local drawn = {}     -- the codes of the message being drawn that have left the 
 local said = false   -- whether it has been said
 local whole = false  -- whether its start was seen to leave the queue
 
+-- Where the message being drawn was drawn: a cell for each code of `drawn` ({ code, box = { x, y, x2, y2 } on the
+-- picture once ink comes }), and the ink drawn before its first code (`lead`). `begun`: its start was seen.
+local cells, lead, begun, broken = {}, {}, false, false
+local latest           -- the cell of the code that left last, which ink drawn now belongs to
+local finished         -- a message whose wait has left the queue: its cells and lead, as drawn
+local last_said        -- the text said last
+local picture, rows    -- the picture a frame ago, and its rows of ink
+local quiet = 0        -- frames the picture has stood
+local fresh = {}       -- the cells of characters drawn this frame
+local placed, shown_now, standing, stood_with -- the layout's place, its picture, its glyphs, the picture it stood with
+
 --- The name before the next message of the queue that begins with a start mark, a name and 「.
 local function next_name(now)
     for i = 1, #now - 1 do
@@ -168,7 +206,19 @@ end
 reader.on_state_loaded(function()
     reader.forget()
     before, drawn, said, whole = nil, {}, false, false
+    cells, lead, begun, broken, latest, finished, last_said = {}, {}, false, false, nil, nil, nil
+    picture, rows, quiet, placed, shown_now, standing, stood_with = nil, nil, 0, nil, nil, nil, nil
 end)
+
+--- Splits a message into who speaks and what is said, as the game shows them. Gives the speaker, where what is
+--- said begins (the index of 「 in `pieces`, or 0 where the game draws ＊「 itself) and whether it does.
+local function speaker_of(line, pieces)
+    local at = line:find("「", 1, true)
+    if at and at > 1 and utf8.len(line:sub(1, at - 1)) <= NAME_MOST and not line:sub(1, at - 1):find("\n") then
+        return line:sub(1, at - 1), line:sub(at)
+    end
+    return nil, line
+end
 
 --- Says the message being drawn: what has left the queue of it, then `more` (codes that left after those,
 --- this frame), then the queue as it is now, as far as the next wait.
@@ -206,18 +256,352 @@ local function say(more, now)
             line = name .. line:sub(at)
         end
     end
-    local at = line:find("「", 1, true)
-    if at and at > 1 and utf8.len(line:sub(1, at - 1)) <= NAME_MOST and not line:sub(1, at - 1):find("\n") then
-        speaker, line = line:sub(1, at - 1), line:sub(at)
-    elseif not plain and line ~= "" then
+    speaker, line = speaker_of(line)
+    if not speaker and not plain and line ~= "" then
         speaker, line = "＊", "「" .. line -- the game draws these itself where a speaker has no name
     end
     if line ~= "" then
-        reader.emit{ text = line, speaker = speaker, channel = "dialogue", id = text.hash(line) }
+        last_said = line
+        reader.emit{ text = line, speaker = speaker, channel = "dialogue", id = text.hash(line), window = "message" }
+    end
+end
+
+--- The picture's rows of ink, each a list of its bytes across.
+local function rows_of(bytes)
+    local out = {}
+    for y = 0, DOWN * 8 - 1 do
+        local row, base = {}, (y // 8) * ACROSS * 8 + y % 8 + 1
+        for tx = 0, ACROSS - 1 do
+            row[tx + 1] = bytes:byte(base + tx * 8)
+        end
+        out[y + 1] = row
+    end
+    return out
+end
+
+--- Whether `now` holds all the ink of `was` moved up `d` rows, and whether there was any to move.
+local function holds(now, was, d)
+    local any = false
+    for y = 1, #now - d do
+        local from, to = was[y + d], now[y]
+        for i = 1, ACROSS do
+            local b = from[i]
+            if b ~= 0 then
+                any = true
+                if to[i] & b ~= b then
+                    return false
+                end
+            end
+        end
+    end
+    return true, any
+end
+
+--- The ink in `now` that isn't `was` moved up `d` rows: its box { x, y, x2, y2 } on the picture, or nil; and the
+--- same for each run of columns with ink, the runs GAP or more columns apart, left to right.
+local function added(now, was, d)
+    local box
+    local columns = {}
+    for y = 1, #now do
+        local from = was[y + d]
+        for i = 1, ACROSS do
+            local b = now[y][i] & ~(from and from[i] or 0) & 0xFF
+            if b ~= 0 then
+                for bit = 0, 7 do
+                    if b & (0x80 >> bit) ~= 0 then
+                        local x = (i - 1) * 8 + bit
+                        local c = columns[x]
+                        if c then
+                            c[1], c[2] = math.min(c[1], y - 1), math.max(c[2], y - 1)
+                        else
+                            columns[x] = { y - 1, y - 1 }
+                        end
+                        if box then
+                            box[1], box[2] = math.min(box[1], x), math.min(box[2], y - 1)
+                            box[3], box[4] = math.max(box[3], x), math.max(box[4], y - 1)
+                        else
+                            box = { x, y - 1, x, y - 1 }
+                        end
+                    end
+                end
+            end
+        end
+    end
+    local runs = {}
+    if box then
+        local run, empty = nil, 0
+        for x = box[1], box[3] do
+            local c = columns[x]
+            if c then
+                if run and empty < GAP then
+                    run[2], run[3], run[4] = math.min(run[2], c[1]), x, math.max(run[4], c[2])
+                else
+                    run = { x, c[1], x, c[2] }
+                    runs[#runs + 1] = run
+                end
+                empty = 0
+            else
+                empty = empty + 1
+            end
+        end
+    end
+    return box, runs
+end
+
+local function grow(cell, box)
+    if cell.box then
+        local b = cell.box
+        b[1], b[2] = math.min(b[1], box[1]), math.min(b[2], box[2])
+        b[3], b[4] = math.max(b[3], box[3]), math.max(b[4], box[4])
+    else
+        cell.box = box
+    end
+end
+
+--- Moves every box kept up by `d` rows.
+local function lift(d)
+    local function move(cell)
+        if cell.box then
+            cell.box[2], cell.box[4] = cell.box[2] - d, cell.box[4] - d
+        end
+    end
+    for _, list in ipairs{ cells, lead, finished and finished.cells or {}, finished and finished.lead or {} } do
+        for _, cell in ipairs(list) do
+            move(cell)
+        end
+    end
+end
+
+--- Where the map shows the window: its left and top on screen, the tile rows that show the picture read, and
+--- what the map holds there (to tell when that changes); nil where it shows none of it.
+local function window_place(bytes)
+    local map = vram and vram.read(MAP, 2048)
+    if not map or #map < 2048 then
+        return nil
+    end
+    for i = 0, 1023 do
+        if string.unpack("<I2", map, 2 * i + 1) & 0x3FF == WINDOW_TILE then
+            local column, line = i % 32, i // 32
+            local shown, held, any = {}, {}, false
+            for r = 0, DOWN - 1 do
+                local ok = true
+                for c = 0, ACROSS - 1 do
+                    local at = (line + r) % 32 * 32 + (column + c) % 32
+                    local tile = string.unpack("<I2", map, 2 * at + 1) & 0x3FF
+                    held[#held + 1] = tile
+                    ok = ok and tile == WINDOW_TILE + r * ACROSS + c
+                end
+                if ok then
+                    local tiles = vram.read(TILES + 16 * (WINDOW_TILE + r * ACROSS), 16 * ACROSS)
+                    local ink = {}
+                    for k = 1, 16 * ACROSS, 2 do
+                        ink[#ink + 1] = tiles:sub(k, k)
+                    end
+                    ok = table.concat(ink) == bytes:sub(r * ACROSS * 8 + 1, (r + 1) * ACROSS * 8)
+                end
+                shown[r] = ok
+                any = any or ok
+            end
+            if not any then
+                return nil
+            end
+            local key = table.concat(held, ",")
+            for r = 0, DOWN - 1 do
+                key = key .. (shown[r] and "+" or "-")
+            end
+            return { x = 8 * column, y = 8 * line - LIFT, shown = shown, key = key }
+        end
+    end
+end
+
+local function unplace()
+    if placed then
+        reader.layout("message", nil)
+    end
+    placed, shown_now = nil, nil
+end
+
+--- The said text of a drawn message and a box for each of its code points (false for a line break), or nil where
+--- they can't be told.
+local function glyphs_of(message)
+    if message.broken or not message.begun then
+        return nil
+    end
+    local pieces = {}
+    for _, cell in ipairs(message.cells) do
+        if cell.code == HERO or cell.code == HERO_TOO then
+            return nil
+        end
+        pieces[#pieces + 1] = { text = decode{ cell.code }, cell = cell }
+    end
+    while #pieces > 0 and (pieces[#pieces].text == "" or pieces[#pieces].text == "　") do
+        pieces[#pieces] = nil
+    end
+    local parts, plain = {}, false
+    for _, piece in ipairs(pieces) do
+        parts[#parts + 1] = piece.text
+        plain = plain or piece.cell.code == PLAIN
+    end
+    local speaker = speaker_of(table.concat(parts))
+    local from = 1
+    if speaker then
+        while pieces[from].text ~= "「" do
+            from = from + 1
+        end
+    elseif not plain then
+        local quote = message.lead[#message.lead]
+        if not quote then
+            return nil
+        end
+        from = 0
+        pieces[0] = { text = "「", cell = quote }
+    end
+    local text, out = {}, {}
+    for k = from, #pieces do
+        local piece = pieces[k]
+        if piece.cell.unknown then
+            return nil
+        end
+        text[#text + 1] = piece.text
+        local box = piece.cell.box
+        if piece.text == "　" then
+            -- A space's box is the gap it leaves on its line.
+            local left, right = pieces[k - 1], pieces[k + 1]
+            local l, r = left and left.cell.box, right and right.cell.box
+            if not l or not r or left.text == "\n" or right.text == "\n" then
+                return nil
+            end
+            box = { l[3] + 1 + GAP, l[2], r[1] - 1, l[4], space = true }
+        end
+        for _ in utf8.codes(piece.text) do
+            if piece.text == "\n" then
+                out[#out + 1] = false
+            elseif not box then
+                return nil
+            else
+                out[#out + 1] = box
+            end
+        end
+    end
+    -- Each box the cell the game steps its pen by: from its ink's left to the next character's on the line (GAP
+    -- past its own ink before a space or at the line's end; a space fills the rest), as tall as a line's cell,
+    -- LINE apart from the first line's top (where its 「 stands, or its tallest ink).
+    local top = math.huge
+    for _, b in ipairs(out) do
+        if not b then
+            break
+        end
+        top = math.min(top, b[2])
+    end
+    local line, cells_out = 0, {}
+    for j, b in ipairs(out) do
+        if not b then
+            line = line + 1
+            cells_out[j] = false
+        else
+            local after = out[j + 1]
+            local right = (b.space or (after and not after.space)) and after and after[1] - 1 or b[3] + GAP
+            local y = top + LINE * line
+            cells_out[j] = { b[1], y, right, y + CELL - 1 }
+        end
+    end
+    out = cells_out
+    return table.concat(text), out
+end
+
+--- Lays the standing message out where the map shows the picture.
+local function lay_out(bytes)
+    local place = window_place(bytes)
+    if not place or not standing then
+        return unplace()
+    end
+    -- The coordinates are the picture's: 256 by 224, or where the host gives the console's overscan too (this game
+    -- turns it on), 256 by 239 with the rest of the picture BELOW lines down.
+    local width, height = reader.picture()
+    local tall = width and height and height * 256 / width > 232
+    local down = tall and BELOW or 0
+    local glyphs = {}
+    for k, box in ipairs(standing) do
+        local shows = box and box[2] >= 0
+        if shows then
+            for r = box[2] // 8, box[4] // 8 do
+                shows = shows and place.shown[r]
+            end
+        end
+        glyphs[k] = shows and { place.x + box[1], place.y + down + box[2], box[3] - box[1] + 1, box[4] - box[2] + 1 }
+            or false
+    end
+    placed, shown_now = place.key, bytes
+    reader.layout("message", { space = { 256, tall and TALL or 224 }, glyphs = glyphs,
+                               box = { place.x, place.y + down, 8 * ACROSS, 8 * DOWN } })
+end
+
+--- Follows the picture: where it moved up, the boxes move with it; ink added belongs to the code that left last,
+--- or before a message's first code, to what the game draws itself.
+local function follow(bytes)
+    local now = rows_of(bytes)
+    local was = rows
+    rows = now
+    if not was then
+        return
+    end
+    local d = 0
+    if not holds(now, was, 0) then
+        d = nil
+        for k = 1, MOST_LIFT do
+            local ok, any = holds(now, was, k)
+            if ok and any then
+                d = k
+                break
+            end
+        end
+        if not d then
+            broken = true -- wiped, or drawn over: what was kept of this message is gone
+            return
+        end
+        lift(d)
+    end
+    local box, runs = added(now, was, d)
+    if box and #fresh > 1 then
+        -- Characters drawn together in one frame: each its own run of ink, in reading order (a line's before the
+        -- next's), where the runs are as many as they are; else they can't be told apart, and a message that says
+        -- any of them has no layout (a speaker's name, drawn at once, isn't said).
+        table.sort(runs, function(a, b)
+            if math.abs(a[2] - b[2]) < LINE // 2 then
+                return a[1] < b[1]
+            end
+            return a[2] < b[2]
+        end)
+        if #runs ~= #fresh then
+            for _, cell in ipairs(fresh) do
+                cell.unknown = true
+            end
+        else
+            for k, cell in ipairs(fresh) do
+                grow(cell, runs[k])
+            end
+        end
+    elseif box then
+        if latest then
+            grow(latest, box)
+        elseif begun then
+            lead[#lead + 1] = { box = box }
+        end
     end
 end
 
 reader.on_frame(function()
+    local bytes = mem.read(CANVAS, ACROSS * DOWN * 8)
+    if bytes and #bytes < ACROSS * DOWN * 8 then
+        bytes = nil -- no picture: the text is read all the same, with no layout
+    end
+    local changed = picture ~= nil and bytes ~= picture
+    if changed then
+        unplace() -- the picture changed: closed before anything new is said
+        quiet = 0
+    else
+        quiet = quiet + 1
+    end
     local now = queue()
     if #now < LENGTH then
         return
@@ -225,17 +609,54 @@ reader.on_frame(function()
     local gone = before and moved(before, now)
     if not gone then
         drawn, said, whole = {}, false, false -- another queue: what is being drawn of it isn't known
+        cells, lead, begun, latest = {}, {}, false, nil
     end
+    fresh = {}
     for i = 1, gone or 0 do
         local code = before[i]
+        standing = nil
         if code == WAIT or code == NEXT or code == PAGE or code == START then
+            finished = begun and #cells > 0 and { cells = cells, lead = lead, begun = begun, broken = broken } or nil
             drawn, said, whole = {}, false, code == START
+            cells, lead, begun, broken, latest = {}, {}, true, false, nil
         else
             drawn[#drawn + 1] = code
+            local cell = { code = code }
+            cells[#cells + 1] = cell
+            if code ~= 0 and code < 0x1000 then
+                latest, finished = cell, nil
+                fresh[#fresh + 1] = cell
+            end
             if not said and code ~= 0 and code < 0x1000 then
                 say({ table.unpack(before, i + 1, gone) }, now)
             end
         end
     end
     before = now
+    if not bytes then
+        return
+    end
+    if changed or not rows then
+        follow(bytes)
+    end
+    if #cells == 0 and not bytes:find("[^\0]") then
+        begun, broken, lead, latest = true, false, {}, nil -- a blank window, nothing of the message drawn yet
+    end
+    picture = bytes
+    -- A drawn message stands: laid out.
+    if finished and quiet == STILL and not placed then
+        local text, glyphs = glyphs_of(finished)
+        if text and text == last_said then
+            standing, stood_with = glyphs, bytes
+            lay_out(bytes)
+        end
+        finished = nil
+    elseif not placed and standing and bytes == stood_with then
+        lay_out(bytes) -- the message's picture is back
+    elseif placed then
+        local place = window_place(bytes)
+        if not place or place.key ~= placed then
+            lay_out(bytes)
+        end
+    end
 end)
