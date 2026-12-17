@@ -162,7 +162,7 @@
   },
   "CGB-BD3J": {
    "path": "games/gbc/CGB-BD3J.json",
-   "sha256": "f95d14835ea851cd3dc209ef1a88a21731be9494de0646bdf31bf5fd4b2decdd",
+   "sha256": "a4a2e4b5b77e41af249cdbf2d888e8ffb40b26f9d8bedf29ad320e0dcd5cb195",
    "platform": "gbc",
    "encoding": "table",
    "status": "partial",
@@ -1530,7 +1530,7 @@
   },
   "CGB-BD3J": {
    "path": "scripts/gbc/CGB-BD3J.lua",
-   "sha256": "f7f88bf33af326a7a33b363e447573bc5202b960369b490e42d16512593a5925",
+   "sha256": "b49c83a4fb79e4d1acedc87a7837387419d63658d5299e589d17f6c4ff9d8739",
    "platform": "gbc",
    "runtime": 1,
    "title": "ドラゴンクエストIII そして伝説へ… (Dragon Quest III, Game Boy Color)",
