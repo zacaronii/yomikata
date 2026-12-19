@@ -1303,7 +1303,7 @@
   },
   "AGB-AE7J": {
    "path": "scripts/gba/AGB-AE7J.lua",
-   "sha256": "77e12be96beb432148d50be370ef1c7d0817331aaabe612fc27988f3860513b1",
+   "sha256": "4f23e8bd58b0e895cdf17ad11fc620e4db7db00ed9a56664e94f64c54b04fa86",
    "platform": "gba",
    "runtime": 1,
    "title": "ファイアーエムブレム 烈火の剣 (Fire Emblem: Rekka no Ken, Game Boy Advance)",
