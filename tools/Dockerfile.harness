@@ -7,7 +7,8 @@ ARG BASE=ghcr.io/zacaronii/yomikata-tools:latest
 
 # Cores built here with a patch of ours (tools/cores, never sent upstream), for what the official builds don't give
 # out. genesis_plus_gx with genesis_plus_gx-video-ram.patch answers RETRO_MEMORY_VIDEO_RAM with the VDP's 64 KB of
-# video memory (the official build gives a Mega Drive's work RAM alone). Built at a pinned commit, on the same
+# video memory (the official build gives a Mega Drive's work RAM alone), and with genesis_plus_gx-vdp-map.patch
+# describes the VDP's CRAM, VSRAM and registers in its map. Built at a pinned commit, on the same
 # Debian as the image below, and kept under a name of its own, genesis_plus_gx_vram_libretro.so: a state made by
 # the official build is never taken for one of this build's. The harness finds these when the cores folder hasn't
 # the name asked for. Fetching the source needs the network while the image is built, never while it runs.
@@ -19,6 +20,7 @@ COPY tools/cores /src/patches
 RUN git clone --filter=blob:none https://github.com/libretro/Genesis-Plus-GX /src/gpgx \
     && cd /src/gpgx && git checkout -q "$GPGX_COMMIT" \
     && git apply /src/patches/genesis_plus_gx-video-ram.patch \
+    && git apply /src/patches/genesis_plus_gx-vdp-map.patch \
     && make -f Makefile.libretro -j"$(nproc)" \
     && mkdir -p /out && cp genesis_plus_gx_libretro.so /out/genesis_plus_gx_vram_libretro.so \
     && sha256sum /out/*.so

@@ -244,7 +244,7 @@ def script_data(root: Path, path: Path) -> dict[str, Path]:
 def validate_scripts(root: Path) -> list[Problem]:
     """A script's form: its name, its header lines, that it bundles, that its data files are there, and that it
     asks for nothing a script here may not do. Whether it reads its game is for snapshots to say."""
-    from .harness.machine import region_starts
+    from .harness.machine import region_names
     problems = []
     runtime = root / "runtime" / "include" / "yomikata_reader.h"
     level = re.search(r"#define YK_SCRIPT_LEVEL (\d+)", runtime.read_text(encoding="utf-8")) if runtime.is_file() else None
@@ -262,7 +262,7 @@ def validate_scripts(root: Path) -> list[Problem]:
         if level and script_level(header(source)) > int(level[1]):
             problems.append(Problem(rel, f"needs reader runtime {script_level(header(source))}, and there is {level[1]}"))
         problems += [Problem(rel, m) for m in _builds(path, [rest for key, rest in header(source) if key == "build"])]
-        regions = {"vram", *region_starts(path.parent.name)}
+        regions = region_names(path.parent.name)
         for name in sorted(_needs(header(source)) - regions):
             problems.append(Problem(rel, f"needs {name}: the regions are {', '.join(sorted(regions))}"))
         for pattern, why in FORBIDDEN.items():
