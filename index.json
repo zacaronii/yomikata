@@ -61,7 +61,7 @@
   },
   "AGB-ASBJ": {
    "path": "games/gba/AGB-ASBJ.json",
-   "sha256": "ac9bc21808950dcd5c852966c2ce9259e0324d59b9dfb6c0df2f09d2cb0d0491",
+   "sha256": "17d48b517e33f6a3a4467c2a98c1ff743f467b7426a601162e296707d61c1f4f",
    "platform": "gba",
    "encoding": "table",
    "status": "partial",
@@ -1347,7 +1347,7 @@
   },
   "AGB-ASBJ": {
    "path": "scripts/gba/AGB-ASBJ.lua",
-   "sha256": "e30be0b38cb19114af0f25011394c92bcc6b3710083a1ad7c35273191661ce3c",
+   "sha256": "b6378ce8807b386f5799716cf80045134954bc2addbb7e376f0aaef4a1079b6e",
    "platform": "gba",
    "runtime": 1,
    "title": "逆転裁判 (Gyakuten Saiban)",
