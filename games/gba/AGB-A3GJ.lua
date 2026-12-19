@@ -33,7 +33,8 @@
 -- inked one for anything else; closed when the script moves on, the sprites change, the screen fades (the I/O
 -- registers' BLDCNT darkening or brightening the sprites by BLDY) or doesn't draw sprites (DISPCNT), and where
 -- the host doesn't give the registers. A page that goes on by itself (0x2E) gets no layout: by the time it is
--- said the next one is being drawn. A choice's answers are said but not laid out.
+-- said the next one is being drawn. A choice's answers are said but not laid out; while they are up (the script
+-- on the choice's end, 0x08) the page stands still, drawn again above them, and is laid out where it is drawn.
 --
 -- Not covered: the answers of a choice kept elsewhere (0x0A), the cursor on a choice, and the court record's
 -- texts; a page the player skips before it is whole is still said whole (it is read from the script, not from
@@ -243,7 +244,19 @@ reader.on_frame(function()
         unplace()
         return -- the words don't fall on AT: the look back began inside a command
     end
-    lay_out(at, waits(list[#list][2]) and stood >= 2)
+    -- On a choice's end (its answers up, the page drawn again above them) the page still stands: its choice's.
+    local top, stands = list[#list][2], at
+    if top == CHOICE_END then
+        for i = #list - 1, 1, -1 do
+            if list[i][2] == CHOICE then
+                stands = list[i][1]
+                break
+            elseif waits(list[i][2]) or list[i][2] == AUTO then
+                break
+            end
+        end
+    end
+    lay_out(stands, (waits(top) or stands ~= at) and stood >= 2)
     -- The page that ends here: AT stands on a wait, or has just passed a page that goes on by itself.
     local last = #list
     if not waits(list[last][2]) or stood < 2 then

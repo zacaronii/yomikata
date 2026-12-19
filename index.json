@@ -1249,7 +1249,7 @@
   },
   "AGB-A3GJ": {
    "path": "scripts/gba/AGB-A3GJ.lua",
-   "sha256": "09908eadc656f0211b38056907ae659b4c14b8f2e0c3fdb9fca006f7d97370dd",
+   "sha256": "4b452dbf5666b9416efad2a023849bb930a31ba1543d79e8b82a31efbc2fe86b",
    "platform": "gba",
    "runtime": 1,
    "title": "逆転裁判2 (Gyakuten Saiban 2)",

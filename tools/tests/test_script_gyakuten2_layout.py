@@ -40,6 +40,7 @@ class Game:
         self.at = BASE + 2 * (len(words) - 1)          # standing on the page's last word
         self.slots = dict(SLOTS)                       # (row, column): inked
         self.display, self.blend, self.amount, self.io = 0x1F40, 0, 0, io
+        self.top = 116                                 # the first row's sprites' y
 
     def memory(self):
         table = bytearray(0x400)
@@ -47,7 +48,7 @@ class Game:
             table[8 * i:8 * i + 2] = (0x0200).to_bytes(2, "little")           # not drawn
         for (row, column), inked in self.slots.items():
             i = 2 + 16 * row + column
-            a0, a1 = 116 + 18 * row, (9 + 14 * column) | (1 << 14)
+            a0, a1 = self.top + 18 * row, (9 + 14 * column) | (1 << 14)
             a2 = (INKED if inked else BLANK_TILE) | (1 << 10)
             table[8 * i:8 * i + 6] = b"".join(v.to_bytes(2, "little") for v in (a0, a1, a2))
         tiles = bytearray(0x400)
@@ -170,3 +171,17 @@ def test_a_page_before_a_choice_is_laid_out_and_its_answers_are_not():
     (lay,) = run.layouts()
     assert lay["glyphs"] == [b if b else None for b in BOXES]
     assert [e.get("window") for _, kind, e in run.events if kind == "text"] == ["message", None]
+
+
+def test_while_a_choices_answers_are_up_the_page_is_laid_out_where_it_is_drawn_again():
+    game = Game((SPACE, A, I, ROW, A, SPACE, I, CHOICE, I, ROW, A, CHOICE_END, 0, 0))
+    game.at = BASE + 2 * 7
+    _, run = standing(game)
+    game.at, game.top = BASE + 2 * 11, 20                # on the choice's end, the page drawn again higher up
+    run.tick(30)
+    lays = run.layouts()
+    assert lays[1] is None and lays[2]["glyphs"][0] == [24, 23, 13, 13]
+    assert run.said() == [PAGE, "い\nあ"]
+    game.at = BASE + 2 * 14                              # past the choice: closed
+    run.tick(3)
+    assert run.layouts()[-1] is None
