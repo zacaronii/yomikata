@@ -30,7 +30,7 @@
   },
   "AGB-A3UJ": {
    "path": "games/gba/AGB-A3UJ.json",
-   "sha256": "864aee131ce87912298a0bb57a0dbb93f2f11f6527d0346b5f09ee66cf974136",
+   "sha256": "ac66750f3492b278dacd4ef267f7eab8b07bf34fa80f1f756cf637e25cfac913",
    "platform": "gba",
    "encoding": "table",
    "status": "partial",
@@ -1285,7 +1285,7 @@
   },
   "AGB-A3UJ": {
    "path": "scripts/gba/AGB-A3UJ.lua",
-   "sha256": "24f838be8fded43308c09e65bb46dc526f4a34487ef33f2582a521b900d32e62",
+   "sha256": "b57502b0aed0afc2f75f0dd1e62e1bbd692fdd164990daf9adda3296f0a759c1",
    "platform": "gba",
    "runtime": 1,
    "title": "MOTHER3",
