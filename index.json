@@ -10,7 +10,7 @@
   },
   "AGB-A3GJ": {
    "path": "games/gba/AGB-A3GJ.json",
-   "sha256": "52f7618dfe9d1c1e0f364d1f420d4c933a5c421247121acb769c1e631fedaaea",
+   "sha256": "4a95a5a102047deded418d0e5278a0218d37b96ba1d86bbad148fb0882de9908",
    "platform": "gba",
    "encoding": "table",
    "status": "partial",
@@ -1249,7 +1249,7 @@
   },
   "AGB-A3GJ": {
    "path": "scripts/gba/AGB-A3GJ.lua",
-   "sha256": "f1a4ec18b81389cdf624a38fdbb5b6bcc427e99b3e59429f41823f512a7ff817",
+   "sha256": "4b452dbf5666b9416efad2a023849bb930a31ba1543d79e8b82a31efbc2fe86b",
    "platform": "gba",
    "runtime": 1,
    "title": "逆転裁判2 (Gyakuten Saiban 2)",
