@@ -3,7 +3,6 @@
 -- reader: version G-5512
 -- reader: build G-5512-00
 -- reader: no hooks
--- reader: no layout the window's place on screen isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -27,6 +26,20 @@
 -- pixel rows); each page once, until another comes. It reads video memory (the region `vram`,
 -- from a core that gives it: genesis_plus_gx built with tools/cores/genesis_plus_gx-video-ram.patch): where the
 -- host doesn't give it, it reads nothing.
+--
+-- Where it shows. The VDP's registers (the region `vdp`), its vertical scroll (`vsram`) and its colours (`cram`) say
+-- where and how (from genesis_plus_gx built with tools/cores/genesis_plus_gx-vdp-map.patch as well). The talk window's
+-- cells are on plane A: its map where register 2 says (PLANE when the host doesn't give the registers, and then no
+-- layout), shown moved across by the horizontal scroll table's first word for plane A (register 13 says where
+-- the table is) and down by VSRAM's first word, the plane wrapping at its size (register 16). The narration's
+-- sprites are where the sprite table puts them. A glyph's box is its picture as the font draws it: from its first
+-- column with ink, as wide as its picture in the dictionary, and its text row's whole ROW_HEIGHT rows down (the
+-- font's cell: voiced marks are drawn in its top 4 rows, the rest of a glyph below them); a space's box is the gap
+-- it stands in, shared among the spaces there. The screen is 256 or 320 across
+-- (register 12) and 224 or 240 down (register 1); a picture of another size gets no layout. A page is laid out once
+-- it is said and while it stands, the screen on (register 1), its text's colours standing too and its ink not the
+-- window's colour (a fade turns CRAM down to black); closed when any of that changes. Not laid out while a plane
+-- scrolls by line or by cell (register 11), nor where the host doesn't give the registers, VSRAM and CRAM.
 --
 -- Not covered: menus, fights' messages and numbers, the screens before the story but the opening's narration.
 -- A row of nothing but short signs (・, ー) is taken for one cut by the scroll.
@@ -374,6 +387,8 @@ local ROW_HEIGHT, GLYPH_ROWS = 16, 9
 local SCREEN_HEIGHT = 224
 local STILL = 20
 local SPACE = 10
+local GLYPH_TOP, GLYPH_ROWS_DRAWN = 0, 16    -- the font's cell: its marks (゛ ゜) in rows 0 to 3, the rest below
+local INK, SPRITE_INK = 1, 2      -- the text's colour in its palette: window, narration (BACK the window's)
 
 -- The build: the cartridge's header (its serial and version, and its checksum), where the host gives the
 -- cartridge at 0x01000000 on.
@@ -390,6 +405,13 @@ end
 local dictionary = glyphs.open(source)
 local widths = cells.widths(source)
 local vram = mem.region("vram")
+local vdp, vsram, cram = mem.region("vdp"), mem.region("vsram"), mem.region("cram")
+
+--- The VDP's registers, or nil where the host doesn't give them.
+local function registers()
+    local bytes = vdp and vdp.read(0, 24)
+    return bytes and #bytes == 24 and { bytes:byte(1, 24) } or nil
+end
 
 local function word(bytes, at)
     return (bytes:byte(at + 1) << 8) | bytes:byte(at + 2)
@@ -436,7 +458,8 @@ local function sprite_picture(sprites, box)
         s.bytes = bytes
         tiles[#tiles + 1] = string.format("%d,%d,%d;", s.x, s.y, s.tile) .. bytes
     end
-    local pic = { width = box.x1 - box.x0, height = box.y1 - box.y0 }
+    local pic = { width = box.x1 - box.x0, height = box.y1 - box.y0, x = box.x0, y = box.y0, palette = PALETTE,
+                  ink = SPRITE_INK }
     function pic.value(x, y)
         local sx, sy = x + box.x0, y + box.y0
         for _, s in ipairs(sprites) do
@@ -454,8 +477,8 @@ end
 
 --- The talk window's picture off the plane: the box of cells whose tiles are text tiles, each cell drawn as the
 --- screen draws it (its tile, flipped as its word says); and the bytes that must stand. nil where no cell is one.
-local function plane_picture()
-    local map = vram.read(PLANE, 2 * ACROSS * DOWN)
+local function plane_picture(plane)
+    local map = vram.read(plane, 2 * ACROSS * DOWN)
     if not map or #map < 2 * ACROSS * DOWN then
         return nil
     end
@@ -483,7 +506,8 @@ local function plane_picture()
         end
     end
     local across = c1 - c0 + 1
-    local pic = { width = 8 * across, height = 8 * (r1 - r0 + 1) }
+    local pic = { width = 8 * across, height = 8 * (r1 - r0 + 1), row = r0, column = c0,
+                  palette = (word(map, 2 * (r0 * ACROSS + c0)) >> 13) & 3, ink = INK }
     function pic.value(x, y)
         local cell = cell_tiles[(y // 8) * across + x // 8]
         if not cell then
@@ -508,15 +532,22 @@ local function katakana(character)
     return code ~= nil and (code >= 0x30A1 and code <= 0x30FA or code == 0x30FC)
 end
 
-local function row_text(found)
-    local out, marks, last_end = {}, {}, nil
+local function row_text(found, top)
+    local out, marks, boxes, last_end = {}, {}, {}, nil
+    local y = top + GLYPH_TOP
     for _, c in ipairs(found) do
         if last_end and c.x - last_end >= SPACE then
-            out[#out + 1] = string.rep("\u{3000}", (c.x - last_end) // SPACE)
+            local n = (c.x - last_end) // SPACE
+            for k = 0, n - 1 do     -- the gap shared among its spaces
+                local from, to = last_end + (c.x - last_end) * k // n, last_end + (c.x - last_end) * (k + 1) // n
+                boxes[#boxes + 1] = { from, y, to - from, GLYPH_ROWS_DRAWN }
+            end
+            out[#out + 1] = string.rep("\u{3000}", n)
             marks[#marks + 1] = false
         end
         out[#out + 1] = c.character or "\u{FFFD}"
         marks[#marks + 1] = c.character or c.hash
+        boxes[#boxes + 1] = { c.x, y, c.w, GLYPH_ROWS_DRAWN }
         last_end = c.x + c.w
     end
     if #out > 0 then
@@ -527,21 +558,105 @@ local function row_text(found)
             out[i] = "力"
         end
     end
-    return table.concat(out)
+    return table.concat(out), boxes
+end
+
+--- Where the picture's corner shows on the screen, the screen's size, and the colours its text stands in: nil
+--- where it can't be known (no registers, VSRAM or CRAM; a plane scrolled by line or cell; the screen off).
+local function placing(pic, regs)
+    if not regs or not vsram or not cram then
+        return nil
+    end
+    local width, height = regs[13] & 1 ~= 0 and 320 or 256, regs[2] & 0x08 ~= 0 and 240 or 224
+    if regs[2] & 0x40 == 0 then
+        return nil                                          -- the screen is off
+    end
+    local x, y = pic.x, pic.y
+    if not x then
+        if regs[12] & 0x07 ~= 0 then
+            return nil                                      -- scrolled by line or by cell
+        end
+        local hs, vs = vram.read((regs[14] & 0x3F) << 10, 2), vsram.read(0, 2)
+        if not hs or #hs < 2 or not vs or #vs < 2 then
+            return nil
+        end
+        local size = { [0] = 256, [1] = 512, [3] = 1024 }
+        local wide, tall = size[regs[17] & 3], size[(regs[17] >> 4) & 3]
+        if not wide or not tall then
+            return nil
+        end
+        x = (8 * pic.column + (word(hs, 0) & 0x3FF)) % wide
+        y = (8 * pic.row - (word(vs, 0) & 0x3FF)) % tall
+    end
+    local colours = cram.read(32 * pic.palette, 32)
+    if not colours or #colours < 32 then
+        return nil
+    end
+    return { x = x, y = y, width = width, height = height, colours = colours,
+             plain = word(colours, 2 * pic.ink) ~= word(colours, 2 * BACK) }
 end
 
 local said, last, stood = nil, nil, 0
+local placed = false
+
+local function unplace()
+    if placed then
+        reader.layout("message", nil)
+    end
+    placed = false
+end
+
+local shown = nil          -- the page standing now, with its boxes: { page, boxes }
+local where, still = nil, 0
 
 reader.on_state_loaded(function()
     reader.forget()
     said, last, stood = nil, nil, 0
+    shown, where, still = nil, nil, 0
+    unplace()
 end)
+
+--- Lays the page standing out once where it shows and its colours have stood STILL frames.
+local function lay_out(pic, regs)
+    local at = shown and placing(pic, regs)
+    local key = at and string.format("%d,%d,%d,%d;", at.x, at.y, at.width, at.height) .. at.colours
+    if not at or key ~= where then
+        unplace()
+        where, still = key, 0
+    end
+    if not at then
+        return
+    end
+    still = still + 1
+    local width, height = reader.picture()
+    if placed or still < STILL or not at.plain or width ~= at.width or height ~= at.height then
+        return
+    end
+    local glyphs, x0, y0, x1, y1 = {}, math.huge, math.huge, -math.huge, -math.huge
+    for i, b in ipairs(shown.boxes) do
+        if b then
+            local g = { at.x + b[1], at.y + b[2], b[3], b[4] }
+            glyphs[i] = g
+            x0, y0 = math.min(x0, g[1]), math.min(y0, g[2])
+            x1, y1 = math.max(x1, g[1] + g[3]), math.max(y1, g[2] + g[4])
+        else
+            glyphs[i] = false
+        end
+    end
+    if x0 == math.huge then
+        return
+    end
+    reader.layout("message", { space = { at.width, at.height }, box = { x0, y0, x1 - x0, y1 - y0 }, glyphs = glyphs })
+    placed = true
+end
 
 reader.on_frame(function()
     if not vram then
         return
     end
-    local pic, now = plane_picture()
+    local regs = registers()
+    local plane = regs and (regs[3] & 0x38) << 10 or PLANE
+    local pic, now = plane_picture(plane)
     if not pic then
         local sprites, box = text_sprites()
         if sprites then
@@ -549,15 +664,25 @@ reader.on_frame(function()
         end
     end
     if not pic then
-        last, stood = nil, 0
+        last, stood, shown = nil, 0, nil
+        unplace()
         return
     end
     stood = now == last and stood + 1 or 0
     last = now
+    if stood == 0 then
+        shown = nil
+    end
+    if stood > STILL then
+        lay_out(pic, regs)
+    end
     if stood ~= STILL then
+        if stood < STILL then
+            unplace()
+        end
         return
     end
-    local lines = {}
+    local lines, boxes = {}, {}
     for top = 0, pic.height - 1, ROW_HEIGHT do      -- a last row may stand on fewer tile rows
         -- A row whose ink spans fewer than GLYPH_ROWS pixel rows is glyphs cut by the window's scroll: the page is
         -- between two, and nothing is said.
@@ -574,14 +699,22 @@ reader.on_frame(function()
             end
         end
         local _, found = cells.proportional(pic, top, ROW_HEIGHT, 0, pic.width, dictionary, widths, nil, ink)
-        local line = row_text(found)
+        local line, row_boxes = row_text(found, top)
         if line ~= "" then
+            if #lines > 0 then
+                boxes[#boxes + 1] = false
+            end
             lines[#lines + 1] = line
+            for _, b in ipairs(row_boxes) do
+                boxes[#boxes + 1] = b
+            end
         end
     end
     local page = table.concat(lines, "\n")
     if page ~= "" and page ~= said then
         said = page
-        reader.emit{ text = page, channel = "dialogue", id = text.hash(page) }
+        reader.emit{ text = page, channel = "dialogue", id = text.hash(page), window = "message" }
     end
+    shown = page ~= "" and page == said and { page = page, boxes = boxes } or nil
+    lay_out(pic, regs)
 end)
