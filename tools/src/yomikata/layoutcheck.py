@@ -16,12 +16,12 @@ lines up when it is blank.
 Pictures of a character that are the same but for a pixel's shift are one picture. Where a whole frame stands a pixel
 off from the others (a screen that shakes), its boxes are found "1 px off", a miss, rather than taken for where the
 character is; where as many frames stand one way as another, which are off can't be told, and their boxes are
-unsure. Ink is what differs from the ground: the colour that, with its near shades, is half the box or more, or else,
-row by row, the colour half the row is across the box and beside it within its line of text (a window shaded from top
-to bottom, not the scene past its edge). Over a picture, where neither
-holds, ink is the text's own colour, the one far more common in such boxes than in the rest of their frames and
-than on the ground round their lines (so a window's textured ground isn't taken for it); scenery of that very colour
-inside a box still makes it differ.
+unsure. Ink is what differs from the ground: the colour that, with its near shades, is half the box or more (but
+its line of text's, where that is another and shows in the box too: a glyph as narrow as "!"), or else, row by
+row, the colour half the row is across the box and beside it within its line of text (a window shaded from top to
+bottom, not the scene past its edge). Over a picture, where neither holds, ink is the text's own colour, the one
+far more common in such boxes than in the rest of their frames and than on the ground round their lines (so a
+window's textured ground isn't taken for it); scenery of that very colour inside a box still makes it differ.
 
 What comes out: for each snap, a picture with the boxes drawn (the latest text's red and blue by turns, `earlier`
 ones yellow and orange, the window's box green), and a table of counts with a verdict for each screen, which holds
@@ -183,10 +183,19 @@ def _around(pixels, image, corners) -> Counter:
     return Counter(pixels[x, y] for y in range(top, bottom) for x in range(left, right) if (x, y) not in taken)
 
 
-def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None = None) -> tuple[tuple | None, bool]:
+def _line_ground(pixels, line: tuple, y0: int, y1: int) -> tuple | None:
+    """The ground a line of text shows over rows y0 to y1 - 1: the colour that, with its shades, is half the line."""
+    across = Counter(pixels[x, y] for x in range(line[0], line[1]) for y in range(y0, y1))
+    (ground, _), = across.most_common(1)
+    return ground if 2 * _near(across, ground) >= sum(across.values()) else None
+
+
+def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None = None,
+             lines: dict | None = None) -> tuple[tuple | None, bool]:
     """The box's picture as ink or not, and whether ink runs on past its edge. The ground is the colour that, with the
     colours near it, is half the box or more, or else (a box denser than its ground) half its line of text, where
-    that is given; in a box with neither (a window shaded from top to bottom) it is taken a pixel row at a time, the
+    that is given; where the line's is another colour and shows in the box too, the line's (a glyph so narrow its ink
+    is half the box, such as "!"); in a box with neither (a window shaded from top to bottom) it is taken a pixel row at a time, the
     colour the row shows most across the box and three boxes' width either side, kept to the box's line of text."""
     sx, sy = image.width / space[0], image.height / space[1]
     x0, y0 = round(rect[0] * sx), round(rect[1] * sy)
@@ -198,13 +207,19 @@ def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None
     colours = Counter(pixels[x, y] for x in range(x0, x1) for y in range(y0, y1))
     (whole, _), = colours.most_common(1)
     plain = 2 * _near(colours, whole) >= (x1 - x0) * (y1 - y0)   # a colour and its shades half the box: the ground
-    if not plain and line is not None:
-        # A box denser than its ground (a kanji): the ground its line of text shows, where one colour and its shades
-        # are half the line.
-        across = Counter(pixels[x, y] for x in range(line[0], line[1]) for y in range(y0, y1))
-        (ground, _), = across.most_common(1)
-        if 2 * _near(across, ground) >= sum(across.values()):
-            whole, plain = ground, True
+    if line is not None and (not plain or len(colours) > 1):
+        # A box denser than its ground (a kanji), or one its ink is half of (a glyph as narrow as "!"): the ground its
+        # line of text shows, where one colour and its shades are half the line; for the narrow glyph, only where that
+        # ground shows in the box too and isn't the box's own colour (a box on a cell of its own keeps its own).
+        key = (line, y0, y1)        # one line's ground, worked out once for its boxes where `lines` keeps it
+        ground = lines[key] if lines is not None and key in lines else _line_ground(pixels, line, y0, y1)
+        if lines is not None:
+            lines[key] = ground
+        if ground is not None:
+            if not plain:
+                whole, plain = ground, True
+            elif _near(Counter({whole: 1}), ground) == 0 and _near(colours, ground):
+                whole = ground
 
     def ink(x, y):
         if y not in grounds:
@@ -342,10 +357,11 @@ def judge(screens: list[Screen]) -> None:
             continue
         image = images[n]
         lines = _lines([c for c in (_pixels(image, box.rect, screen.space) for box in screen.boxes) if c is not None])
+        grounds = {}
         for box in screen.boxes:
             corners = _pixels(image, box.rect, screen.space)
             line = lines[(corners[1], corners[3])] if corners else None
-            box.mask, box.cut = _cut_out(image, box.rect, screen.space, colour, line)
+            box.mask, box.cut = _cut_out(image, box.rect, screen.space, colour, line, grounds)
             if box.mask is None or box.char in SPACES or not any(any(row) for row in box.mask):
                 continue
             pictures = by_char.setdefault(box.char, [])
