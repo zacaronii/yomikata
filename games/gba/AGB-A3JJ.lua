@@ -295,17 +295,19 @@ reader.on_frame(function()
             break
         end
     end
-    local out, slots, row, column = {}, {}, 0, 0
+    local out, slots, row, column, begun = {}, {}, 0, 0, false
     for i = first, last - 1 do
         local word = list[i][2]
         if word >= 0x80 then
             out[#out + 1] = characters[list[i][4]] or unknown(list[i][4])
             slots[#out] = { row = row, column = column, character = out[#out] }
-            column = column + 1
+            column, begun = column + 1, true
         elseif word == ROW then
             out[#out + 1] = "\n"
             slots[#out] = false
-            row, column = row + 1, 0
+            if begun then -- a row's end before the page's first character starts no row of its own on screen
+                row, column = row + 1, 0
+            end
         end
     end
     -- Without the blanks and empty rows a page begins and ends with.

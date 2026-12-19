@@ -185,3 +185,14 @@ def test_while_a_choices_answers_are_up_the_page_is_laid_out_where_it_is_drawn_a
     game.at = BASE + 2 * 14                              # past the choice: closed
     run.tick(3)
     assert run.layouts()[-1] is None
+
+
+def test_a_row_end_before_a_pages_first_character_starts_no_row():
+    """The script can hold a row's end ahead of a page's characters (here after a choice's word): the game draws the
+    page from its first row all the same, so the boxes are where they are without it."""
+    game = Game((CHOICE, ROW, SPACE, A, I, ROW, A, SPACE, I, WAIT))
+    game.at = BASE + 2 * 9
+    _, run = standing(game)
+    assert run.said()[-1] == PAGE
+    (lay,) = run.layouts()
+    assert lay["glyphs"] == [b if b else None for b in BOXES]
