@@ -24,5 +24,5 @@
   "The rows were the script's pages, each held against its picture. Left out: the opening's dream, whose pages go on by themselves and are said as they pass, and one page said on the frame of a press",
   "44 harness calls in all (by the record), none failed"
  ],
- "notes": "Read by the script games/gba/AGB-A3JJ.lua, Gyakuten Saiban 2's with this game's places and table. A page is said when the word walking the script stands on a wait or a choice. Who speaks: the speaker's number only. Not looked at: answers of a choice kept elsewhere, the cursor, the court record, cross-examination, saved games. Pages that go on by themselves (the opening's dream) weren't compared."
+ "notes": "Read by the script games/gba/AGB-A3JJ.lua, Gyakuten Saiban 2's with this game's places and table. A page is said when the word walking the script stands on a wait or a choice. Who speaks: the speaker's number only. Laid out from its sprites, 13 by 13 a character, on a wait or a choice. Not looked at: answers of a choice kept elsewhere, the cursor, the court record, cross-examination, saved games. Pages that go on by themselves (the opening's dream) weren't compared."
 }

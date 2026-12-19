@@ -3,7 +3,6 @@
 -- reader: version AGB-A3JJ
 -- reader: build c9e987ae
 -- reader: no hooks
--- reader: no layout the window's place on screen isn't looked into
 
 -- How the game keeps what it shows. As in Gyakuten Saiban 2 (games/gba/AGB-A3GJ.lua), whose script this is with
 -- this game's places in memory and its own table.
@@ -25,6 +24,19 @@
 --   0x03 n      a colour; 0x0C n a pause of n frames; 0x0B n the typing's speed
 -- The other commands only have to be stepped over: ARGS has how many words each takes.
 --
+-- Where it shows. Each character of a page, a space too, is drawn into a sprite of its own, 16 by 16 (palette 0,
+-- priority 1): the character on the page's row r and in its column c (counted from the row's start, blanks the
+-- page begins with too) is sprite FIRST_SPRITE + ROW_SPRITES * r + c in the sprite table, whose x and y say where
+-- it shows (no scroll, no map; the picture is the console's 240 by 160, another size gets no layout). The font
+-- draws in a sprite's columns 1 to 13 and rows 3 to 15, so that is a character's box: from the sprite's x + 1 and
+-- y + 3, 13 across and 13 down (the pen steps 14 across, 18 down). A page is laid out while the script stands on
+-- its wait (0x02, 0x2D, 0x07, 0x0A) and each of its characters has its sprite, a blank one for a space and an
+-- inked one for anything else; closed when the script moves on, the sprites change, the screen fades (the I/O
+-- registers' BLDCNT darkening or brightening the sprites by BLDY) or doesn't draw sprites (DISPCNT), and where
+-- the host doesn't give the registers. A page that goes on by itself (0x2E) gets no layout: by the time it is
+-- said the next one is being drawn. A choice's answers are said but not laid out; while they are up (the script
+-- on the choice's end, 0x08) the page stands still, drawn again above them, and is laid out where it is drawn.
+--
 -- Not covered: the answers of a choice kept elsewhere (0x0A), the cursor on a choice, and the court record's
 -- texts; a page the player skips before it is whole is still said whole (it is read from the script, not from
 -- the screen). Who speaks: the name on the window's tab is a picture, so only the speaker's number is known,
@@ -34,6 +46,12 @@ local AT, SECTION = 0x03007200, 0x03007204 -- words: where the script has got to
 local LOW, HIGH = 0x02000000, 0x02040000
 local WAIT, WAIT_ON, AUTO, ROW, SPEAKER = 0x02, 0x2D, 0x2E, 0x01, 0x0E
 local CHOICE, CHOICE_END, ASK = 0x07, 0x08, 0x0A
+local OAM, SPRITES, TILES, TILE = 0x07000000, 128, 0x06010000, 32
+local FIRST_SPRITE, ROW_SPRITES, CELL_BYTES = 2, 16, 4 * 32
+local DRAWN_FROM, DRAWN_TOP, DRAWN = 1, 3, 13   -- the font's columns and rows in a sprite: from 1 across, 3 down
+local STILL = 20
+local BLANK = { ["\u{3000}"] = true, [" "] = true }   -- characters drawn as an empty sprite
+local DISPCNT, BLDCNT, BLDY = 0x04000000, 0x04000050, 0x04000054
 local MOST = 0x800 -- bytes of a section looked back through
 local ARGS = { [0x03] = 1, [0x04] = 1, [0x05] = 2, [0x06] = 1, [0x08] = 2, [0x09] = 3, [0x0A] = 1, [0x0B] = 1,
                [0x0C] = 1, [0x0D] = 1, [0x0E] = 1, [0x0F] = 2, [0x10] = 1, [0x12] = 3, [0x13] = 1, [0x17] = 1,
@@ -111,25 +129,139 @@ local function answers(at)
     return nil
 end
 
+--- Whether the console shows its sprites as they are: drawn (DISPCNT's sprites on, not blanked), and not darkened
+--- or brightened (BLDCNT's sprites a first target of a fade, by BLDY's amount). Nil where the host doesn't give
+--- the registers.
+local function shown_plain()
+    local display, blend, amount = mem.u16(DISPCNT), mem.u16(BLDCNT), mem.u8(BLDY)
+    if not display or not blend or not amount then
+        return nil
+    end
+    if display & 0x1000 == 0 or display & 0x80 ~= 0 then
+        return false
+    end
+    local mode = (blend >> 6) & 3
+    return not ((mode == 2 or mode == 3) and blend & 0x10 ~= 0 and amount & 0x1F ~= 0)
+end
+
+--- The boxes of a page's characters (`slots`: a row and column for each, false for a row's end), from their
+--- sprites, and what those sprites hold (for standing still); nil where a character's sprite isn't one of the
+--- page's (not a text sprite there, or blank where a character is, or inked where a space is).
+local function boxes_of(slots)
+    local table_bytes = mem.read(OAM, 8 * SPRITES)
+    if not table_bytes or #table_bytes < 8 * SPRITES then
+        return nil
+    end
+    local boxes, key = {}, {}
+    for i, slot in ipairs(slots) do
+        if not slot then
+            boxes[i] = false
+        else
+            local n = FIRST_SPRITE + ROW_SPRITES * slot.row + slot.column
+            if slot.column >= ROW_SPRITES or n >= SPRITES then
+                return nil
+            end
+            local a0, a1, a2 = string.unpack("<I2I2I2", table_bytes, 8 * n + 1)
+            -- a 16 by 16 sprite (square, size 1), drawn and not affine, of palette 0 and priority 1
+            if (a0 >> 8) & 3 ~= 0 or a0 >> 14 ~= 0 or a1 >> 14 ~= 1 or a2 >> 12 ~= 0 or (a2 >> 10) & 3 ~= 1 then
+                return nil
+            end
+            local y, x = a0 & 0xFF, a1 & 0x1FF
+            local bytes = mem.read(TILES + (a2 & 0x3FF) * TILE, CELL_BYTES)
+            if not bytes or #bytes < CELL_BYTES or y >= 160 or x >= 240 then
+                return nil
+            end
+            if (bytes:find("[^\0]") ~= nil) ~= not BLANK[slot.character] then
+                return nil
+            end
+            boxes[i] = { x + DRAWN_FROM, y + DRAWN_TOP, DRAWN, DRAWN }
+            key[#key + 1] = string.pack("<I2I2", x, y) .. bytes
+        end
+    end
+    return boxes, table.concat(key)
+end
+
+--- The box round a page's boxes.
+local function box_of(boxes)
+    local x0, y0, x1, y1
+    for _, b in ipairs(boxes) do
+        if b then
+            x0, y0 = math.min(x0 or b[1], b[1]), math.min(y0 or b[2], b[2])
+            x1, y1 = math.max(x1 or b[1] + b[3], b[1] + b[3]), math.max(y1 or b[2] + b[4], b[2] + b[4])
+        end
+    end
+    return x0 and { x0, y0, x1 - x0, y1 - y0 } or nil
+end
+
 local said, before, stood = nil, nil, 0
+local page = nil          -- the page said and waiting: its end, its characters' slots
+local placed, last, still = false, nil, 0
+
+local function unplace()
+    if placed then
+        reader.layout("message", nil)
+    end
+    placed, last, still = false, nil, 0
+end
 
 reader.on_state_loaded(function()
     reader.forget()
     said, before, stood = nil, nil, 0
+    page = nil
+    placed, last, still = false, nil, 0
 end)
+
+--- Lays the page out while the script stands on its wait and its sprites have stood STILL frames.
+local function lay_out(at, waiting)
+    if not page or page.ends ~= at or not waiting or not shown_plain() then
+        unplace()
+        return
+    end
+    local boxes, key = boxes_of(page.slots)
+    if not boxes then
+        unplace()
+        return
+    end
+    if key ~= last then
+        unplace()
+        last = key
+    end
+    still = still + 1
+    local width, height = reader.picture()
+    local box = box_of(boxes)
+    if not placed and still >= STILL and box and width == 240 and height == 160 then
+        reader.layout("message", { space = { width, height }, box = box, glyphs = boxes })
+        placed = true
+    end
+end
 
 reader.on_frame(function()
     local at, section = mem.u32(AT), mem.u32(SECTION)
     if not at or not section or section < LOW or at < section or at >= HIGH or at - section > 0x8000 then
         before = nil
+        unplace()
         return
     end
     stood = at == before and stood + 1 or 0
     before = at
     local list = words(math.max(section, at - MOST), at + 2)
     if not list or #list == 0 or list[#list][1] ~= at then
+        unplace()
         return -- the words don't fall on AT: the look back began inside a command
     end
+    -- On a choice's end (its answers up, the page drawn again above them) the page still stands: its choice's.
+    local top, stands = list[#list][2], at
+    if top == CHOICE_END then
+        for i = #list - 1, 1, -1 do
+            if list[i][2] == CHOICE then
+                stands = list[i][1]
+                break
+            elseif waits(list[i][2]) or list[i][2] == AUTO then
+                break
+            end
+        end
+    end
+    lay_out(stands, (waits(top) or stands ~= at) and stood >= 2)
     -- The page that ends here: AT stands on a wait, or has just passed a page that goes on by itself.
     local last = #list
     if not waits(list[last][2]) or stood < 2 then
@@ -163,27 +295,36 @@ reader.on_frame(function()
             break
         end
     end
-    local out = {}
+    local out, slots, row, column = {}, {}, 0, 0
     for i = first, last - 1 do
         local word = list[i][2]
         if word >= 0x80 then
             out[#out + 1] = characters[list[i][4]] or unknown(list[i][4])
+            slots[#out] = { row = row, column = column, character = out[#out] }
+            column = column + 1
         elseif word == ROW then
             out[#out + 1] = "\n"
+            slots[#out] = false
+            row, column = row + 1, 0
         end
     end
     -- Without the blanks and empty rows a page begins and ends with.
     while out[1] == "\u{3000}" or out[1] == "\n" do
         table.remove(out, 1)
+        table.remove(slots, 1)
     end
     while out[#out] == "\u{3000}" or out[#out] == "\n" do
-        out[#out] = nil
+        out[#out], slots[#out] = nil, nil
     end
     local shown = table.concat(out)
     said = ends
+    unplace()
+    page = nil
     if shown:find("%S") then
         reader.emit{ text = shown, channel = "dialogue", meta = speaker and { speaker_number = speaker } or nil,
-                     id = text.hash(string.format("%08X", ends) .. shown) }
+                     id = text.hash(string.format("%08X", ends) .. shown), window = "message" }
+        page = { ends = ends, slots = slots }
+        lay_out(at, ends == at and stood >= 2)
     end
     local offered = list[last][2] == CHOICE and answers(ends)
     if offered and offered:find("%S") then
