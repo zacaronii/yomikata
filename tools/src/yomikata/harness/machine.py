@@ -157,6 +157,14 @@ WORD_SIZE = {"saturn": 2, "n64": 4, "md": 2}
 # through a uint16 pointer, so on a little-endian host each word's two bytes are swapped against the console's.
 # They are put back, as the work RAM's are: a script reads a tile's bytes in the console's order.
 VIDEO_WORDS = {"md": 2}
+# A Mega Drive's VDP beside its video memory: the colours (CRAM, 64), the vertical scroll (VSRAM, 40 words) and
+# the registers (24 used of 32), which say where the planes are, how far they scroll and when the screen fades or
+# is off. genesis_plus_gx built with tools/cores' genesis_plus_gx-vdp-map.patch describes them in its map at
+# addresses of no console's: each a region of its own in a snap, read from 0, put in the console's order (CRAM a
+# word a colour, 0000BBB0GGG0RRR0, from the core's 9 bits; VSRAM's words big-endian). Its name: start in the
+# core's map, length kept, and how its bytes are put back.
+VDP_PARTS = {"md": {"cram": (0x80C00000, 0x80, "colours"), "vsram": (0x80C10000, 0x50, "words"),
+                    "vdp": (0x80C20000, 0x20, None)}}
 
 
 def _flip(raw: bytes, size: int) -> bytes:
@@ -165,6 +173,24 @@ def _flip(raw: bytes, size: int) -> bytes:
     for k in range(size):
         out[k::size] = raw[size - 1 - k::size]
     return bytes(out)
+
+
+def _vdp_part(raw: bytes, kept: str | None) -> bytes:
+    """A part of a Mega Drive's VDP as the console has it, from the core's words in the host's order."""
+    if kept == "words":
+        return _flip(raw, 2)
+    if kept == "colours":               # the core keeps a colour as 9 bits, BBBGGGRRR
+        out = bytearray()
+        for k in range(0, len(raw) - 1, 2):
+            c = raw[k] | raw[k + 1] << 8
+            out += (((c & 0x1C0) << 3) | ((c & 0x038) << 2) | ((c & 0x007) << 1)).to_bytes(2, "big")
+        return bytes(out)
+    return raw
+
+
+def region_names(platform: str) -> set[str]:
+    """Every region a platform's snaps may keep: those at console addresses, `vram`, and those read from 0."""
+    return {"vram", *region_starts(platform), *VDP_PARTS.get(platform, {})}
 
 
 def region_starts(platform: str) -> dict[str, int]:
@@ -425,6 +451,10 @@ class Machine:
             table = stretch(self.core.maps, start)
             if table and table[1] >= length:
                 out["oam"] = C.string_at(table[2], length)
+        for name, (start, length, kept) in VDP_PARTS.get(self.platform, {}).items():
+            part = stretch(self.core.maps, start)
+            if part and part[1] >= length:
+                out[name] = _vdp_part(C.string_at(part[2], length), kept)
         return out
 
     def _paged(self, start: int, length: int) -> bytes:

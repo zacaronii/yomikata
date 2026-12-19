@@ -1,0 +1,25 @@
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -2749,6 +2749,22 @@
+       mmaps.num_descriptors = sizeof(descs) / sizeof(descs[0]);
+       environ_cb(RETRO_ENVIRONMENT_SET_MEMORY_MAPS, &mmaps);
+    }
++   else
++   {
++      /* The VDP's colours (CRAM, as this core keeps them: 9 bits a colour, BBBGGGRRR), vertical scroll (VSRAM) and
++         registers, at addresses of no console's: for a frontend that reads where and how the screen draws. CRAM
++         and VSRAM are 16-bit words in the host's order, the registers a byte each. */
++      struct retro_memory_map mmaps;
++      struct retro_memory_descriptor descs[] = {
++         { 0, cram,  0, 0x80C00000, 0, 0, sizeof(cram),  "CRAM" },
++         { 0, vsram, 0, 0x80C10000, 0, 0, sizeof(vsram), "VSRAM" },
++         { 0, reg,   0, 0x80C20000, 0, 0, sizeof(reg),   "VDPREG" },
++      };
++
++      mmaps.descriptors = descs;
++      mmaps.num_descriptors = sizeof(descs) / sizeof(descs[0]);
++      environ_cb(RETRO_ENVIRONMENT_SET_MEMORY_MAPS, &mmaps);
++   }
+ }
+ 
+ /****************************************************************************
