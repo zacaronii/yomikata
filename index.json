@@ -1316,7 +1316,7 @@
   },
   "AGB-AFEJ": {
    "path": "scripts/gba/AGB-AFEJ.lua",
-   "sha256": "8d4cb2ecc96c2c530a8dd6ea5b05069179ab2686fb77f49df029d0cd5ab02d78",
+   "sha256": "a48d58360e62566fa2931f8f8c50c0cab56bb403e2c8d2f1012874a75f3488b8",
    "platform": "gba",
    "runtime": 1,
    "title": "ファイアーエムブレム 封印の剣 (Fire Emblem: Fuuin no Tsurugi, Game Boy Advance)",
