@@ -1249,7 +1249,7 @@
   },
   "AGB-A3GJ": {
    "path": "scripts/gba/AGB-A3GJ.lua",
-   "sha256": "4b452dbf5666b9416efad2a023849bb930a31ba1543d79e8b82a31efbc2fe86b",
+   "sha256": "b9213b9c566759f825c2bc7f251c734620063b64254e22df98c23f4be693dedd",
    "platform": "gba",
    "runtime": 1,
    "title": "逆転裁判2 (Gyakuten Saiban 2)",
@@ -1347,7 +1347,7 @@
   },
   "AGB-ASBJ": {
    "path": "scripts/gba/AGB-ASBJ.lua",
-   "sha256": "b6378ce8807b386f5799716cf80045134954bc2addbb7e376f0aaef4a1079b6e",
+   "sha256": "80c73e4fb0ca923f29f1fae74f93a471d42e76514ce8553176bfeba9a9451cf5",
    "platform": "gba",
    "runtime": 1,
    "title": "逆転裁判 (Gyakuten Saiban)",
