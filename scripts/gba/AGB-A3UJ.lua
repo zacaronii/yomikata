@@ -3,7 +3,6 @@
 -- reader: version AGB-A3UJ
 -- reader: build b44abf0c
 -- reader: no hooks
--- reader: no layout the window's place on screen isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -25,6 +24,20 @@
 -- katakana fall in Unicode's order (hiragana from 0x011A, katakana from 0x0178) and are taken by rule; the signs,
 -- letters and kanji are in the table beside this script, made from that order and read through in sentences in
 -- the cartridge's own texts.
+--
+-- Where it shows. The window's characters are drawn into BG0's tiles (4 bits a pixel, on the window's ground),
+-- a cell PITCH pixels across each from LEFT, a row ROW_PITCH pixels down each from TOP in BG0's map; a page begins
+-- after 0xFF00 (the window cleared), a row after 0xFF01, and marks and commands take no cell. A character is drawn
+-- in its cell as the font has it: in the cartridge from FONT, a record of RECORD bytes a number, its Shift-JIS code
+-- and then CELL rows of 16 bits (the leftmost pixel the highest bit). The window shows two rows and scrolls, so
+-- which of a page's rows stands in the map's first is found, not assumed: the stretch just said is laid out where
+-- every one of its cells holds just its character's picture (a space's cell nothing), the first such of the rows it
+-- could stand from, a CELL-pixel square a cell. It is shown moved across by BG0's scroll, and down by the scroll
+-- of the band of lines it falls in (BANDS: the game changes BG0's scroll twice down the screen while the window is
+-- up, so its first row stands 12 lines above its second, not 16); closed where no place holds it (the window
+-- scrolling or cleared, a question's answers), where a cell falls across bands, where the interrupt isn't setting
+-- the bands (the register isn't what it sets last), where BG0 is off or fading (BLDCNT, BLDY), the picture isn't
+-- 240 by 160, or the host gives no video memory or I/O registers.
 --
 -- Not covered: who speaks (the window's tab takes a name from a list by a number not found yet); menus, the
 -- fights' windows, signs and chapter titles drawn over the picture; a number the table hasn't got (an empty
@@ -123,6 +136,18 @@ local ROW, CHOICE, END = 0xFF01, 0xFF06, 0xFFFF
 -- pause before a row.
 local MARKS = { [0x0000] = true, [0x0003] = true, [0x0010] = true }
 local STILL = 12 -- frames AT stands before what was typed is said
+local CLEAR = 0xFF00
+local FONT, RECORD, CELL = 0x08CE39F8, 22, 10 -- a character's picture: its record from FONT, CELL rows from byte 2
+local LEFT, TOP, PITCH, ROW_PITCH = 12, 128, 10, 16 -- the window's cells in BG0's map
+local MARGIN = 2 -- the window's ground is read this far left of its cells
+local VRAM = 0x06000000
+-- BG0's vertical scroll is set three times a frame by the game's line-count interrupt, while the window is up: from
+-- line 80 to BASE, from line 131 to BASE + 8 + SLIDE (the window's first row; SLIDE as it scrolls), from line 143
+-- to BASE + 12. Each band: its first line, the line after its last, and what is added to BASE.
+local BASE, SLIDE = 0x03004B06, 0x03004B08
+local BANDS = { { 80, 131, 0, false }, { 131, 143, 8, true }, { 143, 160, 12, false } }
+local DISPCNT, BG0CNT, BG0HOFS, BG0VOFS, BLDCNT, BLDY = 0x04000000, 0x04000008, 0x04000010, 0x04000012,
+    0x04000050, 0x04000054
 
 -- The build: the cartridge's header (its title and code), where a host gives the cartridge to read.
 local header = mem.read(0x080000A0, 16)
@@ -168,12 +193,235 @@ local function decode(bytes)
     return table.concat(out)
 end
 
+--- The characters a stretch of the buffer from `from` to `to` says, in decode's order, each with its word and its
+--- page's row and cell (false for a row's end), trimmed of row ends at both ends as what is said is.
+local function cells_of(from, to)
+    local bytes = mem.read(TEXT, to - TEXT)
+    if not bytes or #bytes < to - TEXT then
+        return nil
+    end
+    local out, row, column, skip = {}, 0, 0, false
+    for i = 1, #bytes - 1, 2 do
+        local word = bytes:byte(i) + 256 * bytes:byte(i + 1)
+        local here = TEXT + i - 1 >= from
+        if skip then
+            skip = false
+        elseif word == END then
+            break
+        elseif word == CLEAR then
+            row, column = 0, 0
+        elseif word == ROW then
+            row, column = row + 1, 0
+            if here then
+                out[#out + 1] = false
+            end
+        elseif word == CHOICE then
+            skip = true
+        elseif word < 0xFF00 and not MARKS[word] then
+            if here then
+                out[#out + 1] = { word = word, row = row, column = column }
+            end
+            column = column + 1
+        end
+    end
+    while out[1] == false do
+        table.remove(out, 1)
+    end
+    while #out > 0 and out[#out] == false do
+        out[#out] = nil
+    end
+    return out
+end
+
+--- BG0's pixels as the map has them (x and y in the map's 256 by 256), and its scroll; nil where BG0 isn't shown
+--- plainly (off, blanked, or fading), isn't a 4-bit map of 32 by 32 cells, or the host gives no registers or video
+--- memory.
+local function bg0()
+    local display, control, blend, amount = mem.u16(DISPCNT), mem.u16(BG0CNT), mem.u16(BLDCNT), mem.u8(BLDY)
+    local across, down = mem.u16(BG0HOFS), mem.u16(BG0VOFS)
+    if not display or not control or not blend or not amount or not across or not down then
+        return nil
+    end
+    local mode = (blend >> 6) & 3
+    if display & 0x100 == 0 or display & 0x80 ~= 0 or display & 7 > 2 or control & 0xC080 ~= 0
+            or (mode >= 2 and blend & 1 ~= 0 and amount & 0x1F ~= 0) then
+        return nil
+    end
+    local map = mem.read(VRAM + ((control >> 8) & 0x1F) * 0x800, 0x800)
+    if not map or #map < 0x800 then
+        return nil
+    end
+    local tiles, base = {}, VRAM + ((control >> 2) & 3) * 0x4000
+    local function pixel(x, y)
+        local entry = string.unpack("<I2", map, 2 * (32 * (y // 8) + x // 8) + 1)
+        local n = entry & 0x3FF
+        local tile = tiles[n]
+        if not tile then
+            tile = mem.read(base + 32 * n, 32) or ""
+            tiles[n] = tile
+        end
+        local px, py = x % 8, y % 8
+        if entry & 0x400 ~= 0 then px = 7 - px end
+        if entry & 0x800 ~= 0 then py = 7 - py end
+        local byte = tile:byte(4 * py + px // 2 + 1)
+        if not byte then
+            return nil
+        end
+        return px % 2 == 1 and byte >> 4 or byte & 0x0F
+    end
+    -- The interrupt has run (the register holds what it sets last), and so the bands' scroll is known.
+    local base, slide = mem.u16(BASE), mem.u16(SLIDE)
+    if not base or not slide or (down - base - 12) % 0x200 ~= 0 then
+        return nil
+    end
+    local bands = {}
+    for i, b in ipairs(BANDS) do
+        bands[i] = { b[1], b[2], base + b[3] + (b[4] and slide or 0) }
+    end
+    return pixel, across & 0x1FF, bands
+end
+
+local pictures = {}
+--- A character's picture as the font draws it: CELL rows of 16 bits, the leftmost pixel the highest.
+local function picture(word)
+    local rows = pictures[word]
+    if rows == nil then
+        local bytes = mem.read(FONT + RECORD * word + 2, 2 * CELL)
+        rows = bytes and #bytes == 2 * CELL and { string.unpack(">" .. string.rep("I2", CELL), bytes) } or false
+        pictures[word] = rows
+    end
+    return rows
+end
+
+--- Whether the cell at x, y of BG0's map holds just `word`'s picture: ink where the picture has it, and elsewhere
+--- the window's ground (the colour the map shows at the window's left margin, beside the row).
+local function holds(pixel, word, x, y)
+    local rows = picture(word)
+    if not rows then
+        return false
+    end
+    for r = 0, CELL - 1 do
+        local ground = pixel(LEFT - MARGIN, (y + r) % 256)
+        for c = 0, PITCH - 1 do
+            local v = pixel((x + c) % 256, (y + r) % 256)
+            if v == nil or ground == nil or (v ~= ground) ~= ((rows[r + 1] >> (15 - c)) & 1 == 1) then
+                return false
+            end
+        end
+    end
+    return true
+end
+
+--- The line a cell whose top is at y in BG0's map is shown from: in the band whose scroll shows that row of the map
+--- there, the cell's CELL lines all inside the band; nil where it falls across bands or off them.
+local function on_screen(bands, y)
+    for _, b in ipairs(bands) do
+        local line = (y - b[3]) % 256
+        if line >= b[1] and line + CELL <= b[2] then
+            return line
+        end
+    end
+    return nil
+end
+
+--- The boxes of a stretch's cells where BG0 shows them: the first of the rows the page could stand from (the
+--- stretch's last row in the window's second, or its first, or the page's first row in the map's first) where
+--- every cell holds its character; nil where none does or a box would leave the screen.
+local function boxes_of(cells)
+    local pixel, across, bands = bg0()
+    if not pixel or #cells == 0 then
+        return nil
+    end
+    local last = 0
+    for _, c in ipairs(cells) do
+        if c then last = math.max(last, c.row) end
+    end
+    local tried = {}
+    for _, first in ipairs({ math.max(0, last - 1), last, 0 }) do
+        if not tried[first] then
+            tried[first] = true
+            local boxes = {}
+            for i, c in ipairs(cells) do
+                if not c then
+                    boxes[i] = false
+                else
+                    local x, y = LEFT + PITCH * c.column, TOP + ROW_PITCH * (c.row - first)
+                    local sx, sy = (x - across) % 256, on_screen(bands, y)
+                    if c.row < first or sx + PITCH > 240 or not sy or not holds(pixel, c.word, x, y) then
+                        boxes = nil
+                        break
+                    end
+                    boxes[i] = { sx, sy, PITCH, CELL }
+                end
+            end
+            if boxes then
+                return boxes
+            end
+        end
+    end
+    return nil
+end
+
+--- The box round a stretch's boxes.
+local function box_of(boxes)
+    local x0, y0, x1, y1
+    for _, b in ipairs(boxes) do
+        if b then
+            x0, y0 = math.min(x0 or b[1], b[1]), math.min(y0 or b[2], b[2])
+            x1, y1 = math.max(x1 or b[1] + b[3], b[1] + b[3]), math.max(y1 or b[2] + b[4], b[2] + b[4])
+        end
+    end
+    return x0 and { x0, y0, x1 - x0, y1 - y0 } or nil
+end
+
+local stretch, placed = nil, nil -- the cells of what was said last, and the boxes laid out for them
+
+local function unplace()
+    if placed then
+        reader.layout("message", nil)
+    end
+    placed = nil
+end
+
+--- Lays the stretch out where BG0 shows it now; moves it when that moves, closes it when nothing holds it.
+local function lay_out()
+    local width, height = reader.picture()
+    local boxes = stretch and width == 240 and height == 160 and boxes_of(stretch) or nil
+    if not boxes then
+        unplace()
+        return
+    end
+    local key = {}
+    for _, b in ipairs(boxes) do
+        key[#key + 1] = b and string.format("%d,%d", b[1], b[2]) or "/"
+    end
+    key = table.concat(key, " ")
+    if placed ~= key then
+        reader.layout("message", { space = { width, height }, box = box_of(boxes), glyphs = boxes })
+        placed = key
+    end
+end
+
 local said, before, stood, fresh = TEXT, nil, 0, true
+
+local ends = nil -- where the stretch laid out ends in the buffer
 
 reader.on_state_loaded(function()
     reader.forget()
     said, before, stood, fresh = TEXT, nil, 0, true
+    stretch, placed, ends = nil, nil, nil
 end)
+
+--- Whether the window has been cleared since `from` (AT gone past a 0xFF00).
+local function cleared(from, at)
+    local bytes = at > from and mem.read(from, at - from) or ""
+    for i = 1, #(bytes or "") - 1, 2 do
+        if bytes:byte(i) + 256 * bytes:byte(i + 1) == CLEAR then
+            return true
+        end
+    end
+    return false
+end
 
 --- Where the window's two rows begin, for a text found already on its way (the script begins, or a state is
 --- loaded, in the middle of a talk): after the last row break but one before `at`.
@@ -196,6 +444,8 @@ reader.on_frame(function()
     local at = mem.u32(AT)
     if not at or at < TEXT or at >= TEXT + SIZE or mem.u8(WINDOW) ~= 1 then
         said, before, fresh = TEXT, nil, false
+        stretch, ends = nil, nil
+        unplace()
         return
     end
     if fresh then
@@ -203,18 +453,25 @@ reader.on_frame(function()
     end
     if at < said then
         said = TEXT -- another text has been put into the buffer
+        stretch, ends = nil, nil
+    end
+    if ends and cleared(ends, at) then
+        stretch, ends = nil, nil
     end
     stood = at == before and stood + 1 or 0
     before = at
-    if stood ~= STILL or at <= said then
-        return
+    if stood == STILL and at > said then
+        local bytes = mem.read(said, at - said)
+        local from = said
+        said = at
+        local shown = bytes and decode(bytes):gsub("^\n+", ""):gsub("\n+$", "") or ""
+        if shown:find("%S") then
+            reader.emit{ text = shown, channel = "dialogue", window = "message",
+                         id = text.hash(string.format("%08X ", from) .. shown) }
+            local cells = cells_of(from, at)
+            stretch = cells and #cells == utf8.len(shown) and cells or nil
+            ends, placed = at, placed and "" -- a new stretch: laid out afresh, or the last one closed
+        end
     end
-    local bytes = mem.read(said, at - said)
-    local from = said
-    said = at
-    local shown = bytes and decode(bytes):gsub("^\n+", ""):gsub("\n+$", "") or ""
-    if shown:find("%S") then
-        reader.emit{ text = shown, channel = "dialogue",
-                     id = text.hash(string.format("%08X ", from) .. shown) }
-    end
+    lay_out()
 end)
