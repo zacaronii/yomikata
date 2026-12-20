@@ -28,11 +28,16 @@
 --   lies in the 16 rows from 7 dots below its pen cell's y, and in its first 13 across: a cell of 14 by 16.
 --   The page is laid out once it has typed out (the pen at its last character, as many rows typed as it has):
 --   while it types, which rows the pen has passed is all the state says.
+--   Known limit: the layout comes a little before its ink. By then the page is drawn whole in the canvas's copy
+--   in main memory (0x0217F9D4), but the copy reaches video memory, and the sprite table its OAM, a frame or more
+--   later, and nothing in main memory says when: in play, boxes snapped at the layout's frame were still blank.
 -- Closed when the box's sprite is hidden or the box shows another page.
 --
 -- Not covered: who speaks, the choices, the menus and the notebook; a speech bubble and the narration after it
 -- on one page are said as one page. Not laid out: the narration on a black screen, the shouts in speech
--- bubbles (no talk box), and labels drawn over the scene.
+-- bubbles (no talk box), and labels drawn over the scene. Wrong: 0x0117 before a row draws nothing and sets the
+-- row further in (seen once, 60 dots), but is laid out as a character at the margin. Not in the table yet:
+-- 0x0144 and 0x00FF (said as U+FFFD; those pages had no talk box to read them from).
 
 local AT = 0x020D9F48
 local LOW, HIGH = 0x02000000, 0x02400000
