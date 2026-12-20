@@ -36,8 +36,8 @@
 -- Not covered: who speaks, the choices, the menus and the notebook; a speech bubble and the narration after it
 -- on one page are said as one page. Not laid out: the narration on a black screen, the shouts in speech
 -- bubbles (no talk box), and labels drawn over the scene. Wrong: 0x0117 before a row draws nothing and sets the
--- row further in (seen once, 60 dots), but is laid out as a character at the margin. Not in the table yet:
--- 0x0144 and 0x00FF (said as U+FFFD; those pages had no talk box to read them from).
+-- row further in (seen once, 60 dots), but is laid out as a character at the margin. Not in the table: 0x00FF
+-- (said as U+FFFD); its glyph in the cartridge's font is empty, as 0x0117's is.
 
 local AT = 0x020D9F48
 local LOW, HIGH = 0x02000000, 0x02400000
