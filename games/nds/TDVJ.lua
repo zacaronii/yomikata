@@ -37,8 +37,11 @@
 --   confirming after the names) is typed (9) with its object counting answers (ANSWERS not 0) and no talk window
 --   drawn, and the object keeps the count for the frames after a choice is answered: a page is laid out only while
 --   the count is 0, and never a choice. A page with a name put in ("<cn=XXXX>", drawn but not read) gets no layout
---   either: the cells after it aren't known. (The word at +0x0C, once taken for the window's kind, counts the
---   frames since the page typed out: a frame log of a live route has it 0, 1, 2... on every page.)
+--   either: the cells after it aren't known. Nor does a page with no speaker (its name's pointer not in memory):
+--   those are narration and help windows, drawn in boxes of their own elsewhere (5 of a live run's 30 laid out pages,
+--   every one with its cells off the ink; the 25 with a speaker all on it). (The word at +0x0C, once taken for the
+--   window's kind, counts the frames since the page typed out: a frame log of a live route has it 0, 1, 2... on every
+--   page.)
 -- Closed when the page changes or the window closes.
 --
 -- Not read: the opening's narration (drawn without a line in memory), "<cn=XXXX>" names put in (left out),
@@ -200,7 +203,7 @@ reader.on_frame(function()
         unplace()
         local said = text.sjis(shown(text_of))
         reader.emit{ text = said, speaker = text.sjis(speaker), id = text.hash(raw .. at), window = "talk" }
-        if state ~= CHOOSING then
+        if state ~= CHOOSING and in_ram(name) then
             lay_out(text_of, window)
         end
     end
