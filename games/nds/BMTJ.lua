@@ -24,13 +24,16 @@
 --   0x8003 n    a colour
 -- Others are stepped over with no words of their own (their counts aren't known yet).
 --
--- Where it shows: the page is drawn on the top screen, on a background layer (no sprites, and a snap of a DS keeps
--- no video memory), on a grid: a character takes 11 dots across, a row 13 down, from CORNER on the 256 by 384
--- picture. Seen in every snap the page was typing in (499, 13087 characters): the ink of a character lies in the
--- first 9 dots across and down of its cell, the cell after the typing is empty, and only blanks are. No pen was
--- found in memory, so the place comes from the page itself: the script walks it as above, a box for each
--- character the window's own words have typed. Each box is the whole cell; a blank gets none. Closed when the
--- page changes or the window's object goes.
+-- Where it shows (a fixed layout, the fallback: the game's state doesn't confirm where the page is drawn): on the
+-- top screen, on a background layer (no sprites, and a snap of a DS keeps no video memory), on a grid.
+--   Measured on the pictures: a character takes 11 dots across, a row 13 down, from CORNER on the 256 by 384
+--   picture. In every snap the page was typing in (499, 13087 characters) the ink of a character lies in the
+--   first 9 dots across and down of its cell, and only blanks are empty.
+--   From the page in memory: which cells, and where rows break: the script walks the said page's own words, a box
+--   for each character, the whole cell; a blank gets none.
+--   Not found: a pen, or any word in memory saying where the window or the next character is. So if the game
+--   shows text in another window or place, these boxes are wrong, and nothing warns of it.
+-- Closed when the page changes or the window's object goes.
 --
 -- Not covered: choices, menus, the demon talks' answers, battle messages, the opening film's captions (pictures).
 

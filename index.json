@@ -1414,7 +1414,7 @@
   },
   "BMTJ": {
    "path": "scripts/nds/BMTJ.lua",
-   "sha256": "31783d69ec46b5e7aec166d777ee10ab33a4742b8e172946770cea82756491f7",
+   "sha256": "fa108e46ddd1e5950790cb978293c21bb304ea79e9b50294d7d2d0e7ed4e767d",
    "platform": "nds",
    "runtime": 1,
    "title": "真・女神転生 STRANGE JOURNEY (Shin Megami Tensei: Strange Journey)",
