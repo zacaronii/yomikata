@@ -103,7 +103,8 @@ def _picture(path: Path):
 
 NEAR = 40           # how far apart two colours may be (in any of red, green, blue) and still be one ground
 SAME = 8            # how far a pixel may be from the text's colour and still be the text, over a picture
-STANDS = 64         # how many times as common inside boxes as out a text's second colour (a word picked out) is
+STANDS = 200        # how many times as common inside boxes as out a text's second colour (a word picked out) is:
+                    # those met stand out 737 times or more, scenery seen through a window up to 65
 
 
 def _pixels(image, rect, space) -> tuple | None:
@@ -285,10 +286,11 @@ def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None
     colours = Counter(pixels[x, y] for x in range(x0, x1) for y in range(y0, y1))
     (whole, _), = colours.most_common(1)
     plain = 2 * _near(colours, whole) >= (x1 - x0) * (y1 - y0)   # a colour and its shades half the box: the ground
-    # A window the scene shows through: no colour is half the box, and the text's own colours (found over the run,
-    # drawn whole over whatever is behind) are in it. Its ground is the scene, a different one each time: ink is
-    # the text's colours.
-    see_through = not plain and bool(text) and sum(
+    # A window the scene shows through: the text's own colours (found over the run where the scene behind is busy,
+    # drawn whole over whatever is behind) are in the box. Its ground is the scene, a different one each time, and
+    # flat bands of it can be half the box with a band far from them beside: ink is the text's colours. (Over a
+    # window of its own, opaque, no text colours are found, so this never applies.)
+    see_through = bool(text) and sum(
         n for c, n in colours.items() if any(max(abs(a - b) for a, b in zip(c, t)) <= SAME for t in text)) >= 2
     if line is not None and (not plain or len(colours) > 1):
         # A box denser than its ground (a kanji), or one its ink is half of (a glyph as narrow as "!"): the ground its
