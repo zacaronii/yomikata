@@ -93,7 +93,7 @@
    "encoding": "table",
    "status": "partial",
    "tables": {
-    "tables/nds/BGTJ.tbl": "1a5620f8fba999c37f84c21b7951a01d0911e2596c0b2f39bea5a351a5cc0b7d"
+    "tables/nds/BGTJ.tbl": "fb843e3a8a2e2f47eb2a35a7fe04402e957a9b7cd1eae0e2ac451187b4524878"
    }
   },
   "BMTJ": {
@@ -1396,7 +1396,7 @@
   },
   "BGTJ": {
    "path": "scripts/nds/BGTJ.lua",
-   "sha256": "b939e40c4f8521ae54f5fcd2ce0d8e494fdfa438f43d895255839fe32b6af7ca",
+   "sha256": "74a4d582018289f86c7cd92716f66e2332058dd3ca4df3af211b994952ed1764",
    "platform": "nds",
    "runtime": 1,
    "title": "ゴースト トリック (Ghost Trick)",
@@ -1408,7 +1408,7 @@
    "data": {
     "tbl": {
      "path": "games/nds/BGTJ.tbl",
-     "sha256": "1a5620f8fba999c37f84c21b7951a01d0911e2596c0b2f39bea5a351a5cc0b7d"
+     "sha256": "fb843e3a8a2e2f47eb2a35a7fe04402e957a9b7cd1eae0e2ac451187b4524878"
     }
    }
   },
