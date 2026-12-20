@@ -204,6 +204,7 @@ class Session:
         self.reader: rd.Reader | None = None
         self.script_name = None
         self.layouts: dict[str, dict] = {}
+        self.reader_sized = False               # the script has been told the picture's size
         self.texts: dict[int, str] = {}         # what the script said, by its seq: the texts open layouts box
         self.said: list[dict] = []              # what the loaded script has said since the last snap
         self.call_seconds = CALL_SECONDS
@@ -244,6 +245,15 @@ class Session:
         if self.reader is not None:
             self.reader.close()
         self.reader, self.script_name, self.layouts, self.texts = None, None, {}, {}
+        self.reader_sized = False
+
+    def _size_reader(self) -> None:
+        """Tells the script the picture's size (reader.picture), once there is a picture: a script loaded right
+        after power-on, before the core has drawn a frame, learns it at the first frame drawn."""
+        picture = self.machine.picture()
+        if picture is not None:
+            self.reader.picture(picture.shape[1], picture.shape[0])
+            self.reader_sized = True
 
     def _state_file(self, name: str) -> Path:
         return self.roots.inside("scratch", f"states/{self._name(name)}.state.gz")
@@ -397,6 +407,8 @@ class Session:
             ran += step
             self._moved(step, held, where)
             if self.reader is not None:
+                if not self.reader_sized:
+                    self._size_reader()
                 self.reader.frame(machine.frames)
                 self._collect(self.reader.take(), events)
             if self.each_frame is not None:
@@ -5023,9 +5035,8 @@ class Session:
                                     data={k: v.encode("utf-8") for k, v in (data or {}).items()})
         except rd.ReaderUnavailable as e:
             raise HarnessError(str(e)) from None
-        picture = machine.picture()
-        if picture is not None:
-            self.reader.picture(picture.shape[1], picture.shape[0])
+        self.reader_sized = False
+        self._size_reader()
         events: list = []
         try:
             self.reader.load(source, name)
