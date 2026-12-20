@@ -33,14 +33,12 @@
 --   From the line in memory: which cells, and where rows break: the script walks the said page, a box for each
 --   character, the whole cell; a blank gets none, and the game's "！？" (one cell) gives both its characters
 --   that cell.
---   Not found: a pen, or any word in memory saying where the window is. The screens that ask a question with
---   answers (naming, confirming) show their line elsewhere; the word at +0x0C of the window's object is 13 on
---   talk pages and 26 on those (seen in every snap), so a page is laid out only at 13, and never a choice. A page
---   with a name put in ("<cn=XXXX>", drawn but not read) gets no layout either: the cells after it aren't known.
---   Nor does a page while its object counts answers (ANSWERS not 0): the confirming after the names asks with the
---   word at 13 and the state typed (9), its question box up and no talk window drawn (every snap of a live run's
---   41 there, against none of the talk pages' 41). Its kind word turns 26 only a frame or two after the page is
---   typed, so the kind alone let a layout through at the frame it stood.
+--   Not found: a pen, or any word in memory saying where the window is. A question in its own box (the
+--   confirming after the names) is typed (9) with its object counting answers (ANSWERS not 0) and no talk window
+--   drawn, and the object keeps the count for the frames after a choice is answered: a page is laid out only while
+--   the count is 0, and never a choice. A page with a name put in ("<cn=XXXX>", drawn but not read) gets no layout
+--   either: the cells after it aren't known. (The word at +0x0C, once taken for the window's kind, counts the
+--   frames since the page typed out: a frame log of a live route has it 0, 1, 2... on every page.)
 -- Closed when the page changes or the window closes.
 --
 -- Not read: the opening's narration (drawn without a line in memory), "<cn=XXXX>" names put in (left out),
@@ -52,7 +50,6 @@ local CHOOSING, ANSWERS, ANSWER = 8, 0xA0, 0xB0 -- the state while a choice wait
 local TYPED = { [9] = true, [10] = true }
 local STAND = 10 -- frames a typed page stands on the same line before it is said
 local LONGEST = 512
-local KIND, TALK = 0x0C, 13 -- the word that is 13 on talk pages
 local STEP, DOWN = 13, 14 -- dots a character takes across, and a row down
 local CORNER = { 18, 336 } -- the first character's cell, on the 256 by 384 picture
 local MARK, MARK_IS = "\x82\x40", "\x81\x49\x81\x48" -- the game's own "！？", and the two characters in Shift-JIS
@@ -126,7 +123,7 @@ end
 
 local function lay_out(raw, window)
     local w, h = reader.picture()
-    if w ~= 256 or h ~= 384 or mem.u16(window + KIND) ~= TALK or (mem.u8(window + ANSWERS) or 0) ~= 0
+    if w ~= 256 or h ~= 384 or (mem.u8(window + ANSWERS) or 0) ~= 0
             or raw:find("<cn=", 1, true) then
         return
     end
