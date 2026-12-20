@@ -1997,7 +1997,7 @@
   },
   "SCPS-10067": {
    "path": "scripts/ps1/SCPS-10067.lua",
-   "sha256": "98cfd2a29e50689cb9e56b86d3a505138fa49df5cc8c44eaef9508822befee40",
+   "sha256": "917c0287a04fdad77ca3fadf215bf10e6c13a32c6c0234fc4b7d78b00b799aa7",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.3 サンパギータ (Yarudora Series Vol. 3: Sampaguita)",
@@ -2010,7 +2010,7 @@
   },
   "SCPS-10068": {
    "path": "scripts/ps1/SCPS-10067.lua",
-   "sha256": "98cfd2a29e50689cb9e56b86d3a505138fa49df5cc8c44eaef9508822befee40",
+   "sha256": "917c0287a04fdad77ca3fadf215bf10e6c13a32c6c0234fc4b7d78b00b799aa7",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.3 サンパギータ (Yarudora Series Vol. 3: Sampaguita)",
@@ -2024,7 +2024,7 @@
   },
   "SCPS-10069": {
    "path": "scripts/ps1/SCPS-10069.lua",
-   "sha256": "94ff40986dd0bf9d8be39c0a2127da8e27f249e35b548dc23206207cbaa4c5bf",
+   "sha256": "335fb836f8b6268adac11c9b721326b8bc4a9bc54ee98309220674f28d809bac",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)",
@@ -2037,7 +2037,7 @@
   },
   "SCPS-10070": {
    "path": "scripts/ps1/SCPS-10069.lua",
-   "sha256": "94ff40986dd0bf9d8be39c0a2127da8e27f249e35b548dc23206207cbaa4c5bf",
+   "sha256": "335fb836f8b6268adac11c9b721326b8bc4a9bc54ee98309220674f28d809bac",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)",

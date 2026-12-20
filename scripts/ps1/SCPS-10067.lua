@@ -233,9 +233,9 @@ __module["lib.yarudora_canvas"] = function()
 -- the game's two lists (a stretch of RAM each game gives). A line runs on from the canvas's top left, 12 dots a
 -- character; a row holds WRAP characters and the next begins INDENT in (under the line's opening bracket), 16 dots
 -- lower. (Every line seen wrapping opened with a bracket: whether one without is indented too wasn't seen.) Each
--- character's box is its 12 by 16 cell.
+-- character's box is its 12 by 16 cell. A blank inside the line takes its cell but draws nothing: it gets no box.
 --
--- A line is laid out once every character's cell has ink in the canvas and has stood STILL frames, the canvas
+-- A line is laid out once every character's cell (blanks aside) has ink in the canvas and has stood STILL frames, the canvas
 -- showing at the same place; closed when the line is let go (a new one begins), the canvas goes or moves, or a
 -- cell's ink goes. The picture is 320 by 240; another size gets no layout. It reads video memory (the region
 -- `vram`): where the host doesn't give it, no layout.
@@ -249,18 +249,24 @@ local WRAP, INDENT = 21, 1 -- characters a row holds; where the rows after the f
 local STILL = 4
 
 --- Each character's row and column in the canvas, for a line typed from `pieces` one after another: each
---- {text = ..., lead = n}, its text without the n leading blanks that still take their places.
+--- {text = ..., lead = n}, its text without the n leading blanks that still take their places. A blank in the
+--- text (U+3000 or a space) is marked `blank`.
 function yarudora_canvas.slots(pieces)
     local slots, row, column = {}, 0, 0
+    local function step()
+        if column == WRAP then
+            row, column = row + 1, INDENT
+        end
+        column = column + 1
+        return row, column - 1
+    end
     for _, piece in ipairs(pieces) do
-        for k = 1, piece.lead + utf8.len(piece.text) do
-            if column == WRAP then
-                row, column = row + 1, INDENT
-            end
-            if k > piece.lead then
-                slots[#slots + 1] = { row = row, column = column }
-            end
-            column = column + 1
+        for _ = 1, piece.lead do
+            step()
+        end
+        for _, code in utf8.codes(piece.text) do
+            local r, c = step()
+            slots[#slots + 1] = { row = r, column = c, blank = code == 0x3000 or code == 0x20 }
         end
     end
     return slots
@@ -333,15 +339,20 @@ function yarudora_canvas.new(lists_from, lists_to)
             unplace()
             return
         end
-        local glyphs = {}
+        local glyphs, any = {}, false
         for i, slot in ipairs(page) do
             local x, y = x0 + PEN * slot.column, y0 + LINE * slot.row
             if slot.row >= ROWS or PEN * (slot.column + 1) > ACROSS or x < 0 or y < 0 or x + PEN > width
-                    or y + LINE > height or not inked(slot.row, slot.column) then
+                    or y + LINE > height or not (slot.blank or inked(slot.row, slot.column)) then
                 unplace()
                 return
             end
-            glyphs[i] = { x, y, PEN, LINE }
+            glyphs[i] = not slot.blank and { x, y, PEN, LINE }
+            any = any or not slot.blank
+        end
+        if not any then
+            unplace()
+            return
         end
         local key = x0 .. "," .. y0
         if key ~= last then
@@ -352,8 +363,10 @@ function yarudora_canvas.new(lists_from, lists_to)
         if not placed and still >= STILL then
             local left, top, right, bottom = math.huge, math.huge, x0, y0
             for _, g in ipairs(glyphs) do
-                left, top = math.min(left, g[1]), math.min(top, g[2])
-                right, bottom = math.max(right, g[1] + g[3]), math.max(bottom, g[2] + g[4])
+                if g then
+                    left, top = math.min(left, g[1]), math.min(top, g[2])
+                    right, bottom = math.max(right, g[1] + g[3]), math.max(bottom, g[2] + g[4])
+                end
             end
             reader.layout("message", { space = { width, height }, box = { left, top, right - left, bottom - top },
                                        glyphs = glyphs })
