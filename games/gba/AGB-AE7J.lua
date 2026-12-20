@@ -44,7 +44,8 @@
 -- The character being typed: in the story's talk a word in the CPU's memory, AT, into the first copy; in the
 -- windows of the map, the tutorial and the screens before the story, a word that the game keeps in work RAM among
 -- PROCS, at a place of its own each time, into the third copy. A word there counts while it moves (typing), for
--- MOVED frames after it last did.
+-- MOVED frames after it last did; and the word that last gave a page counts on while it holds still on that page
+-- and its layout stays (a page may wait for the button much longer than MOVED), but not over one that has moved.
 local AT = 0x03000040
 local PROCS, PROCS_SIZE = 0x02024E00, 0x700
 local COPIES, COPIES_END, COPY = 0x0202A5B0, 0x0202B1B0, 0x400
@@ -449,10 +450,12 @@ local shown = nil            -- the page said and waited on: where it ends, its 
 local placed, last, still = false, nil, 0
 
 local last_values, last_moved, frame_no = {}, {}, 0
+local held, held_value = nil, nil -- the PROCS word that last gave a page, and where it stood
 
 local function unplace()
     if placed then
         reader.layout("message", nil)
+        held = nil   -- a page's word counts on only while its layout stays
     end
     placed, last, still = false, nil, 0
 end
@@ -461,7 +464,7 @@ reader.on_state_loaded(function()
     reader.forget()
     said_at, said_text, shown = nil, nil, nil
     placed, last, still = false, nil, 0
-    last_values, last_moved = {}, {}
+    last_values, last_moved, held, held_value = {}, {}, nil, nil
 end)
 
 local function waiting_at(at)
@@ -509,18 +512,29 @@ reader.on_frame(function()
     local wait = waiting_at(mem.u32(AT))
     local words = mem.read(PROCS, PROCS_SIZE)
     if words and #words == PROCS_SIZE then
+        local recent, recent_word, kept
         for i = 0, PROCS_SIZE - 4, 4 do
             local v = string.unpack("<I4", words, i + 1)
             if v >= COPIES and v < COPIES_END then
                 if last_values[i] ~= v then
                     last_values[i], last_moved[i] = v, frame_no
                 end
-                if not wait and frame_no - last_moved[i] <= MOVED then
-                    wait = waiting_at(v)
+                if frame_no - last_moved[i] <= MOVED then
+                    if not recent then
+                        recent = waiting_at(v)
+                        recent_word = recent and i
+                    end
+                elseif i == held and v == held_value then
+                    kept = waiting_at(v)
                 end
             else
                 last_values[i] = nil
             end
+        end
+        if not wait and recent then
+            wait, held, held_value = recent, recent_word, last_values[recent_word]
+        elseif not wait then
+            wait = kept
         end
     end
     if wait and wait ~= said_at then
