@@ -4949,6 +4949,10 @@ class Session:
         out = {"to": to, "moves": len(rest), "played": played, "frames": machine.frames,
                **({"said": taken} if said is not None else {}), **({"marked": marked} if marks else {}),
                **({"events": events[:MAX_ROWS]} if self.reader is not None else {})}
+        if self.reader is not None and len(events) > MAX_ROWS:
+            # Said so, or the sayings past the cut read as the game's (a stretch looks short of boxes).
+            out["events_cut"] = (f"{len(events)} events, the first {MAX_ROWS} given; "
+                                 f"{sum(e.get('kind') == 'text' for e in events)} of them sayings")
         if why == "time":
             out.update(stopped="time", left=len(rest) - played)
             if keep:
