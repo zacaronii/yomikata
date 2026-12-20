@@ -1378,7 +1378,7 @@
   },
   "AGCJ": {
    "path": "scripts/nds/AGCJ.lua",
-   "sha256": "7b5ca9799ae2de0076c4ea541f48ecdf34053f6b2540495f3b1898e6b834dfd4",
+   "sha256": "1cb2652171df169eadf0e57a46b91bc51b9ab151fbf716e95a2d2fc4ba29981e",
    "platform": "nds",
    "runtime": 1,
    "title": "逆転裁判4 (Gyakuten Saiban 4)",
