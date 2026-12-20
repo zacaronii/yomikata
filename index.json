@@ -1445,7 +1445,7 @@
   },
   "BXOJ": {
    "path": "scripts/nds/BXOJ.lua",
-   "sha256": "d32fc337f7eb5782f35bdbcaf71bea8770432f43fe6acd74671a2f3e47b2b474",
+   "sha256": "3ebe847b39e408cac38f4958ed1a4765e68e400009ec2e40bbadac46911afe0f",
    "platform": "nds",
    "runtime": 1,
    "title": "逆転検事2 (Gyakuten Kenji 2)",
