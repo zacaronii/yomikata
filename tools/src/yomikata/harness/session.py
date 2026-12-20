@@ -204,6 +204,7 @@ class Session:
         self.reader: rd.Reader | None = None
         self.script_name = None
         self.layouts: dict[str, dict] = {}
+        self.texts: dict[int, str] = {}         # what the script said, by its seq: the texts open layouts box
         self.said: list[dict] = []              # what the loaded script has said since the last snap
         self.call_seconds = CALL_SECONDS
         self.allow_poke = False                 # memory writes: only when the harness was started with them on
@@ -242,7 +243,7 @@ class Session:
     def _close_reader(self) -> None:
         if self.reader is not None:
             self.reader.close()
-        self.reader, self.script_name, self.layouts = None, None, {}
+        self.reader, self.script_name, self.layouts, self.texts = None, None, {}, {}
 
     def _state_file(self, name: str) -> Path:
         return self.roots.inside("scratch", f"states/{self._name(name)}.state.gz")
@@ -283,6 +284,13 @@ class Session:
                 else:
                     self.layouts[event["window"]] = event
             if kind == "text":
+                # As layout-check reads it: a text in a window ends the layout that window had open.
+                if event.get("window") in self.layouts:
+                    self.layouts.pop(event["window"])
+                if event.get("seq") is not None:
+                    self.texts[event["seq"]] = event.get("text") or ""
+                    for old in sorted(self.texts)[:-MAX_EVENTS]:
+                        del self.texts[old]
                 entry = {k: event.get(k) for k in ("channel", "speaker", "text")}
                 if event.get("ruby"):
                     entry["ruby"] = event["ruby"]               # furigana, for compare to score
@@ -1685,6 +1693,8 @@ class Session:
             meta["ocr_source"] = "typed"
         if self.pokes:                          # what this moment shows was reached with memory written
             meta["memory_writes"] = self.pokes
+        if self.reader is not None and frame == machine.frames:
+            meta["layouts"] = self._open_layouts()      # the boxes the script has up now: layout-check --live
         if self.reader is not None and said:    # what the script said on the way here, for `compare` with `live`
             meta["said"] = self.said
             self.said = []
@@ -1696,6 +1706,19 @@ class Session:
                                     "it: they are whole files now. A name of its own for each snap saves that"}
                    if kept else {}),
                 **({"memory_writes": self.pokes} if self.pokes else {})}
+
+    def _open_layouts(self) -> list[dict]:
+        """The layouts the script has open, each with the text it boxes (and an earlier page's, `earlier`), as a
+        snap keeps them: what layout-check --live judges against the snap's picture, the script not run again."""
+        out = []
+        for window, event in sorted(self.layouts.items()):
+            kept = {"window": window, "text": self.texts.get(event.get("seq"), ""),
+                    **{k: event[k] for k in ("space", "box", "glyphs") if k in event}}
+            if event.get("earlier"):
+                kept["earlier"] = [{"text": self.texts.get(e.get("seq"), ""), "glyphs": e.get("glyphs", [])}
+                                   for e in event["earlier"]]
+            out.append(kept)
+        return out
 
     def _names_free(self, names, patterns=()) -> None:
         """Refuses at once, before anything is played, when any of the snaps a call will write has a name another

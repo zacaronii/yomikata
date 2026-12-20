@@ -345,6 +345,12 @@ drawn a pixel off from the others (a screen that shakes) gives "1 px off" for it
 by its own colour. It prints
 a table of counts and a verdict for each screen, without game text, for the pull request.
 
+A snap the harness takes with a script loaded also keeps the layouts the script has open at that moment (its .json's
+`layouts`: each window's space, box and glyphs with the text they box). `yomikata layout-check --live <script>
+<snaps…>` judges those instead of running the script again: for a script that reads a page as it is typed, which the
+snaps of the moments after can't make say it again, or snaps too large to take every few frames. A snap without
+`layouts` (taken with no script, or by an older harness) shows as "not recorded".
+
 A memory-only script often can't know the cells: the game works them out as it draws. Then it says
 `-- reader: no layout <why>`, and the host falls back on what it does without one.
 
