@@ -146,6 +146,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--rom", type=Path, help="the game's file, unpacked, for a script that reads the cartridge")
     p.add_argument("--platform", help="whose memory the snapshots are (default: their .json, else the script's folder)")
     p.add_argument("--hold", type=int, default=40, help="frames a snap is held for at most, until the next one's")
+    p.add_argument("--live", action="store_true", help="judge the layouts the harness kept in each snap (what the script had open as it was taken) instead of running the script again")
     p = sub.add_parser("bundle", help="a script as it is run and published: one file, with the lib/ modules it asks for inside it")
     p.add_argument("script", type=Path, help="games/<platform>/<id>.lua")
     p.add_argument("-o", "--out", type=Path, help="write it here (default: print it)")
@@ -1271,7 +1272,7 @@ def main(argv: list[str] | None = None) -> int:
         from .layoutcheck import check, table
         try:
             screens = check(args.script, args.snapshots, args.out, rom=args.rom.read_bytes() if args.rom else None,
-                            hold=args.hold, platform=args.platform)
+                            hold=args.hold, platform=args.platform, live=args.live)
         except (rd.ReaderUnavailable, rd.ScriptError, ValueError, OSError) as e:
             print(e, file=sys.stderr)
             return 1

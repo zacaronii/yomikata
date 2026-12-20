@@ -1943,7 +1943,7 @@
   },
   "SCPS-10053": {
    "path": "scripts/ps1/SCPS-10053.lua",
-   "sha256": "2286620a803be08818886f1f6cb51a089c5f1c26f345572ccd0d8620831e097a",
+   "sha256": "f18063fe69e67dd6d52e9a1217578e02f306fa9252f514c1628f0ae6e90716cc",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.1 ダブルキャスト (Yarudora Series Vol. 1: Double Cast)",
@@ -1956,7 +1956,7 @@
   },
   "SCPS-10054": {
    "path": "scripts/ps1/SCPS-10053.lua",
-   "sha256": "2286620a803be08818886f1f6cb51a089c5f1c26f345572ccd0d8620831e097a",
+   "sha256": "f18063fe69e67dd6d52e9a1217578e02f306fa9252f514c1628f0ae6e90716cc",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.1 ダブルキャスト (Yarudora Series Vol. 1: Double Cast)",
@@ -1970,7 +1970,7 @@
   },
   "SCPS-10056": {
    "path": "scripts/ps1/SCPS-10056.lua",
-   "sha256": "eef09d102f67b79b213ce5e8f6ea1842cf9c225813b97250a6f342de9fe6ceea",
+   "sha256": "eefa5570fde8cdaf5e93b53c67211474ed47785946d75acbcac79d6070fe10d2",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.2 季節を抱きしめて (Yarudora Series Vol. 2: Kisetsu o Dakishimete)",
@@ -1983,7 +1983,7 @@
   },
   "SCPS-10057": {
    "path": "scripts/ps1/SCPS-10056.lua",
-   "sha256": "eef09d102f67b79b213ce5e8f6ea1842cf9c225813b97250a6f342de9fe6ceea",
+   "sha256": "eefa5570fde8cdaf5e93b53c67211474ed47785946d75acbcac79d6070fe10d2",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.2 季節を抱きしめて (Yarudora Series Vol. 2: Kisetsu o Dakishimete)",
@@ -2087,7 +2087,7 @@
   },
   "SFC-819B137D": {
    "path": "scripts/sfc/SFC-819B137D.lua",
-   "sha256": "57d54379a6f6d6e3b51b37d8c5535da9cf341a2e9dcd95ac9e7bee29bf1c2cd4",
+   "sha256": "2be288ec3f612af88708277d81dd3e2bd1f4940b4d184fbb4fc12d47fc00649d",
    "platform": "sfc",
    "runtime": 1,
    "title": "真・女神転生II (Shin Megami Tensei II)",

@@ -65,7 +65,7 @@ class Box:
 class Screen:
     name: str
     frame: Path | None
-    state: str = "no layout"        # "layout", "closed", "no layout", "no frame"
+    state: str = "no layout"        # "layout", "closed", "no layout", "no frame"; with --live also "not recorded"
     window_box: tuple | None = None
     space: tuple[float, float] | None = None
     boxes: list[Box] = field(default_factory=list)
@@ -353,32 +353,60 @@ def run_sequence(script: Path, snaps: list[Path], *, rom: bytes | None = None, h
                             layouts.pop(event["window"])
                     elif kind == "layout":
                         layouts[event["window"]] = event
-            _, picture = sidecars(path)
-            screen = Screen(path.name.split(".")[0], picture)
-            if picture:
-                screen.size = _picture(picture).size
-            shown = [e for e in layouts.values() if not e.get("closed")]
-            if not picture:
-                screen.state = "no frame"
-            elif shown:
-                screen.state = "layout"
-            elif layouts:
-                screen.state = "closed"
-            for event in shown:
-                screen.space = tuple(event["space"])
-                screen.window_box = tuple(event["box"]) if event.get("box") else None
-                for text, glyphs, earlier in [(texts.get(event["seq"], ""), event["glyphs"], False),
-                                              *[(texts.get(e["seq"], ""), e["glyphs"], True)
-                                                for e in event.get("earlier", [])]]:
-                    for char, rect in zip(text, glyphs):
-                        if rect and picture:
-                            screen.boxes.append(Box(char, tuple(rect), earlier))
-                        elif rect:
-                            screen.unjudged += 1        # no frame to cut it from
-            screens.append(screen)
+            shown = [{**e, "text": texts.get(e["seq"], ""),
+                      "earlier": [{**x, "text": texts.get(x["seq"], "")} for x in e.get("earlier", [])]}
+                     for e in layouts.values() if not e.get("closed")]
+            screens.append(_screen(path, shown, bool(layouts)))
     finally:
         if reader is not None:
             reader.close()
+    return screens
+
+
+def _screen(path: Path, shown: list[dict], seen: bool) -> Screen:
+    """A snap's screen with the layouts open on it (each with its `text`, and `earlier` pages' texts): their boxes
+    to judge against its picture. `seen`: whether a layout has been given at all (else "no layout")."""
+    _, picture = sidecars(path)
+    screen = Screen(path.name.split(".")[0], picture)
+    if picture:
+        screen.size = _picture(picture).size
+    if not picture:
+        screen.state = "no frame"
+    elif shown:
+        screen.state = "layout"
+    elif seen:
+        screen.state = "closed"
+    for event in shown:
+        screen.space = tuple(event["space"])
+        screen.window_box = tuple(event["box"]) if event.get("box") else None
+        for text, glyphs, earlier in [(event.get("text", ""), event.get("glyphs", []), False),
+                                      *[(e.get("text", ""), e.get("glyphs", []), True)
+                                        for e in event.get("earlier", [])]]:
+            for char, rect in zip(text, glyphs):
+                if rect and picture:
+                    screen.boxes.append(Box(char, tuple(rect), earlier))
+                elif rect:
+                    screen.unjudged += 1        # no frame to cut it from
+    return screen
+
+
+def recorded(snaps: list[Path]) -> list[Screen]:
+    """The layouts the harness kept in each snap's .json (`layouts`: what the script had open as the snap was
+    taken, each with the text it boxes), in the order of their frames, the script not run again. A snap taken with
+    no script loaded, or by a harness from before snaps kept them, is "not recorded"."""
+    snaps = sorted(snaps, key=lambda p: (sidecars(p)[0].get("frame", 0), p.name))
+    screens, seen = [], False
+    for path in snaps:
+        meta, _ = sidecars(path)
+        if "layouts" not in meta:
+            screen = _screen(path, [], False)
+            if screen.state != "no frame":
+                screen.state = "not recorded"
+            screens.append(screen)
+            continue
+        shown = [e for e in meta["layouts"] if e.get("space") and e.get("glyphs") is not None]
+        seen = seen or bool(shown)
+        screens.append(_screen(path, shown, seen))
     return screens
 
 
@@ -552,9 +580,10 @@ def draw(screen: Screen, scale: int = 3):
     return image
 
 
-def check(script: Path, snaps: list[Path], out: Path | None = None, **options) -> list[Screen]:
-    """Runs, judges, and with `out` writes the pictures, table.md and screens.json there."""
-    screens = run_sequence(script, snaps, **options)
+def check(script: Path, snaps: list[Path], out: Path | None = None, live: bool = False, **options) -> list[Screen]:
+    """Runs (with `live`, reads the layouts the snaps kept instead), judges, and with `out` writes the pictures,
+    table.md and screens.json there."""
+    screens = recorded(snaps) if live else run_sequence(script, snaps, **options)
     judge(screens)
     if out is not None:
         out.mkdir(parents=True, exist_ok=True)
