@@ -1,5 +1,5 @@
 """Devil Survivor 2's layout (games/nds/TDVJ.lua), the fixed fallback: the talk window's page on a grid, 13 dots a
-character and 14 a row from (18, 336), only while the window object's word at +0x0C is 13. Invented text."""
+character and 14 a row from (18, 336). Invented text."""
 
 import os
 import struct
@@ -64,9 +64,7 @@ def test_the_games_own_mark_gives_both_its_characters_one_cell():
     assert lays[0]["glyphs"] == [[18, 336, 13, 14], [31, 336, 13, 14], [31, 336, 13, 14], [44, 336, 13, 14]]
 
 
-def test_no_layout_on_a_question_screen_or_with_a_name_put_in():
-    _, lays = run([memory("そら", 4, kind=26)] + [memory("そら", kind=26)] * 10)
-    assert lays == []
+def test_no_layout_with_a_name_put_in():
     _, lays = run([memory("<cn=0001>そら", 4)] + [memory("<cn=0001>そら")] * 10)
     assert lays == []
 
