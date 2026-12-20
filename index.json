@@ -1943,7 +1943,7 @@
   },
   "SCPS-10053": {
    "path": "scripts/ps1/SCPS-10053.lua",
-   "sha256": "1a981e50ec231a1f1a5499f8fc76c2b7cfb152cf1c974df17fe8972ab2fd5a2e",
+   "sha256": "dd1aab454a52996691ffbf7832b00f5fd5c26eb9b0eb7b553aaf360c46b190a4",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.1 ダブルキャスト (Yarudora Series Vol. 1: Double Cast)",
@@ -1956,7 +1956,7 @@
   },
   "SCPS-10054": {
    "path": "scripts/ps1/SCPS-10053.lua",
-   "sha256": "1a981e50ec231a1f1a5499f8fc76c2b7cfb152cf1c974df17fe8972ab2fd5a2e",
+   "sha256": "dd1aab454a52996691ffbf7832b00f5fd5c26eb9b0eb7b553aaf360c46b190a4",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.1 ダブルキャスト (Yarudora Series Vol. 1: Double Cast)",
@@ -1997,7 +1997,7 @@
   },
   "SCPS-10067": {
    "path": "scripts/ps1/SCPS-10067.lua",
-   "sha256": "63762809c11dccad7728f3c19a5ea99bf2a0648383ea5834e44a9f76b608ce5c",
+   "sha256": "a0e23625ff939022992a4e8a7cf06982cee3ad42c33d356c81511da33b9ed3b8",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.3 サンパギータ (Yarudora Series Vol. 3: Sampaguita)",
@@ -2010,7 +2010,7 @@
   },
   "SCPS-10068": {
    "path": "scripts/ps1/SCPS-10067.lua",
-   "sha256": "63762809c11dccad7728f3c19a5ea99bf2a0648383ea5834e44a9f76b608ce5c",
+   "sha256": "a0e23625ff939022992a4e8a7cf06982cee3ad42c33d356c81511da33b9ed3b8",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.3 サンパギータ (Yarudora Series Vol. 3: Sampaguita)",
@@ -2024,7 +2024,7 @@
   },
   "SCPS-10069": {
    "path": "scripts/ps1/SCPS-10069.lua",
-   "sha256": "10f54bbaa494ae20322c25e0cd5a41952e93351b3926d90b68572ab365a8fe4c",
+   "sha256": "b2044a6c53bd4e19b7fdca7eb0a8cc55b0cb37d5b408b3e5b38f2c42bdb9cde3",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)",
@@ -2037,7 +2037,7 @@
   },
   "SCPS-10070": {
    "path": "scripts/ps1/SCPS-10069.lua",
-   "sha256": "10f54bbaa494ae20322c25e0cd5a41952e93351b3926d90b68572ab365a8fe4c",
+   "sha256": "b2044a6c53bd4e19b7fdca7eb0a8cc55b0cb37d5b408b3e5b38f2c42bdb9cde3",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)",

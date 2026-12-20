@@ -238,8 +238,8 @@ __module["lib.yarudora_canvas"] = function()
 --
 -- A line is laid out once every character's cell (blanks aside) has ink in the canvas and has stood STILL frames,
 -- the canvas showing at the same place; closed when the line is let go (a new one begins), the canvas goes or
--- moves, or a cell's ink goes. The picture is 320 by 240; another size gets no layout. It reads video memory (the region
--- `vram`): where the host doesn't give it, no layout.
+-- moves, or a cell's ink goes. The picture is 320 by 240; another size gets no layout. It reads video memory (the
+-- region `vram`): where the host doesn't give it, no layout.
 
 local yarudora_canvas = {}
 
