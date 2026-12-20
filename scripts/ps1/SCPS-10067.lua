@@ -278,7 +278,10 @@ reader.on_frame(function()
         return
     end
     said = at
-    local line = halfkana.fold(text.sjis(bytes)):gsub("^\u{3000}+", "")
+    local line = halfkana.fold(text.sjis(bytes))
+    while line:sub(1, 3) == "\u{3000}" do -- every leading full-width blank (a pattern's + repeats a byte)
+        line = line:sub(4)
+    end
     if line ~= "" then
         reader.emit{ text = line, id = text.hash(line) }
     end

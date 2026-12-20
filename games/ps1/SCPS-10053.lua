@@ -112,7 +112,10 @@ reader.on_frame(function()
         return
     end
     said = at
-    local piece = halfkana.fold(text.sjis(bytes)):gsub("^\u{3000}+", "")
+    local piece = halfkana.fold(text.sjis(bytes))
+    while piece:sub(1, 3) == "\u{3000}" do -- every leading full-width blank (a pattern's + repeats a byte)
+        piece = piece:sub(4)
+    end
     if piece == "" then
         return
     end
