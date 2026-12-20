@@ -6,6 +6,7 @@ harness needs no network and no library beyond the tools' own."""
 from __future__ import annotations
 
 import base64
+import inspect
 import json
 import os
 import sys
@@ -44,6 +45,11 @@ def call(session: Session, name: str, arguments: dict) -> dict:
     refusal = session.over_budget(ahead or session.game) if name != "budget" else None
     if refusal:
         return {"content": [{"type": "text", "text": refusal}], "isError": True}
+    # Arguments the tool can't take (one it needs left out, one it hasn't) are refused before the call is
+    # counted: nothing would run (the tool fails as it is called), so no call is spent on them.
+    wrong = _wrong_arguments(known[name], arguments)
+    if wrong:
+        return {"content": [{"type": "text", "text": wrong}], "isError": True}
     session.begin_call(name, arguments, ahead)
     began = time.monotonic()
     answer = _call(known[name][2], arguments)
@@ -56,6 +62,26 @@ def call(session: Session, name: str, arguments: dict) -> dict:
         count = {"calls_so_far": used, **({"budget": limit, "left": max(0, limit - used)} if limit is not None else {})}
         answer["content"].append({"type": "text", "text": json.dumps(count)})
     return answer
+
+
+def _wrong_arguments(tool: tuple, arguments) -> str | None:
+    """Why a tool can't be called with these arguments (as the tool's schema and its signature say), or None."""
+    _, properties, function = tool
+    if not isinstance(arguments, dict):
+        return "arguments are an object of names and values. Nothing was run and the call isn't counted"
+    missing = [k for k, (_, _, needed) in properties.items() if needed and k not in arguments]
+    try:
+        inspect.signature(function).bind(**arguments)
+        unbound = None
+    except TypeError as e:
+        unbound = str(e)
+    except ValueError:                          # a callable with no signature to read: let it be called
+        unbound = None
+    if not missing and unbound is None:
+        return None
+    why = f"missing {', '.join(missing)}" if missing else unbound
+    return (f"the tool can't take these arguments: {why}; it takes {', '.join(properties) or 'none'}. "
+            "Nothing was run and the call isn't counted")
 
 
 def _outcome(name: str, answer: dict) -> dict | None:
