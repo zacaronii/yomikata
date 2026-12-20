@@ -3,7 +3,6 @@
 -- reader: version BGTJ
 -- reader: build 15bb98db
 -- reader: no hooks
--- reader: no layout the page's place on screen isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -17,14 +16,34 @@
 -- before the next line appears (a page of narration comes a line at a time); the page is said whole when it begins.
 -- The commands met, and the words they take, are in ARGS; any other is taken to take none.
 --
+-- Where it shows (the talk box, laid out from the game's state): the box is a canvas of sprites on the lower
+-- screen, 8 of 32 by 16 across and 3 down, the first at the top of the game's copy of the sprite table (OAM)
+-- in main memory; the box is up while that sprite isn't hidden. The words that type the box's page lie in WIN:
+-- where the canvas stands (x, y: (24, 0) for the box at the top, (0, 144) for the one at the bottom), the left
+-- margin of its text (8 and 13), the rows typed, and where the page in the box starts in the scene's script
+-- (FROM). PEN is the cell of the last character typed (x, y on the canvas): a character takes 14 dots across,
+-- a row 21 down (both from the pen's steps), and the first row stands as far above the pen's row as the rows
+-- typed before it (a one-row page is set lower, in the middle of the box).
+--   Measured on the pictures (114 pages at the top, 12 at the bottom, 1,955 characters): a character's ink
+--   lies in the 16 rows from 7 dots below its pen cell's y, and in its first 13 across: a cell of 14 by 16.
+--   The page is laid out once it has typed out (the pen at its last character, as many rows typed as it has):
+--   while it types, which rows the pen has passed is all the state says.
+-- Closed when the box's sprite is hidden or the box shows another page.
+--
 -- Not covered: who speaks, the choices, the menus and the notebook; a speech bubble and the narration after it
--- on one page are said as one page.
+-- on one page are said as one page. Not laid out: the narration on a black screen, the shouts in speech
+-- bubbles (no talk box), and labels drawn over the scene.
 
 local AT = 0x020D9F48
 local LOW, HIGH = 0x02000000, 0x02400000
 local MOST = 0x1000 -- bytes looked back for the page's start
 local END, ROW, LINE, SCENE = 0xFF15, 0xFF01, 0xFF16, 0xFF2D
 local BOX = 0xFF02 -- a talk box's end: the button, then the next box (it takes no word)
+local SPRITES = 0x023CA120 -- the game's copy of the lower screen's sprite table: the talk box's canvas first
+local WIN = { x = 0x0217BBD0, y = 0x0217BBD2, rows = 0x0217BBD8, margin = 0x0217BBE0, from = 0x0217BC10 }
+local PEN = { x = 0x020D9FEC, y = 0x020D9FEE }
+local STEP, DOWN = 14, 21 -- dots a character takes across, and a row down
+local INK_TOP, INK_HIGH = 7, 16 -- a character's ink: from this far below its pen cell's y, this many rows
 local ARGS = { [0xFF15] = 1, [0xFF0C] = 1, [0xFF05] = 1, [0xFF08] = 1, [0xFF1B] = 1, [0xFF20] = 1, [0xFF24] = 1,
                [0xFFF0] = 1, [0xFF2D] = 2, [0xFF99] = 1, [0xFF04] = 1, [0xFF0D] = 1, [0xFF19] = 1, [0xFF22] = 1,
                [0xFF3D] = 1, [0xFF3E] = 1, [0xFF3F] = 1, [0xFFF5] = 1, [0xFF10] = 2 }
@@ -95,13 +114,90 @@ local function page_text(first, at)
 end
 
 local said, before = nil, nil
+local shown -- the page said last and where it runs: { text, first, at }
+local placed = false
+
+local function unplace()
+    if placed then
+        reader.layout("talk", nil)
+    end
+    placed = false
+end
 
 reader.on_state_loaded(function()
     reader.forget()
-    said, before = nil, nil
+    said, before, shown, placed = nil, nil, nil, false
 end)
 
-reader.on_frame(function()
+--- Whether the talk box is up: its canvas's first sprite not hidden, where WIN says the canvas is.
+local function box_up()
+    local attr0, attr1 = mem.u16(SPRITES), mem.u16(SPRITES + 2)
+    if not attr0 or not attr1 or attr0 & 0x0300 == 0x0200 then
+        return false
+    end
+    return attr0 & 0xFF == mem.s16(WIN.y) and attr1 & 0x1FF == mem.s16(WIN.x)
+end
+
+--- The said page laid out in the box, once the box shows it whole: its page starts where the said one does
+--- and the pen stands at its last character. Nil while it types, or when the box shows something else.
+local function cells(page)
+    local from = mem.u32(WIN.from)
+    if not from or from < LOW or from > shown.at or page_text(from, shown.at) ~= page then
+        return nil
+    end
+    local rows = {}
+    for row in (page .. "\n"):gmatch("(.-)\n") do
+        rows[#rows + 1] = utf8.len(row)
+    end
+    local margin, pen_x, pen_y = mem.s16(WIN.margin), mem.s16(PEN.x), mem.s16(PEN.y)
+    if mem.s16(WIN.rows) ~= #rows or pen_x ~= margin + STEP * (rows[#rows] - 1) then
+        return nil
+    end
+    -- On the 256 by 384 picture: the lower screen is its bottom half.
+    local left, top = mem.s16(WIN.x) + margin, 192 + mem.s16(WIN.y) + pen_y - DOWN * (#rows - 1) + INK_TOP
+    local glyphs, col, row = {}, 0, 0
+    local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+    for _, code in utf8.codes(page) do
+        if code == 0x0A then
+            glyphs[#glyphs + 1] = false
+            col, row = 0, row + 1
+        else
+            local cell = { left + STEP * col, top + DOWN * row, STEP, INK_HIGH }
+            if code == 0x20 or code == 0x3000 then
+                cell = false
+            else
+                x0, y0 = math.min(x0, cell[1]), math.min(y0, cell[2])
+                x1, y1 = math.max(x1, cell[1] + STEP), math.max(y1, cell[2] + INK_HIGH)
+            end
+            glyphs[#glyphs + 1] = cell
+            col = col + 1
+        end
+    end
+    if x1 < x0 then
+        return nil
+    end
+    return { space = { 256, 384 }, box = { x0, y0, x1 - x0, y1 - y0 }, glyphs = glyphs }
+end
+
+--- Each frame after the saying: the layout closed when the box goes or shows another page, and laid out once
+--- the box shows the said page typed out.
+local function look()
+    if placed and (not box_up() or mem.u32(WIN.from) ~= shown.from) then
+        unplace()
+    end
+    local w, h = reader.picture()
+    if placed or not shown or w ~= 256 or h ~= 384 or not box_up() then
+        return
+    end
+    local layout = cells(shown.text)
+    if layout then
+        reader.layout("talk", layout)
+        placed, shown.from = true, mem.u32(WIN.from)
+    end
+end
+
+--- The saying: a page said as the game turns to it.
+local function say()
     local at = mem.u32(AT)
     if not at or at < LOW or at >= HIGH or at % 2 ~= 0 then
         before = nil
@@ -122,5 +218,12 @@ reader.on_frame(function()
         return
     end
     said = page
-    reader.emit{ text = page, channel = "dialogue", id = text.hash(page) }
+    unplace()
+    shown = { text = page, at = at }
+    reader.emit{ text = page, channel = "dialogue", id = text.hash(page), window = "talk" }
+end
+
+reader.on_frame(function()
+    say()
+    look()
 end)
