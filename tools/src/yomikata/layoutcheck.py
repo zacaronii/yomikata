@@ -21,7 +21,12 @@ its line of text's, where that is another and shows in the box too: a glyph as n
 row, the colour half the row is across the box and beside it within its line of text (a window shaded from top to
 bottom, not the scene past its edge). Over a picture, where neither holds, ink is the text's own colour, the one
 far more common in such boxes than in the rest of their frames and than on the ground round their lines (so a
-window's textured ground isn't taken for it); scenery of that very colour inside a box still makes it differ.
+window's textured ground isn't taken for it); scenery of that very colour inside a box still makes it differ. Across
+a line of text, a row's ground is the colour that with those a step from it (a ground dithered in two shades) is the
+most of the row; a row the text takes most of (a stroke across the line) takes the ground of the nearest row that
+agrees with most of the line's. A text's second colour, a shadow or an outline, is ink too where it passes for a
+shade of a window's ground: a colour more than a step from it every pixel of which across the line touches ink of
+another colour.
 
 What comes out: for each snap, a picture with the boxes drawn (the latest text's red and blue by turns, `earlier`
 ones yellow and orange, the window's box green), and a table of counts with a verdict for each screen, which holds
@@ -190,6 +195,58 @@ def _line_ground(pixels, line: tuple, y0: int, y1: int) -> tuple | None:
     return ground if 2 * _near(across, ground) >= sum(across.values()) else None
 
 
+def _far(a: tuple, b: tuple) -> bool:
+    return max(abs(p - q) for p, q in zip(a, b)) > NEAR
+
+
+def _line_rows(pixels, width, line: tuple, y0: int, y1: int) -> dict:
+    """Each pixel row's ground across a line of text, and whether it is a window's: the line's ground where one
+    colour and its shades are half the line; else, row by row, the colour that with the colours a step from it
+    (SAME) takes the most of the row across the line (a ground dithered in two shades), a window's where that is half
+    the row. A window's row that its text takes most of (a stroke drawn
+    across the line) shows another ground than most of the line's rows do: it, and a row with no ground half of it,
+    takes the ground of the nearest row that agrees with most, a shade or two away in a window shaded from top to
+    bottom. A line with no window's row (over a picture, or a textured ground) keeps the rows' own grounds."""
+    whole = _line_ground(pixels, line, y0, y1)
+    if whole is not None:
+        return {y: (whole, True) for y in range(y0, y1)}
+    def shades(row, colour):        # a dithered ground's two shades are a step apart
+        return sum(n for c, n in row.items() if max(abs(a - b) for a, b in zip(c, colour)) <= SAME)
+    rows = {}
+    for y in range(y0, y1):
+        row = Counter(pixels[x, y] for x in range(line[0], line[1]))
+        ground = max(row, key=lambda c: (shades(row, c), row[c], c))
+        rows[y] = (ground, 2 * shades(row, ground) >= sum(row.values()))
+    window = [y for y in rows if rows[y][1]]
+    agreed = [y for y in window
+              if 2 * sum(not _far(rows[y][0], rows[w][0]) for w in window) > len(window)]
+    if not agreed:
+        return {y: _row_ground(pixels, width, y, line[0], line[1], line) for y in range(y0, y1)}
+    return {y: rows[y] if y in agreed else rows[min(agreed, key=lambda w: (abs(w - y), w))] for y in rows}
+
+
+def _second_tone(pixels, line: tuple, y0: int, y1: int, rows: dict) -> set:
+    """A text's second colour (a shadow or an outline), which may be near enough a window's ground to pass for a
+    shade of it where the ground is a shade lighter or darker: a colour more than a step (SAME) from the row's
+    ground, every pixel of which across the line touches ink of another colour (a pixel far from its row's ground),
+    on a window's rows. A ground's own shades show away from the text too, or are a step from it (a dither's)."""
+    def inked(x, y):
+        return rows[y][1] and _far(pixels[x, y], rows[y][0])
+    seen, alone = Counter(), set()
+    for y in range(y0, y1):
+        if not rows[y][1]:
+            continue
+        for x in range(line[0], line[1]):
+            c = pixels[x, y]
+            if max(abs(a - b) for a, b in zip(c, rows[y][0])) <= SAME:
+                continue                    # the ground or a shade a step from it, as a dither's
+            seen[c] += 1
+            if c not in alone and not any(inked(u, v) and pixels[u, v] != c for v in (y - 1, y, y + 1)
+                                          for u in (x - 1, x, x + 1) if y0 <= v < y1 and line[0] <= u < line[1]):
+                alone.add(c)
+    return {c for c, n in seen.items() if n >= 2 and c not in alone}
+
+
 def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None = None,
              lines: dict | None = None) -> tuple[tuple | None, bool]:
     """The box's picture as ink or not, and whether ink runs on past its edge. The ground is the colour that, with the
@@ -221,12 +278,27 @@ def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None
             elif _near(Counter({whole: 1}), ground) == 0 and _near(colours, ground):
                 whole = ground
 
+    rows, tone = None, set()
+    if line is not None:
+        # The line's rows (a window's row its text takes most of takes a near row's ground) and its text's second
+        # colour, worked out once for the line's boxes where `lines` keeps them.
+        key = ("rows", line, y0, y1)
+        if lines is not None and key in lines:
+            rows, tone = lines[key]
+        else:
+            rows = _line_rows(pixels, image.width, line, y0, y1)
+            tone = _second_tone(pixels, line, y0, y1, rows)
+            if lines is not None:
+                lines[key] = rows, tone
+
     def ink(x, y):
         if y not in grounds:
             grounds[y] = (whole, True) if plain else _row_ground(pixels, image.width, y, x0, x1, line)
+            if rows is not None and rows[y][1]:
+                grounds[y] = rows[y]
         if colour is not None and not grounds[y][1]:    # a row of a picture, not of a window: ink is the text's colour
             return max(abs(a - b) for a, b in zip(pixels[x, y], colour)) <= SAME
-        return max(abs(a - b) for a, b in zip(pixels[x, y], grounds[y][0])) > NEAR
+        return _far(pixels[x, y], grounds[y][0]) or pixels[x, y] in tone
     mask = tuple(tuple(ink(x, y) for x in range(x0, x1)) for y in range(y0, y1))
     cut = False
     # Ink on an edge with the same colour just past it, on two of that edge's pixels or more.
