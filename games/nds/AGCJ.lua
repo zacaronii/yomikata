@@ -3,7 +3,6 @@
 -- reader: version AGCJ
 -- reader: build 75928841
 -- reader: no hooks
--- reader: no layout the window's place on screen isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -28,6 +27,17 @@
 -- argument of one that falls among the characters' numbers stands alone between commands, and is left out.
 -- The section is read from its start each time, so that the stepping stays in step with the commands.
 --
+-- Where it shows. The window's text is drawn into a canvas of sprites on the top screen, three rows of eight 32 by 16
+-- sprites side by side (their sprite table isn't readable by a script on a DS, but the game keeps its own copy of
+-- those 24 entries in main memory, and the word at CANVAS, beside AT, says where). Beside AT too: the row the pen
+-- is on (ROW_AT, from 0), how many cells it has gone on that row (COLUMN_AT) and its x on the canvas (PEN_AT),
+-- which is always STEP dots a cell. The font is the first game's, as are its cells: a character's box is STEP
+-- across and STEP down from the first canvas sprite's x + 1 and y + 3, the pen stepping STEP across and LINE down
+-- (a blank, 0x3000, takes a cell and gets no box). So the script walks the said page as the pen does, and lays
+-- it out only if its last row and the cells on it are where the game's pen stands, and the canvas shows (its
+-- first sprite is drawn). Laid out while the script stands on the page's wait (a page that goes on by itself
+-- gets none, as in the first game); closed when it moves on or the canvas is hidden.
+--
 -- Not covered: choices, the court record's texts, cross-examination; a page the player skips before it is
 -- whole is still said whole (it is read from the script, not from the screen). Who speaks: the name on the
 -- window's tab is a picture, so only the speaker's number is known, and it is given as it is
@@ -37,6 +47,9 @@ local AT, SECTION = 0x020EC12C, 0x020EC130 -- words: where the script has got to
 local LOW, HIGH = 0x02000000, 0x02400000
 local WAIT, WAIT_ON, AUTO, ROW, SPEAKER, PAUSE = 0x02, 0x2D, 0x2E, 0x01, 0x0E, 0x0C
 local CHARS = 0x90
+local COLUMN_AT, PEN_AT, ROW_AT, CANVAS = AT + 0x14, AT + 0x18, AT + 0x1A, AT + 0x1C
+local STEP, LINE = 14, 18 -- dots the pen goes on a character, and down a row
+local BLANK = "\u{3000}"
 local SOFT = { [0x01] = true, [0x03] = true, [0x0B] = true, [0x0C] = true }
 local MOST = 0x8000 -- bytes of a section read at most
 local ARGS = { [0x03] = 1, [0x04] = 1, [0x05] = 2, [0x06] = 1, [0x08] = 2, [0x09] = 3, [0x0A] = 1, [0x0B] = 1,
@@ -45,6 +58,9 @@ local ARGS = { [0x03] = 1, [0x04] = 1, [0x05] = 2, [0x06] = 1, [0x08] = 2, [0x09
                [0x23] = 2, [0x25] = 1, [0x26] = 1, [0x27] = 2, [0x28] = 1, [0x29] = 1, [0x2A] = 3, [0x2C] = 1,
                [0x2F] = 2, [0x30] = 1, [0x31] = 2, [0x32] = 2, [0x33] = 5, [0x34] = 1, [0x35] = 2,
                [0x4E] = 1 }
+-- And one that takes a word more than the first game's, as in the third (AGB-A3JJ): its second word, often 0x01,
+-- isn't a new row (the game's pen stays on its row there).
+ARGS[0x06] = 2
 
 -- The build: the card's header, which the console keeps a copy of at the top of main memory.
 if mem.read(0x023FFE00, 16) ~= "GYAKUTEN4 JPAGCJ" then
@@ -82,14 +98,66 @@ local function words(from, to)
 end
 
 local said, before, stood = nil, nil, 0
+local pending, placed = nil, nil -- the said page waiting to be laid out ({ ends, cells, row, column }); laid out
+
+local function unplace()
+    if placed then
+        reader.layout("message", nil)
+    end
+    placed = nil
+end
+
+--- The canvas's corner (its first sprite's x and y), or nil while that sprite isn't drawn.
+local function canvas()
+    local at = mem.u32(CANVAS)
+    local a0, a1 = at and mem.u16(at), at and mem.u16(at + 2)
+    if not a0 or not a1 or a0 & 0x0300 == 0x0200 then
+        return nil
+    end
+    return a1 & 0x1FF, a0 & 0xFF
+end
+
+--- Lays out the pending page if the game's pen stands where it ends and the canvas shows.
+local function lay_out()
+    local x0, y0 = canvas()
+    local w, h = reader.picture()
+    local column = mem.u16(COLUMN_AT)
+    if not x0 or w ~= 256 or h ~= 384 or mem.u16(ROW_AT) ~= pending.row or column ~= pending.column
+        or mem.u16(PEN_AT) ~= STEP * column then
+        return
+    end
+    local glyphs, left, top, right, bottom = {}, math.huge, math.huge, 0, 0
+    for i, cell in ipairs(pending.cells) do
+        if cell then
+            local x, y = x0 + 1 + STEP * cell[1], y0 + 3 + LINE * cell[2]
+            glyphs[i] = { x, y, STEP, STEP }
+            left, top = math.min(left, x), math.min(top, y)
+            right, bottom = math.max(right, x + STEP), math.max(bottom, y + STEP)
+        else
+            glyphs[i] = false
+        end
+    end
+    if right > 0 and reader.layout("message", { space = { w, h }, box = { left, top, right - left, bottom - top },
+                                                glyphs = glyphs }) then
+        placed = pending.ends
+    end
+end
 
 reader.on_state_loaded(function()
     reader.forget()
     said, before, stood = nil, nil, 0
+    pending, placed = nil, nil
 end)
 
 reader.on_frame(function()
     local at, section = mem.u32(AT), mem.u32(SECTION)
+    if (placed and (at ~= placed or not canvas())) or (pending and at ~= pending.ends) then
+        unplace()
+        pending = nil
+    end
+    if pending and not placed then
+        lay_out()
+    end
     if not at or not section or section < LOW or at < section or at >= HIGH or at - section > MOST then
         before = nil
         return
@@ -151,28 +219,42 @@ reader.on_frame(function()
         end
         return char_at(j)
     end
-    local out = {}
+    -- Each character's cell as the pen walks the page ({ column, row }; false for a blank and a row's end).
+    local out, cells, row, column, drawn = {}, {}, 0, 0, false
     for i = first, last - 1 do
         local word = list[i][2]
         if word >= CHARS then
             if beside(i, -1) or beside(i, 1) then
                 out[#out + 1] = characters[list[i][4]] or unknown(list[i][4])
+                cells[#out] = out[#out] ~= BLANK and { column, row }
+                column, drawn = column + 1, true
             end
         elseif word == ROW then
             out[#out + 1] = "\n"
+            cells[#out] = false
+            if drawn then -- one before the page's first character (after 0x22, met so) leaves the pen where it is
+                row, column = row + 1, 0
+            end
         end
     end
     -- Without the blanks and empty rows a page begins and ends with.
-    while out[1] == "\u{3000}" or out[1] == "\n" do
+    while out[1] == BLANK or out[1] == "\n" do
         table.remove(out, 1)
+        table.remove(cells, 1)
     end
-    while out[#out] == "\u{3000}" or out[#out] == "\n" do
-        out[#out] = nil
+    while out[#out] == BLANK or out[#out] == "\n" do
+        out[#out], cells[#out] = nil, nil
     end
     local shown = table.concat(out)
     said = ends
+    unplace()
+    pending = nil
     if shown:find("%S") then
         reader.emit{ text = shown, channel = "dialogue", meta = speaker and { speaker_number = speaker } or nil,
-                     id = text.hash(string.format("%08X", ends) .. shown) }
+                     id = text.hash(string.format("%08X", ends) .. shown), window = "message" }
+        if list[last][2] == WAIT or list[last][2] == WAIT_ON then
+            pending = { ends = ends, cells = cells, row = row, column = column }
+            lay_out()
+        end
     end
 end)
