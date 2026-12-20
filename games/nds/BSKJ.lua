@@ -33,7 +33,9 @@
 -- ends where the game broke it (the pen's row). In those snaps: 23 pieces said, 18 laid out, 10 of them over two
 -- or three rows, each character in its place on the pictures; the 5 not laid out were said where the game's table
 -- wasn't the pen's (being cleared) and the next piece came before it was. A piece gets no layout where a cell
--- can't be had: the table not the pen's, the font not found, or a character it hasn't.
+-- can't be had: the table not the pen's, the font not found, or a character it hasn't; and none where the rows
+-- above would begin above the window's first row (a row the game filled past WRAP: once in a live run, a row of 19
+-- characters and 221 dots; where the rule for it lies isn't known).
 -- The narration is up while the word 0x250 before its segment's word is 3; the talk window keeps its last piece
 -- when it is put away, and is up while the byte at TALK_UP is 0x2C (0x63 when away: every snap of the opening,
 -- 44 up and 89 away, though what the byte is isn't known).
@@ -245,7 +247,7 @@ local function cells(k, window, codes, start)
         x = x + moves[i]
     end
     local above = start and (y - start.y) // line or #rows
-    if #rows < above then
+    if #rows < above or y - line * above < 0 then -- rows that would begin above the window's first: a wrong guess
         return nil
     end
     while #rows > above do -- the last row above takes what is left: the game's own row break stands
