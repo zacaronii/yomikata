@@ -1396,7 +1396,7 @@
   },
   "BGTJ": {
    "path": "scripts/nds/BGTJ.lua",
-   "sha256": "a581cb4f5138d6506c4a95f69b194d1c032632fe478605329b541f92decc02be",
+   "sha256": "9d52a0ff84e494ed021ce9a171f906e72e1c9771065ea4f58e9e5c859474b32d",
    "platform": "nds",
    "runtime": 1,
    "title": "ゴースト トリック (Ghost Trick)",

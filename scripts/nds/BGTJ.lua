@@ -13,8 +13,8 @@
 -- the place just past that page's end (0xFF15 and the word it takes), and the page is the script from where AT
 -- stood before up to it: one step of AT may pass more than one end (a speech bubble, then narration). After a
 -- load, it runs from the last end before AT: a page's end, a talk box's (0xFF02, which takes no word: in talk each
--- box is a page) or the scene's start. Within a page, 0xFF01 starts a new row and 0xFF16 waits for the button before the
--- next line appears (a page of narration comes a line at a time); the page is said whole when it begins.
+-- box is a page) or the scene's start. Within a page, 0xFF01 starts a new row and 0xFF16 waits for the button
+-- before the next line appears (a page of narration comes a line at a time); the page is said whole when it begins.
 -- The commands met, and the words they take, are in ARGS; any other is taken to take none.
 --
 -- Not covered: who speaks, the choices, the menus and the notebook; a speech bubble and the narration after it
