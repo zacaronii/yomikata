@@ -12,7 +12,8 @@
 -- in main memory (AT) says where the script has got to, a page at a time: from a page's first frame it holds
 -- the place just past that page's end (0xFF15 and the word it takes), and the page is the script from where AT
 -- stood before up to it: one step of AT may pass more than one end (a speech bubble, then narration). After a
--- load, it runs from the last end before AT. Within a page, 0xFF01 starts a new row and 0xFF16 waits for the button before the
+-- load, it runs from the last end before AT: a page's end, a talk box's (0xFF02, which takes no word: in talk each
+-- box is a page) or the scene's start. Within a page, 0xFF01 starts a new row and 0xFF16 waits for the button before the
 -- next line appears (a page of narration comes a line at a time); the page is said whole when it begins.
 -- The commands met, and the words they take, are in ARGS; any other is taken to take none.
 --
@@ -108,6 +109,7 @@ local AT = 0x020D9F48
 local LOW, HIGH = 0x02000000, 0x02400000
 local MOST = 0x1000 -- bytes looked back for the page's start
 local END, ROW, LINE, SCENE = 0xFF15, 0xFF01, 0xFF16, 0xFF2D
+local BOX = 0xFF02 -- a talk box's end: the button, then the next box (it takes no word)
 local ARGS = { [0xFF15] = 1, [0xFF0C] = 1, [0xFF05] = 1, [0xFF08] = 1, [0xFF1B] = 1, [0xFF20] = 1, [0xFF24] = 1,
                [0xFFF0] = 1, [0xFF2D] = 2, [0xFF99] = 1, [0xFF04] = 1, [0xFF0D] = 1, [0xFF19] = 1, [0xFF22] = 1,
                [0xFF3D] = 1, [0xFF3E] = 1, [0xFF3F] = 1, [0xFFF5] = 1 }
@@ -137,6 +139,8 @@ local function start_of(at)
         local word = bytes:byte(i) + 256 * bytes:byte(i + 1)
         if word == END then
             return from + i + 3
+        elseif word == BOX then
+            return from + i + 1
         elseif word == SCENE then
             return from + i + 5
         end
