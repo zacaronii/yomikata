@@ -201,6 +201,10 @@ class Session:
         # most MAX_EVENTS in its answer, and a snap must not stop at that (Devil Survivor 2's replay lost every
         # layout after a choice said over and over had filled them).
         self.said_feed: list | None = None
+        # Every event a steps call's script gives (its kind and channel), as `events` would hold it without its
+        # MAX_EVENTS cap: what a step's until event, until_event, until_quiet and on look at, so a long call's
+        # later steps still see what is said.
+        self.step_feed: list | None = None
         self.core_hash = None
         self.snaps: dict[str, Snap] = {}
         # The session's first snap, whole on disk: the later ones are kept as what differs from it.
@@ -319,6 +323,8 @@ class Session:
                 infos = sum(1 for e in out if e["kind"] == "log" and e.get("level") == "info")
                 if infos >= MAX_INFO:
                     continue
+            if self.step_feed is not None:
+                self.step_feed.append({"kind": kind, "channel": event.get("channel")})
             if len(out) < MAX_EVENTS:
                 out.append({"kind": kind, "frame": self.machine.frames, **event})
 
@@ -1221,7 +1227,7 @@ class Session:
         self._names_free(wanted, [f"{prefix}-said-*", f"{prefix}-*-on*"] if (said is not None or on) else [])
         def came(kind, since):
             return any(kind == "any" or (e["kind"] == "text" and (kind == "text" or e.get("channel") == kind))
-                       for e in events[since:])
+                       for e in (self.step_feed or [])[since:])
 
         events, done, shots, why, left = [], [], [], None, 0
         queue, number, skipping, extra, answers = list(plan), -1, None, 0, 0
@@ -1235,6 +1241,7 @@ class Session:
         fighter = self._fight_through(fight, run=lambda n, held: self._advance(n, set(held), (0.0, 0.0), events),
                                       events=events) if fight else None
         fights = 0
+        self.step_feed = []
         try:
             while queue:
                 step = queue.pop(0)
@@ -1255,6 +1262,7 @@ class Session:
                     machine.reset()
                     self.route["moves"].append({"reset": True})
                 held, where, before = self._buttons(step.get("buttons")), self._stick(step.get("stick")), len(events)
+                fed = len(self.step_feed or [])
                 row, why = {"step": number, **({"on": answer} if answer else {}),
                             **({"state": str(step["state"])} if "state" in step else {})}, None
                 answers = answers + 1 if answer else answers
@@ -1272,7 +1280,7 @@ class Session:
                     try:
                         # A saying that came while the step's buttons were held is the step's own (a game may
                         # turn its page within the press): it counts as much as one in the wait.
-                        watch = self._watch(events, since=before, **until)
+                        watch = self._watch(self.step_feed, since=fed, **until)
                     except TypeError:
                         raise HarnessError("until takes: limit, address, size, equals, event, still") from None
                     _, why = self._advance(limit, set(), (0.0, 0.0), events, watch)
@@ -1328,19 +1336,19 @@ class Session:
                     self._keep_shot(shots, (str(number), self._picture()))
                 done.append(row)
                 if not answer:
-                    if "until_event" in step and came(step["until_event"], before):
+                    if "until_event" in step and came(step["until_event"], fed):
                         row["stopped"], skipping = "event", step
                     if "until_quiet" in step:                   # so many times in a row with nothing said
-                        quiet[id(step)] = 0 if came("any", before) else quiet.get(id(step), 0) + 1
+                        quiet[id(step)] = 0 if came("any", fed) else quiet.get(id(step), 0) + 1
                         if quiet[id(step)] >= max(1, int(step["until_quiet"])):
                             row["stopped"], skipping = "quiet", step
                     # What the script said in this step decides what comes next: the first kind of `on` it fits.
-                    kind = next((k for k in on if came(k, before)), None)
+                    kind = next((k for k in on if came(k, fed)), None)
                     if kind and extra < MAX_STEPS:
                         extra += len(on[kind])
                         queue[:0] = [{**x, "_answer": kind} for x in on[kind]]
         finally:
-            self.each_frame, self.said_feed = before_hook, None
+            self.each_frame, self.said_feed, self.step_feed = before_hook, None, None
         out = {"frames": machine.frames, "steps": done,
                **({"stopped": why, "left": left} if why in ("time", "quiet") else {}),
                **({"fights": fights} if fight else {}),
