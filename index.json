@@ -1365,7 +1365,7 @@
   },
   "AGB-BE8J": {
    "path": "scripts/gba/AGB-BE8J.lua",
-   "sha256": "63aa57a5e296feb4ae434fac2f241dbbef10fb88e4f8c1607367e457cf284939",
+   "sha256": "e98d476eb0afae291f27f969bde1ae152f1892d06a25ebd82cc8ccb9ede1d28f",
    "platform": "gba",
    "runtime": 1,
    "title": "ファイアーエムブレム 聖魔の光石 (Fire Emblem: Seima no Kouseki, Game Boy Advance)",
