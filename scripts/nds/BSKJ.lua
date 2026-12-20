@@ -24,9 +24,16 @@
 -- and y 0x48 and 0x44 before it, and the height of a row 0x38 before it. The narration is on the bottom screen
 -- (its y 8, x 8), the talk window on the top one (y 152). In the snaps (all in the opening) the ink of each
 -- character of a row lies in its cell: 1585 of 1585 in the narration, 584 of 602 in the talk window (the rest
--- blanks). The table holds only the row the pen is on, so the script keeps each row's as the game types it, and
--- once a piece stands it takes its cells back from the pen, row by row; if the rows it kept don't add up to the
--- piece's characters (a piece drawn whole at once, or a state loaded during it) the piece gets no layout.
+-- blanks). The table holds only the row the pen is on: once a piece stands, the script takes the cells of its
+-- characters on that row from it, and places those before it on the rows above one after another, each as wide
+-- as the game's font moves the pen for it (FONT below: the font's own index, read as it plays, by the character's
+-- Shift-JIS code). A segment begins a row; a later piece of it goes on from where the pen stood before it moved.
+-- Rows above end where the next character would take the pen past WRAP (216, measured: in the snaps of a replay
+-- of the opening every row above ends so, 18 characters of 12 dots filling one), except the last row above, which
+-- ends where the game broke it (the pen's row). In those snaps: 23 pieces said, 18 laid out, 10 of them over two
+-- or three rows, each character in its place on the pictures; the 5 not laid out were said where the game's table
+-- wasn't the pen's (being cleared) and the next piece came before it was. A piece gets no layout where a cell
+-- can't be had: the table not the pen's, the font not found, or a character it hasn't.
 -- The narration is up while the word 0x250 before its segment's word is 3; the talk window keeps its last piece
 -- when it is put away, and is up while the byte at TALK_UP is 0x2C (0x63 when away: every snap of the opening,
 -- 44 up and 89 away, though what the byte is isn't known).
@@ -42,6 +49,11 @@ local TABLE = -0x2B0 -- from a window's word: the pen's row (the x reached, then
 local SCREEN = { 192, 0 } -- where each window's screen begins on the 256 by 384 picture: bottom, top
 local NARRATION_UP, TALK_UP = -0x250, 0x020D4E80
 local STILL = 2 -- frames the pen stands before a piece is laid out
+-- The font the game draws with: a word pointing at its header ("SIRO"), whose second word points at an index:
+-- how many characters, at +12 where they begin, and at +16 a 16-bit offset (in twos of bytes) for each, in the
+-- order of their codes. Each character there is its Shift-JIS code (16 bits) and, 6 on, how far it moves the pen.
+local FONT = 0x021304A4
+local WRAP = 216 -- a row ends before a character that would take the pen past this (measured on the row breaks)
 
 -- The build: the card's header, which the console keeps a copy of at the top of main memory.
 if mem.read(0x023FFE00, 16) ~= "KYOKUGEN999\0BSKJ" then
@@ -53,6 +65,19 @@ local HALF = { "。", "「", "」", "、", "…", "を", "ぁ", "ぃ", "ぅ", "�
                "あ", "い", "う", "え", "お", "か", "き", "く", "け", "こ", "さ", "し", "す", "せ", "そ",
                "た", "ち", "つ", "て", "と", "な", "に", "ぬ", "ね", "の", "は", "ひ", "ふ", "へ", "ほ",
                "ま", "み", "む", "め", "も", "や", "ゆ", "よ", "ら", "り", "る", "れ", "ろ", "わ", "ん" }
+
+-- The Shift-JIS codes of the signs among them (the hiragana are 0x829F on, in Unicode's order).
+local SIGNS = { ["。"] = 0x8142, ["「"] = 0x8175, ["」"] = 0x8176, ["、"] = 0x8141, ["…"] = 0x8163, ["ー"] = 0x815B,
+                ["ゔ"] = 0x8394 }
+
+--- The Shift-JIS code the font keeps a half-width kana's character under.
+local function code_of(ch)
+    local cp = utf8.codepoint(ch)
+    if cp >= 0x3041 and cp <= 0x3093 then
+        return 0x829F + cp - 0x3041
+    end
+    return SIGNS[ch]
+end
 
 --- A kana with a voicing mark: the next code point (か→が), or two on (は→ぱ); う becomes ゔ.
 local function voiced(ch, mark)
@@ -70,14 +95,15 @@ local function lead(b)
     return (b >= 0x81 and b <= 0x9F) or (b >= 0xE0 and b <= 0xFC)
 end
 
---- The segment at `at`, as its pieces of text: split at 0x8752, the wait left out.
+--- The segment at `at`, as its pieces of text: split at 0x8752, the wait left out. With each piece, its characters
+--- and their Shift-JIS codes.
 local function pieces(at)
     local raw = mem.read(at, MOST)
     if not raw then
         return nil
     end
     local all, out, i = {}, {}, 1
-    local drawn = {}
+    local drawn, codes, cs = {}, {}, {}
     while i <= #raw do
         local b = raw:byte(i)
         if b == 0 then
@@ -85,23 +111,64 @@ local function pieces(at)
         elseif lead(b) and i < #raw then
             local pair = raw:sub(i, i + 1)
             if pair == "\x87\x52" then
-                all[#all + 1], drawn[#drawn + 1], out = table.concat(out), out, {}
+                all[#all + 1], drawn[#drawn + 1], codes[#codes + 1] = table.concat(out), out, cs
+                out, cs = {}, {}
             elseif pair ~= "\x81\xA5" and pair ~= "\x87\x53" then
-                out[#out + 1] = text.sjis(pair)
+                out[#out + 1], cs[#cs + 1] = text.sjis(pair), b * 256 + raw:byte(i + 1)
             end
             i = i + 2
         elseif b >= 0xA1 and b <= 0xDD then
             out[#out + 1] = HALF[b - 0xA0]
+            cs[#cs + 1] = code_of(out[#out])
             i = i + 1
         elseif (b == 0xDE or b == 0xDF) and #out > 0 then
             out[#out] = voiced(out[#out], b)
+            cs[#cs] = code_of(out[#out]) or cs[#cs]
             i = i + 1
         else
             i = i + 1 -- a mark of the game's own
         end
     end
-    all[#all + 1], drawn[#drawn + 1] = table.concat(out), out
-    return all, drawn
+    all[#all + 1], drawn[#drawn + 1], codes[#codes + 1] = table.concat(out), out, cs
+    return all, drawn, codes
+end
+
+local advances = {} -- what the font says of each code met: how far it moves the pen
+
+--- How far the font's character with this Shift-JIS code moves the pen; nil if the font isn't there or hasn't it.
+local function advance(code)
+    if not code then
+        return nil
+    end
+    if advances[code] then
+        return advances[code]
+    end
+    local head = mem.u32(FONT)
+    if not head or mem.read(head, 4) ~= "SIRO" then
+        return nil
+    end
+    local index = mem.u32(head + 4)
+    local n, base = index and mem.u32(index), index and mem.u32(index + 12)
+    if not n or not base or n > 0x4000 then
+        return nil
+    end
+    local lo, hi = 0, n - 1
+    while lo <= hi do
+        local mid = (lo + hi) // 2
+        local off = mem.u16(index + 16 + 2 * mid)
+        local c = off and mem.u16(base + 2 * off)
+        if not c then
+            return nil
+        elseif c == code then
+            advances[code] = mem.u8(base + 2 * off + 6)
+            return advances[code]
+        elseif c < code then
+            lo = mid + 1
+        else
+            hi = mid - 1
+        end
+    end
+    return nil
 end
 
 --- The row the window's pen is on: its y and the x after each character drawn on it; nil if the table isn't the
@@ -137,31 +204,60 @@ local function is_up(k, window)
 end
 
 local state = {} -- for each window: its segment, the pieces said of it, and whether its count is its own yet
-local rows = {} -- for each window: the rows the pen has been on, by y (each the x after each character)
-local lasty = {} -- for each window: the y the pen was last on
 local names = { "narration", "talk" }
 
---- The cells of the last `n` characters drawn, taken back from the pen through the rows kept; nil if they don't
---- add up.
-local function cells(k, window, n)
+--- The cells of a piece's characters (their codes): those on the pen's row from the game's table of it; those
+--- before, on the rows above, one after another by the font's advances from where the piece began (`start`, the
+--- pen as the piece was said; nil for a segment's first piece, which begins a row), a row ending as WRAP says
+--- (the last row above takes what is left). Nil if a cell can't be had.
+local function cells(k, window, codes, start)
     local t = window + TABLE
-    local y = mem.u16(t - 0x12)
     local wx, wy, line = mem.s16(t - 0x48), mem.s16(t - 0x44), mem.u16(t - 0x38)
+    local y, row = pen_row(window)
     if not y or not wx or not wy or not line or line == 0 then
         return nil
     end
-    local out, left = {}, n
-    while left > 0 do
-        local row = rows[window][y]
-        if not row or y < 0 then
+    local n = #codes
+    local on = math.min(#row, n)
+    local out = {}
+    for i = 0, on - 1 do
+        local j = #row - i
+        out[n - i] = { wx + (row[j - 1] or 0), SCREEN[k] + wy + y, row[j] - (row[j - 1] or 0), line }
+    end
+    local left = n - on
+    if left == 0 then
+        return out
+    end
+    if start and start.y >= y then
+        return nil
+    end
+    -- the rows above: where each begins (its first character and x)
+    local rows, x = { { 1, start and start.x or 0 } }, start and start.x or 0
+    local moves = {}
+    for i = 1, left do
+        moves[i] = advance(codes[i])
+        if not moves[i] then
             return nil
         end
-        local from = math.max(1, #row - left + 1)
-        for i = #row, from, -1 do
-            out[left] = { wx + (row[i - 1] or 0), SCREEN[k] + wy + y, row[i] - (row[i - 1] or 0), line }
-            left = left - 1
+        if x + moves[i] > WRAP and x > 0 then
+            rows[#rows + 1], x = { i, 0 }, 0
         end
-        y = y - line
+        x = x + moves[i]
+    end
+    local above = start and (y - start.y) // line or #rows
+    if #rows < above then
+        return nil
+    end
+    while #rows > above do -- the last row above takes what is left: the game's own row break stands
+        table.remove(rows)
+    end
+    rows[#rows + 1] = { left + 1, 0 }
+    for r = 1, above do
+        local top, cx = y - line * (above - r + 1), rows[r][2]
+        for i = rows[r][1], rows[r + 1][1] - 1 do
+            out[i] = { wx + cx, SCREEN[k] + wy + top, moves[i], line }
+            cx = cx + moves[i]
+        end
     end
     return out
 end
@@ -173,7 +269,7 @@ reader.on_state_loaded(function()
             reader.layout(names[k], nil)
         end
     end
-    state, rows, lasty = {}, {}, {}
+    state, advances = {}, {}
 end)
 
 local WAITED = 30 -- frames after a piece is said with the pen not moving: then it was drawn before it was counted
@@ -197,7 +293,7 @@ local function lay_out(k, window, w)
         return
     end
     w.pending = nil
-    local all = cells(k, window, #p.drawn)
+    local all = cells(k, window, p.codes, p.start)
     if not all then
         return
     end
@@ -243,25 +339,19 @@ local function look(k, window)
         w = { at = at, said = 0, fresh = false, still = 0, placed = false }
         state[window] = w
     end
-    -- the row the pen is on, kept by its y; a row above the last means a new page
-    rows[window] = rows[window] or {}
+    -- the pen: where it stands now, and where it stood the frame before (where a piece said now begins)
     local y, row = pen_row(window)
     local key = y and (y .. ":" .. (row[#row] or 0)) or nil
+    local before = w.xy
     w.still = (key and key == w.pen) and w.still + 1 or 0
-    w.pen = key
-    if y then
-        if lasty[window] and y < lasty[window] then
-            rows[window] = {}
-        end
-        rows[window][y], lasty[window] = row, y
-    end
+    w.pen, w.xy = key, y and { x = row[#row] or 0, y = y } or nil
     if not w.fresh then
         if shown > 1 then
             return
         end
         w.fresh = true
     end
-    local parts, drawn = pieces(at)
+    local parts, drawn, codes = pieces(at)
     if not parts then
         return
     end
@@ -287,7 +377,10 @@ local function look(k, window)
             while last >= first and blank(d[last]) do
                 last = last - 1
             end
-            w.pending = up and { drawn = d, first = first, last = last, pen = key, moved = false, age = 0 } or nil
+            -- a segment's first piece begins a row; a later one where the last stopped (the pen before it moved)
+            local start = w.said > 1 and (before or false) or nil
+            w.pending = up and start ~= false and { drawn = d, codes = codes[w.said], start = start, first = first,
+                                                    last = last, pen = key, moved = false, age = 0 } or nil
         end
     end
     if w.pending and up then
