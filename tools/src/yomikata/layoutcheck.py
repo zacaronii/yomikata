@@ -30,7 +30,9 @@ another colour.
 
 What comes out: for each snap, a picture with the boxes drawn (the latest text's red and blue by turns, `earlier`
 ones yellow and orange, the window's box green), and a table of counts with a verdict for each screen, which holds
-no game text and can go into a pull request. The pictures are the game's: they stay in a scratch folder."""
+no game text and can go into a pull request. A snap with no frame beside it is skipped: its row says how many boxes its
+layout gave that weren't judged, and the table's heading counts them. The pictures are the game's: they stay in a
+scratch folder."""
 
 from __future__ import annotations
 
@@ -68,6 +70,7 @@ class Screen:
     space: tuple[float, float] | None = None
     boxes: list[Box] = field(default_factory=list)
     size: tuple[int, int] | None = None      # the frame's, in pixels
+    unjudged: int = 0               # boxes the layout gave on a snap with no frame beside it: not judged
 
     def counts(self) -> dict:
         c = Counter(b.verdict for b in self.boxes)
@@ -77,6 +80,8 @@ class Screen:
                 "misses": c["differs"] + c["1 px off"] + c["not blank"] + c["off the frame"] + c["empty"] + c["off its character"] + cut}
 
     def verdict(self) -> str:
+        if self.state == "no frame" and self.unjudged:
+            return f"no frame, {self.unjudged} box" + ("" if self.unjudged == 1 else "es") + " not judged"
         if self.state != "layout":
             return self.state
         c = self.counts()
@@ -366,8 +371,10 @@ def run_sequence(script: Path, snaps: list[Path], *, rom: bytes | None = None, h
                                               *[(texts.get(e["seq"], ""), e["glyphs"], True)
                                                 for e in event.get("earlier", [])]]:
                     for char, rect in zip(text, glyphs):
-                        if rect:
+                        if rect and picture:
                             screen.boxes.append(Box(char, tuple(rect), earlier))
+                        elif rect:
+                            screen.unjudged += 1        # no frame to cut it from
             screens.append(screen)
     finally:
         if reader is not None:
@@ -421,11 +428,11 @@ def judge(screens: list[Screen]) -> None:
     that are the same but for a pixel's shift are one picture; where a whole frame stands a pixel off from the
     others (a screen that shakes), its boxes are found a pixel off rather than taken for where the character is."""
     by_char: dict[str, list[list]] = {}            # a character's pictures: [mask, places, [(box, screen, shift)]]
-    images = {n: _picture(screen.frame) for n, screen in enumerate(screens) if screen.boxes}
+    images = {n: _picture(screen.frame) for n, screen in enumerate(screens) if screen.boxes and screen.frame}
     colour = text_colour([(images[n], [box.rect for box in screen.boxes if box.char not in SPACES], screen.space)
-                          for n, screen in enumerate(screens) if screen.boxes])
+                          for n, screen in enumerate(screens) if n in images])
     for n, screen in enumerate(screens):
-        if not screen.boxes:
+        if n not in images:
             continue
         image = images[n]
         lines = _lines([c for c in (_pixels(image, box.rect, screen.space) for box in screen.boxes) if c is not None])
@@ -506,6 +513,11 @@ def table(screens: list[Screen]) -> str:
     head = ("Frames " + ", ".join(f"{w} × {h} ({n})" for (w, h), n in sorted(frames.items())) +
             "; space " + (", ".join(f"{w:g} × {h:g} ({n})" for (w, h), n in sorted(spaces.items())) or "none") +
             ". A box is drawn at its place in space scaled to the frame's size, the frame's top left at space's 0, 0.")
+    frameless = [s for s in screens if s.state == "no frame"]
+    if frameless:
+        head += (f" {len(frameless)} snap" + (" has" if len(frameless) == 1 else "s have") +
+                 " no frame beside " + ("it" if len(frameless) == 1 else "them") + ": " +
+                 f"{sum(s.unjudged for s in frameless)} boxes their layouts gave are not judged, nor counted below.")
     rows.insert(0, head + "\n")
     total = Counter()
     for screen in screens:
@@ -553,7 +565,7 @@ def check(script: Path, snaps: list[Path], out: Path | None = None, **options) -
                 (out / f"{screen.name}.png").write_bytes(buffer.getvalue())
         (out / "table.md").write_text(table(screens), encoding="utf-8")
         (out / "screens.json").write_text(json.dumps(
-            [{"screen": s.name, "state": s.state, **s.counts(), "verdict": s.verdict(),
+            [{"screen": s.name, "state": s.state, **s.counts(), "unjudged": s.unjudged, "verdict": s.verdict(),
               "misses": [{"rect": b.rect, "earlier": b.earlier, "verdict": b.verdict, "cut": b.cut}
                          for b in s.boxes if b.verdict in ("differs", "1 px off", "not blank", "off the frame", "empty",
                                                            "off its character") or
