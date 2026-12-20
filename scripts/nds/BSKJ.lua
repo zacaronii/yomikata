@@ -3,7 +3,6 @@
 -- reader: version BSKJ
 -- reader: build dfdaa191
 -- reader: no hooks
--- reader: no layout the window's place on screen isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -18,6 +17,20 @@
 --
 -- What it doesn't know: when the narration's page is cleared (it keeps several segments on one page).
 --
+-- Where it shows: each window keeps its own pen and its place, 0x2B0 bytes before the word pointing at its segment
+-- (TABLE below): there the x the pen has reached on its row and then the x after each character drawn on that row
+-- (a table the game writes as it draws, so a character's cell runs from the x before it to its own; the font is
+-- proportional), the pen's x and y 0x14 before it (y in dots from the window's first row), the window's own x
+-- and y 0x48 and 0x44 before it, and the height of a row 0x38 before it. The narration is on the bottom screen
+-- (its y 8, x 8), the talk window on the top one (y 152). In the snaps (all in the opening) the ink of each
+-- character of a row lies in its cell: 1585 of 1585 in the narration, 584 of 602 in the talk window (the rest
+-- blanks). The table holds only the row the pen is on, so the script keeps each row's as the game types it, and
+-- once a piece stands it takes its cells back from the pen, row by row; if the rows it kept don't add up to the
+-- piece's characters (a piece drawn whole at once, or a state loaded during it) the piece gets no layout.
+-- The narration is up while the word 0x250 before its segment's word is 3; the talk window keeps its last piece
+-- when it is put away, and is up while the byte at TALK_UP is 0x2C (0x63 when away: every snap of the opening,
+-- 44 up and 89 away, though what the byte is isn't known).
+--
 -- Not covered: who speaks (the name tab), the choices, the puzzles' screens and menus.
 
 -- The windows: the word pointing at each one's segment; the pieces of it shown are counted 0x60 on.
@@ -25,6 +38,10 @@ local WINDOWS = { 0x02209790, 0x0227B670 } -- the narration, the talk window
 local SHOWN = 0x60
 local LOW, HIGH = 0x02000000, 0x02400000
 local MOST = 0x200 -- bytes looked at: more than a segment has
+local TABLE = -0x2B0 -- from a window's word: the pen's row (the x reached, then the x after each character)
+local SCREEN = { 192, 0 } -- where each window's screen begins on the 256 by 384 picture: bottom, top
+local NARRATION_UP, TALK_UP = -0x250, 0x020D4E80
+local STILL = 2 -- frames the pen stands before a piece is laid out
 
 -- The build: the card's header, which the console keeps a copy of at the top of main memory.
 if mem.read(0x023FFE00, 16) ~= "KYOKUGEN999\0BSKJ" then
@@ -60,6 +77,7 @@ local function pieces(at)
         return nil
     end
     local all, out, i = {}, {}, 1
+    local drawn = {}
     while i <= #raw do
         local b = raw:byte(i)
         if b == 0 then
@@ -67,7 +85,7 @@ local function pieces(at)
         elseif lead(b) and i < #raw then
             local pair = raw:sub(i, i + 1)
             if pair == "\x87\x52" then
-                all[#all + 1], out = table.concat(out), {}
+                all[#all + 1], drawn[#drawn + 1], out = table.concat(out), out, {}
             elseif pair ~= "\x81\xA5" and pair ~= "\x87\x53" then
                 out[#out + 1] = text.sjis(pair)
             end
@@ -82,28 +100,160 @@ local function pieces(at)
             i = i + 1 -- a mark of the game's own
         end
     end
-    all[#all + 1] = table.concat(out)
-    return all
+    all[#all + 1], drawn[#drawn + 1] = table.concat(out), out
+    return all, drawn
+end
+
+--- The row the window's pen is on: its y and the x after each character drawn on it; nil if the table isn't the
+--- pen's.
+local function pen_row(window)
+    local t = window + TABLE
+    local x, y = mem.u16(t - 0x14), mem.u16(t - 0x12)
+    if not x or not y or mem.u16(t) ~= x then
+        return nil
+    end
+    local row = {}
+    if x > 0 then
+        for i = 1, 40 do
+            local v = mem.u16(t + 2 * i)
+            if not v then
+                return nil
+            end
+            row[i] = v
+            if v == x then
+                return y, row
+            end
+        end
+        return nil
+    end
+    return y, row
+end
+
+local function is_up(k, window)
+    if k == 1 then
+        return mem.u16(window + NARRATION_UP) == 3
+    end
+    return mem.u8(TALK_UP) == 0x2C
 end
 
 local state = {} -- for each window: its segment, the pieces said of it, and whether its count is its own yet
+local rows = {} -- for each window: the rows the pen has been on, by y (each the x after each character)
+local lasty = {} -- for each window: the y the pen was last on
+local names = { "narration", "talk" }
+
+--- The cells of the last `n` characters drawn, taken back from the pen through the rows kept; nil if they don't
+--- add up.
+local function cells(k, window, n)
+    local t = window + TABLE
+    local y = mem.u16(t - 0x12)
+    local wx, wy, line = mem.s16(t - 0x48), mem.s16(t - 0x44), mem.u16(t - 0x38)
+    if not y or not wx or not wy or not line or line == 0 then
+        return nil
+    end
+    local out, left = {}, n
+    while left > 0 do
+        local row = rows[window][y]
+        if not row or y < 0 then
+            return nil
+        end
+        local from = math.max(1, #row - left + 1)
+        for i = #row, from, -1 do
+            out[left] = { wx + (row[i - 1] or 0), SCREEN[k] + wy + y, row[i] - (row[i - 1] or 0), line }
+            left = left - 1
+        end
+        y = y - line
+    end
+    return out
+end
 
 reader.on_state_loaded(function()
     reader.forget()
-    state = {}
+    for k, window in ipairs(WINDOWS) do
+        if state[window] and state[window].placed then
+            reader.layout(names[k], nil)
+        end
+    end
+    state, rows, lasty = {}, {}, {}
 end)
 
-local function look(window)
-    local at = mem.u32(window)
-    if not at or at < LOW or at >= HIGH then
+local WAITED = 30 -- frames after a piece is said with the pen not moving: then it was drawn before it was counted
+
+local function unplace(k, w)
+    if w and w.placed then
+        reader.layout(names[k], nil)
+        w.placed = false
+    end
+end
+
+--- The piece's cells, one for each character of the text said (false for a blank), once the pen stands.
+local function lay_out(k, window, w)
+    local p = w.pending
+    local key = w.pen
+    p.age = p.age + 1
+    if key ~= p.pen then
+        p.moved, p.pen = true, key
+    end
+    if w.still < STILL or not (p.moved or p.age >= WAITED) then
         return
     end
-    local shown = mem.u32(window + SHOWN) or 0
+    w.pending = nil
+    local all = cells(k, window, #p.drawn)
+    if not all then
+        return
+    end
+    local glyphs, left, top, right, bottom = {}, math.huge, math.huge, 0, 0
+    for i = p.first, p.last do
+        local c = all[i]
+        if p.drawn[i] == "\u{3000}" then
+            c = false
+        end
+        glyphs[#glyphs + 1] = c
+        if c then
+            left, top = math.min(left, c[1]), math.min(top, c[2])
+            right, bottom = math.max(right, c[1] + c[3]), math.max(bottom, c[2] + c[4])
+        end
+    end
+    local wd, ht = reader.picture()
+    if right > 0 and wd == 256 and ht == 384 then
+        reader.layout(names[k], { space = { wd, ht }, box = { left, top, right - left, bottom - top },
+                                  glyphs = glyphs })
+        w.placed = true
+    end
+end
+
+local function blank(c)
+    return c == " " or c == "\t" or c == "\n" or c == "\r"
+end
+
+local function look(k, window)
+    local at = mem.u32(window)
     local w = state[window]
+    if not at or at < LOW or at >= HIGH then
+        unplace(k, w)
+        return
+    end
+    local up = is_up(k, window)
+    if not up then
+        unplace(k, w)
+    end
+    local shown = mem.u32(window + SHOWN) or 0
     if not w or w.at ~= at then
         -- a new segment: the count may still be the last one's for a moment, so wait for it to start over
-        w = { at = at, said = 0, fresh = false }
+        unplace(k, w)
+        w = { at = at, said = 0, fresh = false, still = 0, placed = false }
         state[window] = w
+    end
+    -- the row the pen is on, kept by its y; a row above the last means a new page
+    rows[window] = rows[window] or {}
+    local y, row = pen_row(window)
+    local key = y and (y .. ":" .. (row[#row] or 0)) or nil
+    w.still = (key and key == w.pen) and w.still + 1 or 0
+    w.pen = key
+    if y then
+        if lasty[window] and y < lasty[window] then
+            rows[window] = {}
+        end
+        rows[window][y], lasty[window] = row, y
     end
     if not w.fresh then
         if shown > 1 then
@@ -111,7 +261,7 @@ local function look(window)
         end
         w.fresh = true
     end
-    local parts = pieces(at)
+    local parts, drawn = pieces(at)
     if not parts then
         return
     end
@@ -122,13 +272,31 @@ local function look(window)
             piece = piece:sub(4)
         end
         if piece ~= "" then
-            reader.emit{ text = piece, channel = "dialogue", id = text.hash(at .. ":" .. w.said .. ":" .. piece) }
+            unplace(k, w)
+            reader.emit{ text = piece, channel = "dialogue", id = text.hash(at .. ":" .. w.said .. ":" .. piece),
+                         window = names[k] }
+            -- which of the piece's characters are said: as above, without the blanks it begins and ends with
+            local d = drawn[w.said]
+            local first, last = 1, #d
+            while first <= last and blank(d[first]) do
+                first = first + 1
+            end
+            while first <= last and d[first] == "\u{3000}" do
+                first = first + 1
+            end
+            while last >= first and blank(d[last]) do
+                last = last - 1
+            end
+            w.pending = up and { drawn = d, first = first, last = last, pen = key, moved = false, age = 0 } or nil
         end
+    end
+    if w.pending and up then
+        lay_out(k, window, w)
     end
 end
 
 reader.on_frame(function()
-    for _, window in ipairs(WINDOWS) do
-        look(window)
+    for k, window in ipairs(WINDOWS) do
+        look(k, window)
     end
 end)
