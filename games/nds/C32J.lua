@@ -3,7 +3,6 @@
 -- reader: version C32J
 -- reader: build dc12e9e0
 -- reader: no hooks
--- reader: no layout the window's place on screen isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -14,9 +13,24 @@
 -- into the page as it types, and is 0 once in a while between. The page is found around it (start_of) and read
 -- on to its own end. It is said once, as it begins.
 --
+-- Where it shows: each character of the window is a sprite of its own, 16 by 16, its glyph drawn in the
+-- sprite's tile (a character met twice shares one tile), the next 14 dots on; rows 18 dots apart. The game keeps
+-- the sprites of the top screen in a list in main memory before it hands them to the video chip: a count at SPRITES
+-- and, from SPRITES + 0x2C, 16 bytes a sprite whose first three halfwords are its attributes. The window's are the
+-- 16 by 16 ones of the first colour table; a date's caption is drawn the same way. The page is laid out once its
+-- rows' sprites are all there: as many rows of them, top to bottom, as the page has, each with as many sprites as
+-- its row has characters (a full-width blank too), and the page's ▶ shown (a sprite whose third attribute is
+-- ARROW: it comes once the page is typed; a row's last sprite is there a moment before its glyph), standing STILL
+-- frames. Each box is the font's 14 by 14 cell:
+-- from 1 dot right and 2 down of the sprite's corner (the ink seen lies 1 to 13 across and 3 to 15 down). A blank
+-- gets no box. Closed when the page goes or a sprite moves.
+--
 -- Not covered: who speaks (the window's name tab), the choices, the investigation's menus, the court record.
 
 local AT = 0x021E6144
+local SPRITES, MOST = 0x0211D060, 128 -- the top screen's list of sprites; the most read
+local STILL = 4
+local ARROW = 0x1030 -- the third attribute of the page's ▶
 local LOW, HIGH = 0x02000000, 0x02400000
 local BACK, AHEAD = 0x100, 0x200
 local END, WAIT, ROW, CMD = 0x04, 0x03, 0xFE, 0xFF
@@ -116,14 +130,116 @@ local function page_text(first)
     return table.concat(out, "\n"), known
 end
 
+--- The window's sprites, as rows top to bottom, each its sprites' corners left to right; and whether the ▶ shows.
+local function sprite_rows()
+    local count = mem.u32(SPRITES)
+    if not count then
+        return nil
+    end
+    local bytes = count > 0 and mem.read(SPRITES + 0x2C, 16 * math.min(count, MOST)) or ""
+    if not bytes then
+        return nil
+    end
+    local by_y, ys, arrow = {}, {}, false
+    for k = 0, #bytes // 16 - 1 do
+        local a0, a1, a2 = string.unpack("<I2I2I2", bytes, 16 * k + 1)
+        -- a square sprite of 16 colours, not turned or doubled; 16 by 16; the first colour table
+        if a0 >> 8 == 0 and a1 >> 9 == 0x20 and a2 >> 12 == 0 then
+            local y, x = a0 & 0xFF, a1 & 0x1FF
+            if not by_y[y] then
+                by_y[y] = {}
+                ys[#ys + 1] = y
+            end
+            local row = by_y[y]
+            row[#row + 1] = x
+        elseif a2 == ARROW then
+            arrow = true
+        end
+    end
+    table.sort(ys)
+    local rows = {}
+    for _, y in ipairs(ys) do
+        table.sort(by_y[y])
+        rows[#rows + 1] = { y = y, xs = by_y[y] }
+    end
+    return rows, arrow
+end
+
 local said, at_start = nil, nil
+local page_rows, placed, last, still = nil, false, nil, 0
+
+local function unplace()
+    if placed then
+        reader.layout("message", nil)
+    end
+    placed, last, still = false, nil, 0
+end
+
+--- The said page's boxes from the sprites, or nil while they don't match it.
+local function boxes()
+    local rows, arrow = sprite_rows()
+    if not rows or not arrow or #rows ~= #page_rows then
+        return nil
+    end
+    local glyphs, key = {}, {}
+    for r, line in ipairs(page_rows) do
+        local row = rows[r]
+        if #row.xs ~= utf8.len(line) then
+            return nil
+        end
+        local k = 0
+        for _, code in utf8.codes(line) do
+            k = k + 1
+            local x = row.xs[k]
+            glyphs[#glyphs + 1] = code ~= 0x3000 and code ~= 0x20 and { x + 1, row.y + 2, 14, 14 }
+            key[#key + 1] = x .. "," .. row.y
+        end
+        if r < #page_rows then
+            glyphs[#glyphs + 1] = false -- the row's end
+        end
+    end
+    return glyphs, table.concat(key, " ")
+end
+
+local function lay_out()
+    if not page_rows then
+        return
+    end
+    local glyphs, key = boxes()
+    local w, h = reader.picture()
+    if not glyphs or w ~= 256 or h ~= 384 then
+        unplace()
+        return
+    end
+    if key ~= last then
+        unplace()
+        last = key
+    end
+    still = still + 1
+    if not placed and still >= STILL then
+        local left, top, right, bottom = math.huge, math.huge, 0, 0
+        for _, g in ipairs(glyphs) do
+            if g then
+                left, top = math.min(left, g[1]), math.min(top, g[2])
+                right, bottom = math.max(right, g[1] + g[3]), math.max(bottom, g[2] + g[4])
+            end
+        end
+        if right > 0 then
+            reader.layout("message", { space = { w, h }, box = { left, top, right - left, bottom - top },
+                                       glyphs = glyphs })
+            placed = true
+        end
+    end
+end
 
 reader.on_state_loaded(function()
     reader.forget()
     said, at_start = nil, nil
+    page_rows, placed, last, still = nil, false, nil, 0
 end)
 
 reader.on_frame(function()
+    lay_out()
     local at = mem.u32(AT)
     if not at or at < LOW or at >= HIGH then
         return
@@ -138,5 +254,10 @@ reader.on_frame(function()
         return
     end
     said = page
-    reader.emit{ text = page, channel = "dialogue", id = text.hash(page) }
+    unplace()
+    page_rows = {}
+    for line in (page .. "\n"):gmatch("(.-)\n") do
+        page_rows[#page_rows + 1] = line
+    end
+    reader.emit{ text = page, channel = "dialogue", id = text.hash(page), window = "message" }
 end)
