@@ -1997,7 +1997,7 @@
   },
   "SCPS-10067": {
    "path": "scripts/ps1/SCPS-10067.lua",
-   "sha256": "2ed9affedde4a04dbeafef0c84bcff27b679331f821cd0d89f4e43d9214e50fb",
+   "sha256": "98cfd2a29e50689cb9e56b86d3a505138fa49df5cc8c44eaef9508822befee40",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.3 サンパギータ (Yarudora Series Vol. 3: Sampaguita)",
@@ -2010,7 +2010,7 @@
   },
   "SCPS-10068": {
    "path": "scripts/ps1/SCPS-10067.lua",
-   "sha256": "2ed9affedde4a04dbeafef0c84bcff27b679331f821cd0d89f4e43d9214e50fb",
+   "sha256": "98cfd2a29e50689cb9e56b86d3a505138fa49df5cc8c44eaef9508822befee40",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.3 サンパギータ (Yarudora Series Vol. 3: Sampaguita)",
