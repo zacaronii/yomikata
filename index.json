@@ -1432,7 +1432,7 @@
   },
   "BSKJ": {
    "path": "scripts/nds/BSKJ.lua",
-   "sha256": "34a36a6f2ca366fb2254a56d142f0681793e4c98980ba18f773812b70eee2e2b",
+   "sha256": "4bd264086a50159c249e6605e72bdd8a9212264cdc08eda39814a0b6435c51bb",
    "platform": "nds",
    "runtime": 1,
    "title": "極限脱出 9時間9人9の扉 (Kyokugen Dasshutsu: 9-jikan, 9-nin, 9 no Tobira)",

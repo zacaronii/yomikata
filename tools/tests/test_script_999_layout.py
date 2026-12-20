@@ -1,6 +1,6 @@
 """999's layout (games/nds/BSKJ.lua): each window keeps its pen 0x2B0 bytes before its segment word, with the x after
-each character drawn on the pen's row; the script keeps each row as it types and takes a piece's cells back from the
-pen. Invented text."""
+each character drawn on the pen's row, and the script takes a piece's cells on that row from it (the rows above, from
+the game's font: tests/test_script_999_rows.py). Invented text."""
 
 import os
 import struct
@@ -71,22 +71,12 @@ def test_a_piece_on_one_row_is_laid_out_from_the_pens_row():
     assert lay["space"] == [256, 384]
 
 
-def test_a_piece_over_two_rows_takes_the_row_kept_as_it_typed():
-    seg = "あいう".encode("cp932") + b"\x81\xa5"
-    m = lambda shown, pen=None, row=(): memory(NARRATION, seg, shown, pen, row)
-    texts, lays = run([m(0), m(1), m(1, (12, 0), [12]), m(1, (23, 0), [12, 23]),
-                       m(1, (12, 15), [12, 23]), m(1, (12, 15), [12, 23]), m(1, (12, 15), [12, 23])])
-    assert [t["text"] for t in texts] == ["あいう"]
-    (lay,) = lays
-    assert lay["glyphs"] == [[8, 200, 12, 15], [20, 200, 11, 15], [8, 215, 12, 15]]
-
-
-def test_a_piece_drawn_whole_at_once_gets_no_layout():
+def test_a_piece_over_rows_gets_no_layout_without_the_font():
     seg = "あいう".encode("cp932") + b"\x81\xa5"
     m = lambda shown, pen=None, row=(): memory(NARRATION, seg, shown, pen, row)
     texts, lays = run([m(0), m(1), m(1, (12, 15), [12]), m(1, (12, 15), [12]), m(1, (12, 15), [12])])
     assert len(texts) == 1
-    assert lays == []                       # the first row was never seen: its cells aren't known
+    assert lays == []                       # the row above needs the font's advances, and there's no font here
 
 
 def test_the_talk_window_put_away_closes_its_layout():
