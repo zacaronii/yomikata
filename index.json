@@ -1458,7 +1458,7 @@
   },
   "C32J": {
    "path": "scripts/nds/C32J.lua",
-   "sha256": "413026b4281a55854d39c577e106890b0ea518d44b683e693764f2cd0e5636d7",
+   "sha256": "a386eae42ab36a2962427433fd47b74aac6393c067c0aff571c9ecec078035c0",
    "platform": "nds",
    "runtime": 1,
    "title": "逆転検事 (Gyakuten Kenji)",
