@@ -197,6 +197,10 @@ class Session:
         self.route: dict = {"base": "power-on", "moves": []}
         self.cursor_at: tuple[int, int, int] | None = None
         self.each_frame = None                  # called after every frame while set (glyph_pairs)
+        # Every text and layout the script gives while said snaps are being taken, as they come: a call keeps at
+        # most MAX_EVENTS in its answer, and a snap must not stop at that (Devil Survivor 2's replay lost every
+        # layout after a choice said over and over had filled them).
+        self.said_feed: list | None = None
         self.core_hash = None
         self.snaps: dict[str, Snap] = {}
         # The session's first snap, whole on disk: the later ones are kept as what differs from it.
@@ -306,6 +310,8 @@ class Session:
                     entry["ruby"] = event["ruby"]               # furigana, for compare to score
                 self.said.append(entry)
                 del self.said[:-MAX_EVENTS]
+            if self.said_feed is not None and kind in ("text", "layout"):
+                self.said_feed.append({"kind": kind, "frame": self.machine.frames, **event})
             if kind == "log" and str(event.get("message", "")).startswith(("glyph ", "glyph-line ")):
                 self._keep_glyph(event["message"])
                 continue
@@ -1034,9 +1040,10 @@ class Session:
             raise HarnessError("before goes with when text: a seq is the frames before a saying")
 
     def _said_snaps(self, prefix: str, said: dict, events: list, shots: list) -> list[dict]:
-        """A snap the moment text is said: each frame (the hook _advance calls) looks at what has come since in
-        `events`, and takes the snap `after` frames on, mid-wait or mid-press as it falls. Sets the hook (the
-        caller puts the one before it back) and gives the list the snaps are added to."""
+        """A snap the moment text is said: each frame (the hook _advance calls) looks at what has come since (in
+        said_feed: every text and layout, not only the MAX_EVENTS `events` keeps for the answer), and takes the
+        snap `after` frames on, mid-wait or mid-press as it falls. Sets the hook and the feed (the caller puts the
+        hook before it back and the feed away) and gives the list the snaps are added to."""
         self._said_check(said)
         machine, before_hook = self.machine, self.each_frame
         after, said_shot = int(said.get("after", 2)), bool(said.get("shot"))
@@ -1050,7 +1057,8 @@ class Session:
             if (before[0] + 1) * size > MAX_SNAP_BYTES:
                 raise HarnessError(f"before keeps memory for {before[0]} frames, {size} bytes each: more than "
                                    f"{MAX_SNAP_BYTES // (1024 * 1024)} MB; at most {MAX_SNAP_BYTES // size - 1} frames here")
-        taken, due, seen = [], [], [0]
+        taken, due = [], []
+        self.said_feed = []
         kept: list = []                         # memory of the last frames, for `before`: (frame, base, ram, regions)
 
         def on_frame():
@@ -1063,7 +1071,8 @@ class Session:
                 kept.append((machine.frames, base, ram, machine.regions()))
                 while kept and kept[0][0] < machine.frames - before[0]:
                     kept.pop(0)
-            for e in events[seen[0]:]:
+            came, self.said_feed = self.said_feed or [], []
+            for e in came:
                 # when layout: each layout the script reports open or changed (a close takes none), so the snap holds
                 # the layout just reported, the frame it went up (or `after` on), however long the page typed.
                 wanted = (e["kind"] == "layout" and not e.get("closed")) if on_layout else e["kind"] == "text"
@@ -1084,7 +1093,6 @@ class Session:
                         self._write_snap(f"{name}-seq-{k:02d}", at[1], at[2], at[3], at[0], picture=False,
                                          said=False)
                     due.append(machine.frames + after)
-            seen[0] = len(events)
             while due and machine.frames >= due[0]:
                 due.pop(0)
                 name = self.snap(f"{prefix}-said-{len(taken):02d}")["snap"]
@@ -1332,7 +1340,7 @@ class Session:
                         extra += len(on[kind])
                         queue[:0] = [{**x, "_answer": kind} for x in on[kind]]
         finally:
-            self.each_frame = before_hook
+            self.each_frame, self.said_feed = before_hook, None
         out = {"frames": machine.frames, "steps": done,
                **({"stopped": why, "left": left} if why in ("time", "quiet") else {}),
                **({"fights": fights} if fight else {}),
@@ -4929,7 +4937,7 @@ class Session:
             while due and not why and due[0][0] <= machine.frames - start:
                 marked.append(self.snap(due.pop(0)[1])["snap"])
         finally:
-            self.each_frame = before_hook
+            self.each_frame, self.said_feed = before_hook, None
         out = {"to": to, "moves": len(rest), "played": played, "frames": machine.frames,
                **({"said": taken} if said is not None else {}), **({"marked": marked} if marks else {}),
                **({"events": events[:MAX_ROWS]} if self.reader is not None else {})}
