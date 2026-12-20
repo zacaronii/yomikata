@@ -39,6 +39,9 @@
 -- The narration is up while the word 0x250 before its segment's word is 3; the talk window keeps its last piece
 -- when it is put away, and is up while the byte at TALK_UP is 0x2C (0x63 when away: every snap of the opening,
 -- 44 up and 89 away, though what the byte is isn't known).
+-- A known limit: during a scene's cross-fade the narration is hidden while the game types it. A piece said then
+-- is laid out where it will show, though nothing shows yet. Nothing found in memory tells the hidden narration
+-- from the shown one (the screens' brightness and blending, its up word and the bytes about it are the same).
 --
 -- Not covered: who speaks (the name tab), the choices, the puzzles' screens and menus.
 
