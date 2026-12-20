@@ -103,6 +103,7 @@ def _picture(path: Path):
 
 NEAR = 40           # how far apart two colours may be (in any of red, green, blue) and still be one ground
 SAME = 8            # how far a pixel may be from the text's colour and still be the text, over a picture
+STANDS = 64         # how many times as common inside boxes as out a text's second colour (a word picked out) is
 
 
 def _pixels(image, rect, space) -> tuple | None:
@@ -144,12 +145,19 @@ def _lines(corners: list) -> dict:
 
 
 def text_colour(frames) -> tuple | None:
+    """The text's colour that stands out most (text_colours, below), or None."""
+    found = text_colours(frames)
+    return found[0] if found else None
+
+
+def text_colours(frames) -> list:
     """For boxes over a picture rather than a window (no colour is half the box, nor half its pixel rows across the
     box and three boxes' width either side): the colour the text is drawn in, found as the colour far more common
     inside such boxes than in the rest of their frames, and than on the ground round their lines (the rows between
     and about them, across them, that no box takes in): a window's ground of many colours, a texture, is as common
     there as in the boxes and the text is not. `frames` are (image, [rect, …], space). None where no colour stands
-    out so."""
+    out so. The most common first, then the text's other colours (a word picked out), each STANDS times as common
+    inside as out or more."""
     inside, outside, around = Counter(), Counter(), Counter()
     for image, rects, space in frames:
         pixels = image.load()
@@ -170,12 +178,20 @@ def text_colour(frames) -> tuple | None:
             outside.update(Counter({c: n for n, c in image.getcolors(1 << 24)}) - within)
             around.update(_around(pixels, image, corners_all))
     if not inside:
-        return None
+        return []
     rate = sum(outside.values()) / max(1, sum(inside.values()))
     near = sum(around.values()) / max(1, sum(inside.values()))
     standing = [(n, c) for c, n in inside.items() if n >= 4 * (outside[c] / max(rate, 1e-9) + 1)
                 and (not around or n >= 4 * (around[c] / max(near, 1e-9) + 1))]
-    return max(standing)[1] if standing else None
+    standing.sort(reverse=True)
+    if not standing:
+        return []
+
+    def strength(c):        # how much more common inside such boxes than in the rest of their frames and round them
+        return min(inside[c] / (outside[c] / max(rate, 1e-9) + 1),
+                   inside[c] / (around[c] / max(near, 1e-9) + 1) if around else inside[c])
+    # The text's other colours stand out far more than scenery that happens to fall in boxes more than out.
+    return [standing[0][1]] + [c for _, c in standing[1:] if strength(c) >= STANDS]
 
 
 def _around(pixels, image, corners) -> Counter:
@@ -253,7 +269,7 @@ def _second_tone(pixels, line: tuple, y0: int, y1: int, rows: dict) -> set:
 
 
 def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None = None,
-             lines: dict | None = None) -> tuple[tuple | None, bool]:
+             lines: dict | None = None, text: tuple = ()) -> tuple[tuple | None, bool]:
     """The box's picture as ink or not, and whether ink runs on past its edge. The ground is the colour that, with the
     colours near it, is half the box or more, or else (a box denser than its ground) half its line of text, where
     that is given; where the line's is another colour and shows in the box too, the line's (a glyph so narrow its ink
@@ -269,6 +285,11 @@ def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None
     colours = Counter(pixels[x, y] for x in range(x0, x1) for y in range(y0, y1))
     (whole, _), = colours.most_common(1)
     plain = 2 * _near(colours, whole) >= (x1 - x0) * (y1 - y0)   # a colour and its shades half the box: the ground
+    # A window the scene shows through: no colour is half the box, and the text's own colours (found over the run,
+    # drawn whole over whatever is behind) are in it. Its ground is the scene, a different one each time: ink is
+    # the text's colours.
+    see_through = not plain and bool(text) and sum(
+        n for c, n in colours.items() if any(max(abs(a - b) for a, b in zip(c, t)) <= SAME for t in text)) >= 2
     if line is not None and (not plain or len(colours) > 1):
         # A box denser than its ground (a kanji), or one its ink is half of (a glyph as narrow as "!"): the ground its
         # line of text shows, where one colour and its shades are half the line; for the narrow glyph, only where that
@@ -297,6 +318,8 @@ def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None
                 lines[key] = rows, tone
 
     def ink(x, y):
+        if see_through:
+            return any(max(abs(a - b) for a, b in zip(pixels[x, y], t)) <= SAME for t in text)
         if y not in grounds:
             grounds[y] = (whole, True) if plain else _row_ground(pixels, image.width, y, x0, x1, line)
             if rows is not None and rows[y][1]:
@@ -457,8 +480,9 @@ def judge(screens: list[Screen]) -> None:
     others (a screen that shakes), its boxes are found a pixel off rather than taken for where the character is."""
     by_char: dict[str, list[list]] = {}            # a character's pictures: [mask, places, [(box, screen, shift)]]
     images = {n: _picture(screen.frame) for n, screen in enumerate(screens) if screen.boxes and screen.frame}
-    colour = text_colour([(images[n], [box.rect for box in screen.boxes if box.char not in SPACES], screen.space)
+    found = text_colours([(images[n], [box.rect for box in screen.boxes if box.char not in SPACES], screen.space)
                           for n, screen in enumerate(screens) if n in images])
+    colour = found[0] if found else None
     for n, screen in enumerate(screens):
         if n not in images:
             continue
@@ -468,7 +492,7 @@ def judge(screens: list[Screen]) -> None:
         for box in screen.boxes:
             corners = _pixels(image, box.rect, screen.space)
             line = lines[(corners[1], corners[3])] if corners else None
-            box.mask, box.cut = _cut_out(image, box.rect, screen.space, colour, line, grounds)
+            box.mask, box.cut = _cut_out(image, box.rect, screen.space, colour, line, grounds, tuple(found))
             if box.mask is None or box.char in SPACES or not any(any(row) for row in box.mask):
                 continue
             pictures = by_char.setdefault(box.char, [])
