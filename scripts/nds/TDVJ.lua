@@ -37,6 +37,10 @@
 --   answers (naming, confirming) show their line elsewhere; the word at +0x0C of the window's object is 13 on
 --   talk pages and 26 on those (seen in every snap), so a page is laid out only at 13, and never a choice. A page
 --   with a name put in ("<cn=XXXX>", drawn but not read) gets no layout either: the cells after it aren't known.
+--   Nor does a page while its object counts answers (ANSWERS not 0): the confirming after the names asks with the
+--   word at 13 and the state typed (9), its question box up and no talk window drawn (every snap of a live run's
+--   41 there, against none of the talk pages' 41). Its kind word turns 26 only a frame or two after the page is
+--   typed, so the kind alone let a layout through at the frame it stood.
 -- Closed when the page changes or the window closes.
 --
 -- Not read: the opening's narration (drawn without a line in memory), "<cn=XXXX>" names put in (left out),
@@ -122,7 +126,8 @@ end
 
 local function lay_out(raw, window)
     local w, h = reader.picture()
-    if w ~= 256 or h ~= 384 or mem.u16(window + KIND) ~= TALK or raw:find("<cn=", 1, true) then
+    if w ~= 256 or h ~= 384 or mem.u16(window + KIND) ~= TALK or (mem.u8(window + ANSWERS) or 0) ~= 0
+            or raw:find("<cn=", 1, true) then
         return
     end
     local glyphs = cells(raw)
