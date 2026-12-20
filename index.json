@@ -93,7 +93,7 @@
    "encoding": "table",
    "status": "partial",
    "tables": {
-    "tables/nds/BGTJ.tbl": "fb843e3a8a2e2f47eb2a35a7fe04402e957a9b7cd1eae0e2ac451187b4524878"
+    "tables/nds/BGTJ.tbl": "9c0f20c186d566b4cd1b31b2cc4ced21fef18500b8cea101596a1eb2655b5494"
    }
   },
   "BMTJ": {
@@ -1408,7 +1408,7 @@
    "data": {
     "tbl": {
      "path": "games/nds/BGTJ.tbl",
-     "sha256": "fb843e3a8a2e2f47eb2a35a7fe04402e957a9b7cd1eae0e2ac451187b4524878"
+     "sha256": "9c0f20c186d566b4cd1b31b2cc4ced21fef18500b8cea101596a1eb2655b5494"
     }
    }
   },

@@ -1,6 +1,8 @@
 # ゴースト トリック (Ghost Trick, BGTJ): the game's own numbers for its characters, as the script has them (16-bit,
 # the low byte first, so 0x0040 is written 4000). The plain hiragana are 0x40 and up in あいうえお order; the
 # rest were read in play, each page's codes in a snap beside its picture.
+# 4401 was read off the font in the cartridge (fonts2bpp_new.imb: 96 bytes a glyph, 8x24 at 4 bits a pixel, the
+# left pixel in the high bits), where a code is its glyph's number: its neighbours there match the table.
 3E00=！
 3F00=？
 4000=あ
@@ -116,6 +118,7 @@ FB00=》
 3901=彼
 3A01=女
 4301=打
+4401=合
 4801=戻
 4901=待
 4C01=死
