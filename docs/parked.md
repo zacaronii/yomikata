@@ -4,6 +4,30 @@ What was found in a game that was begun and not taken to its bar, so that it can
 finding it twice. Addresses and codes only: no lines of the games' text, no names. A state's name is one kept in
 the harness's scratch (`states/`), where it may or may not still be.
 
+## Gyakuten Kenji 2's text positions (DS, BXOJ)
+
+The text itself is read and verified (games/nds/BXOJ.lua); only its layout is parked.
+
+- **What's known:** the windows draw on a background layer (no sprites; a DS snap keeps no video memory), and
+  the game keeps one pen for them all in main memory: its x at 0x020D99CE and its y at 0x020D99D0, halfwords in
+  dots from the text's corner. A character moves it 14 on (the wide space U+FF3F too), a row's end puts it back
+  to 0 and 20 down, U+E050's value puts it at that x (the place and time are set in so). Boxes at
+  (9 + x, 150 + y, 14, 14) on the 256 by 384 picture. Branch `kj2-layout` (1464313) walks the said page as the
+  pen does and lays it out only where it ends at the pen: offline over 243 snaps (one run, three times) 3,490 of
+  3,505 boxes on ink, the 15 others a page's last character not yet drawn in a snap taken while it typed; in the
+  re-run's 66 snaps, taken the frame each page was said, the pen stood at the page's end every time.
+- **Two live runs, no layout recorded (2026-12-20, record 24 to 29, a ceiling of 30):** both `load` from power-on,
+  `script_try`, `replay` to kj2-c (187 moves, 60 pages said). The first snapped 40 frames after each saying, after
+  the next press (one page is said 1 frame before its press); the second snapped in the saying's own frame. Neither
+  kept a layout, because the harness told the script the picture's size only at `script_try`, and right after a
+  load from power-on the core has drawn no picture yet: `reader.picture()` stayed empty all run and the script
+  laid nothing out. Fixed on branch `harness-picture-size` (the size is given at the first frame drawn).
+- **No blacked-out page with text up** turned up in either run (the dark pictures are scene cards with the window
+  showing, or no window); the first game's known gap (the top screen blacked out while the window's sprites stay)
+  would look the same here, since no DS core gives scripts the brightness registers.
+- **Next:** once the harness fix is deployed, one run as the second (load, `script_try`, `replay` to kj2-c, `said`
+  after 0); or load a state saved after the first frame, where `script_try` already gets the size.
+
 ## Grisaia no Kajitsu (PSP, ULJM06232)
 
 - **Blocked by the core (2026-12-05, 4 of a ceiling of 80):** on its first boot disc 1 installs data and then
