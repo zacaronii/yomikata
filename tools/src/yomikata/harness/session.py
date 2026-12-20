@@ -1021,14 +1021,26 @@ class Session:
                 "value": None if value is None else hex(value),
                 **({"events": events} if self.reader is not None else {})}
 
+    @staticmethod
+    def _said_check(said) -> None:
+        """said's shape: after (frames, 0 or more), shot, before, and when (text, the default, or layout)."""
+        if not isinstance(said, dict) or set(said) - {"after", "shot", "before", "when"} \
+                or int(said.get("after", 2)) < 0:
+            raise HarnessError("said is an object: after (frames, 0 or more), shot, before, and when")
+        if said.get("when", "text") not in ("text", "layout"):
+            raise HarnessError("said is an object whose when is text (a snap at each saying) or layout (each layout)")
+        if said.get("when") == "layout" and said.get("before"):
+            # A seq is the frames before a saying (docs/regress.md), read with that saying's snap: not a layout's.
+            raise HarnessError("before goes with when text: a seq is the frames before a saying")
+
     def _said_snaps(self, prefix: str, said: dict, events: list, shots: list) -> list[dict]:
         """A snap the moment text is said: each frame (the hook _advance calls) looks at what has come since in
         `events`, and takes the snap `after` frames on, mid-wait or mid-press as it falls. Sets the hook (the
         caller puts the one before it back) and gives the list the snaps are added to."""
-        if not isinstance(said, dict) or set(said) - {"after", "shot", "before"} or int(said.get("after", 2)) < 0:
-            raise HarnessError("said is an object: after (frames, 0 or more), shot, and before")
+        self._said_check(said)
         machine, before_hook = self.machine, self.each_frame
         after, said_shot = int(said.get("after", 2)), bool(said.get("shot"))
+        on_layout = said.get("when") == "layout"
         before = said.get("before") or []
         if not isinstance(before, list) or not all(isinstance(b, int) and 0 < b <= MAX_BEFORE for b in before):
             raise HarnessError(f"before is a list of frames before each saying, each 1 to {MAX_BEFORE}")
@@ -1052,7 +1064,10 @@ class Session:
                 while kept and kept[0][0] < machine.frames - before[0]:
                     kept.pop(0)
             for e in events[seen[0]:]:
-                if e["kind"] == "text" and len(taken) + len(due) < MAX_STEPS:
+                # when layout: each layout the script reports open or changed (a close takes none), so the snap holds
+                # the layout just reported, the frame it went up (or `after` on), however long the page typed.
+                wanted = (e["kind"] == "layout" and not e.get("closed")) if on_layout else e["kind"] == "text"
+                if wanted and len(taken) + len(due) < MAX_STEPS:
                     # The page's sequence: memory as it was those frames before the saying (as far as kept), named
                     # after the snap the saying will have (docs/regress.md: <bar>-seq-NN).
                     name = f"{prefix}-said-{len(taken) + len(due):02d}"
@@ -1123,7 +1138,10 @@ class Session:
                           "<prefix>-said-00, -01, …; for a page that gives way to the next within a step, which a "
                           "snap at the step's end (on) misses. \"before\": [frames, …] also snaps memory as it was "
                           "that many frames before each saying, <said snap>-seq-00, -01, … (the furthest first): "
-                          "the sequence the nightly check reads a typing page by (docs/regress.md)", False))
+                          "the sequence the nightly check reads a typing page by (docs/regress.md). \"when\": "
+                          "\"layout\" snaps at each layout the script reports instead (a close takes none): the "
+                          "page as boxed once its pen stands, however long it typed; same names and cap, no "
+                          "before", False))
     def steps(self, steps: list, prefix: str = "step", columns: int = 4, scale: float = 1.0,
               on: dict | None = None, said: dict | None = None, fight: dict | None = None):
         machine, prefix = self._need(), self._name(prefix)
@@ -1132,8 +1150,7 @@ class Session:
         if said is not None:
             if self.reader is None:
                 raise HarnessError("no script is loaded to say anything: call script_try first")
-            if not isinstance(said, dict) or set(said) - {"after", "shot", "before"} or int(said.get("after", 2)) < 0:
-                raise HarnessError("said is an object: after (frames, 0 or more), shot, and before")
+            self._said_check(said)
         if not isinstance(steps, list) or not steps or not all(isinstance(s, dict) for s in steps):
             raise HarnessError("steps is a list of objects")
         known = {"buttons", "stick", "reset", "hold", "wait", "until", "times", "snap", "shot", "every", "until_event",
@@ -4868,7 +4885,8 @@ class Session:
           "a state: load that and replay to the same state again to go on.",
           to=("string", "the saved state to go to, whose way goes through where the game is now (required)", True),
           keep=("string", "a state's name to save where it got to under, if the call's time runs out", False),
-          said=("object", "as steps' said: {after, shot, before}: a snap the moment the script says text", False),
+          said=("object", "as steps' said: {after, shot, before, when}: a snap the moment the script says text "
+                          "(or, when layout, reports a layout)", False),
           prefix=("string", "names the snaps <prefix>-said-00, … (default: replay)", False),
           marks=("array", "snaps at given frames of the replay: [[frames from its start, name], …], as a route's "
                           "bar snaps were placed", False),
