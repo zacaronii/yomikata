@@ -1659,7 +1659,8 @@ class Session:
     def snap(self, name: str, ocr: list | None = None, no_text: bool = False) -> dict:
         machine = self._need()
         base, ram = machine.ram()
-        return self._write_snap(name, base, ram, machine.regions(), machine.frames, ocr, no_text,
+        regions = machine.snap_regions() if hasattr(machine, "snap_regions") else machine.regions()
+        return self._write_snap(name, base, ram, regions, machine.frames, ocr, no_text,
                                 picture=machine.picture() is not None)
 
     def _write_snap(self, name: str, base: int, ram: bytes, regions: dict, frame: int, ocr: list | None = None,
