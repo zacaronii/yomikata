@@ -25,7 +25,8 @@
 -- Others are stepped over with no words of their own (their counts aren't known yet).
 --
 -- Where it shows (a fixed layout, the fallback: the game's state doesn't confirm where the page is drawn): on the
--- top screen, on a background layer (no sprites, and a snap of a DS keeps no video memory), on a grid.
+-- top screen, drawn by the 3D engine (in snaps with video memory: engine A shows BG0, the 3D layer, over a still
+-- frame on BG1, every sprite parked below the screen; no tile map or sprite holds the characters), on a grid.
 --   Measured on the pictures: a character takes 11 dots across, a row 13 down, from CORNER on the 256 by 384
 --   picture. In every snap the page was typing in (499, 13087 characters) the ink of a character lies in the
 --   first 9 dots across and down of its cell, and only blanks are empty.
