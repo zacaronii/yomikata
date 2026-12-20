@@ -53,7 +53,7 @@ def run(moments):
 
 
 PAGE = ghost_trick_words(0xFF2D, 1, 0, "あいうえ", ROW, "かきく", BOX)
-END = SCENE + len(PAGE)
+END = SCENE + len(PAGE) - 2              # typed out, AT stands on the box's end
 
 
 def test_a_typed_out_box_is_laid_out_from_its_canvas_margin_and_pen():
@@ -75,7 +75,7 @@ def test_a_box_still_typing_gets_no_layout_until_the_pen_reaches_its_end():
 
 def test_the_box_at_the_bottom_and_a_one_row_page():
     page = ghost_trick_words(0xFF2D, 1, 0, "さしす", BOX)
-    end = SCENE + len(page)
+    end = SCENE + len(page) - 2
     texts, lays = run([memory(page, SCENE), memory(page, end, canvas=(0, 144), margin=13, rows=1, pen=(13 + 28, 10))])
     (lay,) = lays
     assert lay["glyphs"] == [[13 + 14 * k, 192 + 144 + 10 + 7, 14, 16] for k in range(3)]

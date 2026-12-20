@@ -124,6 +124,8 @@ local LOW, HIGH = 0x02000000, 0x02400000
 local MOST = 0x1000 -- bytes looked back for the page's start
 local END, ROW, LINE, SCENE = 0xFF15, 0xFF01, 0xFF16, 0xFF2D
 local BOX = 0xFF02 -- a talk box's end: the button, then the next box (it takes no word)
+-- Words AT stands on once a box is typed out: a box's end, a wait for the button, the page's last word
+local RESTS = { [BOX] = true, [0xFF21] = true, [0xFFFE] = true }
 local SPRITES = 0x023CA120 -- the game's copy of the lower screen's sprite table: the talk box's canvas first
 local WIN = { x = 0x0217BBD0, y = 0x0217BBD2, rows = 0x0217BBD8, margin = 0x0217BBE0, from = 0x0217BC10 }
 local PEN = { x = 0x020D9FEC, y = 0x020D9FEE }
@@ -198,7 +200,7 @@ local function page_text(first, at)
     return table.concat(rows, "\n"), known
 end
 
-local said, before = nil, nil
+local said, before, held = nil, nil, nil
 local shown -- the page said last and where it runs: { text, first, at }
 local placed = false
 
@@ -211,7 +213,7 @@ end
 
 reader.on_state_loaded(function()
     reader.forget()
-    said, before, shown, placed = nil, nil, nil, false
+    said, before, held, shown, placed = nil, nil, nil, nil, false
 end)
 
 --- Whether the talk box is up: its canvas's first sprite not hidden, where WIN says the canvas is.
@@ -296,8 +298,18 @@ local function say()
     local first = (before and before < at and at - before <= MOST) and before or start_of(at)
     before = at
     if not first or first >= at then
+        held = nil
         return
     end
+    -- Typed out, AT stands on the word that stops it, or just past a page's end and its word; while the box
+    -- types it also stops on a change of colour (0xFF05) and the like: what it has passed is held, the box said
+    -- whole.
+    first = held or first
+    if not RESTS[mem.u16(at)] and mem.u16(at - 4) ~= END then
+        held = first
+        return
+    end
+    held = nil
     local page, known = page_text(first, at)
     if not page or known == 0 or page == said then
         return
