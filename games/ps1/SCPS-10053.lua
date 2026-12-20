@@ -3,7 +3,6 @@
 -- reader: version SCPS-10053 and SCPS-10054 (the two discs share one program)
 -- reader: build 9a0ac19e2456f8caa981a151b3c6010ff0886f69
 -- reader: no hooks
--- reader: no layout where the lines are drawn isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -31,15 +30,20 @@
 --
 -- A line on screen can be typed from several strings one after another (as in Vol. 4): they are said joined.
 --
+-- Where it shows: lib/yarudora_canvas.lua says how the line is drawn into a canvas and boxed, the same canvas and
+-- sprite as Vol. 2-4. This game's lists of what the video chip draws lie at LISTS. A choice gets no layout.
+--
 -- Checked through the opening and the first scene of disc 1.
 
 local halfkana = require("lib.halfkana")
 local yarudora_choice = require("lib.yarudora_choice")
+local yarudora_canvas = require("lib.yarudora_canvas")
 
 local TOKEN = 0x8011EFE4  -- word: the string the scene is at
 local TYPING = 0x801FFE00 -- word: how far into a line the typing has got, while it types
 local RAM, RAM_END = 0x80010000, 0x80200000
 local LONGEST = 400 -- bytes of a line
+local LISTS, LISTS_END = 0x80079000, 0x8007D000 -- where the game's two lists for the video chip lie
 
 -- Two calls of the program that is there from power-on.
 if mem.u32(0x80011EE0) ~= 0x0C016C42 or mem.u32(0x80033708) ~= 0x0C006201 then
@@ -58,6 +62,7 @@ local pending = {} -- the strings of a line typed so far, one after another
 local quiet = 0 -- frames since the last of them began to type
 local QUIET = 20 -- frames with no new string before the line is said (its strings began 5 or 6 frames apart)
 local choice = yarudora_choice.watch(MENU, answer)
+local canvas = yarudora_canvas.new(LISTS, LISTS_END)
 local choices = 0
 
 -- A line on screen can be typed from several strings, one after another, with no wait between: the game's own
@@ -68,15 +73,22 @@ local CLOSES = { ["』"] = true, ["」"] = true }
 
 local function say_pending()
     if #pending > 0 then
-        local line = table.concat(pending)
+        local pieces = {}
+        for _, piece in ipairs(pending) do
+            pieces[#pieces + 1] = piece.text
+        end
+        local line = table.concat(pieces)
+        local slots = yarudora_canvas.slots(pending)
         pending = {}
-        reader.emit{ text = line, id = text.hash(line) }
+        reader.emit{ text = line, id = text.hash(line), window = "message" }
+        canvas.show(slots)
     end
 end
 
 reader.on_state_loaded(function()
     reader.forget()
     said, pending, quiet = nil, {}, 0
+    canvas.loaded()
     choice.loaded()
 end)
 
@@ -87,12 +99,14 @@ reader.on_frame(function()
     if answers then
         say_pending()
         choices = choices + 1
+        canvas.clear()
         reader.emit{ text = answers, channel = "choice", id = "choice-" .. choices }
     end
     quiet = quiet + 1
     if quiet >= QUIET then
         say_pending()
     end
+    canvas.frame()
     local at = mem.u32(TOKEN)
     if not at or at < RAM or at >= RAM_END then
         said = nil
@@ -112,7 +126,8 @@ reader.on_frame(function()
         return
     end
     said = at
-    local piece = halfkana.fold(text.sjis(bytes))
+    local folded = halfkana.fold(text.sjis(bytes))
+    local piece = folded
     while piece:sub(1, 3) == "\u{3000}" do -- every leading full-width blank (a pattern's + repeats a byte)
         piece = piece:sub(4)
     end
@@ -122,7 +137,8 @@ reader.on_frame(function()
     if OPENS[piece:sub(1, 3)] then
         say_pending()
     end
-    pending[#pending + 1] = piece
+    canvas.clear() -- a new string: the canvas is being drawn again
+    pending[#pending + 1] = { text = piece, lead = (#folded - #piece) // 3 }
     quiet = 0
     if CLOSES[piece:sub(-3)] then
         say_pending()
