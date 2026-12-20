@@ -149,3 +149,50 @@ def test_another_picture_size_or_no_video_memory_gets_no_layout():
         game.ink([(0, 0), (0, 1), (0, 2)])
         run.tick(10)
         assert run.said() == ["「あ」"] and run.layouts() == []
+
+
+def test_a_closing_bracket_that_would_begin_a_row_hangs_at_the_end_of_the_row():
+    line = "『" + "あ" * 20 + "』"                         # 22: the bracket takes the row's 22nd cell
+    game = Game([line])
+    run = Run(game)
+    run.type(0)
+    places = [(0, c) for c in range(22)]
+    game.ink(places)
+    run.tick(10)
+    (lay,) = run.layouts()
+    assert lay["glyphs"] == cells(26, 182, places) and lay["box"] == [26, 182, 264, 16]
+
+
+def test_a_line_whose_bracket_is_open_runs_on_after_a_press_where_it_left_off():
+    game = Game(["「そらは", "あおい」"])
+    run = Run(game)
+    run.type(0, frames=25)                               # said once nothing new has begun for a while
+    game.ink([(0, c) for c in range(4)])
+    run.tick(10)
+    run.type(1)                                          # after the press the line goes on in the same canvas
+    assert run.said() == ["「そらは", "あおい」"]
+    game.ink([(0, c) for c in range(4, 8)])
+    run.tick(10)
+    assert [lay["glyphs"] for lay in run.layouts() if lay] == [cells(26, 182, [(0, c) for c in range(4)]),
+                                                              cells(26, 182, [(0, c) for c in range(4, 8)])]
+
+
+def test_a_line_without_an_open_bracket_is_followed_by_one_that_starts_afresh():
+    game = Game(["そらは", "あおい", "「く", "も」"])
+    run = Run(game)
+    run.type(0, frames=25)
+    game.ink([(0, c) for c in range(3)])
+    run.tick(10)
+    game.clear()
+    run.type(1, frames=25)
+    game.ink([(0, c) for c in range(3)])
+    run.tick(10)
+    game.clear()
+    run.type(2, frames=25)                               # a bracket of its own: also afresh, then closed
+    run.type(3)
+    game.ink([(0, c) for c in range(4)])
+    run.tick(10)
+    assert run.said() == ["そらは", "あおい", "「く", "も」"]
+    boxed = [lay["glyphs"] for lay in run.layouts() if lay]
+    assert boxed[:2] == [cells(26, 182, [(0, c) for c in range(3)])] * 2
+    assert boxed[-1] == cells(26, 182, [(0, c) for c in range(2, 4)])

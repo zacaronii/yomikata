@@ -71,6 +71,10 @@ local choices = 0
 local OPENS = { ["『"] = true, ["「"] = true }
 local CLOSES = { ["』"] = true, ["」"] = true }
 
+-- A line whose bracket is still open when the game waits for a press runs on after it in the same canvas: what is
+-- said next (unless it opens a bracket of its own) is boxed where it follows on. `open` holds that line's strings.
+local open = nil
+
 local function say_pending()
     if #pending > 0 then
         local pieces = {}
@@ -78,8 +82,23 @@ local function say_pending()
             pieces[#pieces + 1] = piece.text
         end
         local line = table.concat(pieces)
-        local slots = yarudora_canvas.slots(pending)
+        local first = pending[1].text
+        local all = {}
+        if open and not OPENS[first:sub(1, 3)] then
+            table.move(open, 1, #open, 1, all)
+        end
+        local before = #all
+        table.move(pending, 1, #pending, before + 1, all)
+        local every = yarudora_canvas.slots(all)
+        local slots = table.move(every, #every - utf8.len(line) + 1, #every, 1, {})
         pending = {}
+        if CLOSES[line:sub(-3)] then
+            open = nil
+        elseif before > 0 or OPENS[first:sub(1, 3)] then
+            open = all
+        else
+            open = nil
+        end
         reader.emit{ text = line, id = text.hash(line), window = "message" }
         canvas.show(slots)
     end
@@ -87,7 +106,7 @@ end
 
 reader.on_state_loaded(function()
     reader.forget()
-    said, pending, quiet = nil, {}, 0
+    said, pending, quiet, open = nil, {}, 0, nil
     canvas.loaded()
     choice.loaded()
 end)
@@ -99,6 +118,7 @@ reader.on_frame(function()
     if answers then
         say_pending()
         choices = choices + 1
+        open = nil
         canvas.clear()
         reader.emit{ text = answers, channel = "choice", id = "choice-" .. choices }
     end
