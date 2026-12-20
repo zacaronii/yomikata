@@ -14,18 +14,8 @@
 -- stop before a press answers it: while the game is in its menu routine, MENU, as in Vol. 1-3
 -- (lib/yarudora_choice.lua says how). The prompts to rename the hero and to save run in it: they are said too.
 --
--- Where it shows. The game draws a line into a canvas in video memory, 264 dots by 48 (CANVAS: 4-bit texels in the
--- texture page at 384, 256, from column 64 and row 80, and on into the next page at 448), and puts the canvas on
--- the screen with two sprites; the place they show at is read from the list the game hands the video chip (the
--- first of them, found by its texture place, colour table and size, in the two lists at LISTS). The line's strings
--- run on one after another (a string's leading blanks taking their places), 12 dots a character, from the canvas's
--- top left; a row holds WRAP characters, and the next begins INDENT in (under the line's opening bracket), 16 dots
--- lower. Each character's box is its 12 by 16 cell. (Every line seen wrapping opened with a bracket: whether a
--- line without one is indented too wasn't seen.) A line said is laid out once
--- every character's cell has ink in the canvas and has stood STILL frames, the canvas showing at the same place;
--- closed when a new string begins, the canvas goes or moves, or a cell's ink goes. The picture is 320 by 240;
--- another size gets no layout. It reads video memory (the region `vram`): where the host doesn't give it, none.
--- A choice gets no layout.
+-- Where it shows: lib/yarudora_canvas.lua says how the line is drawn into a canvas and boxed. This game's lists of
+-- what the video chip draws lie at LISTS. A choice gets no layout.
 --
 -- Disc 1 only.
 
@@ -234,22 +224,161 @@ end
 
 return M
 end
+__module["lib.yarudora_canvas"] = function()
+-- Where a Yarudora game shows the line it types (Vol. 2-4 seen, one engine): it draws the line into a canvas in video
+-- memory, 264 dots by 48 (CANVAS: 4-bit texels in the texture page at 384, 256, from column 64 and row 80, and on into
+-- the next page at 448), and puts the canvas on the screen with two sprites. Where they show is read from the list
+-- the game hands the video chip: the first of them, found by its texture place, colour table and size (SPRITE), in
+-- the game's two lists (a stretch of RAM each game gives). A line runs on from the canvas's top left, 12 dots a
+-- character; a row holds WRAP characters and the next begins INDENT in (under the line's opening bracket), 16 dots
+-- lower. (Every line seen wrapping opened with a bracket: whether one without is indented too wasn't seen.) Each
+-- character's box is its 12 by 16 cell.
+--
+-- A line is laid out once every character's cell has ink in the canvas and has stood STILL frames, the canvas
+-- showing at the same place; closed when the line is let go (a new one begins), the canvas goes or moves, or a
+-- cell's ink goes. The picture is 320 by 240; another size gets no layout. It reads video memory (the region
+-- `vram`): where the host doesn't give it, no layout.
+
+local yarudora_canvas = {}
+
+local SPRITE = "\x40\x50\xE6\x7F\xC0\x00\x30\x00" -- texture column 64, row 80; colour table 0x7FE6; 192 by 48
+local CANVAS = { { 0, 192, 384, 64 }, { 192, 264, 448, 0 } } -- canvas columns: from, to, page's x, its first column
+local CANVAS_ROW, ACROSS, PEN, LINE, ROWS = 256 + 80, 264, 12, 16, 3
+local WRAP, INDENT = 21, 1 -- characters a row holds; where the rows after the first begin
+local STILL = 4
+
+--- Each character's row and column in the canvas, for a line typed from `pieces` one after another: each
+--- {text = ..., lead = n}, its text without the n leading blanks that still take their places.
+function yarudora_canvas.slots(pieces)
+    local slots, row, column = {}, 0, 0
+    for _, piece in ipairs(pieces) do
+        for k = 1, piece.lead + utf8.len(piece.text) do
+            if column == WRAP then
+                row, column = row + 1, INDENT
+            end
+            if k > piece.lead then
+                slots[#slots + 1] = { row = row, column = column }
+            end
+            column = column + 1
+        end
+    end
+    return slots
+end
+
+--- A canvas watcher for a game whose lists lie in lists_from .. lists_to.
+function yarudora_canvas.new(lists_from, lists_to)
+    local vram = mem.region("vram")
+    local page, placed, last, still = nil, false, nil, 0
+    local self = {}
+
+    local function unplace()
+        if placed then
+            reader.layout("message", nil)
+        end
+        placed, last, still = false, nil, 0
+    end
+
+    local function texel(x, y)
+        for _, part in ipairs(CANVAS) do
+            if x >= part[1] and x < part[2] then
+                local u = part[4] + x - part[1]
+                local word = vram.u16(2 * ((CANVAS_ROW + y) * 1024 + part[3] + u // 4))
+                return word and (word >> (4 * (u % 4))) & 15
+            end
+        end
+    end
+
+    local function inked(row, column)
+        for y = LINE * row, LINE * row + PEN - 1 do
+            for x = PEN * column, PEN * column + PEN - 1 do
+                local t = texel(x, y)
+                if t and t ~= 0 then
+                    return true
+                end
+            end
+        end
+        return false
+    end
+
+    local function canvas_at()
+        local bytes = mem.read(lists_from, lists_to - lists_from)
+        local i = bytes and bytes:find(SPRITE, 1, true)
+        if not i or i < 9 or (i - 1) % 4 ~= 0 or bytes:byte(i - 5) ~= 0x65 then
+            return nil
+        end
+        return string.unpack("<i2i2", bytes, i - 4)
+    end
+
+    --- The line just said, as yarudora_canvas.slots gives it: laid out once it is drawn.
+    function self.show(slots)
+        unplace()
+        page = slots
+    end
+
+    --- The line is let go: a new one begins, a choice comes, a state is loaded.
+    function self.clear()
+        unplace()
+        page = nil
+    end
+
+    function self.frame()
+        if not page or not vram then
+            unplace()
+            return
+        end
+        local width, height = reader.picture()
+        local x0, y0 = canvas_at()
+        if width ~= 320 or height ~= 240 or not x0 then
+            unplace()
+            return
+        end
+        local glyphs = {}
+        for i, slot in ipairs(page) do
+            local x, y = x0 + PEN * slot.column, y0 + LINE * slot.row
+            if slot.row >= ROWS or PEN * (slot.column + 1) > ACROSS or x < 0 or y < 0 or x + PEN > width
+                    or y + LINE > height or not inked(slot.row, slot.column) then
+                unplace()
+                return
+            end
+            glyphs[i] = { x, y, PEN, LINE }
+        end
+        local key = x0 .. "," .. y0
+        if key ~= last then
+            unplace()
+            last = key
+        end
+        still = still + 1
+        if not placed and still >= STILL then
+            local left, top, right, bottom = math.huge, math.huge, x0, y0
+            for _, g in ipairs(glyphs) do
+                left, top = math.min(left, g[1]), math.min(top, g[2])
+                right, bottom = math.max(right, g[1] + g[3]), math.max(bottom, g[2] + g[4])
+            end
+            reader.layout("message", { space = { width, height }, box = { left, top, right - left, bottom - top },
+                                       glyphs = glyphs })
+            placed = true
+        end
+    end
+
+    function self.loaded()
+        page, placed, last, still = nil, false, nil, 0
+    end
+
+    return self
+end
+
+return yarudora_canvas
+end
 local halfkana = require("lib.halfkana")
 local yarudora_choice = require("lib.yarudora_choice")
+local yarudora_canvas = require("lib.yarudora_canvas")
 
 local TOKEN = 0x8013224C  -- word: the string the scene is at
 local TYPING = 0x801FFE00 -- word: how far into a line the typing has got, while it types
 local RAM, RAM_END = 0x80010000, 0x80200000
 local LONGEST = 400 -- bytes of a line
 local MENU = 0x80027BCC -- the routine that runs while a menu is up
--- Where it shows (above).
-local LISTS, LISTS_END = 0x80084000, 0x80088000
-local SPRITE = "\x40\x50\xE6\x7F\xC0\x00\x30\x00" -- texture column 64, row 80; colour table 0x7FE6; 192 by 48
-local CANVAS = { { 0, 192, 384, 64 }, { 192, 264, 448, 0 } } -- canvas columns: from, to, page's x, its first column
-local CANVAS_ROW, ACROSS, PEN, LINE, ROWS = 256 + 80, 264, 12, 16, 3
-local WRAP, INDENT = 21, 1 -- characters a row holds; where the rows after the first begin
-local STILL = 4
-local vram = mem.region("vram")
+local LISTS, LISTS_END = 0x80084000, 0x80088000 -- where the game's two lists for the video chip lie
 
 -- Two calls of the program that is there from power-on.
 if mem.u32(0x80013808) ~= 0x0C004B96 or mem.u32(0x800395C4) ~= 0x0C00D396 then
@@ -266,6 +395,7 @@ local pending = {} -- the strings of a line typed so far, one after another
 local quiet = 0 -- frames since the last of them began to type
 local QUIET = 20 -- frames with no new string before the line is said (its strings began 5 or 6 frames apart)
 local choice = yarudora_choice.watch(MENU, answer)
+local canvas = yarudora_canvas.new(LISTS, LISTS_END)
 local choices = 0
 
 -- A line on screen can be typed from several strings, one after another, with no wait between: the game's own
@@ -274,120 +404,24 @@ local choices = 0
 local OPENS = { ["『"] = true, ["「"] = true }
 local CLOSES = { ["』"] = true, ["」"] = true }
 
-local page = nil -- the line said: each code point's row and column in the canvas
-local placed, last, still = false, nil, 0
-
-local function unplace()
-    if placed then
-        reader.layout("message", nil)
-    end
-    placed, last, still = false, nil, 0
-end
-
 local function say_pending()
     if #pending > 0 then
-        local pieces, slots = {}, {}
-        local row, column = 0, 0
+        local pieces = {}
         for _, piece in ipairs(pending) do
             pieces[#pieces + 1] = piece.text
-            for k = 1, piece.lead + utf8.len(piece.text) do
-                if column == WRAP then
-                    row, column = row + 1, INDENT
-                end
-                if k > piece.lead then
-                    slots[#slots + 1] = { row = row, column = column }
-                end
-                column = column + 1
-            end
         end
         local line = table.concat(pieces)
+        local slots = yarudora_canvas.slots(pending)
         pending = {}
-        unplace()
         reader.emit{ text = line, id = text.hash(line), window = "message" }
-        page = slots
-    end
-end
-
---- A texel of the canvas (0 where nothing is drawn), nil off it.
-local function texel(x, y)
-    for _, part in ipairs(CANVAS) do
-        if x >= part[1] and x < part[2] then
-            local u = part[4] + x - part[1]
-            local word = vram.u16(2 * ((CANVAS_ROW + y) * 1024 + part[3] + u // 4))
-            return word and (word >> (4 * (u % 4))) & 15
-        end
-    end
-end
-
---- Whether a cell of the canvas has ink.
-local function inked(row, column)
-    for y = LINE * row, LINE * row + PEN - 1 do
-        for x = PEN * column, PEN * column + PEN - 1 do
-            local t = texel(x, y)
-            if t and t ~= 0 then
-                return true
-            end
-        end
-    end
-    return false
-end
-
---- Where the canvas shows on the screen: the first sprite showing it in the lists, or nil.
-local function canvas_at()
-    local bytes = mem.read(LISTS, LISTS_END - LISTS)
-    local i = bytes and bytes:find(SPRITE, 1, true)
-    if not i or i < 9 or (i - 1) % 4 ~= 0 or bytes:byte(i - 5) ~= 0x65 then
-        return nil
-    end
-    local x, y = string.unpack("<i2i2", bytes, i - 4)
-    return x, y
-end
-
---- Lays the line said out once its cells are drawn and it has stood STILL frames.
-local function lay_out()
-    if not page or not vram then
-        unplace()
-        return
-    end
-    local width, height = reader.picture()
-    local x0, y0 = canvas_at()
-    if width ~= 320 or height ~= 240 or not x0 then
-        unplace()
-        return
-    end
-    local glyphs = {}
-    for i, slot in ipairs(page) do
-        local x, y = x0 + PEN * slot.column, y0 + LINE * slot.row
-        if slot.row >= ROWS or PEN * (slot.column + 1) > ACROSS or x < 0 or y < 0 or x + PEN > width
-                or y + LINE > height or not inked(slot.row, slot.column) then
-            unplace()
-            return
-        end
-        glyphs[i] = { x, y, PEN, LINE }
-    end
-    local key = x0 .. "," .. y0
-    if key ~= last then
-        unplace()
-        last = key
-    end
-    still = still + 1
-    if not placed and still >= STILL then
-        local x1, y1 = x0, y0
-        local left, top = math.huge, math.huge
-        for _, g in ipairs(glyphs) do
-            left, top = math.min(left, g[1]), math.min(top, g[2])
-            x1, y1 = math.max(x1, g[1] + g[3]), math.max(y1, g[2] + g[4])
-        end
-        reader.layout("message", { space = { width, height }, box = { left, top, x1 - left, y1 - top },
-                                   glyphs = glyphs })
-        placed = true
+        canvas.show(slots)
     end
 end
 
 reader.on_state_loaded(function()
     reader.forget()
     said, pending, quiet = nil, {}, 0
-    page, placed, last, still = nil, false, nil, 0
+    canvas.loaded()
     choice.loaded()
 end)
 
@@ -398,15 +432,14 @@ reader.on_frame(function()
     if answers then
         say_pending()
         choices = choices + 1
-        page = nil
-        unplace()
+        canvas.clear()
         reader.emit{ text = answers, channel = "choice", id = "choice-" .. choices }
     end
     quiet = quiet + 1
     if quiet >= QUIET then
         say_pending()
     end
-    lay_out()
+    canvas.frame()
     local at = mem.u32(TOKEN)
     if not at or at < RAM or at >= RAM_END then
         said = nil
@@ -437,8 +470,7 @@ reader.on_frame(function()
     if OPENS[piece:sub(1, 3)] then
         say_pending()
     end
-    page = nil -- a new string: the canvas is being drawn again
-    unplace()
+    canvas.clear() -- a new string: the canvas is being drawn again
     pending[#pending + 1] = { text = piece, lead = (#folded - #piece) // 3 }
     quiet = 0
     if CLOSES[piece:sub(-3)] then
