@@ -1157,8 +1157,13 @@ a DS's, layout.py), the ARM9's ITCM at 0 and its DTCM, which the core puts at 0x
 script reads the main memory; a snap keeps the DTCM beside it as the region `dtcm`, for a pointer kept there). It needs no BIOS or firmware (it has its own) and draws in software by default
 (`melonds_render_mode` `software`), so it runs in the tools image as well; the two screens come one above the
 other, 256x384 (`melonds_screen_layout1` `top-bottom`, no gap). DeSmuME and the older melonDS give the main memory
-alone and no map. None of the three gives the video memory out: a game whose text is only in its screens' tiles
-would need it from the core's savestate, as a PlayStation's is (vram.py), which is not written yet. A DS game's
+alone and no map. None of the three gives the video memory out. A snap takes it from melonDS DS's savestate
+instead (dsstate.py, melonDS's version-14 layout): `vram` (banks A to I end to end, 656 KB, as an inbox
+snapshot's), `oam` (both sprite tables, 2 KB at 0x07000000) and `io` (each engine's DISPCNT, BGCNT, scroll, BG2/3
+rotation, WININ/WINOUT, BLDCNT, BLDALPHA, BLDY and MASTER_BRIGHT at their addresses from 0x04000000, the lower
+engine's from 0x04001000; the windows' rectangles and mosaic read 0). They are for checking a layout afterwards
+(sprites, tiles, a screen faded or blacked out); a script in play gets none of them, as no DS host can give them.
+The savestate is taken once a snap (not on frames, nor for `before`'s frames), and only the regions go to disk. A DS game's
 files are inside the card (NitroFS), not at an address: a font or a script's text in them is read from the
 card's files offline.
 
