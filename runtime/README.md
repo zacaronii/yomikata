@@ -69,6 +69,9 @@ What a host must do:
   memory. A read that runs off the end of memory returns what there is.
 - **Call `yk_frame` between frames**, on the thread that runs the game, so that every read in one call sees one
   moment. Not every frame need be reported.
+- **Give `yk_picture` the picture's size once there is a picture**, and again when it changes: a core has none
+  before its first frame, so a script loaded at a cold boot is told at the first frame drawn, not at load.
+  Until then `reader.picture()` gives nothing, and a script that checks the size lays nothing out.
 - **Call `yk_state_loaded` after a savestate is loaded.** The script then forgets what it believed to be on
   screen, and every layout is closed.
 - **Name the platform as the catalog does** (`gc`, where some apps say `ngc`).
