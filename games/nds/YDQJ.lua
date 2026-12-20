@@ -37,7 +37,9 @@
 --   characters) the ink of a character lies from 5 to 15 dots down its cell and in its first 11 across.
 --   From the page in memory: which cells, and where rows break: the script walks the said page, a box for each
 --   character from the 「 on, the whole cell; a blank gets none, nor does the speaker's name before the 「
---   (it is on the window's tab).
+--   (it is on the window's tab). A blank inside a row moves on 9 dots, not a cell: on the 12-20 run's pictures
+--   (22 pages) the characters after one blank stand 3 dots left of a whole cell, after two 6; a row's indent
+--   (the blank it starts with) takes a whole cell.
 --   Not found: a pen, or any word in memory saying where the window is. Only a page whose first row has the 「 is
 --   laid out: the narration (<CEN>) is centred, elsewhere, and a talk's page without one wasn't seen.
 -- Closed when the page changes or the window goes.
@@ -50,6 +52,7 @@ local UP = 0x02114FCC -- not zero while the window is up (a count of the page's 
 local PAGE_END = "\r\xFF"
 local MOST = 600 -- bytes of a page read at most
 local STEP, DOWN = 12, 20 -- dots a character takes across, and a row down
+local BLANK = 9 -- dots a blank takes across after a row's first character (its indent takes STEP)
 local CORNER = { 3, 314 } -- the 「's cell, on the 256 by 384 picture
 local OPEN = "\u{300C}"
 
@@ -82,7 +85,7 @@ local function lay_out(page)
     if w ~= 256 or h ~= 384 or not open or open > first_row then
         return
     end
-    local glyphs, col, row, started = {}, 0, 0, false
+    local glyphs, across, row, started, inked = {}, 0, 0, false, false
     local left, top, right, bottom = math.huge, math.huge, 0, 0
     for at, code in utf8.codes(page) do
         if at == open then
@@ -90,19 +93,18 @@ local function lay_out(page)
         end
         if code == 0x0A then
             glyphs[#glyphs + 1] = false
-            col, row = 0, row + 1
+            across, row, inked = 0, row + 1, false
         elseif not started then
             glyphs[#glyphs + 1] = false -- the speaker's name: on the tab
+        elseif code == 0x20 or code == 0x3000 then
+            glyphs[#glyphs + 1] = false
+            across = across + (inked and BLANK or STEP) -- a row's indent takes a whole cell, a blank after ink less
         else
-            local cell = { CORNER[1] + STEP * col, CORNER[2] + DOWN * row, STEP, DOWN }
-            if code == 0x20 or code == 0x3000 then
-                cell = false
-            else
-                left, top = math.min(left, cell[1]), math.min(top, cell[2])
-                right, bottom = math.max(right, cell[1] + STEP), math.max(bottom, cell[2] + DOWN)
-            end
+            local cell = { CORNER[1] + across, CORNER[2] + DOWN * row, STEP, DOWN }
+            left, top = math.min(left, cell[1]), math.min(top, cell[2])
+            right, bottom = math.max(right, cell[1] + STEP), math.max(bottom, cell[2] + DOWN)
             glyphs[#glyphs + 1] = cell
-            col = col + 1
+            across, inked = across + STEP, true
         end
     end
     if right > 0 then
