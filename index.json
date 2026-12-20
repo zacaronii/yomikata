@@ -3116,7 +3116,7 @@
   },
   "TDVJ": {
    "path": "scripts/nds/TDVJ.lua",
-   "sha256": "1cce7587138a922f1b91178981509643fb66f80a39273894253085b832f1ad7b",
+   "sha256": "ee62acb7825a3e103a62b3e22c0badb5e6fb65713541e446ed49a7c91af71034",
    "platform": "nds",
    "runtime": 1,
    "title": "デビルサバイバー2 (Devil Survivor 2)",
