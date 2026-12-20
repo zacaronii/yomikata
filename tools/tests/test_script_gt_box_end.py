@@ -42,3 +42,9 @@ def test_the_first_box_of_a_scene_still_starts_at_the_scene():
     BOX, ROW = 0xFF02, 0xFF01
     first = ghost_trick_words(0xFF2D, 1, 0, "あいう", ROW, "かき", BOX)
     assert said_at(first + ghost_trick_words("さし", BOX), 0x02160000 + len(first)) == ["あいう\nかき"]
+
+
+def test_the_two_words_after_0xff10_are_not_read_as_characters():
+    BOX = 0xFF02
+    script = ghost_trick_words(0xFF2D, 1, 0, 0xFF0F, 0xFF10, 1, 0x28, "まみ", BOX)
+    assert said_at(script, 0x02160000 + len(script)) == ["まみ"]

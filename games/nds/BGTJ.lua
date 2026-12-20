@@ -27,7 +27,7 @@ local END, ROW, LINE, SCENE = 0xFF15, 0xFF01, 0xFF16, 0xFF2D
 local BOX = 0xFF02 -- a talk box's end: the button, then the next box (it takes no word)
 local ARGS = { [0xFF15] = 1, [0xFF0C] = 1, [0xFF05] = 1, [0xFF08] = 1, [0xFF1B] = 1, [0xFF20] = 1, [0xFF24] = 1,
                [0xFFF0] = 1, [0xFF2D] = 2, [0xFF99] = 1, [0xFF04] = 1, [0xFF0D] = 1, [0xFF19] = 1, [0xFF22] = 1,
-               [0xFF3D] = 1, [0xFF3E] = 1, [0xFF3F] = 1, [0xFFF5] = 1 }
+               [0xFF3D] = 1, [0xFF3E] = 1, [0xFF3F] = 1, [0xFFF5] = 1, [0xFF10] = 2 }
 
 -- The build: the card's header, which the console keeps a copy of at the top of main memory.
 if mem.read(0x023FFE00, 16) ~= "GHOSTTRICK-JBGTJ" then
