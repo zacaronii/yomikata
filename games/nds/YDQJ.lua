@@ -3,7 +3,6 @@
 -- reader: version YDQJ
 -- reader: build 4891ace3
 -- reader: no hooks
--- reader: no layout the window's place on screen isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -31,6 +30,18 @@
 -- would be said over a screen with no window. A word at UP is not zero while the window is up (found in snaps of
 -- closed windows: zero, and in every snap of a page up: not), so a page is said only while it is.
 --
+-- Where it shows (a fixed layout, the fallback: the game's state doesn't confirm where the page is drawn): a
+-- talk's page is on the bottom screen, on a grid.
+--   Measured on the pictures: a character takes 12 dots across, a row 20 down (the readings in the top of it),
+--   from CORNER on the 256 by 384 picture, the 「 in the first cell. In the snaps of talk pages (80, 2219
+--   characters) the ink of a character lies from 5 to 15 dots down its cell and in its first 11 across.
+--   From the page in memory: which cells, and where rows break: the script walks the said page, a box for each
+--   character from the 「 on, the whole cell; a blank gets none, nor does the speaker's name before the 「
+--   (it is on the window's tab).
+--   Not found: a pen, or any word in memory saying where the window is. Only a page whose first row has the 「 is
+--   laid out: the narration (<CEN>) is centred, elsewhere, and a talk's page without one wasn't seen.
+-- Closed when the page changes or the window goes.
+--
 -- Not covered: battles and the game's own messages (above), choices, menus.
 
 local PAGE = 0x02118F44
@@ -38,6 +49,9 @@ local COPY, AT = 0x02117CC4, 0x02114FB4 -- the message as the window types it, a
 local UP = 0x02114FCC -- not zero while the window is up (a count of the page's characters typed)
 local PAGE_END = "\r\xFF"
 local MOST = 600 -- bytes of a page read at most
+local STEP, DOWN = 12, 20 -- dots a character takes across, and a row down
+local CORNER = { 3, 314 } -- the 「's cell, on the 256 by 384 picture
+local OPEN = "\u{300C}"
 
 -- The build: the card's header, which the console keeps a copy of at the top of main memory.
 if mem.read(0x023FFE00, 16) ~= "DRAGONQUEST9YDQJ" then
@@ -45,11 +59,58 @@ if mem.read(0x023FFE00, 16) ~= "DRAGONQUEST9YDQJ" then
 end
 
 local said, before, stood, keyed = nil, nil, 0, nil
+local placed = false
+
+local function unplace()
+    if placed then
+        reader.layout("message", nil)
+    end
+    placed = false
+end
 
 reader.on_state_loaded(function()
     reader.forget()
     said, before, stood, keyed = nil, nil, 0, nil
+    placed = false
 end)
+
+--- Lays out a said talk page: a cell for each character from the 「 on, rows at its line breaks.
+local function lay_out(page)
+    local w, h = reader.picture()
+    local open = page:find(OPEN, 1, true)
+    local first_row = page:find("\n", 1, true) or #page + 1
+    if w ~= 256 or h ~= 384 or not open or open > first_row then
+        return
+    end
+    local glyphs, col, row, started = {}, 0, 0, false
+    local left, top, right, bottom = math.huge, math.huge, 0, 0
+    for at, code in utf8.codes(page) do
+        if at == open then
+            started = true
+        end
+        if code == 0x0A then
+            glyphs[#glyphs + 1] = false
+            col, row = 0, row + 1
+        elseif not started then
+            glyphs[#glyphs + 1] = false -- the speaker's name: on the tab
+        else
+            local cell = { CORNER[1] + STEP * col, CORNER[2] + DOWN * row, STEP, DOWN }
+            if code == 0x20 or code == 0x3000 then
+                cell = false
+            else
+                left, top = math.min(left, cell[1]), math.min(top, cell[2])
+                right, bottom = math.max(right, cell[1] + STEP), math.max(bottom, cell[2] + DOWN)
+            end
+            glyphs[#glyphs + 1] = cell
+            col = col + 1
+        end
+    end
+    if right > 0 then
+        reader.layout("message", { space = { w, h }, box = { left, top, right - left, bottom - top },
+                                   glyphs = glyphs })
+        placed = true
+    end
+end
 
 --- The page as shown: the marks taken out, a word with a reading kept as the word.
 local function shown(raw)
@@ -79,6 +140,9 @@ reader.on_frame(function()
         return
     end
     local raw = bytes:sub(1, ends - 1)
+    if placed and (raw ~= before or (mem.u32(UP) or 0) == 0) then
+        unplace()
+    end
     stood = raw == before and stood + 1 or 0
     before = raw
     if not (raw:find("\x81\x75", 1, true) or raw:find("<CEN>", 1, true)) then
@@ -109,6 +173,9 @@ reader.on_frame(function()
         return
     end
     local key = n .. ":" .. raw
+    if placed and key ~= keyed then
+        unplace()
+    end
     stood = key == keyed and stood or 0
     keyed = key
     if said == key or stood < 30 + #chunk or (mem.u32(UP) or 0) == 0 then
@@ -117,6 +184,10 @@ reader.on_frame(function()
     said = key
     local page = shown(chunk)
     if page:find("%S") then
-        reader.emit{ text = page, channel = "dialogue", id = text.hash(key) }
+        unplace()
+        reader.emit{ text = page, channel = "dialogue", id = text.hash(key), window = "message" }
+        if not chunk:find("<CEN>", 1, true) then
+            lay_out(page)
+        end
     end
 end)
