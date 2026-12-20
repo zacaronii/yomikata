@@ -1458,7 +1458,7 @@
   },
   "C32J": {
    "path": "scripts/nds/C32J.lua",
-   "sha256": "413026b4281a55854d39c577e106890b0ea518d44b683e693764f2cd0e5636d7",
+   "sha256": "a386eae42ab36a2962427433fd47b74aac6393c067c0aff571c9ecec078035c0",
    "platform": "nds",
    "runtime": 1,
    "title": "逆転検事 (Gyakuten Kenji)",
@@ -1943,7 +1943,7 @@
   },
   "SCPS-10053": {
    "path": "scripts/ps1/SCPS-10053.lua",
-   "sha256": "f18063fe69e67dd6d52e9a1217578e02f306fa9252f514c1628f0ae6e90716cc",
+   "sha256": "dd1aab454a52996691ffbf7832b00f5fd5c26eb9b0eb7b553aaf360c46b190a4",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.1 ダブルキャスト (Yarudora Series Vol. 1: Double Cast)",
@@ -1956,7 +1956,7 @@
   },
   "SCPS-10054": {
    "path": "scripts/ps1/SCPS-10053.lua",
-   "sha256": "f18063fe69e67dd6d52e9a1217578e02f306fa9252f514c1628f0ae6e90716cc",
+   "sha256": "dd1aab454a52996691ffbf7832b00f5fd5c26eb9b0eb7b553aaf360c46b190a4",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.1 ダブルキャスト (Yarudora Series Vol. 1: Double Cast)",
@@ -1970,7 +1970,7 @@
   },
   "SCPS-10056": {
    "path": "scripts/ps1/SCPS-10056.lua",
-   "sha256": "be2a896fd8c38951b96eef768ad4d5bd054ca213d9d81f5392ede05fbcd53d2d",
+   "sha256": "f059b8fb37159f75a5df43d444c32771d6803d33a75b496d74267a4d5e13f506",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.2 季節を抱きしめて (Yarudora Series Vol. 2: Kisetsu o Dakishimete)",
@@ -1983,7 +1983,7 @@
   },
   "SCPS-10057": {
    "path": "scripts/ps1/SCPS-10056.lua",
-   "sha256": "be2a896fd8c38951b96eef768ad4d5bd054ca213d9d81f5392ede05fbcd53d2d",
+   "sha256": "f059b8fb37159f75a5df43d444c32771d6803d33a75b496d74267a4d5e13f506",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.2 季節を抱きしめて (Yarudora Series Vol. 2: Kisetsu o Dakishimete)",
@@ -1997,7 +1997,7 @@
   },
   "SCPS-10067": {
    "path": "scripts/ps1/SCPS-10067.lua",
-   "sha256": "2b98a0bfd414c1de4ef4638d3430761c6f4199b220e1e49ccf0a68ce9e0d8e5f",
+   "sha256": "a0e23625ff939022992a4e8a7cf06982cee3ad42c33d356c81511da33b9ed3b8",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.3 サンパギータ (Yarudora Series Vol. 3: Sampaguita)",
@@ -2010,7 +2010,7 @@
   },
   "SCPS-10068": {
    "path": "scripts/ps1/SCPS-10067.lua",
-   "sha256": "2b98a0bfd414c1de4ef4638d3430761c6f4199b220e1e49ccf0a68ce9e0d8e5f",
+   "sha256": "a0e23625ff939022992a4e8a7cf06982cee3ad42c33d356c81511da33b9ed3b8",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.3 サンパギータ (Yarudora Series Vol. 3: Sampaguita)",
@@ -2024,7 +2024,7 @@
   },
   "SCPS-10069": {
    "path": "scripts/ps1/SCPS-10069.lua",
-   "sha256": "26c81b5b677e040fdebd7c2fcbe0ccf0b2a78cba7aac5bc653f2e9bdd6f5fef6",
+   "sha256": "b2044a6c53bd4e19b7fdca7eb0a8cc55b0cb37d5b408b3e5b38f2c42bdb9cde3",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)",
@@ -2037,7 +2037,7 @@
   },
   "SCPS-10070": {
    "path": "scripts/ps1/SCPS-10069.lua",
-   "sha256": "26c81b5b677e040fdebd7c2fcbe0ccf0b2a78cba7aac5bc653f2e9bdd6f5fef6",
+   "sha256": "b2044a6c53bd4e19b7fdca7eb0a8cc55b0cb37d5b408b3e5b38f2c42bdb9cde3",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)",

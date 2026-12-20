@@ -142,6 +142,9 @@ IO_REGISTERS = 0x80                     # the I/O registers' part of it, without
 # nametables (the screen's tiles, 2 KB) where its map puts them, at an address of the core's own.
 PAGED = {"fc": {"wram": (0x6000, 0x2000)}, "fds": {"wram": (0x6000, 0x2000)}}
 MAPPED_VIDEO = {"fc": (0x80002000, 0x800), "fds": (0x80002000, 0x800)}
+# Regions a snap takes from the core's savestate, at their console addresses (dsstate.py): a DS's sprite tables and
+# display registers, beside its video memory (read from 0). Only in snaps, for checks: not given in play.
+FROM_STATE = {"nds": {"oam": 0x07000000, "io": 0x04000000}}
 # A core whose "system RAM" is more than one of the console's stretches, kept as 16-bit words in the host's
 # order: mednafen_saturn gives the Saturn's work RAM so, the low 1 MB (0x00200000) and then the high 1 MB
 # (0x06000000), each pair of bytes swapped; mupen64plus_next gives the N64's RDRAM (8 MB, 0x80000000 on) as
@@ -206,6 +209,7 @@ def region_starts(platform: str) -> dict[str, int]:
     if platform in MAPPED_VIDEO:
         out["vram"] = MAPPED_VIDEO[platform][0]     # a Famicom's nametables, where the core's map puts them
     out.update({name: start for name, (start, _) in PAGED.get(platform, {}).items()})
+    out.update(FROM_STATE.get(platform, {}))
     return out
 
 
@@ -509,6 +513,15 @@ class Machine:
 
     def save_state(self) -> bytes:
         return self.core.save_state()
+
+    def snap_regions(self) -> dict[str, bytes]:
+        """The regions a snap keeps: `regions`, and on a DS what only its savestate has (dsstate.py)."""
+        out = self.regions()
+        if self.platform in FROM_STATE:
+            from .dsstate import regions as from_state
+            for name, data in from_state(self.save_state()).items():
+                out.setdefault(name, data)
+        return out
 
     def load_state(self, state: bytes) -> None:
         # A core that draws with the card isn't fully up in its first frames: a state loaded then is taken

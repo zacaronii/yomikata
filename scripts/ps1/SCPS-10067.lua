@@ -234,12 +234,13 @@ __module["lib.yarudora_canvas"] = function()
 -- character, but a blank inside the line only 6 and draws nothing (it gets no box); a row ends once the pen reaches
 -- WRAP characters in (21 characters, or 21 and a blank), and the next begins INDENT in (under the line's opening
 -- bracket), 16 dots lower. (Every line seen wrapping opened with a bracket: whether one without is indented too
--- wasn't seen.) Each character's box is its 12 by 16 cell.
+-- wasn't seen.) A closing bracket that would begin a row hangs at the end of the row before, in its 22nd cell (seen
+-- in Vol. 1 with 』). Each character's box is its 12 by 16 cell.
 --
--- A line is laid out once every character's cell (blanks aside) has ink in the canvas and has stood STILL frames, the canvas
--- showing at the same place; closed when the line is let go (a new one begins), the canvas goes or moves, or a
--- cell's ink goes. The picture is 320 by 240; another size gets no layout. It reads video memory (the region
--- `vram`): where the host doesn't give it, no layout.
+-- A line is laid out once every character's cell (blanks aside) has ink in the canvas and has stood STILL frames,
+-- the canvas showing at the same place; closed when the line is let go (a new one begins), the canvas goes or
+-- moves, or a cell's ink goes. The picture is 320 by 240; another size gets no layout. It reads video memory (the
+-- region `vram`): where the host doesn't give it, no layout.
 
 local yarudora_canvas = {}
 
@@ -248,14 +249,15 @@ local CANVAS = { { 0, 192, 384, 64 }, { 192, 264, 448, 0 } } -- canvas columns: 
 local CANVAS_ROW, ACROSS, PEN, LINE, ROWS = 256 + 80, 264, 12, 16, 3
 local WRAP, INDENT, BLANK = 21, 1, 6 -- where a row ends and the rows after the first begin, in characters; a blank
 local STILL = 4
+local HANGS = { [0x300D] = true, [0x300F] = true } -- 」 and 』: kept at a row's end rather than begin the next
 
 --- Each character's row and left edge (in dots) in the canvas, for a line typed from `pieces` one after another:
 --- each {text = ..., lead = n}, its text without the n leading blanks that still take whole places. A blank in the
 --- text (U+3000 or a space) is marked `blank`.
 function yarudora_canvas.slots(pieces)
     local slots, row, x = {}, 0, 0
-    local function step(width)
-        if x >= PEN * WRAP then
+    local function step(width, code)
+        if x >= PEN * WRAP and not (HANGS[code] and x + width <= ACROSS) then
             row, x = row + 1, PEN * INDENT
         end
         x = x + width
@@ -267,7 +269,7 @@ function yarudora_canvas.slots(pieces)
         end
         for _, code in utf8.codes(piece.text) do
             local blank = code == 0x3000 or code == 0x20
-            local r, at = step(blank and BLANK or PEN)
+            local r, at = step(blank and BLANK or PEN, code)
             slots[#slots + 1] = { row = r, x = at, blank = blank }
         end
     end

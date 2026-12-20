@@ -112,7 +112,10 @@ YK_API const char* yk_error(yk_reader* reader);
 YK_API void yk_frame(yk_reader* reader, uint64_t frame);
 /* Call after a savestate was loaded, before the next yk_frame: a host that has savestates must. */
 YK_API void yk_state_loaded(yk_reader* reader);
-/* The size in pixels of the picture the game shows (reader.picture). */
+/* The size in pixels of the picture the game shows (reader.picture). Call it once the core has handed over a
+ * picture (from its video callback: there is none before its first frame), and again whenever the size changes.
+ * Given only when the script is loaded, before a cold boot's first frame, reader.picture() stays empty and a
+ * script that checks it lays nothing out. */
 YK_API void yk_picture(yk_reader* reader, uint32_t width, uint32_t height);
 
 /* For tools: runs a chunk in the script's state (an empty one when no script is loaded) and returns what
