@@ -181,6 +181,7 @@ reader.on_frame(function()
     typed_before = typed
     if not typed then
         stood = 0
+        unplace() -- the next page types (or the window fades) on the same line: its boxes are gone
         return
     end
     stood = stood + 1
