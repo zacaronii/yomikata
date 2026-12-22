@@ -1236,11 +1236,11 @@
  "scripts": {
   "ADMJ": {
    "path": "scripts/nds/ADMJ.lua",
-   "sha256": "37013db97b8f1fdb8f25ba2ae88c961972bf5cf66e1cc48003332c3200461011",
+   "sha256": "0533669925a69b7b2b2e376d5528a0d999a980081f23af869d8a38db244336ec",
    "platform": "nds",
    "runtime": 1,
    "title": "おいでよ どうぶつの森 (Oide yo Doubutsu no Mori)",
-   "reads": "the talk window's page once it has had time to type out",
+   "reads": "the talk window's page once it has had time to type out; where it's drawn",
    "builds": [
     "20a59b76"
    ],
