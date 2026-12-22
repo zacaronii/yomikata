@@ -47,7 +47,7 @@ if mem.u32(0x08804100) ~= 0x03200008 or mem.u32(0x08900000) ~= 0x8C430004 or mem
     error("this script is for another build of the game", 0)
 end
 
-local waiting, stood, placed = nil, 0, false
+local waiting, stood, placed, placed_cells = nil, 0, false, nil
 
 local function unplace()
     if placed then
@@ -158,7 +158,7 @@ local function place(name, opens, page, closes)
     local width, height = reader.picture()
     reader.layout("dialogue", { space = { 480, width == 480 and height or 272 }, glyphs = glyphs,
                                 box = { cells[1][1], TOP, right - cells[1][1], bottom - TOP } })
-    placed = true
+    placed, placed_cells = true, cells
 end
 
 reader.on_state_loaded(function()
@@ -173,6 +173,15 @@ reader.on_frame(function()
         waiting, stood = nil, 0
         unplace()
         return
+    end
+    if placed then -- the window can go while the page stands (the log screen): close with its sprites
+        local still = false
+        for _, base in ipairs(DISPLAY) do
+            still = still or shows(mem.read(base, DISPLAY_SIZE) or "", base, placed_cells)
+        end
+        if not still then
+            unplace()
+        end
     end
     local page = mem.cstr(PAGE, LONGEST) or ""
     if page == "" then
