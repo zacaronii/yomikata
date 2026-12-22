@@ -270,7 +270,8 @@ end
 --- The quads the page is drawn with, by the cell each takes its texture from (from 0): x, y, width. The list is
 --- walked while its entries are quads (the word after DRAWS, how far the page fills it, reads 0 at some frames'
 --- ends with the list whole): a longer page's leftovers after it are of cells past this page's, and a cell's
---- first quad is taken.
+--- first quad is taken, false while it is still growing (placed only at its full size: its middle, taken while
+--- it grows, rounds a dot left).
 local function drawn()
     local at = mem.u32(DRAWS)
     if not in_ram(at) then
@@ -286,7 +287,9 @@ local function drawn()
             break
         end
         local i = u0 // 24 + TEN * (v0 // 24)
-        out[i] = out[i] or { (x0 + x3 + 1) // 2 - (w + 1) // 2, (y0 + y3 + 1) // 2 - HIGH // 2, w + 1 }
+        if out[i] == nil then
+            out[i] = (x3 - x0 == w and y3 - y0 == HIGH) and { x0, y0, w + 1 } or false   -- false: still growing
+        end
     end
     return out
 end
@@ -315,6 +318,11 @@ local function place(page)
                 return false
             else
                 local x, y, w = q[1], q[2], q[3]
+                for _, g in ipairs(glyphs) do
+                    if g and x < g[1] + g[3] and g[1] < x + w and y < g[2] + HIGH and g[2] < y + HIGH then
+                        return false               -- on another's box: a cell this page doesn't draw
+                    end
+                end
                 glyphs[#glyphs + 1] = { x, y, w, HIGH }
                 box = box or { x, y, x + w, y + HIGH }
                 box[1], box[2] = math.min(box[1], x), math.min(box[2], y)
