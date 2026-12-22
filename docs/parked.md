@@ -678,3 +678,31 @@ the talk windows and the Miis' lines, but leaves out the names the player gave; 
   this renderer might serve both games.
 - **Next:** port the pen, wrap and reading rules for the message copy's codes; check them against pages with
   ASCII, readings, several rows and hanging characters; then a gathering run (a budget ask).
+
+## Xenogears' layout (PlayStation, SLPS-01160)
+
+- **Begun offline (2026-12-22), no calls:** read from a replay of the route between the states xg2-talk1 and
+  xg2-talk2 (three talk pages), with memory kept at each.
+- **What's known:** the field window's record (0x800C1B84) has the window's x, y, width and height as half words
+  at +4 (52, 148, 252, 63 on these pages) and a 14 after them, likely the row step. Its words at +0x28 and +0x2C
+  point at two lists of sprites (one per frame buffer), one 13-high sprite per row of text (at x 52, y 148, 162,
+  …). The text is drawn into a texture, and each row's sprite grows wider as the row types (12 characters gave
+  144). The border pieces and the wait mark are sprites in the record too (from +0x1D8).
+- **Why it isn't a grid:** on the pictures the ink of a row starts about 10 below its sprite's y and, with a
+  portrait, about 13 right of the window's x; characters step 10 to 14 apart (proportional), and the window
+  moves between scenes (one page had its text from x 100).
+- **Next:** find the renderer that draws a character into the texture (its pen x and the width it steps), as
+  for Policenauts; then lay out each row from the row's sprite and those widths.
+
+## Final Fantasy IX's layout (PlayStation, SLPS-02000)
+
+- **Begun offline (2026-12-22), no calls:** read from a replay of the route from the state ff9-c (five sayings),
+  with memory kept at each.
+- **What's known:** kana are drawn as one 0x64 sprite each (20-byte packets, two lists, one per frame buffer: at
+  0x8009BA38 and 0x80098A24 on these pages), 13 high and as wide as the glyph (4 to 10), at the pen's x; the
+  sprite's x is where the glyph's ink starts on the picture, and the picture is 8 lower than the sprite's y.
+- **What's missing:** the kanji on the same row (codes 0xFA/0xFB, and the place's own font from 0xFC) aren't in
+  those lists, nor in any other 0x64 to 0x67 sprite near them, so where they are drawn from wasn't found. The
+  windows' records (0x8007AE84, 0x2C each) weren't read for their place.
+- **Next:** find how a kanji is drawn (its primitive and list) and the window record's x and y; then lay out a
+  message from its sprites in order, kana and kanji together.
