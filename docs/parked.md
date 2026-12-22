@@ -706,3 +706,21 @@ the talk windows and the Miis' lines, but leaves out the names the player gave; 
   windows' records (0x8007AE84, 0x2C each) weren't read for their place.
 - **Next:** find how a kanji is drawn (its primitive and list) and the window record's x and y; then lay out a
   message from its sprites in order, kana and kanji together.
+
+## Tales of Eternia's layout (PlayStation, SLPS-03050)
+
+- **Begun offline (2026-12-22), no calls:** read from the state toe-bar-collapse with presses every 200 frames
+  (four sayings), with memory and video memory kept at each.
+- **What's known:** the window's record is at 0x800D3664, half words: the text's x and y (48, 32), the widest
+  row's width and the rows' height (171, 42), the text texture's place in video memory (896, 268), then 12 (a
+  row's height in the texture) and 14 (the row step on the picture); the typing pointer, the name and the state
+  follow (the script's TYPED, NAME, STATE). The game draws the whole page into that texture at once, then shows
+  each row as one 12-high 0x65 sprite (two lists, one per frame buffer, near 0x801E9E90 and 0x801F1E90) at
+  x, y + 1 + 14 × row, as wide as the typing has got in that row.
+- **Why it isn't a grid:** the characters in the texture are proportional (a kana steps 9 to 13, a comma about 6),
+  their widths seemingly taken from the glyphs' ink with a pixel between, by the CPU; no table of widths was found
+  for the kana measured.
+- **Also seen (issue #548):** the picture still lags the typing when the script says a line (TYPED at the line's
+  end, the last row's sprite three characters short), so a said line's picture can be short of its end.
+- **Next:** find the renderer that draws a character into the texture (its pen and width), as for Xenogears;
+  or follow the last row's sprite width as it types, a character a step, to get each character's x.
