@@ -24,9 +24,10 @@ BLACK, WHITE = b"POKEMON B\0\0\0IRBJ", b"POKEMON W\0\0\0IRAJ"
 
 
 def memory(message: bytes, at: int, corner=(1, 19), size=(30, 4), start: int = 8, pitch: int = 16,
-           header: bytes = BLACK):
+           header: bytes = BLACK, busy: int = 1):
     """Main memory with the message at 0x02200000, a printer (its mark, its word pointing `at` into the message,
-    the bitmap's pointer 0x0C before that word, the pen's first x and the rows' step after it) and its bitmap."""
+    the bitmap's pointer 0x0C before that word, `busy` 4 before it (0 once its message is done and the window
+    shut), the pen's first x and the rows' step after it) and its bitmap."""
     ram = bytearray(0x400000)
 
     def put(address: int, data: bytes):
@@ -36,6 +37,7 @@ def memory(message: bytes, at: int, corner=(1, 19), size=(30, 4), start: int = 8
     word = PRINTER + 0x2C
     put(PRINTER, b"tcbl.c")
     put(word - 0x0C, BMP.to_bytes(4, "little"))
+    put(word - 4, busy.to_bytes(4, "little"))
     put(word, at.to_bytes(4, "little"))
     put(word + 0x24, start.to_bytes(2, "little") + bytes([pitch]))
     put(BMP, bytes([0xB2, 0x7F, 1, corner[0], corner[1], size[0], size[1]]))

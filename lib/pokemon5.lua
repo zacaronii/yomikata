@@ -211,8 +211,8 @@ function pokemon5.read(options)
             seen = found
         end
         local at = printer and mem.u32(printer)
-        if placed and at ~= said_at then
-            unplace() -- the next page types, or the printer is gone
+        if placed and (at ~= said_at or mem.u32(printer - 4) == 0) then
+            unplace() -- the next page types, the printer is gone, or its message is done and the window shut
         end
         if not at or at < LOW + 6 or at >= HIGH or at % 2 ~= 0 then
             return
