@@ -2947,7 +2947,7 @@
   },
   "SLPS-02296": {
    "path": "scripts/ps1/SLPS-02296.lua",
-   "sha256": "75fa00706db7ba119da4c8f5d83fa0346d1647e2a9bb5df9fbf88a58e67677d6",
+   "sha256": "0a91ea3e115df3346f73df1227734ea9eb4cd7e20d5792805046bd37a09e7ef1",
    "platform": "ps1",
    "runtime": 1,
    "title": "メモリーズオフ (Memories Off)",
