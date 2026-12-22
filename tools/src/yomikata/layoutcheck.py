@@ -159,7 +159,7 @@ def text_colours(frames) -> list:
     and about them, across them, that no box takes in): a window's ground of many colours, a texture, is as common
     there as in the boxes and the text is not. `frames` are (image, [rect, …], space). None where no colour stands
     out so. The most common first, then the text's other colours (a word picked out), each STANDS times as common
-    inside as out or more."""
+    inside as out or more. Never a colour whose shades (SAME) make a quarter of the ground round the lines."""
     inside, outside, around = Counter(), Counter(), Counter()
     for image, rects, space in frames:
         pixels = image.load()
@@ -185,6 +185,13 @@ def text_colours(frames) -> list:
     near = sum(around.values()) / max(1, sum(inside.values()))
     standing = [(n, c) for c, n in inside.items() if n >= 4 * (outside[c] / max(rate, 1e-9) + 1)
                 and (not around or n >= 4 * (around[c] / max(near, 1e-9) + 1))]
+    # A colour that, with the shades taken as it (SAME), is a good part of the ground round the lines is that
+    # ground, not the text: a glyph's dark edge over a black window would make every box's border ink.
+    ground = sum(around.values())
+    if ground:
+        def grounded(c):
+            return 4 * sum(n for g, n in around.items() if max(abs(a - b) for a, b in zip(g, c)) <= SAME) >= ground
+        standing = [(n, c) for n, c in standing if not grounded(c)]
     standing.sort(reverse=True)
     if not standing:
         return []
