@@ -1917,7 +1917,7 @@
   },
   "PCECD-92261ECE": {
    "path": "scripts/pce-cd/PCECD-92261ECE.lua",
-   "sha256": "650d08005c9512133147170e872cf2404ad42d182e15b2eb6c2c06641bfec19e",
+   "sha256": "7b30efa435d4353745fe2c042e2b2a81556dcfa227a7735ab45787e414cda3a0",
    "platform": "pce-cd",
    "runtime": 1,
    "title": "天外魔境II 卍MARU (Tengai Makyou II: Manji Maru)",

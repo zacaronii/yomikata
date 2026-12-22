@@ -23,8 +23,10 @@
 --   0x00        the message's end (after its last 0x12)
 -- The table has a bar for 0x21, which the game's font draws as a double exclamation mark.
 --
--- So a page is the bytes from the last 0x00, 0x0C or 0x12 before AT up to AT, and it is said once AT stands
--- on a 0x12.
+-- So a page is the bytes from the last 0x00, 0x0C or 0x12 before its 0x12, and it is said once AT stands on
+-- that 0x12. AT stands there a few frames once the page has typed out, then just past it for as long as the page
+-- waits for the button (seen frame by frame in play); the press moves it further on. So the page is waited on
+-- while AT is on its 0x12 or just past it.
 --
 -- Where it shows. The window is drawn into the video chip's map of the screen's cells (BAT: 64 by 32 cells at the
 -- video memory's start, a word each, its low 12 bits the tile), at the cells the screen shows: its top left
@@ -235,9 +237,12 @@ reader.on_frame(function()
         unplace()
         return
     end
-    stood = at == before and stood + 1 or 0
-    before = at
     local where = BUFFER + at - SEEN
+    if mem.u8(where) ~= WAIT and mem.u8(where - 1) == WAIT then
+        where = where - 1 -- just past the 0x12: the page waits for the button
+    end
+    stood = where == before and stood + 1 or 0
+    before = where
     if mem.u8(where) ~= WAIT then
         said = nil -- the page was passed: the same one shown again is said again
         page = nil
