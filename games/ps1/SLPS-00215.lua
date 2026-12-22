@@ -338,6 +338,11 @@ reader.on_frame(function()
                 wanted = nil -- a page the walk doesn't know: no layout
             end
         else
+            -- The window can go and come back on the same message with the copy unchanged (nothing to say
+            -- again): it may come back on its first page, so a message of more than one page keeps no layout.
+            if placed and message.said >= #message.pages and #message.pages > 1 then
+                wanted = nil
+            end
             unplace()
         end
     end
