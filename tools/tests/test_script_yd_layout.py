@@ -2,9 +2,9 @@
 in work RAM (0x80081A64 points to it; 40 bytes a quad, its tag word first; walked while its entries are quads, as
 the word that says how far the page fills it reads 0 at some frames' ends), one for each character, its texture
 the character's cell in the cache (so the cell says which character).
-A box is the quad's texture width and one dot after it, 16 high, placed from the quad's middle, as a character
-grows from its middle when it comes up. A space has no box; a page is laid out once each of its characters has a
-quad. Invented text and invented pictures."""
+A box is the quad's texture width and one dot after it, 16 high, placed from the quad once it is drawn whole (a
+character grows from its middle when it comes up). A space has no box; a page is laid out once each of its
+characters has a quad. Invented text and invented pictures."""
 
 import os
 import struct
@@ -137,10 +137,12 @@ def test_each_character_gets_its_quad_by_cell():
     assert layout["box"] == [90, 194, 41, 36]
 
 
-def test_a_character_still_growing_is_placed_at_its_full_size():
+def test_a_character_still_growing_waits_for_its_full_size():
     run = Run()
-    # The second character's quad is 5 by 11 of its 8 dots, about its middle (125, 202).
+    # The second character's quad is 5 by 11 of its 8 dots: no layout until it is drawn whole at (121, 194).
     run.show("かき", [quad(0, 108, 194, 12), quad(1, 122, 196, 5, 11, uw=8)], frames=25)
+    assert run.layouts() == []
+    run.show("かき", [quad(0, 108, 194, 12), quad(1, 121, 194, 8)], frames=2)
     assert run.layouts()[-1]["glyphs"] == [[108, 194, 13, 16], [121, 194, 9, 16]]
 
 
