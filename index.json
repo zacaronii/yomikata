@@ -2051,7 +2051,7 @@
   },
   "SCPS-10088": {
    "path": "scripts/ps1/SCPS-10088.lua",
-   "sha256": "02928833c2ada78dca0b1380b1095932dabd1f64bfa29bdbcfe8afe24d165260",
+   "sha256": "197c46ade1a42ba6762456f72fd447b1549218ec389f21087eb72f1a6696e6ce",
    "platform": "ps1",
    "runtime": 1,
    "title": "ぼくのなつやすみ (Boku no Natsuyasumi)",
