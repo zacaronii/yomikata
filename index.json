@@ -2789,7 +2789,7 @@
   },
   "SLPS-01100": {
    "path": "scripts/ps1/SLPS-01100.lua",
-   "sha256": "3dfbef29e76788d0f1d03b0a525840d6975ddaaed0343741d3cc563b16564380",
+   "sha256": "b31db3c9de928caa0be7bfdc45f5c3b7ee1aef72aa6045056abc7f475bbda30d",
    "platform": "ps1",
    "runtime": 1,
    "title": "テイルズ オブ デスティニー (Tales of Destiny)",
