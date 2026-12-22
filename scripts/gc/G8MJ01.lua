@@ -129,6 +129,7 @@ local function read_pages(records, count, select)
     local parts, length, line = {}, 0, {} -- the page so far; its length in code points; this line's characters
     local small, small_x = {}, nil        -- furigana waiting for the end of their run
     local spans, cells, top = {}, {}, nil
+    local first_at = nil                  -- the record of the page's first character
 
     local function close_small()
         if #small == 0 then
@@ -155,8 +156,8 @@ local function read_pages(records, count, select)
         for _ = utf8.len(trimmed) + 1, #cells do
             cells[#cells] = nil
         end
-        pages[#pages + 1] = { text = trimmed, ruby = spans, cells = cells }
-        parts, length, spans, cells, top = {}, 0, {}, {}, nil
+        pages[#pages + 1] = { text = trimmed, ruby = spans, cells = cells, first_at = first_at }
+        parts, length, spans, cells, top, first_at = {}, 0, {}, {}, nil, nil
     end
 
     for i = 0, count - 1 do
@@ -176,6 +177,7 @@ local function read_pages(records, count, select)
                     end
                     line[#line + 1] = { at = length, kanji = kanji[glyph], right = x + CELL }
                     top = top or y
+                    first_at = first_at or i
                     -- A character of the table may be more than one code point: the cell is the first's.
                     cells[#cells + 1] = { x, top - y, CELL }
                     for _ = 2, utf8.len(character) do
@@ -213,6 +215,8 @@ end
 
 local messages = {} -- per slot: the message whose records were read, and its pages
 local said = {}     -- per slot: the page last said, as { data, page, text }
+local boxed = {}    -- per slot: the key of the page whose layout is open
+local SLOT_STATE, CLOSING = 0x00, { [7] = true, [8] = true }
 
 --- Says where a page's characters are, for the window the page was emitted in.
 local function show(window, entry, select, page)
@@ -230,7 +234,7 @@ end
 
 reader.on_state_loaded(function()
     reader.forget()
-    messages, said = {}, {}
+    messages, said, boxed = {}, {}, {}
 end)
 
 reader.on_frame(function()
@@ -254,6 +258,7 @@ reader.on_frame(function()
         if not count or count < 1 or count > MAX_RECORDS then
             messages[slot] = nil
             said[slot] = nil
+            boxed[slot] = nil
             reader.forget(slot)
             reader.layout("window " .. slot, nil)
         else
@@ -290,6 +295,16 @@ reader.on_frame(function()
                         window = window,
                         meta = { page = number + 1, pages = #message.pages },
                     }
+                end
+                local window, state = "window " .. slot, mem.u16be(entry + SLOT_STATE)
+                if CLOSING[state] then
+                    if boxed[slot] then
+                        reader.layout(window, nil)
+                        boxed[slot] = false
+                    end
+                elseif page and page.text ~= "" and page.first_at and (select or at > page.first_at)
+                        and boxed[slot] ~= data .. ":" .. number .. ":" .. page.text then
+                    boxed[slot] = data .. ":" .. number .. ":" .. page.text
                     show(window, entry, select, page)
                 end
                 if select then

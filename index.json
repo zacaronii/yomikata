@@ -1666,7 +1666,7 @@
   },
   "G8MJ01": {
    "path": "scripts/gc/G8MJ01.lua",
-   "sha256": "a73c619b404340eccad4bd1a87170c4f682d75fc31ff98053df61b18a525a199",
+   "sha256": "297f85c10e12e087532e45e6620379bd7b3867b2949ad41f0de3260c0959fd0d",
    "platform": "gc",
    "runtime": 1,
    "title": "ペーパーマリオRPG (Paper Mario: The Thousand-Year Door)",
