@@ -1,9 +1,8 @@
 -- reader: title ペルソナ2 罰 (Persona 2: Batsu)
--- reader: reads the message window, a message at a time; a choice's answers as part of its message
+-- reader: reads the message window, a message at a time; a choice's answers as part of its message; where it's drawn
 -- reader: version SLPS-02785 (disc 1)
 -- reader: build 2052488cf17bd9cbb61bfc4039143aee6c7a0c4d
 -- reader: no hooks
--- reader: no layout where the window draws its characters isn't looked into
 
 -- Persona 2: Tsumi's engine at other addresses (lib/persona2.lua reads it), with Tsumi's glyphs and its own
 -- from 0x0A0F on: the table beside this script is Tsumi's with this game's after it.
@@ -32,6 +31,9 @@ persona2.read{
     end,
     -- Controls that draw nothing: a wait, a choice's wait, names put in by code, and one with no known effect.
     silent = persona2.codes{ 0x1106, 0x1107, 0x1109, 0x1120, 0x1121, 0x1122 },
+    -- Where it is drawn: a 12-wide cell a code from the window's first row (its object's +0x2C), rows its +0x34
+    -- apart; read off the pictures. Not after a name put in by code (the text hasn't got it).
+    layout = { step = 12, shifts = persona2.codes{ 0x1120, 0x1121, 0x1122 } },
     -- Controls with arguments, by their bytes in all.
     sizes = persona2.codes{ [0x1205] = 4, [0x1208] = 4, [0x120E] = 4, [0x1226] = 4, [0x122E] = 4, [0x122F] = 4,
                             [0x1235] = 4, [0x1428] = 8, [0x1429] = 8, [0x1528] = 10, [0x1828] = 16,
