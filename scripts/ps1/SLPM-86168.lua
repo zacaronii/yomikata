@@ -3,7 +3,6 @@
 -- reader: version SLPM-86168
 -- reader: build 9a8d96efa3ccbfe51510274f33bca6e5a2bc4997
 -- reader: no hooks
--- reader: no layout where the window draws its characters isn't looked into
 
 -- How the game keeps its text.
 --
@@ -19,6 +18,12 @@
 --
 -- A line is emitted when it is whole: when the window waits for a press, or when the rows have stood still
 -- for half a second.
+--
+-- Where it shows. The window's rows start at the halfwords at +0x54 and +0x56 (X and Y), a cell being the bytes
+-- at +0x11 wide and +0x12 high (12 and 14): row r's cell c is drawn at X + c * width, Y + r * height (the game's
+-- code at 0x8008A304). They are the GPU's coordinates, which it offsets by the middle of the screen (ORIGIN: 160,
+-- 120) to draw. A character's box is its cell. The picture is 320 by 240; another size gets no layout. Laid out
+-- with the line (or the answers) it boxes; closed when the rows change or the window goes.
 --
 -- Notices in their own window aren't read. Towns, shops, battles, the war and duel screens weren't reached.
 -- Window frame pieces, cursor marks and item icons aren't in the table and read as U+FFFD.
@@ -116,6 +121,9 @@ local WAITING = 3         -- the bits of STATE that say the window waits for a p
 local ROW_SIZE, ROW_COUNT = 46, 4
 local RAM, RAM_END = 0x80000000, 0x80200000
 local STILL = 30          -- frames
+local X, Y, CELL_W, CELL_H = 0x54, 0x56, 0x11, 0x12
+local ORIGIN_X, ORIGIN_Y, WIDTH, HEIGHT = 160, 120, 320, 240
+local CELLS = 23
 
 -- Three calls in the game's code.
 if mem.u32(0x8007F764) ~= 0x0C023835 or mem.u32(0x8008FE00) ~= 0x0C024047 or mem.u32(0x800BBE5C) ~= 0x0C01D278 then
@@ -136,11 +144,79 @@ local function pointer(address)
 end
 
 local last, since = nil, 0
+local placed = nil -- the rows laid out
+
+local function unplace()
+    if placed then
+        reader.layout("dialogue", nil)
+    end
+    placed = nil
+end
 
 local function nothing()
     reader.forget()
     reader.cursor(nil)
+    unplace()
     last, since = nil, 0
+end
+
+--- Each row's text, decoded a cell at a time, with each code point's box (its cell); rows trimmed of the wide
+--- spaces they end with, and no empty rows at the end.
+local function rows_of(raw, window)
+    local x, y = mem.s16(window + X), mem.s16(window + Y)
+    local w, h = mem.u8(window + CELL_W), mem.u8(window + CELL_H)
+    local rows = {}
+    for row = 0, ROW_COUNT - 1 do
+        local cells = {}
+        for cell = 0, CELLS - 1 do
+            local at = row * ROW_SIZE + 2 * cell
+            local character = tbl.decode(raw:sub(at + 1, at + 2), glyphs, 2)
+            local box = x and y and w and h and { ORIGIN_X + x + cell * w, ORIGIN_Y + y + row * h, w, h } or false
+            cells[#cells + 1] = { text = character, box = box }
+        end
+        while #cells > 0 and cells[#cells].text == "\u{3000}" do
+            cells[#cells] = nil
+        end
+        rows[#rows + 1] = cells
+    end
+    while #rows > 0 and #rows[#rows] == 0 do
+        rows[#rows] = nil
+    end
+    return rows
+end
+
+--- Lays the rows out (once for the same rows).
+local function lay_out(rows, raw)
+    local width, height = reader.picture()
+    if width ~= WIDTH or height ~= HEIGHT then
+        unplace()
+        return
+    end
+    if placed == raw then
+        return
+    end
+    unplace()
+    local boxes, x0, y0, x1, y1 = {}, nil, nil, nil, nil
+    for n, cells in ipairs(rows) do
+        for _, cell in ipairs(cells) do
+            for _ in utf8.codes(cell.text) do
+                boxes[#boxes + 1] = cell.box
+            end
+            local b = cell.box
+            if b then
+                x0, y0 = math.min(x0 or b[1], b[1]), math.min(y0 or b[2], b[2])
+                x1, y1 = math.max(x1 or b[1] + b[3], b[1] + b[3]), math.max(y1 or b[2] + b[4], b[2] + b[4])
+            end
+        end
+        if n < #rows then
+            boxes[#boxes + 1] = false
+        end
+    end
+    if not x0 or x0 < 0 or y0 < 0 or x1 > width or y1 > height then
+        return
+    end
+    reader.layout("dialogue", { space = { width, height }, box = { x0, y0, x1 - x0, y1 - y0 }, glyphs = boxes })
+    placed = raw
 end
 
 reader.on_state_loaded(nothing)
@@ -155,6 +231,7 @@ reader.on_frame(function()
     local raw = mem.read(rows_at, ROW_SIZE * ROW_COUNT)
     if raw ~= last then
         last, since = raw, 0
+        unplace()
     else
         since = since + 1
     end
@@ -165,26 +242,31 @@ reader.on_frame(function()
     if (mem.u8(window + STATE) or 0) & WAITING == 0 and not choosing and since < STILL then
         return
     end
-    local rows = {}
-    for row = 0, ROW_COUNT - 1 do
-        rows[#rows + 1] = tbl.trim_end(tbl.decode(raw:sub(row * ROW_SIZE + 1, (row + 1) * ROW_SIZE), glyphs, 2))
-    end
-    while #rows > 0 and rows[#rows] == "" do
-        rows[#rows] = nil
-    end
+    local rows = rows_of(raw, window)
     if #rows == 0 then
         return
     end
+    local texts = {}
+    for _, cells in ipairs(rows) do
+        local parts = {}
+        for _, cell in ipairs(cells) do
+            parts[#parts + 1] = cell.text
+        end
+        texts[#texts + 1] = table.concat(parts)
+    end
     if choosing then
         if reader.changed("answers", raw) then
-            reader.emit{ text = table.concat(rows, "\n"), channel = "choice", id = text.hash(raw) }
+            reader.emit{ text = table.concat(texts, "\n"), channel = "choice", id = text.hash(raw),
+                         window = "dialogue" }
         end
         reader.cursor(mem.u8(window + CURSOR) or -1)
+        lay_out(rows, raw)
         return
     end
     local name_at = pointer(window + NAME)
     local name = name_at and tbl.trim_end(tbl.decode(mem.wstr(name_at, 44), glyphs, 2)) or ""
     if reader.changed("line", name .. "\n" .. raw) then
-        reader.emit{ text = table.concat(rows, "\n"), speaker = name, id = text.hash(raw) }
+        reader.emit{ text = table.concat(texts, "\n"), speaker = name, id = text.hash(raw), window = "dialogue" }
     end
+    lay_out(rows, raw)
 end)
