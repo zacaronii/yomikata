@@ -2556,7 +2556,7 @@
   },
   "SLPS-00215": {
    "path": "scripts/ps1/SLPS-00215.lua",
-   "sha256": "4d668a876dbc00a59dab644b7d4e21fbdcc84de8989d5e703a9bc58dfedffeef",
+   "sha256": "9f468f5ef84e026a3a6a0d499b4baea09c152894b740fd4f8a1181b7b11658c2",
    "platform": "ps1",
    "runtime": 1,
    "title": "ポリスノーツ (Policenauts)",
@@ -2574,7 +2574,7 @@
   },
   "SLPS-00216": {
    "path": "scripts/ps1/SLPS-00215.lua",
-   "sha256": "4d668a876dbc00a59dab644b7d4e21fbdcc84de8989d5e703a9bc58dfedffeef",
+   "sha256": "9f468f5ef84e026a3a6a0d499b4baea09c152894b740fd4f8a1181b7b11658c2",
    "platform": "ps1",
    "runtime": 1,
    "title": "ポリスノーツ (Policenauts)",
