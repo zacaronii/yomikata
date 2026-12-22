@@ -31,7 +31,7 @@
 --   character lies in the first 9 dots across and down of its cell; every character has ink in its cell, and the
 --   only text-coloured ink outside the cells is the page-end arrow. A page with no speaker (its name's pointer
 --   0: narration, in its own colour, with no name plate) is set in the middle of the window's three rows: its
---   first row (13 * (3 - its rows)) / 2 dots lower, cut (seen on 9 narration pages of one, two and three rows).
+--   first row (13 * (3 - its rows)) / 2 dots lower, cut (seen on 9 narration pages of one and two rows).
 --   From the line in memory: which cells, and where rows break: the script walks the said page, a box for each
 --   character, the whole cell; a blank gets none, and the game's "！？" (one cell) gives both its characters
 --   that cell.
