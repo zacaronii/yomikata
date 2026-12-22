@@ -720,7 +720,7 @@ the talk windows and the Miis' lines, but leaves out the names the player gave; 
 - **Why it isn't a grid:** the characters in the texture are proportional (a kana steps 9 to 13, a comma about 6),
   their widths seemingly taken from the glyphs' ink with a pixel between, by the CPU; no table of widths was found
   for the kana measured.
-- **Also seen:** the picture still lags the typing when the script says a line (TYPED at the line's end, the last
-  row's sprite three characters short), so a said line's picture can be short of its end.
+- **Also seen (issue #548):** the picture still lags the typing when the script says a line (TYPED at the line's
+  end, the last row's sprite three characters short), so a said line's picture can be short of its end.
 - **Next:** find the renderer that draws a character into the texture (its pen and width), as for Xenogears;
   or follow the last row's sprite width as it types, a character a step, to get each character's x.
