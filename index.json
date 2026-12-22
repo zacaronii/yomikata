@@ -2411,11 +2411,11 @@
   },
   "SLPM-86111": {
    "path": "scripts/ps1/SLPM-86111.lua",
-   "sha256": "5810361456404b78f2552ece7d1f9b354ef2796269522a3eb9ac13bfc4ca7c7f",
+   "sha256": "0dcab0d59c9f137ab68b92511ac4cf85e703ba1c918ef68ee29901f67e925d7e",
    "platform": "ps1",
    "runtime": 1,
    "title": "メタルギアソリッド (Metal Gear Solid)",
-   "reads": "the captions of scenes and films and the lines of radio calls, each as it is shown, with their furigana",
+   "reads": "the captions of scenes and films and the lines of radio calls as shown, with furigana; where it's drawn",
    "builds": [
     "7831444653135263415259495f3976fb45ead923"
    ],
@@ -2433,11 +2433,11 @@
   },
   "SLPM-86112": {
    "path": "scripts/ps1/SLPM-86111.lua",
-   "sha256": "5810361456404b78f2552ece7d1f9b354ef2796269522a3eb9ac13bfc4ca7c7f",
+   "sha256": "0dcab0d59c9f137ab68b92511ac4cf85e703ba1c918ef68ee29901f67e925d7e",
    "platform": "ps1",
    "runtime": 1,
    "title": "メタルギアソリッド (Metal Gear Solid)",
-   "reads": "the captions of scenes and films and the lines of radio calls, each as it is shown, with their furigana",
+   "reads": "the captions of scenes and films and the lines of radio calls as shown, with furigana; where it's drawn",
    "builds": [
     "7831444653135263415259495f3976fb45ead923"
    ],
@@ -2556,7 +2556,7 @@
   },
   "SLPS-00215": {
    "path": "scripts/ps1/SLPS-00215.lua",
-   "sha256": "27e08a298354108b7ff54fe04aae884e77f025b58a74b562b0907a55aab22f3b",
+   "sha256": "4d668a876dbc00a59dab644b7d4e21fbdcc84de8989d5e703a9bc58dfedffeef",
    "platform": "ps1",
    "runtime": 1,
    "title": "ポリスノーツ (Policenauts)",
@@ -2574,7 +2574,7 @@
   },
   "SLPS-00216": {
    "path": "scripts/ps1/SLPS-00215.lua",
-   "sha256": "27e08a298354108b7ff54fe04aae884e77f025b58a74b562b0907a55aab22f3b",
+   "sha256": "4d668a876dbc00a59dab644b7d4e21fbdcc84de8989d5e703a9bc58dfedffeef",
    "platform": "ps1",
    "runtime": 1,
    "title": "ポリスノーツ (Policenauts)",

@@ -107,4 +107,152 @@ function konami_pen.places(codes, at)
     return out
 end
 
+-- Metal Gear Solid's renderer (0x80046AD8) is the same walk with proportional ASCII, a spacing, row wrapping
+-- at a width limit, and readings that take no room. konami_pen.proportional follows it; places above is
+-- Policenauts' and is left as it was.
+--   a code above 0x80FF                     12 wide, plus the spacing
+--   ASCII (0x8020-0x80FF)                   its own width (the game's table), plus the spacing; "!" and "?"
+--       take 2 more before ( ) and 0x9009-0x900E, 0x9015, 8 more before anything else but another "!" or "?"
+--   "#{" or "#R{" base (0x9002 or 0x9004) reading "}" ["#"]   the base drawn, the reading over it, no room
+--   0x800A, "|" (outside a reading), "#N"    a new row, but none right after a row ended by itself
+-- A row ends by itself when the next character wouldn't fit: x + advance + its width + spacing - 1 reaching
+-- the limit. The colour and tab codes, "#" with anything else (the dash, "#W" and the rest), a character of
+-- width 0, the hanging rules (0x2000 or 0x4000 at a wrap) give nil.
+
+local BANG, QUESTION, BAR, OPEN_ALT = 0x8021, 0x803F, 0x807C, 0x9004
+
+--- The width the game's table gives ASCII `code` (flags off); `width` reads its entry `index`.
+local function ascii(code, width)
+    local c = code & 0xFF
+    if c >= 0xFF then
+        return 0
+    end
+    return width(c <= 0x80 and c - 0x20 or c - 0x42)
+end
+
+--- The width the wrap test gives the next code (flags off): 0 at the end (0x800464FC).
+local function next_width(code, width)
+    if not code or code == 0x8000 then
+        return 0
+    elseif code > 0x80FF or code == HASH or (code >= 0x8010 and code < 0x8020) then
+        return 12
+    end
+    return ascii(code, width)
+end
+
+--- Where each code of a line lands with Metal Gear Solid's renderer. `codes`: the line's codes, the renderer's
+--- own (a byte below 0x80 as 0x8000 and it). `at`: { spacing, limit = the window's width limit, fixed = the
+--- window's flag 2 (no hanging, the limit as it is; else 12 less), width = a function giving the table's entry
+--- for an index }. Gives, by the code's index: {x, row, advance} for a character drawn, "row" for a code that
+--- starts a new row, nothing for the codes of a command or a reading; then the widest row (as the game keeps
+--- it) and the last row's number. nil when the line has something the walk doesn't know.
+function konami_pen.proportional(codes, at)
+    local spacing, width = at.spacing, at.width
+    local limit = at.fixed and at.limit or at.limit - 12
+    local out, x, row, widest, reading = {}, 0, 0, 0, false
+    local wrapped = false -- the row has just ended by itself: the game takes the next new row as that one
+    local function peek(j)
+        return codes[j] and codes[j] & PLAIN or 0x8000
+    end
+    local function new_row()
+        if wrapped then
+            wrapped = false
+            return
+        end
+        widest = math.max(widest, x)
+        x, row = 0, row + 1
+    end
+    local i = 1
+    while i <= #codes do
+        local raw = codes[i]
+        local code = raw & PLAIN
+        if code <= 0x801F then
+            if code == NEWLINE then
+                out[i] = "row"
+                new_row()
+            elseif code == 0x8009 or code == 0x800C then
+                return nil
+            end
+            i = i + 1
+        elseif code == HASH then
+            local nxt = peek(i + 1)
+            if nxt == N then
+                out[i] = "row"
+                new_row()
+                i = i + 2
+            elseif nxt == OPEN or (nxt == R and peek(i + 2) == OPEN) then
+                i = i + (nxt == OPEN and 2 or 3)
+                if peek(i) == BANG then
+                    return nil
+                end
+                reading = true
+            else
+                return nil
+            end
+        elseif reading and (code == COMMA or code == OPEN_ALT or code == CLOSE) then
+            local parting = raw
+            while codes[i] and codes[i] & PLAIN ~= CLOSE do
+                i = i + 1
+            end
+            if not codes[i] then
+                return nil
+            end
+            i = i + 1
+            if peek(i) == HASH then
+                i = i + 1
+            end
+            reading = false
+            -- The game's wrap test again, with nothing drawn to add.
+            local coming = next_width(peek(i), width)
+            if coming > 0 and x + coming + spacing - 1 >= limit then
+                if not at.fixed and (parting & 0x2000 ~= 0 or (codes[i] or 0) & 0x4000 ~= 0) then
+                    return nil
+                end
+                widest = math.max(widest, x)
+                x, row, wrapped = 0, row + 1, true
+            else
+                wrapped = false
+            end
+        elseif code == BAR and not reading then
+            out[i] = "row"
+            new_row()
+            i = i + 1
+        else
+            local advance
+            if code <= 0x80FF then
+                local w = ascii(code, width)
+                if w == 0 then
+                    return nil
+                end
+                advance = w + spacing
+                if code == BANG or code == QUESTION then
+                    local nxt = peek(i + 1)
+                    if nxt ~= BANG and nxt ~= QUESTION then
+                        local tight = nxt == 0x8028 or nxt == 0x8029 or (nxt >= 0x9009 and nxt <= 0x900E)
+                            or nxt == 0x9015
+                        advance = advance + (tight and 2 or 8)
+                    end
+                end
+            else
+                advance = 12 + spacing
+            end
+            out[i] = { x, row, advance }
+            i = i + 1
+            local coming = next_width(peek(i), width)
+            if coming > 0 and x + advance + coming + spacing - 1 >= limit then
+                if not at.fixed and (raw & 0x2000 ~= 0 or (codes[i] or 0) & 0x4000 ~= 0) then
+                    return nil -- the hanging rules: not followed
+                end
+                widest = math.max(widest, x + advance)
+                x, row, wrapped = 0, row + 1, true
+            else
+                x = x + advance
+                widest = math.max(widest, x)
+                wrapped = false
+            end
+        end
+    end
+    return out, math.max(widest, x), row
+end
+
 return konami_pen
