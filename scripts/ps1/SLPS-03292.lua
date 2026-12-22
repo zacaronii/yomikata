@@ -34,6 +34,7 @@ local NAME = 0x8010B5C2
 local CHOOSING, COUNT, CURSOR = 0x8010BC22, 0x8010BCA0, 0x8010BC23
 local ANSWERS, MOST_ANSWERS = 0x8010BCAC, 10
 local WINDOWS, WINDOW = 0x80091130, 0x11240 -- word: a pointer; the window's record is that far after it
+local HIDDEN = 0x1144 -- byte after the pointer: nonzero while the player has hidden the window (nothing drawn)
 local SHAKE = 0x800BFF51 -- signed bytes: x (counted twice), y
 local STEP, ROW_STEP, CELL, CELLS = 26, 14, 6, 22
 local WIDE_SPACE = "\x81\x40"
@@ -83,7 +84,7 @@ end
 local function window()
     local base = mem.u32(WINDOWS)
     local at = base and base + WINDOW
-    if at and mem.u8(at + 4) == 1 and mem.u8(at + 5) == 0 then
+    if at and mem.u8(base + HIDDEN) == 0 and mem.u8(at + 4) == 1 and mem.u8(at + 5) == 0 then
         return at
     end
 end
@@ -126,11 +127,13 @@ local function place(rows, at)
 end
 
 local shown = nil -- the page's rows, Shift-JIS
+local settle = 0 -- frames the window has drawn text since the page changed: the picture trails by about 5
 
 reader.on_state_loaded(function()
     reader.forget()
     unplace()
     shown = nil
+    settle = 0
 end)
 
 reader.on_frame(function()
@@ -156,12 +159,17 @@ reader.on_frame(function()
         end
         shown = { table.unpack(lines, 1, #rows) }
         unplace()
+        settle = 0
     end
     local at = window()
     if not at then
         unplace()
+        settle = 0
     elseif shown and not placed then
-        place(shown, at)
+        settle = settle + 1
+        if settle > 6 then
+            place(shown, at)
+        end
     end
     if (mem.u8(CHOOSING) or 0) == 0 then
         reader.forget("answers")
