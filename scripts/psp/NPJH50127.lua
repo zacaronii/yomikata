@@ -28,10 +28,19 @@
 -- first sprite (the name's first cell, or the bracket's when no name is said) and walked to the end of its list.
 -- A said name not three characters long isn't laid out.
 --
+-- When the window goes while its page stands: holding L hides it, and the log screen (triangle) fades it out. The game
+-- keeps WINDOW_UP at 1 while the window may show (0 from two frames into an L hold until it is let go), and
+-- LOG_SCREEN at 1 from the frame the log is asked for until it closes: found by comparing every frame of an L hold
+-- and of the log's fade with the page shown. Neither moves the typed count, so the layout closes while either says
+-- so. The window fades back in for about six frames after either clears, so the page is laid out again only once
+-- both have stood clear for SHOWN_AGAIN frames (and its sprites are drawn).
+--
 -- Not covered: choices, the calendar and its menus, mails, and the name entry.
 
 local PAGE, NAME, TYPING = 0x0915C3D8, 0x09FBF80C, 0x0919E244
 local THOUGHT = 0x0915BE94 -- 1 while the page is a thought
+local WINDOW_UP, LOG_SCREEN = 0x09199E24, 0x09199DFC -- 0 while L hides the window; 1 while the log screen is up
+local SHOWN_AGAIN = 8 -- frames both stand clear before a page is laid out again
 local NAMED = NAME + 0x20 -- the page the name was written for, a copy beside it
 local LATEST = 60 -- frames to wait for the name's page before saying without it
 local LOG, LOG_SIZE = 0x091A0000, 0x20000 -- the pages shown so far, each with its speaker's name 0x20 bytes before
@@ -48,6 +57,12 @@ if mem.u32(0x08804100) ~= 0x03200008 or mem.u32(0x08900000) ~= 0x8C430004 or mem
 end
 
 local waiting, stood, placed, placed_cells = nil, 0, false, nil
+local said, clear = nil, SHOWN_AGAIN -- the said page's parts, to lay it out again; frames the window has stood clear
+
+--- Whether the window is hidden (L) or going to the log, so its page isn't on screen.
+local function hidden()
+    return mem.u8(WINDOW_UP) == 0 or (mem.u8(LOG_SCREEN) or 0) ~= 0
+end
 
 local function unplace()
     if placed then
@@ -163,16 +178,25 @@ end
 
 reader.on_state_loaded(function()
     reader.forget()
-    waiting, stood = nil, 0
+    waiting, stood, said, clear = nil, 0, nil, SHOWN_AGAIN
     unplace()
 end)
 
 reader.on_frame(function()
     local total, typed = mem.u32(TYPING + 0x10), mem.u32(TYPING + 0x14)
     if not total or total == 0 or total > LONGEST or typed ~= total then
-        waiting, stood = nil, 0
+        waiting, stood, said = nil, 0, nil
         unplace()
         return
+    end
+    if hidden() then
+        clear = 0
+        unplace()
+    elseif clear < SHOWN_AGAIN then
+        clear = clear + 1
+        if clear == SHOWN_AGAIN and said and said[3] == mem.cstr(PAGE, LONGEST) then
+            place(table.unpack(said)) -- the window is back: its page again, if its sprites are drawn
+        end
     end
     if placed then -- the window can go while the page stands (the log screen): close with its sprites
         local still = false
@@ -217,6 +241,9 @@ reader.on_frame(function()
         end
         reader.emit{ text = text.sjis(name .. opens .. page .. closes), speaker = text.sjis(name),
                      id = text.hash(page), window = "dialogue" }
-        place(name, opens, page, closes)
+        said = { name, opens, page, closes }
+        if clear >= SHOWN_AGAIN then
+            place(name, opens, page, closes)
+        end
     end
 end)

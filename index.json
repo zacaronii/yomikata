@@ -1860,7 +1860,7 @@
   },
   "NPJH50127": {
    "path": "scripts/psp/NPJH50127.lua",
-   "sha256": "d0dae91b8a9c01a92e51bb656f8eb125682feab15423ebed20256fd28bf2cad8",
+   "sha256": "9b7f347fdb8b2520de117ad2d396574b15a5998e381fec6fcc2511b7f069ec03",
    "platform": "psp",
    "runtime": 1,
    "title": "ときめきメモリアル4 (Tokimeki Memorial 4)",
