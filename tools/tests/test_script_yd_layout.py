@@ -1,6 +1,7 @@
 """Yuuyami Doori Tankentai's layout (games/ps1/SLPS-02274.lua): the game draws a page from a list of textured quads
-in work RAM (0x80081A64 points to it, 0x80081A70 says how many bytes the page fills; 40 bytes a quad, its tag word
-first), one for each character, its texture the character's cell in the cache (so the cell says which character).
+in work RAM (0x80081A64 points to it; 40 bytes a quad, its tag word first; walked while its entries are quads, as
+the word that says how far the page fills it reads 0 at some frames' ends), one for each character, its texture
+the character's cell in the cache (so the cell says which character).
 A box is the quad's texture width and one dot after it, 16 high, placed from the quad's middle, as a character
 grows from its middle when it comes up. A space has no box; a page is laid out once each of its characters has a
 quad. Invented text and invented pictures."""
@@ -24,7 +25,7 @@ except rd.ReaderUnavailable as e:        # pragma: no cover
 from test_scripts import ROOT, sparse  # noqa: E402
 
 SCENE_TABLE, PAGE, SHOWN = 0x80094014, 0x80167A20, 0x8008191C
-DRAWS, DRAWN_BYTES = 0x80081A64, 0x80081A70
+DRAWS = 0x80081A64
 SCRIPT, LIST = 0x80120000, 0x80141000
 CHARACTERS = "あいうえおかきくけこ"
 SPACE = "　"
@@ -86,12 +87,12 @@ def quad(cell: int, x: int, y: int, w: int, h: int = 16, uw: int | None = None) 
     return struct.pack("<10I", *words)
 
 
-def memory(page: str, quads: list[bytes], shown: int = 1):
+def memory(page: str, quads: list[bytes], shown: int = 1, filled: int = 0):
     drawn = b"".join(quads)
     return sparse({0x80011194: struct.pack("<I", 0x0C0076C8), 0x8003E424: struct.pack("<I", 0x0C00FAA5),
                    SHOWN: bytes([shown]), 0x8009516C: bytes(4), PAGE: bytes([1]),
                    SCENE_TABLE: bytes(0x14) + struct.pack("<I", SCRIPT),
-                   DRAWS: struct.pack("<III", LIST, 0, LIST + 0x2000) + struct.pack("<I", len(drawn)),
+                   DRAWS: struct.pack("<III", LIST, 0, LIST + 0x2000) + struct.pack("<I", filled),
                    SCRIPT: script(page) + bytes(16), LIST: drawn + bytes(80)})
 
 
@@ -174,3 +175,11 @@ def test_the_layout_closes_when_the_subtitle_goes():
     run.reader.state_loaded()
     run.events += [(kind, e) for kind, e in run.reader.take() if kind == "layout"]
     assert run.layouts()[-1] is None
+
+
+def test_a_longer_pages_leftovers_after_the_list_are_not_taken():
+    run = Run()
+    # This page's two quads, then a former page's (cells 1 and 2 again, elsewhere): a cell's first quad is its own.
+    quads = [quad(0, 100, 194, 9), quad(1, 110, 194, 9), quad(1, 60, 214, 9), quad(2, 72, 214, 9)]
+    run.show("えお", quads, frames=25)
+    assert run.layouts()[-1]["glyphs"] == [[100, 194, 10, 16], [110, 194, 10, 16]]

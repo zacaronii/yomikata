@@ -29,12 +29,12 @@
 --
 -- Where it's drawn: the game draws the page from a list of textured quads it keeps in work RAM (40 bytes each: a
 -- tag word, then the quad, GP0 0x2C: its corners' x, y at +8, +16, +24, +32, a corner's u, v at +12, +36), one
--- for each character, in the page's order; DRAWS points to the list and DRAWN_BYTES says how much of it the page
--- fills. A quad's texture is its character's cell in the cache (u from 24 a cell, v from 24 a cache row: so its
--- cell says which character it is), trimmed to the character's ink: that width and one dot after it are the
--- pen's step, as the game sets the next character. A character comes up growing from its middle to full size,
--- so its place is taken from the quad's middle and its texture's width, 16 high. A page is laid out once every
--- character not a space has its quad, which is often a few frames after it's said.
+-- for each character, in the page's order; DRAWS points to the list. A quad's texture is its character's cell in
+-- the cache (u from 24 a cell, v from 24 a cache row: so its cell says which character it is), trimmed to the
+-- character's ink: that width and one dot after it are the pen's step, as the game sets the next character. A
+-- character comes up growing from its middle to full size, so its place is taken from the quad's middle and its
+-- texture's width, 16 high. A page is laid out once every character not a space has its quad, which is often a
+-- few frames after it's said.
 --
 -- Not covered: menus (the notebook's captions among them), the screens before the story.
 
@@ -45,7 +45,7 @@ local MOST = 60          -- characters a page holds at most
 -- A space's cell: its left half filled (with 0, not the background), its right half empty, row after row.
 local SPACE_CELL = string.rep("\xFF\0", 16)
 local STILL = 20
-local DRAWS, DRAWN_BYTES, QUAD, HIGH = 0x80081A64, 0x80081A70, 40, 16
+local DRAWS, QUAD, HIGH = 0x80081A64, 40, 16
 
 if mem.u32(0x80011194) ~= 0x0C0076C8 or mem.u32(0x8003E424) ~= 0x0C00FAA5 then
     error("this script is for another build of the game", 0)
@@ -156,22 +156,26 @@ local function cell(i)
     return table.concat(out)
 end
 
---- The quads the page is drawn with, by the cell each takes its texture from (from 0): x, y, width.
+--- The quads the page is drawn with, by the cell each takes its texture from (from 0): x, y, width. The list is
+--- walked while its entries are quads (the word after DRAWS, how far the page fills it, reads 0 at some frames'
+--- ends with the list whole): a longer page's leftovers after it are of cells past this page's, and a cell's
+--- first quad is taken.
 local function drawn()
-    local at, used = mem.u32(DRAWS), mem.u32(DRAWN_BYTES) or 0
-    if not in_ram(at) or used > QUAD * MOST then
+    local at = mem.u32(DRAWS)
+    if not in_ram(at) then
         return {}
     end
-    local list = mem.read(at, used) or ""
+    local list = mem.read(at, QUAD * MOST) or ""
     local out = {}
     for k = 1, #list - QUAD + 1, QUAD do
         local cmd, x0, y0, u0, v0 = string.unpack("<xxxxxxxBi2i2BB", list, k)
         local x3, y3, u3 = string.unpack("<i2i2B", list, k + 32)
         local w = u3 - u0
-        if cmd & 0xFC == 0x2C and w > 0 and w <= CELL then
-            local i = u0 // 24 + TEN * (v0 // 24)
-            out[i] = { (x0 + x3 + 1) // 2 - (w + 1) // 2, (y0 + y3 + 1) // 2 - HIGH // 2, w + 1 }
+        if cmd & 0xFC ~= 0x2C or w <= 0 or w > CELL then
+            break
         end
+        local i = u0 // 24 + TEN * (v0 // 24)
+        out[i] = out[i] or { (x0 + x3 + 1) // 2 - (w + 1) // 2, (y0 + y3 + 1) // 2 - HIGH // 2, w + 1 }
     end
     return out
 end
