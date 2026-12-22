@@ -1,9 +1,8 @@
 -- reader: title ポリスノーツ (Policenauts)
--- reader: reads the window under the picture a page at a time, and the lines of spoken passages, with their furigana
+-- reader: reads the window under the picture a page at a time, and spoken lines, with furigana; where it's drawn
 -- reader: version SLPS-00215 and SLPS-00216 (the two discs share one program)
 -- reader: build 87b1ceca7e7c410855e2a63f847a8c2e801d8db2
 -- reader: no hooks
--- reader: no layout where the text is drawn isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -30,11 +29,23 @@
 -- are a list the game makes of the passage (the same codes turned round, with a plain space where the message
 -- has "、" and "|" for a new row), and LINE points at the one on screen, and holds no address between them.
 --
+-- Where it is drawn. A page isn't typed: the game draws it whole into a texture and puts that on the screen as
+-- one sprite, 216 by 60 at (78, 162), so no place of a character is kept anywhere. The pen is walked again from
+-- the page's codes (lib/konami_pen.lua, the renderer at 0x80057E0C): cells 12 wide (the window's step) and 12
+-- high, rows 20 apart, the first cell's corner at (78, 169), 17 cells to a row and one more for a character
+-- that may not begin a row; a reading takes no cell. The layout is up only while the sprite is: its object not
+-- hidden and its packet among the frame's; the picture follows up to three frames later. Checked frame by frame
+-- on 190 pages (about 12,600 frames with a layout up, from three places on the first disc): every box has the
+-- page's ink and no ink of a page's rows is outside a box. A page with ASCII or digits (drawn narrower), the
+-- long dash, the wide space or a command the walk doesn't know gets no layout, and neither do the lines of
+-- spoken passages (one line, centred, by another routine).
+--
 -- Not covered: who speaks (the name in the box left of the window isn't kept as text); the commands of the
 -- picture (見る and the rest); the title's messages about the memory card; the opening film's lines. Checked in the
 -- first room on disc 1.
 
 local tbl = require("lib.tbl")
+local konami_pen = require("lib.konami_pen")
 
 local WORK = 0x80086164 -- the game's copy of the message being shown
 local MOST = 1024 -- bytes of one message
@@ -43,6 +54,10 @@ local TWIN, NEXT = 0x24, 0xDC -- from the first word that points at the copy's e
 local LINE = 0x8006CD74 -- word: the line shown under the picture without the window; not an address when none is
 local LINES, LINES_END = 0x80100000, 0x80200000 -- where such lines have been seen
 local MOST_LINE = 256
+local PAGE = { x = 78, y = 169, step = 12, high = 12, pitch = 20, per = 17, rows = 3 } -- the window's cells
+local PACKETS, PACKETS_SIZE = 0x8006A000, 0x4000 -- where the frame's drawing packets have been seen
+local SPRITES, SPRITES_SIZE = 0x800C0000, 0x40000 -- where the window's sprite object has been seen
+local PEN_OBJECT = 0x80067D10 -- the page's text object, which the window's sprite object points at
 
 if mem.u32(0x80012840) ~= 0x0C00A0B5 or mem.u32(0x800452C8) ~= 0x0C00885D then
     error("this script is for another build of the game", 0)
@@ -128,17 +143,19 @@ local function decode(codes)
     return out
 end
 
---- A message's pages: the codes of each, and how many bytes into the message the next one starts.
-local function pages_of(codes)
-    local pages, page = {}, {}
+--- A message's pages: the codes of each (raw: the copy's own, as the renderer reads them), and how many bytes
+--- into the message the next one starts.
+local function pages_of(codes, raw)
+    local pages, page = {}, { raw = {} }
     local i = 1
     while i <= #codes do
         if codes[i] == HASH and codes[i + 1] == LETTER_W then
             page.next = 2 * (i + 1)
-            pages[#pages + 1], page = page, {}
+            pages[#pages + 1], page = page, { raw = {} }
             i = i + 2
         else
             page[#page + 1] = codes[i]
+            page.raw[#page.raw + 1] = raw[i]
             i = i + 1
         end
     end
@@ -146,6 +163,97 @@ local function pages_of(codes)
         pages[#pages + 1] = page
     end
     return pages
+end
+
+local placed, wanted = false, nil -- a layout is up; the page (and its text) to lay out while it is drawn
+
+local sprite -- where the window's sprite object is, once found
+
+--- Whether `at` is the window's sprite object: it points at the text object (+0x10) and its rectangle (+0x22)
+--- is 216 by 60 at (78, 162).
+local function is_sprite(at)
+    local bytes = mem.read(at, 0x2C)
+    if not bytes or #bytes < 0x2C or string.unpack("<I4", bytes, 0x11) ~= PEN_OBJECT then
+        return false
+    end
+    local x, _, y, w, h = string.unpack("<i2i2i2i2i2", bytes, 0x23)
+    return x == 78 and y == 162 and w == 216 and h == 60
+end
+
+--- Whether the page's sprite is drawn this frame. Both must hold: its object isn't hidden (bit 30 of +0x0C;
+--- the picture follows it three or four frames later), and a sprite packet (0x65) for it is among the frame's
+--- packets, linked (the word after it, the next packet's tag, points back at it; the picture follows two frames
+--- later). A linked packet can stay in memory a few frames after the window has gone, and an unlinked copy
+--- stays for good.
+local function page_drawn()
+    if not (sprite and is_sprite(sprite)) then
+        sprite = nil
+        local block = mem.read(SPRITES, SPRITES_SIZE) or ""
+        local pointer = string.pack("<I4", PEN_OBJECT)
+        local at = block:find(pointer, 1, true)
+        while at do
+            local start = SPRITES + at - 1 - 0x10
+            if (at - 1) % 4 == 0 and is_sprite(start) then
+                sprite = start
+                break
+            end
+            at = block:find(pointer, at + 1, true)
+        end
+        if not sprite then
+            return false
+        end
+    end
+    if mem.u32(sprite + 0x0C) & 0x40000000 ~= 0 then
+        return false
+    end
+    local packets = mem.read(PACKETS, PACKETS_SIZE)
+    if not packets then
+        return false
+    end
+    for at = 1, #packets - 23, 4 do
+        if packets:byte(at + 7) == 0x65 then
+            local x, y = string.unpack("<i2i2", packets, at + 8)
+            local w, h = string.unpack("<i2i2", packets, at + 16)
+            if x == 78 and y == 162 and w == 216 and h == 60
+                    and string.unpack("<I4", packets, at + 20) & 0xFFFFFF == (PACKETS + at - 1) & 0xFFFFFF then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function unplace()
+    if placed then
+        reader.layout("dialogue", nil)
+        placed = false
+    end
+end
+
+--- Lays out page `page` (its text `line`); false when the walk doesn't know the page, or the text and the walk
+--- don't agree on how many characters there are.
+local function place(page, line)
+    local places = konami_pen.places(page.raw, PAGE)
+    if not places or #places ~= text.len(line) then
+        unplace()
+        return false
+    end
+    local glyphs, box = {}, nil
+    for k, one in ipairs(places) do
+        local x, y, w, h = one[1], one[2], one[3], one[4]
+        glyphs[k] = { x, y, w, h }
+        box = box or { x, y, x + w, y + h }
+        box[1], box[2] = math.min(box[1], x), math.min(box[2], y)
+        box[3], box[4] = math.max(box[3], x + w), math.max(box[4], y + h)
+    end
+    if not box then
+        unplace()
+        return false
+    end
+    reader.layout("dialogue", { space = { 320, 240 }, glyphs = glyphs,
+                                box = { box[1], box[2], box[3] - box[1], box[4] - box[2] } })
+    placed = true
+    return true
 end
 
 --- Where on the stack the two words that point at `finish` are, or nil.
@@ -182,7 +290,8 @@ local message -- the message in the copy: { key, finish, pages, said, frame }
 
 reader.on_state_loaded(function()
     reader.forget()
-    message = nil
+    message, wanted, sprite = nil, nil, nil
+    unplace()
 end)
 
 reader.on_frame(function()
@@ -202,20 +311,35 @@ reader.on_frame(function()
     end
 
     local bytes = mem.read(WORK, MOST)
-    local codes = {}
+    local codes, raw = {}, {}
     for i = 1, #bytes - 1, 2 do
         local work = string.unpack(">I2", bytes, i)
         if work < 0x100 then -- the zero byte that ends it; what follows is left from longer messages
             break
         end
         codes[#codes + 1] = (0x100 - work) & 0x1FFF
+        raw[#raw + 1] = work
     end
     if #codes == 0 then
+        unplace()
+        wanted = nil
         return
     end
     local key = bytes:sub(1, 2 * #codes)
     if not message or message.key ~= key then
-        message = { key = key, finish = WORK + 2 * #codes, pages = pages_of(codes), said = 0 }
+        unplace()
+        message = { key = key, finish = WORK + 2 * #codes, pages = pages_of(codes, raw), said = 0 }
+        wanted = nil
+    end
+    -- The layout follows the page's sprite: up while it is drawn (the picture shows it two frames later).
+    if wanted then
+        if page_drawn() then
+            if not placed and not place(wanted.page, wanted.line) then
+                wanted = nil -- a page the walk doesn't know: no layout
+            end
+        else
+            unplace()
+        end
     end
     if message.said >= #message.pages then
         return
@@ -243,9 +367,11 @@ reader.on_frame(function()
         local built = decode(message.pages[message.said])
         local line = built:text()
         if line ~= "" then
-            reader.emit{ text = line, ruby = built:ruby(), channel = "dialogue",
+            reader.emit{ text = line, ruby = built:ruby(), channel = "dialogue", window = "dialogue",
                          id = text.hash(key .. message.said),
                          meta = { page = message.said, pages = #message.pages } }
+            unplace()
+            wanted = { page = message.pages[message.said], line = line }
         end
     end
 end)

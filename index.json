@@ -2556,11 +2556,11 @@
   },
   "SLPS-00215": {
    "path": "scripts/ps1/SLPS-00215.lua",
-   "sha256": "d46271adc79a0e772113f5e03a57865664afe38ea450e490a0c88d5db7dbd225",
+   "sha256": "27e08a298354108b7ff54fe04aae884e77f025b58a74b562b0907a55aab22f3b",
    "platform": "ps1",
    "runtime": 1,
    "title": "ポリスノーツ (Policenauts)",
-   "reads": "the window under the picture a page at a time, and the lines of spoken passages, with their furigana",
+   "reads": "the window under the picture a page at a time, and spoken lines, with furigana; where it's drawn",
    "builds": [
     "87b1ceca7e7c410855e2a63f847a8c2e801d8db2"
    ],
@@ -2574,11 +2574,11 @@
   },
   "SLPS-00216": {
    "path": "scripts/ps1/SLPS-00215.lua",
-   "sha256": "d46271adc79a0e772113f5e03a57865664afe38ea450e490a0c88d5db7dbd225",
+   "sha256": "27e08a298354108b7ff54fe04aae884e77f025b58a74b562b0907a55aab22f3b",
    "platform": "ps1",
    "runtime": 1,
    "title": "ポリスノーツ (Policenauts)",
-   "reads": "the window under the picture a page at a time, and the lines of spoken passages, with their furigana",
+   "reads": "the window under the picture a page at a time, and spoken lines, with furigana; where it's drawn",
    "builds": [
     "87b1ceca7e7c410855e2a63f847a8c2e801d8db2"
    ],
