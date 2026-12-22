@@ -2474,7 +2474,7 @@
   },
   "SLPM-86379": {
    "path": "scripts/ps1/SLPM-86379.lua",
-   "sha256": "5f66dde1c8a023e6350bf080f3de1766f4de29e588da0f51af5435191089ee24",
+   "sha256": "adbc2b4d507067549b56871f66a31f73b0111913884aa293401d7499f71b113c",
    "platform": "ps1",
    "runtime": 1,
    "title": "ヴァルキリープロファイル (Valkyrie Profile, disc 1)",
