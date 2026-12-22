@@ -9,10 +9,20 @@
       "exe_sha1": "3d539c08fda2de114090de39f5d0aa99be73605a"
     }
   ],
-  "encoding": "unknown",
-  "status": "auto",
+  "encoding": "table",
+  "status": "partial",
   "sources": [
-    "yomikata scan 0.2.0 of the disc files: shift_jis 9, utf16le 2,922 characters of prose-like text"
+    "yomikata scan 0.2.0 of the disc files: shift_jis 9, utf16le 2,922 characters of prose-like text",
+    "Harness (harness image, PCSX2 core, offline), played from a new game: the message in memory read with the first game's table (SCPS-10088), whose kana and marks agree here and whose kanji mostly do not",
+    "Kanji read off the pictures of every page of the harbour and the room (29 pages), each code held against the character drawn where it stands",
+    "The panel's message pointer, page start, state and opacity found by comparing snaps with the panel up and down, then watched frame by frame across page turns"
   ],
-  "notes": "Only a little prose reads on disc, far less than the game's script, so the script is likely packed. A memory sample from play will settle the encoding."
+  "notes": "Read by games/ps2/SCPS-15026.lua: the text panel's page with who speaks. The table has the first game's kana and marks and only the kanji read in play (the harbour and the room at the start); any other kanji reads as U+FFFD, so the table needs the game's font read out to be whole (the font, bk_font.tms in BOKU2.IMG, wasn't found as glyphs in memory). In the room the boy turned but could not be walked, so nothing past it was seen.",
+  "tables": [
+    "tables/ps2/SCPS-15026.tbl"
+  ],
+  "unit": 2,
+  "controls": {
+    "0280": "page"
+  }
 }

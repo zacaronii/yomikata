@@ -478,10 +478,13 @@
   },
   "SCPS-15026": {
    "path": "games/ps2/SCPS-15026.json",
-   "sha256": "76374f0c46bf250f10ef9d06856113cd1de08636331f1baedcbed132c64ee88d",
+   "sha256": "c236d70dae374e85a2b191159ad910d2cbaaa958b24990323a5299fadf918961",
    "platform": "ps2",
-   "encoding": "unknown",
-   "status": "auto"
+   "encoding": "table",
+   "status": "partial",
+   "tables": {
+    "tables/ps2/SCPS-15026.tbl": "5e0abddba35bbbcd2eb9a0a7953624d8c346004f362f6f0a4efbdf4bc65cad0b"
+   }
   },
   "SFC-56A9AAB6": {
    "path": "games/sfc/SFC-56A9AAB6.json",
@@ -2064,6 +2067,24 @@
     "tbl": {
      "path": "games/ps1/SCPS-10088.tbl",
      "sha256": "9a1c5d1a4494476b3830dad58a462efc5bda762d7503fd17f07e9ae04eb6e67c"
+    }
+   }
+  },
+  "SCPS-15026": {
+   "path": "scripts/ps2/SCPS-15026.lua",
+   "sha256": "2b1072373d0a53a7e0a50ec7449ddd6bcb3fe0df01053cd2abe54e2961d0cbd8",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "ぼくのなつやすみ2 海の冒険篇 (Boku no Natsuyasumi 2: Umi no Bouken-hen)",
+   "reads": "the text panel's page; the speaker's name is part of the text",
+   "builds": [
+    "SCPS-15026-2e9e5315"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/ps2/SCPS-15026.tbl",
+     "sha256": "5e0abddba35bbbcd2eb9a0a7953624d8c346004f362f6f0a4efbdf4bc65cad0b"
     }
    }
   },
