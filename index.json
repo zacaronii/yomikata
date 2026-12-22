@@ -2492,7 +2492,7 @@
   },
   "SLPS-00097": {
    "path": "scripts/ps1/SLPS-00097.lua",
-   "sha256": "554f1d9bc3ac9d9831dad5462f440720d02ed2a56a96bb602e505fe8f6d8c229",
+   "sha256": "7ed87d68ae035a29abebb8d20d7467bc07375402aea9590c75e8ffbeb3a4f843",
    "platform": "ps1",
    "runtime": 1,
    "title": "幻想水滸伝 (Gensou Suikoden)",
