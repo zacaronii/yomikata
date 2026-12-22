@@ -637,3 +637,22 @@ the talk windows and the Miis' lines, but leaves out the names the player gave; 
   its picture so the dictionary is quick to build. Kaeru no Tame ni Kane wa Naru draws so, but keeps its page
   unpacked in work RAM, so it didn't need one. Build it as its own pull request, with synthetic tests, when a
   game does.
+
+## Metal Gear Solid's layout (PlayStation, SLPM-86111)
+
+- **Begun offline (2026-12-22), no calls:** read from the states mgs-b0, mgs-f1 and mgs-f2 (a caption up in each,
+  `LINE` set) and the game's code in their RAM. No state has the radio up.
+- **What's known:** a caption is one 256×19 sprite at (x, 195) with outline copies one dot off, blitted from a
+  texture the game renders the line into (VRAM x 960 in words, y 256, four bits a pixel). The caption's record
+  is at 0x800BE438: byte +0 is 1 while one is up, then x and y (halfwords), the sprite's 256 and 19. The text
+  window's record is at 0x800BE444: byte +2 a spacing, +3 the gap between rows (a row is that plus 12), +6 flags,
+  +7 the width the renderer drew. x = (320 − that width) / 2 (code at 0x8004A240; the set-up at 0x8004A3A0 keeps
+  the text's address at 0x800BE470). The ink sits in rows 6 to 16 of the 19, readings above. On the three
+  captions every kana and kanji steps 12 and the centring comes out right (widths 192, 180 and 156).
+- **The renderer (0x80046AD8, a measuring pass then a drawing one):** ASCII codes (up to 0x80FF) are proportional,
+  their widths from 0x8004622C; kanji and kana step 12. The measuring pass treats 0x8021 and 0x803F, 0x8028-0x8029,
+  0x9009-0x900E and 0x9015 apart (adding 0, 2 or 8); codes with 0x4000 (narrow) have pairing rules (0x9002, 0x9003,
+  0x9004, 0x807D, 0x8123). Lines wrap by themselves at a width limit; rows step by the record's gap.
+- **Next:** the width table, the wrap limit and where readings go, read from the code; the radio's window
+  (`RADIO` 0x800AC3EC) found the same way; then states with narrow characters, readings, several rows and the
+  radio to check against, and a gathering run for them (about 100 calls, a budget ask).
