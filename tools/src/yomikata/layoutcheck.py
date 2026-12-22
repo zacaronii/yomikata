@@ -37,6 +37,7 @@ scratch folder."""
 from __future__ import annotations
 
 import io
+import re
 import json
 from collections import Counter
 from dataclasses import dataclass, field
@@ -270,12 +271,19 @@ def _second_tone(pixels, line: tuple, y0: int, y1: int, rows: dict) -> set:
 
 
 def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None = None,
-             lines: dict | None = None, text: tuple = ()) -> tuple[tuple | None, bool]:
+             lines: dict | None = None, text: tuple = (), bleed: int = 0,
+             others: tuple = ()) -> tuple[tuple | None, bool]:
     """The box's picture as ink or not, and whether ink runs on past its edge. The ground is the colour that, with the
     colours near it, is half the box or more, or else (a box denser than its ground) half its line of text, where
     that is given; where the line's is another colour and shows in the box too, the line's (a glyph so narrow its ink
     is half the box, such as "!"); in a box with neither (a window shaded from top to bottom) it is taken a pixel row at a time, the
-    colour the row shows most across the box and three boxes' width either side, kept to the box's line of text."""
+    colour the row shows most across the box and three boxes' width either side, kept to the box's line of text.
+    With `bleed` (a font whose shadow or outline runs past its pen's cell into the next, in `space`'s pixels): the
+    picture is the box's that far in from each side (a neighbour's shadow left out), and ink is cut where it runs on
+    past the box grown that far, but not where it runs into `others` (the screen's other boxes, in the frame's
+    pixels: there it is the neighbour's). Between boxes side by side the cut test then tells nothing, so a box put
+    across two cells is told by its picture differing from the same character's elsewhere, as its neighbours
+    change."""
     sx, sy = image.width / space[0], image.height / space[1]
     x0, y0 = round(rect[0] * sx), round(rect[1] * sy)
     x1, y1 = round((rect[0] + rect[2]) * sx), round((rect[1] + rect[3]) * sy)
@@ -324,17 +332,30 @@ def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None
             return any(max(abs(a - b) for a, b in zip(pixels[x, y], t)) <= SAME for t in text)
         if y not in grounds:
             grounds[y] = (whole, True) if plain else _row_ground(pixels, image.width, y, x0, x1, line)
-            if rows is not None and rows[y][1]:
+            if rows is not None and y in rows and rows[y][1]:
                 grounds[y] = rows[y]
         if colour is not None and not grounds[y][1]:    # a row of a picture, not of a window: ink is the text's colour
             return max(abs(a - b) for a, b in zip(pixels[x, y], colour)) <= SAME
         return _far(pixels[x, y], grounds[y][0]) or pixels[x, y] in tone
-    mask = tuple(tuple(ink(x, y) for x in range(x0, x1)) for y in range(y0, y1))
+    bx, by = round(bleed * sx), round(bleed * sy)
+    if 2 * bx >= x1 - x0 or 2 * by >= y1 - y0:
+        bx = by = 0
+    mask = tuple(tuple(ink(x, y) for x in range(x0 + bx, x1 - bx)) for y in range(y0 + by, y1 - by))
+    # The edges tested: the box's own, or with a bleed the box grown by it (kept to the frame).
+    ex0, ey0 = max(0, x0 - bx), max(0, y0 - by)
+    ex1, ey1 = min(image.width, x1 + bx), min(image.height, y1 + by)
+
+    def mine(x, y):     # not inside another box: a neighbour's ink past the edge is the neighbour's
+        return not any(o[0] <= x < o[2] and o[1] <= y < o[3] for o in others)
+
     cut = False
     # Ink on an edge with the same colour just past it, on two of that edge's pixels or more.
-    for edge, (dx, dy) in (([(x, y0) for x in range(x0, x1)], (0, -1)), ([(x, y1 - 1) for x in range(x0, x1)], (0, 1)),
-                           ([(x0, y) for y in range(y0, y1)], (-1, 0)), ([(x1 - 1, y) for y in range(y0, y1)], (1, 0))):
+    for edge, (dx, dy) in (([(x, ey0) for x in range(ex0, ex1)], (0, -1)),
+                           ([(x, ey1 - 1) for x in range(ex0, ex1)], (0, 1)),
+                           ([(ex0, y) for y in range(ey0, ey1)], (-1, 0)),
+                           ([(ex1 - 1, y) for y in range(ey0, ey1)], (1, 0))):
         runs = sum(1 for x, y in edge if 0 <= x + dx < image.width and 0 <= y + dy < image.height
+                   and (not (bx or by) or (mine(x, y) and mine(x + dx, y + dy)))
                    and ink(x, y) and pixels[x + dx, y + dy] == pixels[x, y])
         cut = cut or runs >= 2
     return mask, cut
@@ -476,7 +497,7 @@ def _most(counter: Counter) -> tuple:
     return (0, 0) if counter.get((0, 0)) == top else max(counter, key=counter.get)
 
 
-def judge(screens: list[Screen]) -> None:
+def judge(screens: list[Screen], bleed: int = 0) -> None:
     """Cuts each box out of its frame and holds it against the others of its character. A character's pictures
     that are the same but for a pixel's shift are one picture; where a whole frame stands a pixel off from the
     others (a screen that shakes), its boxes are found a pixel off rather than taken for where the character is."""
@@ -491,10 +512,13 @@ def judge(screens: list[Screen]) -> None:
         image = images[n]
         lines = _lines([c for c in (_pixels(image, box.rect, screen.space) for box in screen.boxes) if c is not None])
         grounds = {}
-        for box in screen.boxes:
+        rects = [_pixels(image, box.rect, screen.space) for box in screen.boxes] if bleed else []
+        for k, box in enumerate(screen.boxes):
             corners = _pixels(image, box.rect, screen.space)
             line = lines[(corners[1], corners[3])] if corners else None
-            box.mask, box.cut = _cut_out(image, box.rect, screen.space, colour, line, grounds, tuple(found))
+            others = tuple(r for j, r in enumerate(rects) if j != k and r is not None)
+            box.mask, box.cut = _cut_out(image, box.rect, screen.space, colour, line, grounds, tuple(found),
+                                         bleed, others)
             if box.mask is None or box.char in SPACES or not any(any(row) for row in box.mask):
                 continue
             pictures = by_char.setdefault(box.char, [])
@@ -606,11 +630,25 @@ def draw(screen: Screen, scale: int = 3):
     return image
 
 
-def check(script: Path, snaps: list[Path], out: Path | None = None, live: bool = False, **options) -> list[Screen]:
+BLEED_LINE = re.compile(r"^-- layout-check: bleed (\d+)\s*$", re.M)
+
+
+def script_bleed(script: Path) -> int:
+    """The bleed a script's own line gives (`-- layout-check: bleed N`: its font's shadow or outline runs N pixels
+    past the pen's cell, in its layouts' space), or 0."""
+    try:
+        found = BLEED_LINE.search(script.read_text(encoding="utf-8"))
+    except OSError:
+        return 0
+    return int(found.group(1)) if found else 0
+
+
+def check(script: Path, snaps: list[Path], out: Path | None = None, live: bool = False, bleed: int | None = None,
+          **options) -> list[Screen]:
     """Runs (with `live`, reads the layouts the snaps kept instead), judges, and with `out` writes the pictures,
-    table.md and screens.json there."""
+    table.md and screens.json there. `bleed`: as judge's; by default the script's own line's (script_bleed)."""
     screens = recorded(snaps) if live else run_sequence(script, snaps, **options)
-    judge(screens)
+    judge(screens, script_bleed(script) if bleed is None else bleed)
     if out is not None:
         out.mkdir(parents=True, exist_ok=True)
         for screen in screens:

@@ -1,9 +1,8 @@
 -- reader: title 夕闇通り探検隊 (Yuuyami Doori Tankentai)
--- reader: reads the subtitle on screen: the page from the scene's script, each character by its picture in video memory
+-- reader: reads the subtitle on screen (the scene's script, each character by its picture in VRAM) and where it's drawn
 -- reader: version SLPS-02274
 -- reader: build 1b2eee02e9ae542620be83a142532dc39c468886
 -- reader: no hooks
--- reader: no layout where the subtitle is drawn isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -16,7 +15,8 @@
 -- TALK_PAGE in the block the talk's record's second word points to; in a scene, from 1, at PAGE.
 --
 -- The game draws the page's characters, in their order (a space too), into a cache in video memory: cells of 16
--- by 16 pixels, 4 bits a pixel (read as a bit a pixel: ink or the background), TEN a row from halfword x CACHE_X, ROW_LINES apart, the last page's leftovers
+-- by 16 pixels, 4 bits a pixel (read as a bit a pixel: ink or the background), TEN a row from halfword x CACHE_X,
+-- ROW_LINES apart, the last page's leftovers
 -- after them. So the page shown is the counted one where its codes repeat as the cells' pictures do (where it
 -- doesn't, the longest run of one or two rows of a page that fits: the window shows two rows at a time, and a
 -- longer page in turns), its rows come from the script, and each character is known by the
@@ -26,6 +26,15 @@
 -- A page is said once the cache has stood the same for STILL frames while a subtitle is up; each page once,
 -- until another comes. It reads video memory (the region `vram`): where the host doesn't give it, it reads
 -- nothing.
+--
+-- Where it's drawn: the game draws the page from a list of textured quads it keeps in work RAM (40 bytes each: a
+-- tag word, then the quad, GP0 0x2C: its corners' x, y at +8, +16, +24, +32, a corner's u, v at +12, +36), one
+-- for each character, in the page's order; DRAWS points to the list. A quad's texture is its character's cell in
+-- the cache (u from 24 a cell, v from 24 a cache row: so its cell says which character it is), trimmed to the
+-- character's ink: that width and one dot after it are the pen's step, as the game sets the next character. A
+-- character comes up growing from its middle to full size, so its place is taken from the quad's middle and its
+-- texture's width, 16 high. A page is laid out once every character not a space has its quad, which is often a
+-- few frames after it's said.
 --
 -- Not covered: menus (the notebook's captions among them), the screens before the story.
 
@@ -147,6 +156,7 @@ local MOST = 60          -- characters a page holds at most
 -- A space's cell: its left half filled (with 0, not the background), its right half empty, row after row.
 local SPACE_CELL = string.rep("\xFF\0", 16)
 local STILL = 20
+local DRAWS, QUAD, HIGH = 0x80081A64, 40, 16
 
 if mem.u32(0x80011194) ~= 0x0C0076C8 or mem.u32(0x8003E424) ~= 0x0C00FAA5 then
     error("this script is for another build of the game", 0)
@@ -257,6 +267,71 @@ local function cell(i)
     return table.concat(out)
 end
 
+--- The quads the page is drawn with, by the cell each takes its texture from (from 0): x, y, width. The list is
+--- walked while its entries are quads (the word after DRAWS, how far the page fills it, reads 0 at some frames'
+--- ends with the list whole): a longer page's leftovers after it are of cells past this page's, and a cell's
+--- first quad is taken.
+local function drawn()
+    local at = mem.u32(DRAWS)
+    if not in_ram(at) then
+        return {}
+    end
+    local list = mem.read(at, QUAD * MOST) or ""
+    local out = {}
+    for k = 1, #list - QUAD + 1, QUAD do
+        local cmd, x0, y0, u0, v0 = string.unpack("<xxxxxxxBi2i2BB", list, k)
+        local x3, y3, u3 = string.unpack("<i2i2B", list, k + 32)
+        local w = u3 - u0
+        if cmd & 0xFC ~= 0x2C or w <= 0 or w > CELL then
+            break
+        end
+        local i = u0 // 24 + TEN * (v0 // 24)
+        out[i] = out[i] or { (x0 + x3 + 1) // 2 - (w + 1) // 2, (y0 + y3 + 1) // 2 - HIGH // 2, w + 1 }
+    end
+    return out
+end
+
+local placed, laying = false, nil
+
+local function unplace()
+    laying = nil
+    if placed then
+        reader.layout("dialogue", nil)
+        placed = false
+    end
+end
+
+--- Lays out `page` (its characters each the cell of its place, from 0) once every one not a space has its quad.
+local function place(page)
+    local quads, glyphs, box, i = drawn(), {}, nil, 0
+    for _, code in utf8.codes(page) do
+        if code == 10 then
+            glyphs[#glyphs + 1] = false
+        else
+            local q = quads[i]
+            if code == 0x3000 then
+                glyphs[#glyphs + 1] = false
+            elseif not q then
+                return false
+            else
+                local x, y, w = q[1], q[2], q[3]
+                glyphs[#glyphs + 1] = { x, y, w, HIGH }
+                box = box or { x, y, x + w, y + HIGH }
+                box[1], box[2] = math.min(box[1], x), math.min(box[2], y)
+                box[3], box[4] = math.max(box[3], x + w), math.max(box[4], y + HIGH)
+            end
+            i = i + 1
+        end
+    end
+    if not box then
+        return false
+    end
+    reader.layout("dialogue", { space = { 320, 240 }, glyphs = glyphs,
+                                box = { box[1], box[2], box[3] - box[1], box[4] - box[2] } })
+    placed = true
+    return true
+end
+
 local said, last, stood = nil, nil, 0
 -- The talk walking brings (SHOWN 2) comes up while the cache still holds a line from before it, which no row of
 -- the script then tells from the one coming: the cache as it stood when such a talk came up isn't read.
@@ -265,12 +340,14 @@ local held, was = nil, 0
 reader.on_state_loaded(function()
     reader.forget()
     said, last, stood, held, was = nil, nil, 0, nil, 0
+    unplace()
 end)
 
 reader.on_frame(function()
     local shown = mem.u8(SHOWN) or 0
     if not vram or shown == 0 then
         last, stood, held, was = nil, 0, nil, 0
+        unplace()
         return
     end
     local cells = {}
@@ -286,7 +363,13 @@ reader.on_frame(function()
     end
     was = shown
     stood = now == last and stood + 1 or 0
+    if now ~= last and (placed or laying) then
+        unplace()
+    end
     last = now
+    if laying and place(laying) then
+        laying = nil
+    end
     if stood ~= STILL or now == held then
         return
     end
@@ -344,6 +427,10 @@ reader.on_frame(function()
     local page_text = table.concat(lines, "\n")
     if page_text ~= "" and page_text ~= said then
         said = page_text
-        reader.emit{ text = page_text, channel = "dialogue", id = text.hash(page_text) }
+        reader.emit{ text = page_text, channel = "dialogue", window = "dialogue", id = text.hash(page_text) }
+        unplace()
+        if not place(page_text) then
+            laying = page_text
+        end
     end
 end)
