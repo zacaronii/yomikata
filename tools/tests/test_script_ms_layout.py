@@ -33,11 +33,15 @@ def cells(text: str) -> bytes:
     return b"".join({"\n": b"\xFF\xFD"}.get(ch) or back[ch] for ch in text)
 
 
-def memory(page: str, spots, state: int = WAITING, up: int = 0x80, ring: bytes | None = None, nxt: int | None = None):
-    """The window reading `page` (to its end), with the list of sprites `spots` drawn (or the whole `ring`)."""
+def memory(page: str, spots, state: int = WAITING, up: int = 0x80, ring: bytes | None = None, nxt: int | None = None,
+           colour: int = 0x80):
+    """The window reading `page` (to its end), with the list of sprites `spots` drawn (or the whole `ring`), the
+    last faded in to `colour`."""
     script = b"\x12\x34\x80\x00" + cells(page) + b"\xFF\xFF"
     offset = len(script) - 2
     drawn = b"".join(struct.pack("<IIhhI", 0x03000000, 0x7C808080, x, y, 0) for x, y in spots)
+    if spots:
+        drawn = drawn[:-12] + bytes([colour]) + drawn[-11:]
     drawn = ring if ring is not None else drawn.ljust(16 * 256, b"\0")
     return sparse({0x80017278: struct.pack("<I", 0x0C005CF9), 0x80021C74: struct.pack("<I", 0x0C009385),
                    0x8002FD3C: struct.pack("<I", 0x0C00BE00), 0x8008BEF0: struct.pack("<III", 0x80150000, offset, 36),
