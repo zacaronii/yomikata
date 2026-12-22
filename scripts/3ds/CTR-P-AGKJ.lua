@@ -1,16 +1,24 @@
 -- reader: title 逆転裁判5 (Gyakuten Saiban 5)
--- reader: reads the message window's page once it has typed out
+-- reader: reads the message window's page once it has typed out; where it's drawn
 -- reader: version CTR-P-AGKJ
 -- reader: build 947386f8
 -- reader: no hooks
--- reader: no layout the window's place on screen isn't looked into
 
 -- How the game keeps what it shows: lib/gyakuten3ds.lua. The application's heap starts at FCRAM 0x6A00000 here:
 -- the page's buffer is at heap 0x08579D3C and the count of its characters shown at 0x08579C24, 0x1AF79D3C and
 -- 0x1AF79C24 where the core shows the FCRAM.
 --
--- Not covered: who speaks (the window's name tab), the rows' breaks, choices and the court record's screens, the
--- case select and other menus. A name's reading the game shows in parentheses is said as the game shows it.
+-- Where it's drawn (lib/gyakuten3ds.lua's layout): the page's <E800> number is the word at 0x1AF79C2C and the
+-- heap address of the scene's markup the word at 0x1AF79BFC (a heap address is 0x12A00000 below the FCRAM's).
+-- The frame is the top screen (400 by 240) over the bottom one: the window's first cell is at (48, 188) on it, each
+-- character steps 17 (kana, kanji and the narrow dots alike), a row is 27 below the last, 18 columns fit before the
+-- page's arrow and 2 rows above the top screen's foot; a row the markup centres (a place and time's card) has its
+-- middle at 201, its half width rounded up to the left of it. A box is the pen's cell, 17 by 18 (the glyphs' ink, its
+-- faint edge too, lies in its columns 1 to 16 and rows 1 to 17). Read off the bar's pictures.
+--
+-- Not covered: who speaks (the window's name tab), the rows' breaks in what is said, choices and the court
+-- record's screens, the case select and other menus. A name's reading the game shows in parentheses is said as the
+-- game shows it.
 
 local __loaded, __module = {}, {}
 local function require(name)
@@ -38,6 +46,15 @@ __module["lib.gyakuten3ds"] = function()
 --
 -- Both are read where the core shows the FCRAM (azahar_fcram_libretro.so, docs/harness.md), so the same
 -- addresses read over snaps.
+--
+-- Where it's drawn (a game that gives `layout`): the buffer has no rows' breaks, but the scene's markup has, and the
+-- page in the window is known: a word holds the number of its <E800 n> mark, and another the heap address of the
+-- scene's markup. The page's markup, its tags taken out, is the page's text with "\r\n" where each row ends; it is used
+-- only when it gives the said page exactly (else no layout). The font is drawn on a fixed grid: each character, kana,
+-- kanji, punctuation and the narrow dots alike, steps the same, from the window's first cell (a row with a <CNTR> mark
+-- from where it is centred: a place card's); a row is a fixed step below the last. A box is the pen's cell; a space
+-- gets none. A row past the window's columns, or more rows than it has, gives no layout. The layout is up from the
+-- page's saying until the window's page changes or empties.
 
 local gyakuten3ds = {}
 
@@ -66,22 +83,111 @@ local function read_page(page, shown)
     return table.concat(out)
 end
 
---- Reads the window of a game at its addresses: `page` (the buffer) and `shown` (the count).
-function gyakuten3ds.read(page, shown)
-    local said, last, stood = nil, nil, 0
+local SCENE = 0x10000 -- the most of a scene's markup read to find the page in it
+
+--- The rows of the page with the mark <E800 `number`> in the markup at `at`, tags taken out, and in `centred` the
+--- numbers of those with a <CNTR> mark; nil without one.
+local function markup_rows(at, number)
+    local raw = mem.read(at, SCENE)
+    if not raw then
+        return nil
+    end
+    local first = raw:find("<E800 " .. number .. ">", 1, true)
+    if not first then
+        return nil
+    end
+    local stop = raw:find("<PAGE>", first, true)
+    if not stop then
+        return nil
+    end
+    local rows = { centred = {} }
+    for row in (raw:sub(first, stop - 1) .. "\r\n"):gmatch("(.-)\r\n") do
+        rows[#rows + 1] = row:gsub("<[^>]*>", "")
+        rows.centred[#rows] = row:find("<CNTR>", 1, true) ~= nil
+    end
+    return rows
+end
+
+--- The layout of the said `text` from its page's rows, by `layout` (see read); nil when the rows aren't it.
+function gyakuten3ds.place(text, rows, layout)
+    if not rows or table.concat(rows) ~= text then
+        return nil
+    end
+    local glyphs, box = {}, nil
+    for r, row in ipairs(rows) do
+        local column, left = 0, layout.origin[1]
+        if rows.centred and rows.centred[r] then
+            if not layout.centre then
+                return nil
+            end
+            left = layout.centre - math.ceil(layout.step * utf8.len(row) / 2)
+        end
+        for _, c in utf8.codes(row) do
+            if column >= layout.columns or r > layout.rows then
+                return nil
+            end
+            if c == 0x20 or c == 0x3000 then
+                glyphs[#glyphs + 1] = false
+            else
+                local x = left + layout.step * column
+                local y = layout.origin[2] + layout.pitch * (r - 1)
+                glyphs[#glyphs + 1] = { x, y, layout.cell[1], layout.cell[2] }
+                box = box or { x, y, x, y }
+                box[1], box[2] = math.min(box[1], x), math.min(box[2], y)
+                box[3] = math.max(box[3], x + layout.cell[1])
+                box[4] = math.max(box[4], y + layout.cell[2])
+            end
+            column = column + 1
+        end
+    end
+    if not box then
+        return nil
+    end
+    return { space = layout.space, glyphs = glyphs, box = { box[1], box[2], box[3] - box[1], box[4] - box[2] } }
+end
+
+--- Reads the window of a game at its addresses: `page` (the buffer) and `shown` (the count). With `layout`, where
+--- the page is drawn: { number = the word with the page's <E800> number, markup = the word with the heap address
+--- of the scene's markup, heap = what makes a heap address one in the core's memory, origin = the first cell's
+--- corner, step = a character's, pitch = a row's, cell = a box's width and height, columns = a row's most, rows =
+--- the most rows, centre = where a centred row's middle is (a row the markup centres, its half width rounded up
+--- to the left of it; without it such a page has no layout), space = the frame's size the places are in }.
+function gyakuten3ds.read(page, shown, layout)
+    local said, last, stood, placed = nil, nil, 0, nil
+
+    local function unplace()
+        if placed then
+            reader.layout("dialogue", nil)
+            placed = nil
+        end
+    end
 
     reader.on_state_loaded(function()
         reader.forget()
         said, last, stood = nil, nil, 0
+        unplace()
     end)
 
-    local function say(text)
+    local function say(text, shown_now)
         said = text
-        reader.emit{ text = text, channel = "dialogue", id = _G.text.hash(text) }
+        reader.emit{ text = text, channel = "dialogue", window = "dialogue", id = _G.text.hash(text) }
+        unplace()
+        if layout and shown_now then
+            local markup, number = mem.u32(layout.markup), mem.u32(layout.number)
+            local where = markup and number
+                and gyakuten3ds.place(text, markup_rows(markup + layout.heap, number), layout)
+            if where then
+                reader.layout("dialogue", where)
+                placed = text
+            end
+        end
     end
 
     reader.on_frame(function()
         local now = read_page(page, shown)
+        if placed and now ~= placed then
+            unplace()
+        end
         if now ~= last and last and stood >= QUICK and last ~= said and last:find("%S")
             and not (now and now:sub(1, #last) == last) then
             say(last)              -- it gave way before STILL: pressed on quickly, or the window closed
@@ -95,7 +201,7 @@ function gyakuten3ds.read(page, shown)
         if stood ~= STILL or now == said or not now:find("%S") then
             return
         end
-        say(now)
+        say(now, true)
     end)
 end
 
@@ -108,4 +214,7 @@ if mem.read(0x1B7ECE20, 7) ~= "GS5_jpn" then
     error("this script is for another build of the game", 0)
 end
 
-gyakuten3ds.read(0x1AF79D3C, 0x1AF79C24)
+gyakuten3ds.read(0x1AF79D3C, 0x1AF79C24, {
+    number = 0x1AF79C2C, markup = 0x1AF79BFC, heap = 0x12A00000, origin = { 48, 188 }, step = 17, pitch = 27,
+    cell = { 17, 18 }, columns = 18, rows = 2, centre = 201, space = { 400, 480 },
+})

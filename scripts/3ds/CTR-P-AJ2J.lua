@@ -39,6 +39,15 @@ __module["lib.gyakuten3ds"] = function()
 --
 -- Both are read where the core shows the FCRAM (azahar_fcram_libretro.so, docs/harness.md), so the same
 -- addresses read over snaps.
+--
+-- Where it's drawn (a game that gives `layout`): the buffer has no rows' breaks, but the scene's markup has, and the
+-- page in the window is known: a word holds the number of its <E800 n> mark, and another the heap address of the
+-- scene's markup. The page's markup, its tags taken out, is the page's text with "\r\n" where each row ends; it is used
+-- only when it gives the said page exactly (else no layout). The font is drawn on a fixed grid: each character, kana,
+-- kanji, punctuation and the narrow dots alike, steps the same, from the window's first cell (a row with a <CNTR> mark
+-- from where it is centred: a place card's); a row is a fixed step below the last. A box is the pen's cell; a space
+-- gets none. A row past the window's columns, or more rows than it has, gives no layout. The layout is up from the
+-- page's saying until the window's page changes or empties.
 
 local gyakuten3ds = {}
 
@@ -67,22 +76,111 @@ local function read_page(page, shown)
     return table.concat(out)
 end
 
---- Reads the window of a game at its addresses: `page` (the buffer) and `shown` (the count).
-function gyakuten3ds.read(page, shown)
-    local said, last, stood = nil, nil, 0
+local SCENE = 0x10000 -- the most of a scene's markup read to find the page in it
+
+--- The rows of the page with the mark <E800 `number`> in the markup at `at`, tags taken out, and in `centred` the
+--- numbers of those with a <CNTR> mark; nil without one.
+local function markup_rows(at, number)
+    local raw = mem.read(at, SCENE)
+    if not raw then
+        return nil
+    end
+    local first = raw:find("<E800 " .. number .. ">", 1, true)
+    if not first then
+        return nil
+    end
+    local stop = raw:find("<PAGE>", first, true)
+    if not stop then
+        return nil
+    end
+    local rows = { centred = {} }
+    for row in (raw:sub(first, stop - 1) .. "\r\n"):gmatch("(.-)\r\n") do
+        rows[#rows + 1] = row:gsub("<[^>]*>", "")
+        rows.centred[#rows] = row:find("<CNTR>", 1, true) ~= nil
+    end
+    return rows
+end
+
+--- The layout of the said `text` from its page's rows, by `layout` (see read); nil when the rows aren't it.
+function gyakuten3ds.place(text, rows, layout)
+    if not rows or table.concat(rows) ~= text then
+        return nil
+    end
+    local glyphs, box = {}, nil
+    for r, row in ipairs(rows) do
+        local column, left = 0, layout.origin[1]
+        if rows.centred and rows.centred[r] then
+            if not layout.centre then
+                return nil
+            end
+            left = layout.centre - math.ceil(layout.step * utf8.len(row) / 2)
+        end
+        for _, c in utf8.codes(row) do
+            if column >= layout.columns or r > layout.rows then
+                return nil
+            end
+            if c == 0x20 or c == 0x3000 then
+                glyphs[#glyphs + 1] = false
+            else
+                local x = left + layout.step * column
+                local y = layout.origin[2] + layout.pitch * (r - 1)
+                glyphs[#glyphs + 1] = { x, y, layout.cell[1], layout.cell[2] }
+                box = box or { x, y, x, y }
+                box[1], box[2] = math.min(box[1], x), math.min(box[2], y)
+                box[3] = math.max(box[3], x + layout.cell[1])
+                box[4] = math.max(box[4], y + layout.cell[2])
+            end
+            column = column + 1
+        end
+    end
+    if not box then
+        return nil
+    end
+    return { space = layout.space, glyphs = glyphs, box = { box[1], box[2], box[3] - box[1], box[4] - box[2] } }
+end
+
+--- Reads the window of a game at its addresses: `page` (the buffer) and `shown` (the count). With `layout`, where
+--- the page is drawn: { number = the word with the page's <E800> number, markup = the word with the heap address
+--- of the scene's markup, heap = what makes a heap address one in the core's memory, origin = the first cell's
+--- corner, step = a character's, pitch = a row's, cell = a box's width and height, columns = a row's most, rows =
+--- the most rows, centre = where a centred row's middle is (a row the markup centres, its half width rounded up
+--- to the left of it; without it such a page has no layout), space = the frame's size the places are in }.
+function gyakuten3ds.read(page, shown, layout)
+    local said, last, stood, placed = nil, nil, 0, nil
+
+    local function unplace()
+        if placed then
+            reader.layout("dialogue", nil)
+            placed = nil
+        end
+    end
 
     reader.on_state_loaded(function()
         reader.forget()
         said, last, stood = nil, nil, 0
+        unplace()
     end)
 
-    local function say(text)
+    local function say(text, shown_now)
         said = text
-        reader.emit{ text = text, channel = "dialogue", id = _G.text.hash(text) }
+        reader.emit{ text = text, channel = "dialogue", window = "dialogue", id = _G.text.hash(text) }
+        unplace()
+        if layout and shown_now then
+            local markup, number = mem.u32(layout.markup), mem.u32(layout.number)
+            local where = markup and number
+                and gyakuten3ds.place(text, markup_rows(markup + layout.heap, number), layout)
+            if where then
+                reader.layout("dialogue", where)
+                placed = text
+            end
+        end
     end
 
     reader.on_frame(function()
         local now = read_page(page, shown)
+        if placed and now ~= placed then
+            unplace()
+        end
         if now ~= last and last and stood >= QUICK and last ~= said and last:find("%S")
             and not (now and now:sub(1, #last) == last) then
             say(last)              -- it gave way before STILL: pressed on quickly, or the window closed
@@ -96,7 +194,7 @@ function gyakuten3ds.read(page, shown)
         if stood ~= STILL or now == said or not now:find("%S") then
             return
         end
-        say(now)
+        say(now, true)
     end)
 end
 
