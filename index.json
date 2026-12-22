@@ -1834,7 +1834,7 @@
   },
   "IRAJ": {
    "path": "scripts/nds/IRAJ.lua",
-   "sha256": "0de4a91260e8bb83f7aba60e4fd44ed384ab7d0f03916888e5091cacf217bf4b",
+   "sha256": "1f88503dc8474b48aa68882869ca743ff5b0d91d9ae8b81159f41c66cc348e8e",
    "platform": "nds",
    "runtime": 1,
    "title": "ポケットモンスター ホワイト (Pocket Monsters White)",
@@ -1847,7 +1847,7 @@
   },
   "IRBJ": {
    "path": "scripts/nds/IRBJ.lua",
-   "sha256": "ef5cd5c423144ca40eb1ac8ddfc556c368727c001aaf647a4af808d4f2a13b5d",
+   "sha256": "24019d16fbe541d8b5bad351776c915886b1b18b2ef57938dae2fe3eb3f68b61",
    "platform": "nds",
    "runtime": 1,
    "title": "ポケットモンスター ブラック (Pocket Monsters Black)",
