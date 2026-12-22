@@ -727,13 +727,13 @@ the talk windows and the Miis' lines, but leaves out the names the player gave; 
 
 ## Boku no Natsuyasumi 2: Umi no Bouken-hen (PlayStation 2, SCPS-15026)
 
-- **What works (2026-12-22, offline, harness image):** games/ps2/SCPS-15026.lua reads the text panel's page: the
-  message at the word at 0x27BBC0, from the code the word at 0x27BBC8 gives (0 for a first page), said while the
-  word at 0x27DA90 is 3 and the panel's opacity at 0x2615D4 is 0x80, after the page has stood 3 frames (the picture
-  trails the words by 2 or 3). Codes are 16-bit little-endian: 0x8001 a new line, 0x8002 a page end (a time word
-  follows), 0x8000 the end. From power-on (memory-card warning left then `a`, title, new game, the name card, then
-  films to frame 30,000) two places play with no presses: the harbour (14 pages) and the boy's room (15). All 29
-  said with the right page in the picture, offline. States bn2-f30000, bn2-f34400, bn2-free (route.json beside).
+- **What works (2026-12-22, offline, harness image):** games/ps2/SCPS-15026.lua on the branch bn2-reader reads the text
+  panel's page: the message at the word at 0x27BBC0, from the code the word at 0x27BBC8 gives (0 for a first page), said
+  while the word at 0x27DA90 is 3 and the panel's opacity at 0x2615D4 is 0x80, after the page has stood 3 frames (the
+  picture trails the words by 2 or 3). Codes are 16-bit little-endian: 0x8001 a new line, 0x8002 a page end (a time word
+  follows), 0x8000 the end. From power-on (memory-card warning left then `a`, title, new game, the name card, then films
+  to frame 30,000) two places play with no presses: the harbour (14 pages) and the boy's room (15). All 29 said with the
+  right page in the picture, offline. States bn2-f30000, bn2-f34400, bn2-free (route.json beside).
 - **What blocks it:** (1) the table: kana and marks are the first game's codes (0x0000-0x0116), the kanji are in an
   order of this game's own, and only the 60 on those 29 pages are in it; the rest read as U+FFFD. The font is
   bk_font.tms (and .lzs) in BOKU2.IMG: a directory of 2,843 entries of 32 bytes sits in memory near 0x6FC7C0 (four
