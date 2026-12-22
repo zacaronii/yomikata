@@ -1,7 +1,8 @@
 """Gensou Suikoden II's layout (games/ps1/SLPM-86168.lua): the dialogue window's rows start at the halfwords at +0x54
 and +0x56 of its record, cells the bytes at +0x11 wide and +0x12 high; the GPU draws them offset by the screen's
 middle (160, 120). A character's box is its cell. Laid out with the line or the answers, closed when the rows
-change or the window goes. Invented text."""
+change, the window goes, or the window takes a press (its +0x01 closing count reaching 11, or the waiting bits
+clearing with the rows still up). Invented text."""
 
 import os
 import struct
@@ -150,3 +151,35 @@ def test_another_picture_size_gets_the_line_and_no_layout():
     run = Run(game, size=(640, 480))
     run.tick(2)
     assert run.said() == ["あい"] and run.layouts() == []
+
+
+def test_the_window_closing_after_a_press_closes_the_layout_when_the_text_leaves():
+    game = Game()
+    game.window(["あい"])
+    run = Run(game)
+    run.tick(2)
+    for count in (13, 12):
+        game.ram[WINDOW_AT + 0x01] = count
+        run.tick(1)
+    assert len(run.layouts()) == 1 and run.layouts()[0] is not None
+    game.ram[WINDOW_AT + 0x01] = 11
+    run.tick(1)
+    assert run.layouts()[-1] is None
+    game.ram[WINDOW_AT + 0x01] = 0
+    run.tick(5)
+    assert run.layouts()[-1] is None and len(run.layouts()) == 2
+    assert run.said() == ["あい"]
+
+
+def test_a_press_inside_a_speech_closes_the_layout_while_the_rows_stay():
+    game = Game()
+    game.window(["あい"])
+    run = Run(game)
+    run.tick(2)
+    game.ram[WINDOW_AT + 0x21] = 0
+    run.tick(40)
+    assert run.layouts()[-1] is None and len(run.layouts()) == 2
+    game.window(["かん"])
+    run.tick(2)
+    assert run.said() == ["あい", "かん"]
+    assert run.layouts()[-1]["glyphs"] == [cell(0, 0), cell(1, 0)]

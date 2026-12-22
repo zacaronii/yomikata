@@ -23,7 +23,9 @@
 -- at +0x11 wide and +0x12 high (12 and 14): row r's cell c is drawn at X + c * width, Y + r * height (the game's
 -- code at 0x8008A304). They are the GPU's coordinates, which it offsets by the middle of the screen (ORIGIN: 160,
 -- 120) to draw. A character's box is its cell. The picture is 320 by 240; another size gets no layout. Laid out
--- with the line (or the answers) it boxes; closed when the rows change or the window goes.
+-- with the line (or the answers) it boxes; closed when the rows change or the window goes, and when the window
+-- takes a press: the byte at +0x01 then counts down from 13 as the window closes, the text leaving the picture
+-- at 11, or (going on to more of the speech) the bits that say it waits clear with the rows still up.
 --
 -- Notices in their own window aren't read. Towns, shops, battles, the war and duel screens weren't reached.
 -- Window frame pieces, cursor marks and item icons aren't in the table and read as U+FFFD.
@@ -118,6 +120,7 @@ local tbl = require("lib.tbl")
 local WINDOW = 0x8002590C -- word: the dialogue window
 local TEXT, NAME, STATE, CHOOSING, CURSOR = 0x64, 0x80, 0x21, 0x0C, 0x9F
 local WAITING = 3         -- the bits of STATE that say the window waits for a press
+local CLOSING, GONE = 0x01, 11 -- byte: counts down as the window closes; the text is gone from the picture at 11
 local ROW_SIZE, ROW_COUNT = 46, 4
 local RAM, RAM_END = 0x80000000, 0x80200000
 local STILL = 30          -- frames
@@ -145,6 +148,7 @@ end
 
 local last, since = nil, 0
 local placed = nil -- the rows laid out
+local waited, shut = nil, nil -- the rows seen waiting for a press, and the rows whose press was taken
 
 local function unplace()
     if placed then
@@ -158,6 +162,7 @@ local function nothing()
     reader.cursor(nil)
     unplace()
     last, since = nil, 0
+    waited, shut = nil, nil
 end
 
 --- Each row's text, decoded a cell at a time, with each code point's box (its cell); rows trimmed of the wide
@@ -188,7 +193,7 @@ end
 --- Lays the rows out (once for the same rows).
 local function lay_out(rows, raw)
     local width, height = reader.picture()
-    if width ~= WIDTH or height ~= HEIGHT then
+    if width ~= WIDTH or height ~= HEIGHT or shut == raw then
         unplace()
         return
     end
@@ -231,15 +236,26 @@ reader.on_frame(function()
     local raw = mem.read(rows_at, ROW_SIZE * ROW_COUNT)
     if raw ~= last then
         last, since = raw, 0
+        waited, shut = nil, nil
         unplace()
     else
         since = since + 1
+    end
+    local waiting = (mem.u8(window + STATE) or 0) & WAITING ~= 0
+    local closing = mem.u8(window + CLOSING) or 0
+    if waiting then
+        waited = raw
+    elseif waited == raw then
+        shut = raw
+    end
+    if closing > 0 and closing <= GONE then
+        shut = raw
     end
     local choosing = (mem.u8(window + CHOOSING) or 0) ~= 0
     if not choosing then
         reader.cursor(nil)
     end
-    if (mem.u8(window + STATE) or 0) & WAITING == 0 and not choosing and since < STILL then
+    if not waiting and not choosing and since < STILL then
         return
     end
     local rows = rows_of(raw, window)
