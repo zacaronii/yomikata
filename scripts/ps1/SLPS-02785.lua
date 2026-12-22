@@ -40,7 +40,6 @@ local persona2 = {}
 local END = "\x03\x11"
 local NEWLINE, CLEAR = "\x01\x11", "\x02\x11"
 local KIND, READING = 0x04, 0x0C
-local ORIGIN, PITCH = 0x2C, 0x34 -- in the window's object: x and y of its first row (half words); rows' step
 local HIGH = 12 -- the font's height
 local LONGEST = 36864 -- bytes read of a scene's text: more than the longest has
 
@@ -145,8 +144,10 @@ end
 --- Reads the window each frame. `game` has: scene and window (addresses of the two words), kind (the message
 --- window's), up (a function of the window object's address: whether a message is on screen), silent (controls
 --- that draw nothing) and sizes (controls with arguments: their bytes in all), both from persona2.codes; and
---- layout, when the game's message is laid out: { step = a character's width, shifts = controls (from
---- persona2.codes) that draw something the text hasn't got, so that nothing is laid out after them }.
+--- layout, when the game's message is laid out: { step = a character's width, origin = where in the window's
+--- object the first row's x and y are (half words), pitch = where the rows' step is (a half word), shifts =
+--- controls (from persona2.codes) that draw something the text hasn't got, so that nothing is laid out after
+--- them }.
 function persona2.read(game)
     local source = reader.data("tbl")
     if not source then
@@ -164,8 +165,8 @@ function persona2.read(game)
 
     --- Lays out a message's code points ({column, row} each) from the window's first row.
     local function place(window, places)
-        local corner = mem.read(window + ORIGIN, 4)
-        local pitch = mem.u16(window + PITCH)
+        local corner = mem.read(window + game.layout.origin, 4)
+        local pitch = mem.u16(window + game.layout.pitch)
         if not places or not corner or #corner < 4 or not pitch or pitch == 0 then
             unplace()
             return
@@ -318,7 +319,7 @@ persona2.read{
     silent = persona2.codes{ 0x1106, 0x1107, 0x1109, 0x1120, 0x1121, 0x1122 },
     -- Where it is drawn: a 12-wide cell a code from the window's first row (its object's +0x2C), rows its +0x34
     -- apart; read off the pictures. Not after a name put in by code (the text hasn't got it).
-    layout = { step = 12, shifts = persona2.codes{ 0x1120, 0x1121, 0x1122 } },
+    layout = { step = 12, origin = 0x2C, pitch = 0x34, shifts = persona2.codes{ 0x1120, 0x1121, 0x1122 } },
     -- Controls with arguments, by their bytes in all.
     sizes = persona2.codes{ [0x1205] = 4, [0x1208] = 4, [0x120E] = 4, [0x1226] = 4, [0x122E] = 4, [0x122F] = 4,
                             [0x1235] = 4, [0x1428] = 8, [0x1429] = 8, [0x1528] = 10, [0x1828] = 16,

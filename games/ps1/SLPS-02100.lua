@@ -1,9 +1,8 @@
 -- reader: title ペルソナ2 罪 (Persona 2: Tsumi)
--- reader: reads the message window, a page at a time; a choice's answers as part of its message
+-- reader: reads the message window, a page at a time; a choice's answers as part of its message; where it's drawn
 -- reader: version SLPS-02100
 -- reader: build f477d5135dc515489f5caeb86ff0d4a9a6f97ce4
 -- reader: no hooks
--- reader: no layout where the window draws its characters isn't looked into
 
 -- How the game keeps its text.
 --
@@ -42,4 +41,7 @@ persona2.read{
     -- Controls with an argument word after them: a pause, a choice, a speaker's name by number, a colour, others.
     sizes = persona2.codes{ [0x1205] = 4, [0x1208] = 4, [0x120B] = 4, [0x120C] = 4, [0x120E] = 4, [0x1210] = 4,
                             [0x1211] = 4, [0x1215] = 4, [0x121C] = 4, [0x121D] = 4, [0x121E] = 4 },
+    -- Where it is drawn: a 12-wide cell a code from the window's first row (its object's +0x20), rows its +0x28
+    -- apart: Batsu's record, 12 bytes sooner. Not after a name put in by code (the text hasn't got it).
+    layout = { step = 12, origin = 0x20, pitch = 0x28, shifts = persona2.codes{ 0x120B, 0x1112, 0x1113, 0x1114 } },
 }
