@@ -147,6 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--platform", help="whose memory the snapshots are (default: their .json, else the script's folder)")
     p.add_argument("--hold", type=int, default=40, help="frames a snap is held for at most, until the next one's")
     p.add_argument("--live", action="store_true", help="judge the layouts the harness kept in each snap (what the script had open as it was taken) instead of running the script again")
+    p.add_argument("--bleed", type=int, default=None, help="pixels a font's shadow or outline runs past its pen's cell (default: the script's `-- layout-check: bleed N` line, else 0)")
     p = sub.add_parser("bundle", help="a script as it is run and published: one file, with the lib/ modules it asks for inside it")
     p.add_argument("script", type=Path, help="games/<platform>/<id>.lua")
     p.add_argument("-o", "--out", type=Path, help="write it here (default: print it)")
@@ -1272,7 +1273,7 @@ def main(argv: list[str] | None = None) -> int:
         from .layoutcheck import check, table
         try:
             screens = check(args.script, args.snapshots, args.out, rom=args.rom.read_bytes() if args.rom else None,
-                            hold=args.hold, platform=args.platform, live=args.live)
+                            hold=args.hold, platform=args.platform, live=args.live, bleed=args.bleed)
         except (rd.ReaderUnavailable, rd.ScriptError, ValueError, OSError) as e:
             print(e, file=sys.stderr)
             return 1

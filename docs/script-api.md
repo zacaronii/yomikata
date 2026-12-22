@@ -345,6 +345,13 @@ drawn a pixel off from the others (a screen that shakes) gives "1 px off" for it
 by its own colour. It prints
 a table of counts and a verdict for each screen, without game text, for the pull request.
 
+A font whose shadow or outline runs past its pen's cell into the next (a glyph filling its cell, its shadow a pixel
+or two beyond) would have every box "cut". Give the script a line `-- layout-check: bleed N` (N pixels, in its
+layouts' space; `--bleed N` overrides it): each box's picture is then taken N pixels in from its sides, and ink is
+cut only where it runs on past the box grown by N into open ground, not into another box. Keep the boxes the pen's
+cell. A bleed of N can't see a box N pixels off, and between boxes side by side only a picture that changes with
+its neighbours tells a box put across two cells: use the smallest bleed that clears the shadow.
+
 A snap the harness takes with a script loaded also keeps the layouts the script has open at that moment (its .json's
 `layouts`: each window's space, box and glyphs with the text they box). `yomikata layout-check --live <script>
 <snaps…>` judges those instead of running the script again: for a script that reads a page as it is typed, which the
