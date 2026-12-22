@@ -29,9 +29,9 @@
 --   Measured on the pictures: the pen steps 11 dots across and a row 13 down, from CORNER on the 256 by 384
 --   picture. In snaps of talk pages that are one page (11 pages with a speaker, 368 characters) the ink of a
 --   character lies in the first 9 dots across and down of its cell; every character has ink in its cell, and the
---   only text-coloured ink outside the cells is the page-end arrow. A page with no speaker (narration, in its own
---   colour, with no name plate) was drawn 6 dots lower in the one snap of it: it isn't laid out (its name's pointer
---   is 0).
+--   only text-coloured ink outside the cells is the page-end arrow. A page with no speaker (its name's pointer
+--   0: narration, in its own colour, with no name plate) is set in the middle of the window's three rows: its
+--   first row (13 * (3 - its rows)) / 2 dots lower, cut (seen on 9 narration pages of one, two and three rows).
 --   From the line in memory: which cells, and where rows break: the script walks the said page, a box for each
 --   character, the whole cell; a blank gets none, and the game's "！？" (one cell) gives both its characters
 --   that cell.
@@ -52,6 +52,7 @@ local STAND = 10 -- frames a typed page stands on the same line before it is sai
 local LONGEST = 512
 local STEP, DOWN = 11, 13 -- dots the pen steps across, and a row down
 local CORNER = { 22, 339 } -- the first character's cell, on the 256 by 384 picture
+local ROWS = 3 -- the window's rows
 local MARK, MARK_IS = "\x82\x40", "\x81\x49\x81\x48" -- the game's own "！？", and the two characters in Shift-JIS
 
 -- The build: the card's header, which the console keeps a copy of at the top of main memory.
@@ -94,8 +95,9 @@ local function unplace()
     placed = false
 end
 
---- The cells of a page's characters as the text said has them (false for a blank and between rows).
-local function cells(raw)
+--- The cells of a page's characters as the text said has them (false for a blank and between rows), its first
+--- row `down` dots below the corner.
+local function cells(raw, down)
     local glyphs, col, row, i = {}, 0, 0, 1
     while i <= #raw do
         local b = raw:byte(i)
@@ -107,7 +109,7 @@ local function cells(raw)
         else
             local size = (b >= 0x81 and b <= 0x9F or b >= 0xE0 and b <= 0xFC) and 2 or 1
             local ch = raw:sub(i, i + size - 1)
-            local cell = { CORNER[1] + STEP * col, CORNER[2] + DOWN * row, STEP, DOWN }
+            local cell = { CORNER[1] + STEP * col, CORNER[2] + down + DOWN * row, STEP, DOWN }
             if ch == "\x81\x40" or ch == " " then
                 cell = false
             end
@@ -121,14 +123,16 @@ local function cells(raw)
     return glyphs
 end
 
---- Lays out a page (`raw`, its tags in) on the grid; nothing on another picture, while the window's object
---- counts answers, or with a name put in.
-local function lay_out(raw, window)
+--- Lays out a page (`raw`, its tags in) on the grid, a page with no speaker set in the middle of the three rows;
+--- nothing on another picture, while the window's object counts answers, or with a name put in.
+local function lay_out(raw, window, speaker)
     local w, h = reader.picture()
     if w ~= 256 or h ~= 384 or (mem.u8(window + ANSWERS) or 0) ~= 0 or raw:find("<cn=", 1, true) then
         return
     end
-    local glyphs = cells(raw)
+    local _, breaks = raw:gsub("<br>", "")
+    local down = speaker and 0 or DOWN * (ROWS - math.min(breaks + 1, ROWS)) // 2
+    local glyphs = cells(raw, down)
     local left, top, right, bottom = math.huge, math.huge, 0, 0
     for _, g in ipairs(glyphs) do
         if g then
@@ -201,8 +205,8 @@ reader.on_frame(function()
         unplace()
         reader.emit{ text = text.sjis(shown(text_of)), speaker = text.sjis(speaker), id = text.hash(raw .. at),
                      window = "talk" }
-        if state ~= CHOOSING and in_ram(name) then
-            lay_out(text_of, window)
+        if state ~= CHOOSING then
+            lay_out(text_of, window, in_ram(name))
         end
     end
 end)

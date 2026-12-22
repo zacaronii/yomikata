@@ -68,11 +68,18 @@ def test_the_games_own_mark_gives_both_its_characters_one_cell():
     assert lays[0]["glyphs"] == [[22, 339, 11, 13], [33, 339, 11, 13], [33, 339, 11, 13], [44, 339, 11, 13]]
 
 
-def test_no_layout_with_a_name_put_in_a_count_of_answers_or_no_speaker():
+def test_no_layout_with_a_name_put_in_or_a_count_of_answers():
     assert run(page("<cn=0001>そら"))[1] == []
     assert run(page("そら", answers=2))[1] == []
-    texts, lays = run(page("そら", speaker=False))
-    assert [t["text"] for t in texts] == ["そら"] and lays == []
+
+
+def test_a_page_with_no_speaker_is_set_in_the_middle_of_the_three_rows():
+    one = run(page("そら", speaker=False))[1]
+    two = run(page("そら<br>うみ", speaker=False))[1]
+    three = run(page("そ<br>う<br>や", speaker=False))[1]
+    assert one[0]["glyphs"] == [[22, 352, 11, 13], [33, 352, 11, 13]]
+    assert two[0]["glyphs"] == [[22, 345, 11, 13], [33, 345, 11, 13], None, [22, 358, 11, 13], [33, 358, 11, 13]]
+    assert three[0]["box"] == [22, 339, 11, 39]
 
 
 def test_no_layout_on_another_picture():

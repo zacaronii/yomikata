@@ -1617,7 +1617,7 @@
   },
   "CVIJ": {
    "path": "scripts/nds/CVIJ.lua",
-   "sha256": "e28b77e0951daa794514d00035733e6310bd47c22216e903316ccbfdd04e4d5d",
+   "sha256": "ed59534651d5211c14f273e1ef5fc4487436a1099daea40ef3d797c9f132326c",
    "platform": "nds",
    "runtime": 1,
    "title": "女神異聞録デビルサバイバー (Megami Ibunroku Devil Survivor)",
