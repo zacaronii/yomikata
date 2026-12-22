@@ -1,9 +1,8 @@
 -- reader: title トワイライトシンドローム 探索編 (Twilight Syndrome: Tansaku-hen)
--- reader: reads the message window as it fills, a part at a time, and a choice's answers with its cursor
+-- reader: reads the message window as it fills, a part at a time, a choice's answers and cursor, and where it's drawn
 -- reader: version SLPS-00102
 -- reader: build 23eb26992df8396bac6e65ac0a61897cbac1c715
 -- reader: no hooks
--- reader: no layout where the window draws its characters isn't looked into
 
 -- lib/twilight.lua says how the game keeps its text; here are this game's six chapters. Each is a program of
 -- its own (CAP0.EXE and so on), told apart by a word of its code at WORD, with its own cells and its own
@@ -12,6 +11,7 @@
 -- draws a choice's letters.
 --
 -- Checked in the first chapter only. The other chapters' cells are from the discs' programs.
+-- Where the characters are drawn is from lib/twilight.lua's list, at the same place before the shown cell in all.
 
 local twilight = require("lib.twilight")
 
