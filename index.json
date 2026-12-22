@@ -2456,7 +2456,7 @@
   },
   "SLPM-86168": {
    "path": "scripts/ps1/SLPM-86168.lua",
-   "sha256": "7d602812c68c02f7c270fbb74aeccdeb97748cf8a32490f06a6a2a4f22d0a331",
+   "sha256": "ad0876322a3c21919305897803a326ed2e336e28272722eda6d4c1de312fe751",
    "platform": "ps1",
    "runtime": 1,
    "title": "幻想水滸伝II (Gensou Suikoden II)",
