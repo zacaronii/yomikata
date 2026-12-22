@@ -656,3 +656,25 @@ the talk windows and the Miis' lines, but leaves out the names the player gave; 
 - **Next:** the width table, the wrap limit and where readings go, read from the code; the radio's window
   (`RADIO` 0x800AC3EC) found the same way; then states with narrow characters, readings, several rows and the
   radio to check against, and a gathering run for them (about 100 calls, a budget ask).
+
+## Policenauts' layout (PlayStation, SLPS-00215)
+
+- **Begun offline (2026-12-22), no calls:** read from the state pn-r1 and the game's code in its RAM. A command's
+  page opens with circle; cross backs out.
+- **What's known:** a page is drawn whole, not typed. It is one 216×60 sprite at (78, 162), blitted from a
+  texture the CPU renders; the speaker's name is a second sprite (40×15 at 28, 168) and the wait mark a third
+  (292, 212). No list of the characters' places is kept in RAM, and a PS1 script has no video memory. On the
+  page, kana and kanji step 12 from x 78; main rows are about 20 apart (y 168, 188, 208), with readings above
+  each. Rows wrap by themselves: the message holds no line breaks. A row holds 17 full-width characters, and a
+  character that may not start a row (small kana, 、) hangs on as an 18th.
+- **The renderer (0x80057E0C, object, x, y, string, …):** the pen x is in s5 and y in s6. A row is the object's
+  byte +0x2F plus 12 (20); a kana or kanji steps the byte +0x2E plus 12. ASCII codes (up to 0x80FF) are
+  proportional, their widths returned by the glyph's draw call, with 4 more after 0x8021 or 0x803F unless another
+  follows. The wrap limit is the object's word +0x38 (bits 10 to 19), less 12 unless byte +0x32 has flag 2; the
+  next character's width comes from 0x80057818. Codes with 0x2000 or 0x4000 have pairing rules (0x9002, 0x9003,
+  0x9004, 0x807D), and '#' (0x8023) groups take readings (0x80057880, 0x80057BCC). One line under the picture is
+  centred by 0x800562CC (its width from 0x80058D60, at most 216).
+- **Shared with Metal Gear Solid:** the same codes, flags and 12 step as MGS's renderer (above). One Lua port of
+  this renderer might serve both games.
+- **Next:** port the pen, wrap and reading rules for the message copy's codes; check them against pages with
+  ASCII, readings, several rows and hanging characters; then a gathering run (a budget ask).
