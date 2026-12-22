@@ -3037,7 +3037,7 @@
   },
   "SLPS-03292": {
    "path": "scripts/ps1/SLPS-03292.lua",
-   "sha256": "95e5f0b15889a4190d9e3824cf11c5847beea5e4c44407ab677a6dfc12c614a0",
+   "sha256": "3ec63754bb6442db0d82db8c2adb2916da3c8500f05b63be52f008eee6e236a3",
    "platform": "ps1",
    "runtime": 1,
    "title": "メモリーズオフ セカンド (Memories Off 2nd)",
@@ -3050,7 +3050,7 @@
   },
   "SLPS-03293": {
    "path": "scripts/ps1/SLPS-03292.lua",
-   "sha256": "95e5f0b15889a4190d9e3824cf11c5847beea5e4c44407ab677a6dfc12c614a0",
+   "sha256": "3ec63754bb6442db0d82db8c2adb2916da3c8500f05b63be52f008eee6e236a3",
    "platform": "ps1",
    "runtime": 1,
    "title": "メモリーズオフ セカンド (Memories Off 2nd)",
