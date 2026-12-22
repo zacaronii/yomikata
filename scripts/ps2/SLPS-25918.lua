@@ -3,7 +3,6 @@
 -- reader: version SLPS-25918
 -- reader: build SLPS-25918-d72c9e2a
 -- reader: no hooks
--- reader: no layout where the window's rows are drawn isn't looked into
 
 -- How the game keeps what it shows. A scene's script is loaded whole twice (as Shift-JIS with the engine's
 -- marks, and parsed into string objects), and nothing in main memory points at the line being shown. What the
@@ -33,6 +32,17 @@
 -- A page is said once it is all drawn, once. Found by structure in snaps of the prologue and
 -- the night scene after it, typing and whole, and the screens between.
 --
+-- Where it is drawn. The frame's draw lists are DMA chains hung from ordering tables, whose three places the
+-- engine keeps at OTS. Each character of the window is a sprite of its own in them, 24 by 14 (in the field's
+-- coordinates; 28 lines high on the frame), drawn twice: its shadow, then the character 2 to the left and 1 line
+-- up. The window draws the speaker's name in three cells, then the page a cell for each character (a full-width
+-- space too, drawn empty), 23 apart, each row 22 field lines below the last; it keeps the pages before on the rows
+-- above, so the page is the window's last characters. A page gets a layout only when the tables that hold any
+-- agree, have as many characters as the page (its name's cells with it), the one before it on a row above, and its
+-- rows step as the window's do: otherwise none. Places are the frame's: x less the screen's offset, lines twice the
+-- field's (XYOFFSET, written as 1728 and 1936 for both fields). Read off 80 kept pages: 79 laid out, the one left
+-- out still drawing its last characters when its snap was taken.
+--
 -- Not covered: the player's names in a page's start taken from the script (left out); the map board, the
 -- backlog, the menus and the memory card's messages; marks other than the wait and the new row (a reading over
 -- a word, a voice) are left out of what is said. A choice's answers are said as a page, with the marks before
@@ -45,6 +55,12 @@ local OPEN = { 0, 14, 0, 4, 2 } -- the values a page starts with (untagged); the
 local NAME_END = 8 -- the value after a speaker's name
 local MOST = 400 -- values a list has at most
 local SCRIPT_FROM, SCRIPT_TO = 0x01000000, 0x02000000 -- where a scene's script is looked for
+local OTS = 0x0029CE48 -- three words: the frame's ordering tables, each a DMA chain
+local OFFSET_X, OFFSET_Y = 1728, 1936 -- the screen's place in the GS's coordinates (XYOFFSET)
+local CELL_W, CELL_H, STEP, ROW = 24, 14, 23, 22 -- a character's sprite, the pen's step, a row's (field lines)
+local NAME_CELLS = 3 -- the cells a speaker's name takes before the page
+local CHAIN_MOST = 4000 -- tags followed in a chain at most
+local TRIES = 30 -- frames a said page waits for its characters to be in the draw lists
 
 if mem.u32(0x001001E8) ~= 0x44805800 or mem.u32(0x00139000) ~= 0x0080802D then
     error("this script is for another build of the game", 0)
@@ -247,12 +263,125 @@ local function choice(at, count, starts)
     return #lost > 0 and table.concat(lost, "\n") .. "\n" .. table.concat(whole, "\n") or nil
 end
 
+--- The window's characters in a draw list from `ot`: each its sprite's corner (GS coordinates, 16ths), in the
+--- order they are read (the list draws the window's last character first). A character is a pair of sprites of a
+--- cell's size: its shadow, then itself 2 left and 1 line up.
+local function characters(ot)
+    local sprites, at, seen = {}, ot, {}
+    for _ = 1, CHAIN_MOST do
+        if not at or at < 0x100000 or at >= 0x2000000 or seen[at] then break end
+        seen[at] = true
+        local tag, next_at = mem.u32(at) or 0, (mem.u32(at + 4) or 0) & 0x7FFFFFF0
+        local count, id = tag & 0xFFFF, (tag >> 28) & 7
+        if id == 1 or id == 2 then
+            for k = 1, math.min(count, 64) do
+                local q = at + 16 * k
+                local high = mem.u32(q + 4) or 0
+                if mem.u32(q + 8) == 0x5353 and mem.u32(q + 12) == 0 and high >> 28 == 4 and (high >> 26) & 3 == 1 then
+                    -- a GIF tag, packed as a list of registers: UV, XYZ2, UV, XYZ2 (a sprite's two corners)
+                    for j = 0, math.min((mem.u32(q) or 0) & 0x7FFF, 64) - 1 do
+                        local one, two = mem.u32(q + 24 + 32 * j) or 0, mem.u32(q + 40 + 32 * j) or 0
+                        sprites[#sprites + 1] = { one & 0xFFFF, one >> 16, (two & 0xFFFF) - (one & 0xFFFF),
+                                                  (two >> 16) - (one >> 16) }
+                    end
+                end
+            end
+        end
+        if id == 2 then
+            at = next_at
+        elseif id == 1 then
+            at = at + 16 * (count + 1)
+        elseif id == 3 or id == 4 then
+            at = at + 16
+        else
+            break
+        end
+    end
+    local out, i = {}, 1
+    while i < #sprites do
+        local a, b = sprites[i], sprites[i + 1]
+        if a[3] == 16 * CELL_W and a[4] == 16 * CELL_H and b[3] == a[3] and b[4] == a[4]
+                and b[1] == a[1] - 32 and b[2] == a[2] - 16 then
+            table.insert(out, 1, b)
+            i = i + 2
+        else
+            i = i + 1
+        end
+    end
+    return out
+end
+
+local placed, pending, tries = false, nil, 0 -- a layout up; the page said and waiting for one, and for how long
+
+local function unplace()
+    pending = nil
+    if placed then
+        reader.layout("dialogue", nil)
+        placed = false
+    end
+end
+
+--- Lays out the page said last (`shown`, with a speaker's name before it or not) from the window's characters in
+--- the draw lists; true once done.
+local function place(shown, named)
+    local cells = nil
+    for k = 0, 2 do
+        local ot = mem.u32(OTS + 4 * k)
+        local found = ot and characters(ot) or {}
+        if #found > 0 then
+            if cells and #cells ~= #found then return false end
+            if cells then
+                for i = 1, #found do
+                    if found[i][1] ~= cells[i][1] or found[i][2] ~= cells[i][2] then return false end
+                end
+            end
+            cells = found
+        end
+    end
+    if not cells then return false end
+    local wanted = named and NAME_CELLS or 0
+    for _, code in utf8.codes(shown) do
+        if code ~= 10 then wanted = wanted + 1 end
+    end
+    local first = #cells - wanted + 1 -- the window's last characters are the page's
+    if first < 1 or (first > 1 and cells[first - 1][2] >= cells[first][2]) then return false end
+    local glyphs, k, prev, broke = {}, first + (named and NAME_CELLS or 0), nil, false
+    if named then prev = cells[k - 1] end
+    local left, top, right, bottom = math.huge, math.huge, 0, 0
+    for _, code in utf8.codes(shown) do
+        if code == 10 then
+            glyphs[#glyphs + 1] = false
+            broke = true
+        else
+            local c = cells[k]
+            if prev then
+                if broke then
+                    if c[2] - prev[2] ~= 16 * ROW then return false end
+                elseif c[2] ~= prev[2] or c[1] - prev[1] ~= 16 * STEP then
+                    return false
+                end
+            end
+            local x, y = c[1] / 16 - OFFSET_X, (c[2] / 16 - OFFSET_Y) * 2
+            glyphs[#glyphs + 1] = code ~= 0x3000 and { x, y, STEP, 2 * CELL_H } -- a space is drawn empty
+            left, top = math.min(left, x), math.min(top, y)
+            right, bottom = math.max(right, x + STEP), math.max(bottom, y + 2 * CELL_H)
+            prev, broke, k = c, false, k + 1
+        end
+    end
+    if right == 0 then return false end
+    reader.layout("dialogue", { space = { 640, 448 }, glyphs = glyphs,
+                                box = { left, top, right - left, bottom - top } })
+    placed = true
+    return true
+end
+
 local last, start, head -- the list's count the tick before, where the page starts in it, and its lost start
 local said_run -- the longest stretch of characters of the page said last, to find its record by
 
 reader.on_state_loaded(function()
     reader.forget()
     last, start, head, said_run = nil, nil, nil, nil
+    unplace()
 end)
 
 --- Whether the values a page starts with are at k.
@@ -276,9 +405,11 @@ reader.on_frame(function()
     if not at or count <= 1 or count > MOST then
         last, start, head = at and count or nil, nil, nil
         reader.forget("page")
+        unplace()
         return
     end
     if count ~= last then
+        unplace() -- another page coming: the last one's layout goes
         if last and count > last and opens(at, last) then
             start, head = last, nil -- a page put after the ones before it
         elseif last and count < last and last < holds and not opens(at, 0) then
@@ -300,6 +431,7 @@ reader.on_frame(function()
     -- All drawn: the list ahead has typed all it has, and it is this page.
     local ahead, ahead_typed, ahead_count = list(AHEAD)
     if not ahead or ahead_typed ~= ahead_count or ahead_count <= 1 or not same_end(ahead, ahead_count, at, count) then
+        unplace()
         return
     end
     local bytes, speaker = head, nil
@@ -318,9 +450,17 @@ reader.on_frame(function()
     if reader.changed("page", (speaker or "") .. "\0" .. bytes) then
         local shown = text.sjis(bytes)
         if shown:find("%S") and not shown:find("\u{FFFD}", 1, true) then
+            unplace()
             reader.emit{ text = shown, speaker = speaker ~= "" and speaker or nil, channel = "dialogue",
-                         id = text.hash(bytes) }
+                         id = text.hash(bytes), window = "dialogue" }
+            pending, tries = { shown, speaker ~= nil and speaker ~= "" }, 0
             said_run = #run >= 4 and run or (head and head:match("[\x81-\x9F\xE0-\xFC][\x40-\xFC][^\n]*")) or said_run
+        end
+    end
+    if pending and not placed then
+        tries = tries + 1
+        if place(pending[1], pending[2]) or tries >= TRIES then
+            pending = nil
         end
     end
 end)
