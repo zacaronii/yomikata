@@ -1679,11 +1679,11 @@
   },
   "GAEJ01": {
    "path": "scripts/gc/GAEJ01.lua",
-   "sha256": "4255ec64426793b5665fcc4f349105f2c1b6ec6038c449d93695e0a4f2126410",
+   "sha256": "7f90f287cd06c857237f00fd0bf286bc324fa3a4f0638dd2b76ab57349502f14",
    "platform": "gc",
    "runtime": 1,
    "title": "どうぶつの森e+ (Doubutsu no Mori e+)",
-   "reads": "a speech bubble's page once the game has typed it whole",
+   "reads": "a speech bubble's page once the game has typed it whole; where it's drawn",
    "builds": [
     "GAEJ01-01"
    ],
