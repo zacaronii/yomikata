@@ -87,25 +87,31 @@ local SCENE = 0x10000 -- the most of a scene's markup read to find the page in i
 
 --- The rows of the page with the mark <E800 `number`> in the markup at `at`, tags taken out, and in `centred` the
 --- numbers of those with a <CNTR> mark; nil without one.
-local function markup_rows(at, number)
+local function markup_rows(at, number, text)
     local raw = mem.read(at, SCENE)
     if not raw then
         return nil
     end
-    local first = raw:find("<E800 " .. number .. ">", 1, true)
-    if not first then
-        return nil
+    local mark, from = "<E800 " .. number .. ">", 1
+    while true do
+        local first = raw:find(mark, from, true)
+        if not first then
+            return nil
+        end
+        local stop = raw:find("<PAGE>", first, true)
+        if not stop then
+            return nil
+        end
+        local rows = { centred = {} }
+        for row in (raw:sub(first, stop - 1) .. "\r\n"):gmatch("(.-)\r\n") do
+            rows[#rows + 1] = row:gsub("<[^>]*>", "")
+            rows.centred[#rows] = row:find("<CNTR>", 1, true) ~= nil
+        end
+        if table.concat(rows) == text then
+            return rows
+        end
+        from = first + #mark
     end
-    local stop = raw:find("<PAGE>", first, true)
-    if not stop then
-        return nil
-    end
-    local rows = { centred = {} }
-    for row in (raw:sub(first, stop - 1) .. "\r\n"):gmatch("(.-)\r\n") do
-        rows[#rows + 1] = row:gsub("<[^>]*>", "")
-        rows.centred[#rows] = row:find("<CNTR>", 1, true) ~= nil
-    end
-    return rows
 end
 
 --- The layout of the said `text` from its page's rows, by `layout` (see read); nil when the rows aren't it.
@@ -175,7 +181,7 @@ function gyakuten3ds.read(page, shown, layout)
         if layout and shown_now then
             local markup, number = mem.u32(layout.markup), mem.u32(layout.number)
             local where = markup and number
-                and gyakuten3ds.place(text, markup_rows(markup + layout.heap, number), layout)
+                and gyakuten3ds.place(text, markup_rows(markup + layout.heap, number, text), layout)
             if where then
                 reader.layout("dialogue", where)
                 placed = text
