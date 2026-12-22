@@ -1,9 +1,8 @@
 -- reader: title ペルソナ2 罰 (Persona 2: Batsu)
--- reader: reads the message window, a message at a time; a choice's answers as part of its message
+-- reader: reads the message window, a message at a time; a choice's answers as part of its message; where it's drawn
 -- reader: version SLPS-02785 (disc 1)
 -- reader: build 2052488cf17bd9cbb61bfc4039143aee6c7a0c4d
 -- reader: no hooks
--- reader: no layout where the window draws its characters isn't looked into
 
 -- Persona 2: Tsumi's engine at other addresses (lib/persona2.lua reads it), with Tsumi's glyphs and its own
 -- from 0x0A0F on: the table beside this script is Tsumi's with this game's after it.
@@ -41,6 +40,8 @@ local persona2 = {}
 local END = "\x03\x11"
 local NEWLINE, CLEAR = "\x01\x11", "\x02\x11"
 local KIND, READING = 0x04, 0x0C
+local ORIGIN, PITCH = 0x2C, 0x34 -- in the window's object: x and y of its first row (half words); rows' step
+local HIGH = 12 -- the font's height
 local LONGEST = 36864 -- bytes read of a scene's text: more than the longest has
 
 --- The bytes of the message the game is reading: the last one with anything in it that starts at or before
@@ -70,29 +71,62 @@ local function message_at(text, at, sizes)
     return found
 end
 
+--- The text of `message`, and, when the game lays out (game.layout), where each of its code points is drawn as
+--- {column, row} (false for a line break or a space), or nil when it can't be told: a page cleared with more
+--- drawn after it, or a control that draws what the text hasn't got (game.layout.shifts).
 local function decode(message, game)
-    local out, i = {}, 1
+    local rows, row, cells, cleared, i = {}, {}, true, false, 1
+    local column = 0
     while i + 1 <= #message do
         local code = message:sub(i, i + 1)
         local size = game.sizes[code]
+        if game.layout and game.layout.shifts[code] then
+            cells = nil
+        end
         if size then
             i = i + size
         else
             if code == NEWLINE then
-                out[#out + 1] = "\n"
+                rows[#rows + 1], row, column = row, {}, 0
             elseif code == CLEAR then
-                out[#out + 1] = "\n\n"
+                rows[#rows + 1], row, column = row, {}, 0
+                rows[#rows + 1], cleared = {}, true
             elseif not game.silent[code] then
-                out[#out + 1] = game.characters[code] or "\u{FFFD}"
+                row[#row + 1] = { game.characters[code] or "\u{FFFD}", column }
+                column = column + 1
+                if cleared then
+                    cells = nil -- a later page, drawn over the first
+                end
             end
             i = i + 2
         end
     end
-    local lines = {}
-    for line in (table.concat(out):gsub("\n+$", "") .. "\n"):gmatch("(.-)\n") do
-        lines[#lines + 1] = tbl.trim_wide(line)
+    rows[#rows + 1] = row
+    while #rows > 0 and #rows[#rows] == 0 do
+        rows[#rows] = nil
     end
-    return table.concat(lines, "\n")
+    local lines, places = {}, {}
+    for r, list in ipairs(rows) do
+        local first, last = 1, #list
+        while first <= last and list[first][1] == "\u{3000}" do
+            first = first + 1
+        end
+        while last >= first and list[last][1] == "\u{3000}" do
+            last = last - 1
+        end
+        local parts = {}
+        if r > 1 then
+            places[#places + 1] = false
+        end
+        for k = first, last do
+            parts[#parts + 1] = list[k][1]
+            for _ in utf8.codes(list[k][1]) do
+                places[#places + 1] = list[k][1] ~= "\u{3000}" and { list[k][2], r - 1 }
+            end
+        end
+        lines[#lines + 1] = table.concat(parts)
+    end
+    return table.concat(lines, "\n"), cells and places
 end
 
 --- Codes as the strings of their bytes: {0x1106, …} gives a set, {[0x1205] = 4, …} a map.
@@ -110,7 +144,9 @@ end
 
 --- Reads the window each frame. `game` has: scene and window (addresses of the two words), kind (the message
 --- window's), up (a function of the window object's address: whether a message is on screen), silent (controls
---- that draw nothing) and sizes (controls with arguments: their bytes in all), both from persona2.codes.
+--- that draw nothing) and sizes (controls with arguments: their bytes in all), both from persona2.codes; and
+--- layout, when the game's message is laid out: { step = a character's width, shifts = controls (from
+--- persona2.codes) that draw something the text hasn't got, so that nothing is laid out after them }.
 function persona2.read(game)
     local source = reader.data("tbl")
     if not source then
@@ -118,8 +154,47 @@ function persona2.read(game)
     end
     game.characters = tbl.parse(source).chars
 
+    local placed = false
+    local function unplace()
+        if placed then
+            reader.layout("dialogue", nil)
+            placed = false
+        end
+    end
+
+    --- Lays out a message's code points ({column, row} each) from the window's first row.
+    local function place(window, places)
+        local corner = mem.read(window + ORIGIN, 4)
+        local pitch = mem.u16(window + PITCH)
+        if not places or not corner or #corner < 4 or not pitch or pitch == 0 then
+            unplace()
+            return
+        end
+        local x0, y0 = string.unpack("<i2i2", corner)
+        local step, glyphs, box = game.layout.step, {}, nil
+        for k, place in ipairs(places) do
+            if place then
+                local x, y = x0 + step * place[1], y0 + pitch * place[2]
+                glyphs[k] = { x, y, step, HIGH }
+                box = box or { x, y, x + step, y + HIGH }
+                box[1], box[2] = math.min(box[1], x), math.min(box[2], y)
+                box[3], box[4] = math.max(box[3], x + step), math.max(box[4], y + HIGH)
+            else
+                glyphs[k] = false
+            end
+        end
+        if not box then
+            unplace()
+            return
+        end
+        reader.layout("dialogue", { space = { 320, 240 }, glyphs = glyphs,
+                                    box = { box[1], box[2], box[3] - box[1], box[4] - box[2] } })
+        placed = true
+    end
+
     reader.on_state_loaded(function()
         reader.forget()
+        unplace()
     end)
 
     reader.on_frame(function()
@@ -127,6 +202,7 @@ function persona2.read(game)
         local kind = window and mem.u16(window + KIND)
         if kind ~= game.kind or not game.up(window) then
             reader.forget("message")
+            unplace()
             return
         end
         local scene, reading = mem.u32(game.scene), mem.u32(window + READING)
@@ -135,9 +211,12 @@ function persona2.read(game)
         end
         local message = message_at(mem.read(scene, LONGEST), reading - scene, game.sizes)
         if message and reader.changed("message", scene .. ":" .. message) then
-            local shown = decode(message, game)
+            local shown, places = decode(message, game)
             if shown ~= "" then
-                reader.emit{ text = shown, id = text.hash(message) }
+                reader.emit{ text = shown, id = text.hash(message), window = "dialogue" }
+                if game.layout then
+                    place(window, places)
+                end
             end
         end
     end)
@@ -237,6 +316,9 @@ persona2.read{
     end,
     -- Controls that draw nothing: a wait, a choice's wait, names put in by code, and one with no known effect.
     silent = persona2.codes{ 0x1106, 0x1107, 0x1109, 0x1120, 0x1121, 0x1122 },
+    -- Where it is drawn: a 12-wide cell a code from the window's first row (its object's +0x2C), rows its +0x34
+    -- apart; read off the pictures. Not after a name put in by code (the text hasn't got it).
+    layout = { step = 12, shifts = persona2.codes{ 0x1120, 0x1121, 0x1122 } },
     -- Controls with arguments, by their bytes in all.
     sizes = persona2.codes{ [0x1205] = 4, [0x1208] = 4, [0x120E] = 4, [0x1226] = 4, [0x122E] = 4, [0x122F] = 4,
                             [0x1235] = 4, [0x1428] = 8, [0x1429] = 8, [0x1528] = 10, [0x1828] = 16,
