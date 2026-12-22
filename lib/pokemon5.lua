@@ -15,6 +15,8 @@
 -- Not covered: other commands (a name put into the message, colours) are left out; the choices, the menus,
 -- the fights' own messages unless they use the same window.
 
+local widths = require("lib.pokemon5_widths")
+
 local pokemon5 = {}
 
 local MARK, AFTER = "tcbl.c", 0x2C -- the heap's mark, and where AT stands after it
@@ -24,6 +26,8 @@ local MOST = 0x800 -- bytes looked back for the message's header: more than a me
 local CMD, ROW, ENDS = 0xF000, 0xFFFE, 0xFFFF
 local CLEAR, SCROLL = 0xBE01, 0xBE00
 local TAG = "\xEC\xD2\xF8\xB6"
+local BMP, START, PITCH = -0x0C, 0x24, 0x26 -- from AT: the window's bitmap, the pen's first x, the rows' step
+local SPACES = { [0x20] = true, [0x3000] = true }
 
 
 local function word(s, i)
@@ -52,16 +56,17 @@ local function start_of(at)
     return nil
 end
 
---- The rows shown once the page up to `at` has typed: the last two since the window was last cleared.
+--- The rows shown once the page up to `at` has typed: the last two since the window was last cleared, as text,
+--- and as { codes = the row's code points, at = its row in the window from 0, plain = no other command in it }.
 local function shown(first, at)
     local bytes = mem.read(first, at - first)
     if not bytes or #bytes < at - first then
         return nil
     end
-    local rows, row, i = {}, {}, 1
+    local rows, row, plain, i = {}, {}, true, 1
     local function close()
-        rows[#rows + 1] = table.concat(row)
-        row = {}
+        rows[#rows + 1] = { codes = row, plain = plain }
+        row, plain = {}, true
     end
     while i + 1 <= #bytes do
         local w = word(bytes, i)
@@ -69,30 +74,35 @@ local function shown(first, at)
             local command, count = word(bytes, i + 2), word(bytes, i + 4)
             if command == CLEAR then
                 if i + 6 + 2 * count <= #bytes - 1 then -- a wait before this page: the window was cleared
-                    rows, row = {}, {}
+                    rows, row, plain = {}, {}, true
                 end
             elseif command == SCROLL then
                 close()
+            else
+                plain = false
             end
             i = i + 6 + 2 * count
         elseif w == ROW then
             close()
             i = i + 2
         else
-            row[#row + 1] = utf8.char(w)
+            row[#row + 1] = w
             i = i + 2
         end
     end
     if #row > 0 then
         close()
     end
-    local kept = {}
-    for k = math.max(1, #rows - 1), #rows do
-        if rows[k] ~= "" then
+    local kept, texts = {}, {}
+    local top = math.max(1, #rows - 1)
+    for k = top, #rows do
+        if #rows[k].codes > 0 then
+            rows[k].at = k - top
             kept[#kept + 1] = rows[k]
+            texts[#texts + 1] = utf8.char(table.unpack(rows[k].codes))
         end
     end
-    return table.concat(kept, "\n")
+    return table.concat(texts, "\n"), kept
 end
 
 --- The printers: each "tcbl.c" mark in main memory whose word 0x2C on points into a message, as {where AT is = AT}.
@@ -116,16 +126,67 @@ local function find_printers()
     return found
 end
 
---- Follows the window and says its rows; a game script calls it once, after its build check.
-function pokemon5.read()
+--- Where the rows `kept` (from shown) are drawn, for the printer whose AT is at `printer`: { box, glyphs } in the
+--- pixels of the picture with the top screen above the bottom one (256 by 384), or nil when it can't be told.
+local function place(printer, kept)
+    local w, h = reader.picture()
+    if w ~= 256 or h ~= 384 then
+        return nil
+    end
+    local bmp = mem.u32(printer + BMP)
+    if not bmp or bmp < LOW or bmp >= HIGH then
+        return nil
+    end
+    local head = mem.read(bmp, 7)
+    local start, pitch = mem.u16(printer + START), mem.u8(printer + PITCH)
+    if not head or #head < 7 or not start or not pitch or pitch == 0 or head:byte(3) >= 4 then
+        return nil -- a frame from 4 on is the bottom screen's: not seen
+    end
+    local left, top = 8 * head:byte(4), 8 * head:byte(5)
+    local glyphs = {}
+    for k, row in ipairs(kept) do
+        if not row.plain then
+            return nil
+        end
+        if k > 1 then
+            glyphs[#glyphs + 1] = false -- the line break
+        end
+        local x, y = left + start, top + pitch * row.at
+        for _, code in ipairs(row.codes) do
+            local step = widths.step(code)
+            if not step then
+                return nil
+            end
+            glyphs[#glyphs + 1] = not SPACES[code] and { x, y, step, pitch } or false
+            x = x + step
+        end
+    end
+    return { space = { w, h }, box = { left, top, 8 * head:byte(6), 8 * head:byte(7) }, glyphs = glyphs }
+end
+
+--- Follows the window and says its rows; a game script calls it once, after its build check. With `layout`
+--- (options.layout true), where they are drawn too: each character's cell from the pen, which starts START into the
+--- window's bitmap (its corner at +3 and +4, in tiles, its size at +5 and +6) and steps by the font's widths, a row
+--- PITCH below the last. A page with a command inside (a colour) isn't laid out.
+function pokemon5.read(options)
+    local laying = options and options.layout
     local printer, looked, seen = nil, -LOOK_EVERY, {}
     -- Where the last page said stood, and the message's bytes up to there (with its header): a new message in
     -- the same place may stop at the same address, so the address alone doesn't tell a page from the one before.
-    local said_at, said_first, said_raw, said = nil, nil, nil, nil
+    local said_at, said_first, said_raw = nil, nil, nil
+    local placed = false
+
+    local function unplace()
+        if placed then
+            reader.layout("dialogue", nil)
+            placed = false
+        end
+    end
 
     reader.on_state_loaded(function()
         reader.forget()
-        said_at, said_first, said_raw, said = nil, nil, nil, nil
+        unplace()
+        said_at, said_first, said_raw = nil, nil, nil
         printer, looked, seen = nil, -LOOK_EVERY, {}
     end)
 
@@ -149,10 +210,10 @@ function pokemon5.read()
             end
             seen = found
         end
-        if not printer then
-            return
+        local at = printer and mem.u32(printer)
+        if placed and at ~= said_at then
+            unplace() -- the next page types, or the printer is gone
         end
-        local at = mem.u32(printer)
         if not at or at < LOW + 6 or at >= HIGH or at % 2 ~= 0 then
             return
         end
@@ -173,10 +234,14 @@ function pokemon5.read()
             return
         end
         said_at, said_first, said_raw = at, first, mem.read(first - 6, at - first + 6)
-        local page = shown(first, at)
+        local page, kept = shown(first, at)
         if page and page ~= "" then
-            said = page
-            reader.emit{ text = page, channel = "dialogue", id = text.hash(page) }
+            reader.emit{ text = page, channel = "dialogue", window = "dialogue", id = text.hash(page) }
+            unplace()
+            local where = laying and place(printer, kept)
+            if where then
+                placed = reader.layout("dialogue", where)
+            end
         end
     end)
 end

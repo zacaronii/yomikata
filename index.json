@@ -1236,11 +1236,11 @@
  "scripts": {
   "ADMJ": {
    "path": "scripts/nds/ADMJ.lua",
-   "sha256": "37013db97b8f1fdb8f25ba2ae88c961972bf5cf66e1cc48003332c3200461011",
+   "sha256": "0533669925a69b7b2b2e376d5528a0d999a980081f23af869d8a38db244336ec",
    "platform": "nds",
    "runtime": 1,
    "title": "おいでよ どうぶつの森 (Oide yo Doubutsu no Mori)",
-   "reads": "the talk window's page once it has had time to type out",
+   "reads": "the talk window's page once it has had time to type out; where it's drawn",
    "builds": [
     "20a59b76"
    ],
@@ -1617,11 +1617,11 @@
   },
   "CVIJ": {
    "path": "scripts/nds/CVIJ.lua",
-   "sha256": "ce0ced6cb9e7990dc49e8118245975cbcf1cfba64952ab425adc9e201256ea53",
+   "sha256": "4a42d7190a82f73d8f1b565afedd72b217d89d3ad2932b94e1e3447791669f14",
    "platform": "nds",
    "runtime": 1,
    "title": "女神異聞録デビルサバイバー (Megami Ibunroku Devil Survivor)",
-   "reads": "the talk window's line and its speaker once the page has typed out",
+   "reads": "the talk window's line and its speaker once the page has typed out; where it's drawn",
    "builds": [
     "98d36fbf"
    ],
@@ -1834,7 +1834,7 @@
   },
   "IRAJ": {
    "path": "scripts/nds/IRAJ.lua",
-   "sha256": "65d1d621509d9183f23af3d27aeccd989c2982ec5a13f6a982d81961ed98d4c1",
+   "sha256": "0de4a91260e8bb83f7aba60e4fd44ed384ab7d0f03916888e5091cacf217bf4b",
    "platform": "nds",
    "runtime": 1,
    "title": "ポケットモンスター ホワイト (Pocket Monsters White)",
@@ -1847,11 +1847,11 @@
   },
   "IRBJ": {
    "path": "scripts/nds/IRBJ.lua",
-   "sha256": "e9c7f8f6c5080f2628f81039172c4bb092360727920485b0bbfee4e4277b2968",
+   "sha256": "ef5cd5c423144ca40eb1ac8ddfc556c368727c001aaf647a4af808d4f2a13b5d",
    "platform": "nds",
    "runtime": 1,
    "title": "ポケットモンスター ブラック (Pocket Monsters Black)",
-   "reads": "the message window's rows once a page has typed out",
+   "reads": "the message window's rows once a page has typed out; where they're drawn",
    "builds": [
     "7749dd46"
    ],
