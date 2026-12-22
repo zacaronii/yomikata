@@ -65,7 +65,7 @@ class Box:
 class Screen:
     name: str
     frame: Path | None
-    state: str = "no layout"        # "layout", "closed", "no layout", "no frame"
+    state: str = "no layout"        # "layout", "closed", "no layout", "no frame"; with --live also "not recorded"
     window_box: tuple | None = None
     space: tuple[float, float] | None = None
     boxes: list[Box] = field(default_factory=list)
@@ -103,6 +103,8 @@ def _picture(path: Path):
 
 NEAR = 40           # how far apart two colours may be (in any of red, green, blue) and still be one ground
 SAME = 8            # how far a pixel may be from the text's colour and still be the text, over a picture
+STANDS = 200        # how many times as common inside boxes as out a text's second colour (a word picked out) is:
+                    # those met stand out 737 times or more, scenery seen through a window up to 65
 
 
 def _pixels(image, rect, space) -> tuple | None:
@@ -144,12 +146,19 @@ def _lines(corners: list) -> dict:
 
 
 def text_colour(frames) -> tuple | None:
+    """The text's colour that stands out most (text_colours, below), or None."""
+    found = text_colours(frames)
+    return found[0] if found else None
+
+
+def text_colours(frames) -> list:
     """For boxes over a picture rather than a window (no colour is half the box, nor half its pixel rows across the
     box and three boxes' width either side): the colour the text is drawn in, found as the colour far more common
     inside such boxes than in the rest of their frames, and than on the ground round their lines (the rows between
     and about them, across them, that no box takes in): a window's ground of many colours, a texture, is as common
     there as in the boxes and the text is not. `frames` are (image, [rect, …], space). None where no colour stands
-    out so."""
+    out so. The most common first, then the text's other colours (a word picked out), each STANDS times as common
+    inside as out or more."""
     inside, outside, around = Counter(), Counter(), Counter()
     for image, rects, space in frames:
         pixels = image.load()
@@ -170,12 +179,20 @@ def text_colour(frames) -> tuple | None:
             outside.update(Counter({c: n for n, c in image.getcolors(1 << 24)}) - within)
             around.update(_around(pixels, image, corners_all))
     if not inside:
-        return None
+        return []
     rate = sum(outside.values()) / max(1, sum(inside.values()))
     near = sum(around.values()) / max(1, sum(inside.values()))
     standing = [(n, c) for c, n in inside.items() if n >= 4 * (outside[c] / max(rate, 1e-9) + 1)
                 and (not around or n >= 4 * (around[c] / max(near, 1e-9) + 1))]
-    return max(standing)[1] if standing else None
+    standing.sort(reverse=True)
+    if not standing:
+        return []
+
+    def strength(c):        # how much more common inside such boxes than in the rest of their frames and round them
+        return min(inside[c] / (outside[c] / max(rate, 1e-9) + 1),
+                   inside[c] / (around[c] / max(near, 1e-9) + 1) if around else inside[c])
+    # The text's other colours stand out far more than scenery that happens to fall in boxes more than out.
+    return [standing[0][1]] + [c for _, c in standing[1:] if strength(c) >= STANDS]
 
 
 def _around(pixels, image, corners) -> Counter:
@@ -253,7 +270,7 @@ def _second_tone(pixels, line: tuple, y0: int, y1: int, rows: dict) -> set:
 
 
 def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None = None,
-             lines: dict | None = None) -> tuple[tuple | None, bool]:
+             lines: dict | None = None, text: tuple = ()) -> tuple[tuple | None, bool]:
     """The box's picture as ink or not, and whether ink runs on past its edge. The ground is the colour that, with the
     colours near it, is half the box or more, or else (a box denser than its ground) half its line of text, where
     that is given; where the line's is another colour and shows in the box too, the line's (a glyph so narrow its ink
@@ -269,6 +286,12 @@ def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None
     colours = Counter(pixels[x, y] for x in range(x0, x1) for y in range(y0, y1))
     (whole, _), = colours.most_common(1)
     plain = 2 * _near(colours, whole) >= (x1 - x0) * (y1 - y0)   # a colour and its shades half the box: the ground
+    # A window the scene shows through: the text's own colours (found over the run where the scene behind is busy,
+    # drawn whole over whatever is behind) are in the box. Its ground is the scene, a different one each time, and
+    # flat bands of it can be half the box with a band far from them beside: ink is the text's colours. (Over a
+    # window of its own, opaque, no text colours are found, so this never applies.)
+    see_through = bool(text) and sum(
+        n for c, n in colours.items() if any(max(abs(a - b) for a, b in zip(c, t)) <= SAME for t in text)) >= 2
     if line is not None and (not plain or len(colours) > 1):
         # A box denser than its ground (a kanji), or one its ink is half of (a glyph as narrow as "!"): the ground its
         # line of text shows, where one colour and its shades are half the line; for the narrow glyph, only where that
@@ -297,6 +320,8 @@ def _cut_out(image, rect, space, colour: tuple | None = None, line: tuple | None
                 lines[key] = rows, tone
 
     def ink(x, y):
+        if see_through:
+            return any(max(abs(a - b) for a, b in zip(pixels[x, y], t)) <= SAME for t in text)
         if y not in grounds:
             grounds[y] = (whole, True) if plain else _row_ground(pixels, image.width, y, x0, x1, line)
             if rows is not None and rows[y][1]:
@@ -353,32 +378,60 @@ def run_sequence(script: Path, snaps: list[Path], *, rom: bytes | None = None, h
                             layouts.pop(event["window"])
                     elif kind == "layout":
                         layouts[event["window"]] = event
-            _, picture = sidecars(path)
-            screen = Screen(path.name.split(".")[0], picture)
-            if picture:
-                screen.size = _picture(picture).size
-            shown = [e for e in layouts.values() if not e.get("closed")]
-            if not picture:
-                screen.state = "no frame"
-            elif shown:
-                screen.state = "layout"
-            elif layouts:
-                screen.state = "closed"
-            for event in shown:
-                screen.space = tuple(event["space"])
-                screen.window_box = tuple(event["box"]) if event.get("box") else None
-                for text, glyphs, earlier in [(texts.get(event["seq"], ""), event["glyphs"], False),
-                                              *[(texts.get(e["seq"], ""), e["glyphs"], True)
-                                                for e in event.get("earlier", [])]]:
-                    for char, rect in zip(text, glyphs):
-                        if rect and picture:
-                            screen.boxes.append(Box(char, tuple(rect), earlier))
-                        elif rect:
-                            screen.unjudged += 1        # no frame to cut it from
-            screens.append(screen)
+            shown = [{**e, "text": texts.get(e["seq"], ""),
+                      "earlier": [{**x, "text": texts.get(x["seq"], "")} for x in e.get("earlier", [])]}
+                     for e in layouts.values() if not e.get("closed")]
+            screens.append(_screen(path, shown, bool(layouts)))
     finally:
         if reader is not None:
             reader.close()
+    return screens
+
+
+def _screen(path: Path, shown: list[dict], seen: bool) -> Screen:
+    """A snap's screen with the layouts open on it (each with its `text`, and `earlier` pages' texts): their boxes
+    to judge against its picture. `seen`: whether a layout has been given at all (else "no layout")."""
+    _, picture = sidecars(path)
+    screen = Screen(path.name.split(".")[0], picture)
+    if picture:
+        screen.size = _picture(picture).size
+    if not picture:
+        screen.state = "no frame"
+    elif shown:
+        screen.state = "layout"
+    elif seen:
+        screen.state = "closed"
+    for event in shown:
+        screen.space = tuple(event["space"])
+        screen.window_box = tuple(event["box"]) if event.get("box") else None
+        for text, glyphs, earlier in [(event.get("text", ""), event.get("glyphs", []), False),
+                                      *[(e.get("text", ""), e.get("glyphs", []), True)
+                                        for e in event.get("earlier", [])]]:
+            for char, rect in zip(text, glyphs):
+                if rect and picture:
+                    screen.boxes.append(Box(char, tuple(rect), earlier))
+                elif rect:
+                    screen.unjudged += 1        # no frame to cut it from
+    return screen
+
+
+def recorded(snaps: list[Path]) -> list[Screen]:
+    """The layouts the harness kept in each snap's .json (`layouts`: what the script had open as the snap was
+    taken, each with the text it boxes), in the order of their frames, the script not run again. A snap taken with
+    no script loaded, or by a harness from before snaps kept them, is "not recorded"."""
+    snaps = sorted(snaps, key=lambda p: (sidecars(p)[0].get("frame", 0), p.name))
+    screens, seen = [], False
+    for path in snaps:
+        meta, _ = sidecars(path)
+        if "layouts" not in meta:
+            screen = _screen(path, [], False)
+            if screen.state != "no frame":
+                screen.state = "not recorded"
+            screens.append(screen)
+            continue
+        shown = [e for e in meta["layouts"] if e.get("space") and e.get("glyphs") is not None]
+        seen = seen or bool(shown)
+        screens.append(_screen(path, shown, seen))
     return screens
 
 
@@ -429,8 +482,9 @@ def judge(screens: list[Screen]) -> None:
     others (a screen that shakes), its boxes are found a pixel off rather than taken for where the character is."""
     by_char: dict[str, list[list]] = {}            # a character's pictures: [mask, places, [(box, screen, shift)]]
     images = {n: _picture(screen.frame) for n, screen in enumerate(screens) if screen.boxes and screen.frame}
-    colour = text_colour([(images[n], [box.rect for box in screen.boxes if box.char not in SPACES], screen.space)
+    found = text_colours([(images[n], [box.rect for box in screen.boxes if box.char not in SPACES], screen.space)
                           for n, screen in enumerate(screens) if n in images])
+    colour = found[0] if found else None
     for n, screen in enumerate(screens):
         if n not in images:
             continue
@@ -440,7 +494,7 @@ def judge(screens: list[Screen]) -> None:
         for box in screen.boxes:
             corners = _pixels(image, box.rect, screen.space)
             line = lines[(corners[1], corners[3])] if corners else None
-            box.mask, box.cut = _cut_out(image, box.rect, screen.space, colour, line, grounds)
+            box.mask, box.cut = _cut_out(image, box.rect, screen.space, colour, line, grounds, tuple(found))
             if box.mask is None or box.char in SPACES or not any(any(row) for row in box.mask):
                 continue
             pictures = by_char.setdefault(box.char, [])
@@ -552,9 +606,10 @@ def draw(screen: Screen, scale: int = 3):
     return image
 
 
-def check(script: Path, snaps: list[Path], out: Path | None = None, **options) -> list[Screen]:
-    """Runs, judges, and with `out` writes the pictures, table.md and screens.json there."""
-    screens = run_sequence(script, snaps, **options)
+def check(script: Path, snaps: list[Path], out: Path | None = None, live: bool = False, **options) -> list[Screen]:
+    """Runs (with `live`, reads the layouts the snaps kept instead), judges, and with `out` writes the pictures,
+    table.md and screens.json there."""
+    screens = recorded(snaps) if live else run_sequence(script, snaps, **options)
     judge(screens)
     if out is not None:
         out.mkdir(parents=True, exist_ok=True)

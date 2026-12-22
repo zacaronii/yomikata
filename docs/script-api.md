@@ -345,6 +345,12 @@ drawn a pixel off from the others (a screen that shakes) gives "1 px off" for it
 by its own colour. It prints
 a table of counts and a verdict for each screen, without game text, for the pull request.
 
+A snap the harness takes with a script loaded also keeps the layouts the script has open at that moment (its .json's
+`layouts`: each window's space, box and glyphs with the text they box). `yomikata layout-check --live <script>
+<snaps…>` judges those instead of running the script again: for a script that reads a page as it is typed, which the
+snaps of the moments after can't make say it again, or snaps too large to take every few frames. A snap without
+`layouts` (taken with no script, or by an older harness) shows as "not recorded".
+
 A memory-only script often can't know the cells: the game works them out as it draws. Then it says
 `-- reader: no layout <why>`, and the host falls back on what it does without one.
 
@@ -376,7 +382,7 @@ bytes as they lie in memory.
 | `psp` | `0x08000000`, up to 64 MB | |
 | `gc` | `0x80000000`, 24 MB | Big-endian |
 | `wii` | `0x80000000`, 24 MB, and `0x90000000`, 64 MB | Big-endian |
-| `nds` | `0x02000000`, 4 MB | |
+| `nds` | `0x02000000`, 4 MB | Only main memory in play. A harness snap also keeps `vram`, `oam` and `io` (the display registers) from the core's savestate, for checks afterwards (docs/harness.md); a script mustn't rest on them |
 | `gba` | `0x02000000`, 256 KB, and `0x03000000`, 32 KB | The video memory at `0x06000000` (96 KB, the region `vram`) and the sprite table at `0x07000000` (1 KB, OAM: 128 sprites of 8 bytes, the region `oam`), where mGBA's map gives them: for a game that draws each character as a sprite of its own. The I/O registers at `0x04000000` (1 KB, the region `io`), where the map gives them whole: BLDCNT at `0x04000050` and BLDY at `0x04000054` say when the screen fades. Read at those addresses over a snap too |
 | `sfc` | `0x7E0000`, 128 KB | And the cartridge, where the core maps it (below) |
 | `gb`, `gbc` | `0xC000`, 8 KB | And the cartridge, whole, at `0x01000000` on (below). The I/O registers and high RAM at `0xFF00`-`0xFFFF` where the core maps them (mGBA does): LCDC at `0xFF40`, WY and WX at `0xFF4A`, say whether the window layer shows, which a game's copy of the screen in work RAM doesn't. Kept in a snap as the region `io`, and read at those addresses over a snap too |

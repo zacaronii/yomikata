@@ -197,6 +197,14 @@ class Session:
         self.route: dict = {"base": "power-on", "moves": []}
         self.cursor_at: tuple[int, int, int] | None = None
         self.each_frame = None                  # called after every frame while set (glyph_pairs)
+        # Every text and layout the script gives while said snaps are being taken, as they come: a call keeps at
+        # most MAX_EVENTS in its answer, and a snap must not stop at that (Devil Survivor 2's replay lost every
+        # layout after a choice said over and over had filled them).
+        self.said_feed: list | None = None
+        # Every event a steps call's script gives (its kind and channel), as `events` would hold it without its
+        # MAX_EVENTS cap: what a step's until event, until_event, until_quiet and on look at, so a long call's
+        # later steps still see what is said.
+        self.step_feed: list | None = None
         self.core_hash = None
         self.snaps: dict[str, Snap] = {}
         # The session's first snap, whole on disk: the later ones are kept as what differs from it.
@@ -204,6 +212,8 @@ class Session:
         self.reader: rd.Reader | None = None
         self.script_name = None
         self.layouts: dict[str, dict] = {}
+        self.reader_sized = False               # the script has been told the picture's size
+        self.texts: dict[int, str] = {}         # what the script said, by its seq: the texts open layouts box
         self.said: list[dict] = []              # what the loaded script has said since the last snap
         self.call_seconds = CALL_SECONDS
         self.allow_poke = False                 # memory writes: only when the harness was started with them on
@@ -242,7 +252,16 @@ class Session:
     def _close_reader(self) -> None:
         if self.reader is not None:
             self.reader.close()
-        self.reader, self.script_name, self.layouts = None, None, {}
+        self.reader, self.script_name, self.layouts, self.texts = None, None, {}, {}
+        self.reader_sized = False
+
+    def _size_reader(self) -> None:
+        """Tells the script the picture's size (reader.picture), once there is a picture: a script loaded right
+        after power-on, before the core has drawn a frame, learns it at the first frame drawn."""
+        picture = self.machine.picture()
+        if picture is not None:
+            self.reader.picture(picture.shape[1], picture.shape[0])
+            self.reader_sized = True
 
     def _state_file(self, name: str) -> Path:
         return self.roots.inside("scratch", f"states/{self._name(name)}.state.gz")
@@ -283,11 +302,20 @@ class Session:
                 else:
                     self.layouts[event["window"]] = event
             if kind == "text":
+                # As layout-check reads it: a text in a window ends the layout that window had open.
+                if event.get("window") in self.layouts:
+                    self.layouts.pop(event["window"])
+                if event.get("seq") is not None:
+                    self.texts[event["seq"]] = event.get("text") or ""
+                    for old in sorted(self.texts)[:-MAX_EVENTS]:
+                        del self.texts[old]
                 entry = {k: event.get(k) for k in ("channel", "speaker", "text")}
                 if event.get("ruby"):
                     entry["ruby"] = event["ruby"]               # furigana, for compare to score
                 self.said.append(entry)
                 del self.said[:-MAX_EVENTS]
+            if self.said_feed is not None and kind in ("text", "layout"):
+                self.said_feed.append({"kind": kind, "frame": self.machine.frames, **event})
             if kind == "log" and str(event.get("message", "")).startswith(("glyph ", "glyph-line ")):
                 self._keep_glyph(event["message"])
                 continue
@@ -295,6 +323,8 @@ class Session:
                 infos = sum(1 for e in out if e["kind"] == "log" and e.get("level") == "info")
                 if infos >= MAX_INFO:
                     continue
+            if self.step_feed is not None:
+                self.step_feed.append({"kind": kind, "channel": event.get("channel")})
             if len(out) < MAX_EVENTS:
                 out.append({"kind": kind, "frame": self.machine.frames, **event})
 
@@ -389,6 +419,8 @@ class Session:
             ran += step
             self._moved(step, held, where)
             if self.reader is not None:
+                if not self.reader_sized:
+                    self._size_reader()
                 self.reader.frame(machine.frames)
                 self._collect(self.reader.take(), events)
             if self.each_frame is not None:
@@ -1001,14 +1033,27 @@ class Session:
                 "value": None if value is None else hex(value),
                 **({"events": events} if self.reader is not None else {})}
 
+    @staticmethod
+    def _said_check(said) -> None:
+        """said's shape: after (frames, 0 or more), shot, before, and when (text, the default, or layout)."""
+        if not isinstance(said, dict) or set(said) - {"after", "shot", "before", "when"} \
+                or int(said.get("after", 2)) < 0:
+            raise HarnessError("said is an object: after (frames, 0 or more), shot, before, and when")
+        if said.get("when", "text") not in ("text", "layout"):
+            raise HarnessError("said is an object whose when is text (a snap at each saying) or layout (each layout)")
+        if said.get("when") == "layout" and said.get("before"):
+            # A seq is the frames before a saying (docs/regress.md), read with that saying's snap: not a layout's.
+            raise HarnessError("before goes with when text: a seq is the frames before a saying")
+
     def _said_snaps(self, prefix: str, said: dict, events: list, shots: list) -> list[dict]:
-        """A snap the moment text is said: each frame (the hook _advance calls) looks at what has come since in
-        `events`, and takes the snap `after` frames on, mid-wait or mid-press as it falls. Sets the hook (the
-        caller puts the one before it back) and gives the list the snaps are added to."""
-        if not isinstance(said, dict) or set(said) - {"after", "shot", "before"} or int(said.get("after", 2)) < 0:
-            raise HarnessError("said is an object: after (frames, 0 or more), shot, and before")
+        """A snap the moment text is said: each frame (the hook _advance calls) looks at what has come since (in
+        said_feed: every text and layout, not only the MAX_EVENTS `events` keeps for the answer), and takes the
+        snap `after` frames on, mid-wait or mid-press as it falls. Sets the hook and the feed (the caller puts the
+        hook before it back and the feed away) and gives the list the snaps are added to."""
+        self._said_check(said)
         machine, before_hook = self.machine, self.each_frame
         after, said_shot = int(said.get("after", 2)), bool(said.get("shot"))
+        on_layout = said.get("when") == "layout"
         before = said.get("before") or []
         if not isinstance(before, list) or not all(isinstance(b, int) and 0 < b <= MAX_BEFORE for b in before):
             raise HarnessError(f"before is a list of frames before each saying, each 1 to {MAX_BEFORE}")
@@ -1018,7 +1063,8 @@ class Session:
             if (before[0] + 1) * size > MAX_SNAP_BYTES:
                 raise HarnessError(f"before keeps memory for {before[0]} frames, {size} bytes each: more than "
                                    f"{MAX_SNAP_BYTES // (1024 * 1024)} MB; at most {MAX_SNAP_BYTES // size - 1} frames here")
-        taken, due, seen = [], [], [0]
+        taken, due = [], []
+        self.said_feed = []
         kept: list = []                         # memory of the last frames, for `before`: (frame, base, ram, regions)
 
         def on_frame():
@@ -1031,8 +1077,12 @@ class Session:
                 kept.append((machine.frames, base, ram, machine.regions()))
                 while kept and kept[0][0] < machine.frames - before[0]:
                     kept.pop(0)
-            for e in events[seen[0]:]:
-                if e["kind"] == "text" and len(taken) + len(due) < MAX_STEPS:
+            came, self.said_feed = self.said_feed or [], []
+            for e in came:
+                # when layout: each layout the script reports open or changed (a close takes none), so the snap holds
+                # the layout just reported, the frame it went up (or `after` on), however long the page typed.
+                wanted = (e["kind"] == "layout" and not e.get("closed")) if on_layout else e["kind"] == "text"
+                if wanted and len(taken) + len(due) < MAX_STEPS:
                     # The page's sequence: memory as it was those frames before the saying (as far as kept), named
                     # after the snap the saying will have (docs/regress.md: <bar>-seq-NN).
                     name = f"{prefix}-said-{len(taken) + len(due):02d}"
@@ -1049,7 +1099,6 @@ class Session:
                         self._write_snap(f"{name}-seq-{k:02d}", at[1], at[2], at[3], at[0], picture=False,
                                          said=False)
                     due.append(machine.frames + after)
-            seen[0] = len(events)
             while due and machine.frames >= due[0]:
                 due.pop(0)
                 name = self.snap(f"{prefix}-said-{len(taken):02d}")["snap"]
@@ -1103,7 +1152,10 @@ class Session:
                           "<prefix>-said-00, -01, …; for a page that gives way to the next within a step, which a "
                           "snap at the step's end (on) misses. \"before\": [frames, …] also snaps memory as it was "
                           "that many frames before each saying, <said snap>-seq-00, -01, … (the furthest first): "
-                          "the sequence the nightly check reads a typing page by (docs/regress.md)", False))
+                          "the sequence the nightly check reads a typing page by (docs/regress.md). \"when\": "
+                          "\"layout\" snaps at each layout the script reports instead (a close takes none): the "
+                          "page as boxed once its pen stands, however long it typed; same names and cap, no "
+                          "before", False))
     def steps(self, steps: list, prefix: str = "step", columns: int = 4, scale: float = 1.0,
               on: dict | None = None, said: dict | None = None, fight: dict | None = None):
         machine, prefix = self._need(), self._name(prefix)
@@ -1112,8 +1164,7 @@ class Session:
         if said is not None:
             if self.reader is None:
                 raise HarnessError("no script is loaded to say anything: call script_try first")
-            if not isinstance(said, dict) or set(said) - {"after", "shot", "before"} or int(said.get("after", 2)) < 0:
-                raise HarnessError("said is an object: after (frames, 0 or more), shot, and before")
+            self._said_check(said)
         if not isinstance(steps, list) or not steps or not all(isinstance(s, dict) for s in steps):
             raise HarnessError("steps is a list of objects")
         known = {"buttons", "stick", "reset", "hold", "wait", "until", "times", "snap", "shot", "every", "until_event",
@@ -1176,7 +1227,7 @@ class Session:
         self._names_free(wanted, [f"{prefix}-said-*", f"{prefix}-*-on*"] if (said is not None or on) else [])
         def came(kind, since):
             return any(kind == "any" or (e["kind"] == "text" and (kind == "text" or e.get("channel") == kind))
-                       for e in events[since:])
+                       for e in (self.step_feed or [])[since:])
 
         events, done, shots, why, left = [], [], [], None, 0
         queue, number, skipping, extra, answers = list(plan), -1, None, 0, 0
@@ -1190,6 +1241,7 @@ class Session:
         fighter = self._fight_through(fight, run=lambda n, held: self._advance(n, set(held), (0.0, 0.0), events),
                                       events=events) if fight else None
         fights = 0
+        self.step_feed = []
         try:
             while queue:
                 step = queue.pop(0)
@@ -1210,6 +1262,7 @@ class Session:
                     machine.reset()
                     self.route["moves"].append({"reset": True})
                 held, where, before = self._buttons(step.get("buttons")), self._stick(step.get("stick")), len(events)
+                fed = len(self.step_feed or [])
                 row, why = {"step": number, **({"on": answer} if answer else {}),
                             **({"state": str(step["state"])} if "state" in step else {})}, None
                 answers = answers + 1 if answer else answers
@@ -1227,7 +1280,7 @@ class Session:
                     try:
                         # A saying that came while the step's buttons were held is the step's own (a game may
                         # turn its page within the press): it counts as much as one in the wait.
-                        watch = self._watch(events, since=before, **until)
+                        watch = self._watch(self.step_feed, since=fed, **until)
                     except TypeError:
                         raise HarnessError("until takes: limit, address, size, equals, event, still") from None
                     _, why = self._advance(limit, set(), (0.0, 0.0), events, watch)
@@ -1283,19 +1336,19 @@ class Session:
                     self._keep_shot(shots, (str(number), self._picture()))
                 done.append(row)
                 if not answer:
-                    if "until_event" in step and came(step["until_event"], before):
+                    if "until_event" in step and came(step["until_event"], fed):
                         row["stopped"], skipping = "event", step
                     if "until_quiet" in step:                   # so many times in a row with nothing said
-                        quiet[id(step)] = 0 if came("any", before) else quiet.get(id(step), 0) + 1
+                        quiet[id(step)] = 0 if came("any", fed) else quiet.get(id(step), 0) + 1
                         if quiet[id(step)] >= max(1, int(step["until_quiet"])):
                             row["stopped"], skipping = "quiet", step
                     # What the script said in this step decides what comes next: the first kind of `on` it fits.
-                    kind = next((k for k in on if came(k, before)), None)
+                    kind = next((k for k in on if came(k, fed)), None)
                     if kind and extra < MAX_STEPS:
                         extra += len(on[kind])
                         queue[:0] = [{**x, "_answer": kind} for x in on[kind]]
         finally:
-            self.each_frame = before_hook
+            self.each_frame, self.said_feed, self.step_feed = before_hook, None, None
         out = {"frames": machine.frames, "steps": done,
                **({"stopped": why, "left": left} if why in ("time", "quiet") else {}),
                **({"fights": fights} if fight else {}),
@@ -1651,7 +1704,8 @@ class Session:
     def snap(self, name: str, ocr: list | None = None, no_text: bool = False) -> dict:
         machine = self._need()
         base, ram = machine.ram()
-        return self._write_snap(name, base, ram, machine.regions(), machine.frames, ocr, no_text,
+        regions = machine.snap_regions() if hasattr(machine, "snap_regions") else machine.regions()
+        return self._write_snap(name, base, ram, regions, machine.frames, ocr, no_text,
                                 picture=machine.picture() is not None)
 
     def _write_snap(self, name: str, base: int, ram: bytes, regions: dict, frame: int, ocr: list | None = None,
@@ -1685,6 +1739,8 @@ class Session:
             meta["ocr_source"] = "typed"
         if self.pokes:                          # what this moment shows was reached with memory written
             meta["memory_writes"] = self.pokes
+        if self.reader is not None and frame == machine.frames:
+            meta["layouts"] = self._open_layouts()      # the boxes the script has up now: layout-check --live
         if self.reader is not None and said:    # what the script said on the way here, for `compare` with `live`
             meta["said"] = self.said
             self.said = []
@@ -1696,6 +1752,19 @@ class Session:
                                     "it: they are whole files now. A name of its own for each snap saves that"}
                    if kept else {}),
                 **({"memory_writes": self.pokes} if self.pokes else {})}
+
+    def _open_layouts(self) -> list[dict]:
+        """The layouts the script has open, each with the text it boxes (and an earlier page's, `earlier`), as a
+        snap keeps them: what layout-check --live judges against the snap's picture, the script not run again."""
+        out = []
+        for window, event in sorted(self.layouts.items()):
+            kept = {"window": window, "text": self.texts.get(event.get("seq"), ""),
+                    **{k: event[k] for k in ("space", "box", "glyphs") if k in event}}
+            if event.get("earlier"):
+                kept["earlier"] = [{"text": self.texts.get(e.get("seq"), ""), "glyphs": e.get("glyphs", [])}
+                                   for e in event["earlier"]]
+            out.append(kept)
+        return out
 
     def _names_free(self, names, patterns=()) -> None:
         """Refuses at once, before anything is played, when any of the snaps a call will write has a name another
@@ -4832,7 +4901,8 @@ class Session:
           "a state: load that and replay to the same state again to go on.",
           to=("string", "the saved state to go to, whose way goes through where the game is now (required)", True),
           keep=("string", "a state's name to save where it got to under, if the call's time runs out", False),
-          said=("object", "as steps' said: {after, shot, before}: a snap the moment the script says text", False),
+          said=("object", "as steps' said: {after, shot, before, when}: a snap the moment the script says text "
+                          "(or, when layout, reports a layout)", False),
           prefix=("string", "names the snaps <prefix>-said-00, … (default: replay)", False),
           marks=("array", "snaps at given frames of the replay: [[frames from its start, name], …], as a route's "
                           "bar snaps were placed", False),
@@ -4875,10 +4945,14 @@ class Session:
             while due and not why and due[0][0] <= machine.frames - start:
                 marked.append(self.snap(due.pop(0)[1])["snap"])
         finally:
-            self.each_frame = before_hook
+            self.each_frame, self.said_feed = before_hook, None
         out = {"to": to, "moves": len(rest), "played": played, "frames": machine.frames,
                **({"said": taken} if said is not None else {}), **({"marked": marked} if marks else {}),
                **({"events": events[:MAX_ROWS]} if self.reader is not None else {})}
+        if self.reader is not None and len(events) > MAX_ROWS:
+            # Said so, or the sayings past the cut read as the game's (a stretch looks short of boxes).
+            out["events_cut"] = (f"{len(events)} events, the first {MAX_ROWS} given; "
+                                 f"{sum(e.get('kind') == 'text' for e in events)} of them sayings")
         if why == "time":
             out.update(stopped="time", left=len(rest) - played)
             if keep:
@@ -5000,9 +5074,8 @@ class Session:
                                     data={k: v.encode("utf-8") for k, v in (data or {}).items()})
         except rd.ReaderUnavailable as e:
             raise HarnessError(str(e)) from None
-        picture = machine.picture()
-        if picture is not None:
-            self.reader.picture(picture.shape[1], picture.shape[0])
+        self.reader_sized = False
+        self._size_reader()
         events: list = []
         try:
             self.reader.load(source, name)

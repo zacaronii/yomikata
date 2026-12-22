@@ -255,7 +255,10 @@ local function say()
         for i, c in ipairs(rows[row]) do
             chars[i] = c.ch
         end
-        local line = table.concat(chars):gsub("\u{3000}+$", "")
+        local line = table.concat(chars)
+        while line:sub(-3) == "\u{3000}" do -- every trailing full-width blank (a pattern's + repeats a byte)
+            line = line:sub(1, -4)
+        end
         if line ~= "" then
             out[#out + 1] = line
         end

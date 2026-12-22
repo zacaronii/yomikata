@@ -93,7 +93,7 @@
    "encoding": "table",
    "status": "partial",
    "tables": {
-    "tables/nds/BGTJ.tbl": "1a5620f8fba999c37f84c21b7951a01d0911e2596c0b2f39bea5a351a5cc0b7d"
+    "tables/nds/BGTJ.tbl": "9c0f20c186d566b4cd1b31b2cc4ced21fef18500b8cea101596a1eb2655b5494"
    }
   },
   "BMTJ": {
@@ -1303,7 +1303,7 @@
   },
   "AGB-AE7J": {
    "path": "scripts/gba/AGB-AE7J.lua",
-   "sha256": "4f23e8bd58b0e895cdf17ad11fc620e4db7db00ed9a56664e94f64c54b04fa86",
+   "sha256": "a84d3b883b7edfbf6444f3a540313e0518bd0658dd92f190796ba8db96bf9a2f",
    "platform": "gba",
    "runtime": 1,
    "title": "ファイアーエムブレム 烈火の剣 (Fire Emblem: Rekka no Ken, Game Boy Advance)",
@@ -1365,7 +1365,7 @@
   },
   "AGB-BE8J": {
    "path": "scripts/gba/AGB-BE8J.lua",
-   "sha256": "63aa57a5e296feb4ae434fac2f241dbbef10fb88e4f8c1607367e457cf284939",
+   "sha256": "c766698c7aacab8b35aed8158cc9ea89b3927fa30d5c0cfb24287c40a865bdbc",
    "platform": "gba",
    "runtime": 1,
    "title": "ファイアーエムブレム 聖魔の光石 (Fire Emblem: Seima no Kouseki, Game Boy Advance)",
@@ -1378,7 +1378,7 @@
   },
   "AGCJ": {
    "path": "scripts/nds/AGCJ.lua",
-   "sha256": "7b5ca9799ae2de0076c4ea541f48ecdf34053f6b2540495f3b1898e6b834dfd4",
+   "sha256": "1cb2652171df169eadf0e57a46b91bc51b9ab151fbf716e95a2d2fc4ba29981e",
    "platform": "nds",
    "runtime": 1,
    "title": "逆転裁判4 (Gyakuten Saiban 4)",
@@ -1396,7 +1396,7 @@
   },
   "BGTJ": {
    "path": "scripts/nds/BGTJ.lua",
-   "sha256": "15115e43ad8beaea960a3ffb5f7c29f8b36351efa59bca832d7e94d82b2856bf",
+   "sha256": "06b75b8babdcbe3766aeabbed711ce133a3b6d95803b485faef0dcbd23d3b338",
    "platform": "nds",
    "runtime": 1,
    "title": "ゴースト トリック (Ghost Trick)",
@@ -1408,13 +1408,13 @@
    "data": {
     "tbl": {
      "path": "games/nds/BGTJ.tbl",
-     "sha256": "1a5620f8fba999c37f84c21b7951a01d0911e2596c0b2f39bea5a351a5cc0b7d"
+     "sha256": "9c0f20c186d566b4cd1b31b2cc4ced21fef18500b8cea101596a1eb2655b5494"
     }
    }
   },
   "BMTJ": {
    "path": "scripts/nds/BMTJ.lua",
-   "sha256": "36bb2bdcad74d9d121ca1d367964d93b2f9e727bb55f6d8bb527d2ae1aa8bd5e",
+   "sha256": "30b6e0b38b7e4da46a701c29594d1edc93a3ec4ab2cdb4fa5cda6229eab87b38",
    "platform": "nds",
    "runtime": 1,
    "title": "真・女神転生 STRANGE JOURNEY (Shin Megami Tensei: Strange Journey)",
@@ -1432,7 +1432,7 @@
   },
   "BSKJ": {
    "path": "scripts/nds/BSKJ.lua",
-   "sha256": "109a4689e292d1cf743b6b72a470c055c09d90526b5fc5b604b3ab5006d4239e",
+   "sha256": "ee1cd53be3671a616d453f68b030ab21f3728b0a94380d1d413eb5e47139730d",
    "platform": "nds",
    "runtime": 1,
    "title": "極限脱出 9時間9人9の扉 (Kyokugen Dasshutsu: 9-jikan, 9-nin, 9 no Tobira)",
@@ -1445,7 +1445,7 @@
   },
   "BXOJ": {
    "path": "scripts/nds/BXOJ.lua",
-   "sha256": "d32fc337f7eb5782f35bdbcaf71bea8770432f43fe6acd74671a2f3e47b2b474",
+   "sha256": "3ebe847b39e408cac38f4958ed1a4765e68e400009ec2e40bbadac46911afe0f",
    "platform": "nds",
    "runtime": 1,
    "title": "逆転検事2 (Gyakuten Kenji 2)",
@@ -1458,7 +1458,7 @@
   },
   "C32J": {
    "path": "scripts/nds/C32J.lua",
-   "sha256": "413026b4281a55854d39c577e106890b0ea518d44b683e693764f2cd0e5636d7",
+   "sha256": "a386eae42ab36a2962427433fd47b74aac6393c067c0aff571c9ecec078035c0",
    "platform": "nds",
    "runtime": 1,
    "title": "逆転検事 (Gyakuten Kenji)",
@@ -1943,7 +1943,7 @@
   },
   "SCPS-10053": {
    "path": "scripts/ps1/SCPS-10053.lua",
-   "sha256": "2286620a803be08818886f1f6cb51a089c5f1c26f345572ccd0d8620831e097a",
+   "sha256": "dd1aab454a52996691ffbf7832b00f5fd5c26eb9b0eb7b553aaf360c46b190a4",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.1 ダブルキャスト (Yarudora Series Vol. 1: Double Cast)",
@@ -1956,7 +1956,7 @@
   },
   "SCPS-10054": {
    "path": "scripts/ps1/SCPS-10053.lua",
-   "sha256": "2286620a803be08818886f1f6cb51a089c5f1c26f345572ccd0d8620831e097a",
+   "sha256": "dd1aab454a52996691ffbf7832b00f5fd5c26eb9b0eb7b553aaf360c46b190a4",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.1 ダブルキャスト (Yarudora Series Vol. 1: Double Cast)",
@@ -1970,7 +1970,7 @@
   },
   "SCPS-10056": {
    "path": "scripts/ps1/SCPS-10056.lua",
-   "sha256": "eef09d102f67b79b213ce5e8f6ea1842cf9c225813b97250a6f342de9fe6ceea",
+   "sha256": "f059b8fb37159f75a5df43d444c32771d6803d33a75b496d74267a4d5e13f506",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.2 季節を抱きしめて (Yarudora Series Vol. 2: Kisetsu o Dakishimete)",
@@ -1983,7 +1983,7 @@
   },
   "SCPS-10057": {
    "path": "scripts/ps1/SCPS-10056.lua",
-   "sha256": "eef09d102f67b79b213ce5e8f6ea1842cf9c225813b97250a6f342de9fe6ceea",
+   "sha256": "f059b8fb37159f75a5df43d444c32771d6803d33a75b496d74267a4d5e13f506",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.2 季節を抱きしめて (Yarudora Series Vol. 2: Kisetsu o Dakishimete)",
@@ -1997,7 +1997,7 @@
   },
   "SCPS-10067": {
    "path": "scripts/ps1/SCPS-10067.lua",
-   "sha256": "2ed9affedde4a04dbeafef0c84bcff27b679331f821cd0d89f4e43d9214e50fb",
+   "sha256": "a0e23625ff939022992a4e8a7cf06982cee3ad42c33d356c81511da33b9ed3b8",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.3 サンパギータ (Yarudora Series Vol. 3: Sampaguita)",
@@ -2010,7 +2010,7 @@
   },
   "SCPS-10068": {
    "path": "scripts/ps1/SCPS-10067.lua",
-   "sha256": "2ed9affedde4a04dbeafef0c84bcff27b679331f821cd0d89f4e43d9214e50fb",
+   "sha256": "a0e23625ff939022992a4e8a7cf06982cee3ad42c33d356c81511da33b9ed3b8",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.3 サンパギータ (Yarudora Series Vol. 3: Sampaguita)",
@@ -2024,7 +2024,7 @@
   },
   "SCPS-10069": {
    "path": "scripts/ps1/SCPS-10069.lua",
-   "sha256": "447b15e4fd63bc9505f0e0a0de821b7fd141e21e4187cdd148c8cf560d642ba2",
+   "sha256": "b2044a6c53bd4e19b7fdca7eb0a8cc55b0cb37d5b408b3e5b38f2c42bdb9cde3",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)",
@@ -2037,7 +2037,7 @@
   },
   "SCPS-10070": {
    "path": "scripts/ps1/SCPS-10069.lua",
-   "sha256": "447b15e4fd63bc9505f0e0a0de821b7fd141e21e4187cdd148c8cf560d642ba2",
+   "sha256": "b2044a6c53bd4e19b7fdca7eb0a8cc55b0cb37d5b408b3e5b38f2c42bdb9cde3",
    "platform": "ps1",
    "runtime": 1,
    "title": "やるドラシリーズVol.4 雪割りの花 (Yarudora Series Vol. 4: Yukiwari no Hana)",
@@ -2087,7 +2087,7 @@
   },
   "SFC-819B137D": {
    "path": "scripts/sfc/SFC-819B137D.lua",
-   "sha256": "57d54379a6f6d6e3b51b37d8c5535da9cf341a2e9dcd95ac9e7bee29bf1c2cd4",
+   "sha256": "2be288ec3f612af88708277d81dd3e2bd1f4940b4d184fbb4fc12d47fc00649d",
    "platform": "sfc",
    "runtime": 1,
    "title": "真・女神転生II (Shin Megami Tensei II)",
@@ -3116,7 +3116,7 @@
   },
   "TDVJ": {
    "path": "scripts/nds/TDVJ.lua",
-   "sha256": "1cce7587138a922f1b91178981509643fb66f80a39273894253085b832f1ad7b",
+   "sha256": "e60cc059e37da0085e98c3d4f56f669cbbbeb4c8c1413835f19afd342d30f901",
    "platform": "nds",
    "runtime": 1,
    "title": "デビルサバイバー2 (Devil Survivor 2)",
@@ -3238,7 +3238,7 @@
   },
   "YDQJ": {
    "path": "scripts/nds/YDQJ.lua",
-   "sha256": "596806be44fbfa4f68fa87ebc510ea5080db2f28f95478fef19eb464d2266385",
+   "sha256": "ec438218fe15e150594dfb5c0d4bc8c9e4cac597d0ab01115556350bba411b3a",
    "platform": "nds",
    "runtime": 1,
    "title": "ドラゴンクエストIX 星空の守り人 (Dragon Quest IX: Hoshizora no Mamoribito)",
