@@ -2960,7 +2960,7 @@
   },
   "SLPS-02377": {
    "path": "scripts/ps1/SLPS-02377.lua",
-   "sha256": "c133f98a3de366fcf63fbce65b81baa0c496a80c5f4d097bf45f1fcfe8baa249",
+   "sha256": "bdbbc45e3fa5755b0a18e5d91a55302b4a82d0acfcc3477ced97db54fae7a979",
    "platform": "ps1",
    "runtime": 1,
    "title": "ベイグラントストーリー (Vagrant Story)",
