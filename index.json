@@ -2978,7 +2978,7 @@
   },
   "SLPS-02785": {
    "path": "scripts/ps1/SLPS-02785.lua",
-   "sha256": "076f92116296c7da36d304b5603b2c9a3f6d7f4a30d33e41a68e2f784bcdc324",
+   "sha256": "5d40ca59da06d9cb402faab9e819d092b3eccd775d09df98a1eeb06783856d33",
    "platform": "ps1",
    "runtime": 1,
    "title": "ペルソナ2 罰 (Persona 2: Batsu)",
