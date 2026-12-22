@@ -304,14 +304,16 @@ local function follow(cells)
             best, missing, up = count, lost, by
         end
     end
+    local left = false
     for _, one in ipairs(placed) do
         for _, line in ipairs(one.lines) do
             local same, all = standing(line, up, cells)
             line.gone = line.gone or line.row < up or 2 * same < all
             line.row = line.row - up
+            left = left or not line.gone
         end
     end
-    return best > 0
+    return best > 0 and left
 end
 
 --- Reports where the text said last is drawn, and the earlier ones that still are, when that has changed.
