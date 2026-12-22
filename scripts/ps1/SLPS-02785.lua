@@ -318,8 +318,9 @@ persona2.read{
     -- Controls that draw nothing: a wait, a choice's wait, names put in by code, and one with no known effect.
     silent = persona2.codes{ 0x1106, 0x1107, 0x1109, 0x1120, 0x1121, 0x1122 },
     -- Where it is drawn: a 12-wide cell a code from the window's first row (its object's +0x2C), rows its +0x34
-    -- apart; read off the pictures. Not after a name put in by code (the text hasn't got it).
-    layout = { step = 12, origin = 0x2C, pitch = 0x34, shifts = persona2.codes{ 0x1120, 0x1121, 0x1122 } },
+    -- apart; read off the pictures. Not after a name put in by code (the text hasn't got it), nor for a choice
+    -- (its 0x1109): the answers are drawn after a cursor, three cells in, and that indent wasn't measured enough.
+    layout = { step = 12, origin = 0x2C, pitch = 0x34, shifts = persona2.codes{ 0x1120, 0x1121, 0x1122, 0x1109 } },
     -- Controls with arguments, by their bytes in all.
     sizes = persona2.codes{ [0x1205] = 4, [0x1208] = 4, [0x120E] = 4, [0x1226] = 4, [0x122E] = 4, [0x122F] = 4,
                             [0x1235] = 4, [0x1428] = 8, [0x1429] = 8, [0x1528] = 10, [0x1828] = 16,
