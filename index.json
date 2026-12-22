@@ -2929,11 +2929,11 @@
   },
   "SLPS-02274": {
    "path": "scripts/ps1/SLPS-02274.lua",
-   "sha256": "c3419229b4839e3ad3177819f86fb6e103611ffbd3ea6b9b110640ad77fb6abd",
+   "sha256": "d62758ddf19f0c7034c4228c04bc2941a7816456a5750e36e82c5874f0a72eaf",
    "platform": "ps1",
    "runtime": 1,
    "title": "夕闇通り探検隊 (Yuuyami Doori Tankentai)",
-   "reads": "the subtitle on screen: the page from the scene's script, each character by its picture in video memory",
+   "reads": "the subtitle on screen (the scene's script, each character by its picture in VRAM) and where it's drawn",
    "builds": [
     "1b2eee02e9ae542620be83a142532dc39c468886"
    ],
