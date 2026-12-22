@@ -3,7 +3,6 @@
 -- reader: version SLPM-86379
 -- reader: build 33619ac1f19a4679b798a0f0a000a341a58eb748
 -- reader: no hooks
--- reader: no layout the window's place on screen isn't looked into
 
 -- How the game keeps what it shows.
 --
@@ -29,6 +28,14 @@
 -- A page is said once it has typed to its end (or to the 0x91 that turns it) and its rows have stood the same for
 -- STILL frames; each page once, until another comes. The next page in a window begins with nothing typed for a
 -- while, the last still shown.
+--
+-- Where it shows. The game draws cell i with the sprite at LIST + i * STRIDE (a sprite packet, then one that
+-- sets its texture page): its place (x, y halfwords at +8), the cell's column in its sheet (16 times it, the
+-- byte at +12) and its size (14 by 14, at +16). A proportional pen places them: a character's x is the last's
+-- plus the last's width. Its place counts from the top left of the 224 lines drawn, shown SCREEN_Y lines down the
+-- picture (the display's screen rectangle, 8). A character's box is its sprite, as wide as the pen moves on to the
+-- next one in its row (14, the sprite, for a row's last). The picture is 320 by 240; another size gets no layout.
+-- Laid out with the page it boxes; closed when the page goes or the window does.
 --
 -- Not covered: menus, fights' messages, the screens before the story. An order this script doesn't know (in OPS)
 -- leaves the page unsaid.
@@ -149,6 +156,9 @@ local CELLS, CELL_W, CELL_H, CELL_BYTES = 0x800AD7A0, 16, 14, 112
 local OPS = { [0x80] = 0, [0x81] = 0, [0x83] = 1, [0x8C] = 2, [0x91] = 2, [0x92] = 0, [0x93] = 2 }
 local TURN, NEXT_PAGE = 0x91, 0x81
 local STILL = 6
+local LIST, STRIDE, SPRITE = 0x80099790, 28, 0x64
+local SCREEN_Y = 0x8007E26E -- halfword: the display's screen rectangle's y
+local WIDTH, HEIGHT = 320, 240
 
 if mem.u32(0x8001074C) ~= 0x0C008EB4 or mem.u32(0x80016534) ~= 0x0C005475 then
     error("this script is for another build of the game", 0)
@@ -267,20 +277,83 @@ local function page_shown(window)
 end
 
 local said, last, stood = nil, nil, 0
+local placed = false
+
+local function unplace()
+    if placed then
+        reader.layout("dialogue", nil)
+        placed = false
+    end
+end
+
+--- Cell i's sprite as { x, y, width, height }; nil where it isn't the cell's.
+local function sprite(i)
+    local at = LIST + STRIDE * i
+    if mem.u8(at + 7) ~= SPRITE or mem.u8(at + 12) ~= (i % 16) * 16 then
+        return nil
+    end
+    local x, y, w, h = mem.s16(at + 8), mem.s16(at + 10), mem.s16(at + 16), mem.s16(at + 18)
+    if not (x and y and w and h) then
+        return nil
+    end
+    return { x, y, w, h }
+end
+
+--- Lays out the rows (each with at least one character) from their cells' sprites.
+local function lay_out(rows)
+    local width, height = reader.picture()
+    local down = mem.s16(SCREEN_Y)
+    if width ~= WIDTH or height ~= HEIGHT or not down then
+        return
+    end
+    local glyphs, x0, y0, x1, y1 = {}, nil, nil, nil, nil
+    for _, row in ipairs(rows) do
+        if row.count > 0 then
+            if #glyphs > 0 then
+                glyphs[#glyphs + 1] = false
+            end
+            local here = sprite(row.first)
+            for i = row.first, row.first + row.count - 1 do
+                local next = i < row.first + row.count - 1 and sprite(i + 1) or nil
+                if not here or (next and next[2] ~= here[2]) then
+                    return
+                end
+                local w = next and next[1] - here[1] or here[3]
+                if w <= 0 or w > here[3] then
+                    w = here[3]
+                end
+                local box = { here[1], here[2] + down, w, here[4] }
+                glyphs[#glyphs + 1] = box
+                x0, y0 = math.min(x0 or box[1], box[1]), math.min(y0 or box[2], box[2])
+                x1 = math.max(x1 or box[1] + box[3], box[1] + box[3])
+                y1 = math.max(y1 or box[2] + box[4], box[2] + box[4])
+                here = next
+            end
+        end
+    end
+    if not x0 or x0 < 0 or y0 < 0 or x1 > width or y1 > height then
+        return
+    end
+    reader.layout("dialogue", { space = { width, height }, box = { x0, y0, x1 - x0, y1 - y0 }, glyphs = glyphs })
+    placed = true
+end
 
 reader.on_state_loaded(function()
     reader.forget()
+    unplace()
     said, last, stood = nil, nil, 0
 end)
 
 reader.on_frame(function()
     local window = mem.u32(SHOWN)
     if not in_ram(window) then
+        unplace()
         last, stood = nil, 0
         return
     end
     local rows = page_shown(window)
     if not rows then
+        unplace()
         last, stood = nil, 0
         return
     end
@@ -297,6 +370,9 @@ reader.on_frame(function()
     end
     local now = table.concat(key)
     stood = now == last and stood + 1 or 0
+    if now ~= last then
+        unplace()
+    end
     last = now
     if stood ~= STILL then
         return
@@ -317,6 +393,9 @@ reader.on_frame(function()
     local page = table.concat(lines, "\n")
     if page ~= "" and page ~= said then
         said = page
-        reader.emit{ text = page, channel = "dialogue", id = text.hash(page) }
+        reader.emit{ text = page, channel = "dialogue", id = text.hash(page), window = "dialogue" }
+    end
+    if not placed then
+        lay_out(rows)
     end
 end)
