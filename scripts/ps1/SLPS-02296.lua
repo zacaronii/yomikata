@@ -1,8 +1,9 @@
 -- reader: title メモリーズオフ (Memories Off)
--- reader: reads the message window's three rows and the speaker's name, once the page has typed out
+-- reader: reads the message window's three rows and the speaker's name, once the page has typed out; where it's drawn
 -- reader: version SLPS-02296
 -- reader: build e1db7cdd3b84deab40fe330d4d98451f52faf589
 -- reader: no hooks
+-- layout-check: bleed 1
 
 -- How the game keeps its text.
 --
@@ -21,8 +22,9 @@
 -- Where it is drawn: the routine at 0x80029F5C draws row r's character c as a 16 by 16 sprite at x 16 + 19c,
 -- y 160 + 17r, those numbers in its code (the window doesn't move, so no record holds a corner). It draws as many
 -- of a row's cells as LENGTHS says, the padding of wide spaces too; a box is the pen's cell, 19 by 17, and a
--- space has none. A page with a one-byte character isn't laid out (none was seen). Rows from CHOICE_ROWS on
--- are drawn elsewhere when a choice is up: then nothing is laid out.
+-- space has none. The glyphs' outline and shadow run a pixel or two past the cell (the bleed line above). A
+-- page with a one-byte character isn't laid out (none was seen). Rows from CHOICE_ROWS on are drawn elsewhere
+-- when a choice is up: then nothing is laid out.
 --
 -- Choices weren't reached.
 
