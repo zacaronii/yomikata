@@ -2911,11 +2911,11 @@
   },
   "SLPS-02100": {
    "path": "scripts/ps1/SLPS-02100.lua",
-   "sha256": "6f0705f1ededfbe73dacde53209a03f7666bc23afe6b6326573c14d2f76cbc5d",
+   "sha256": "7f6b91d25ac6d7b4475cb9889e414f4afb45bdd66900347da9363209dff7a577",
    "platform": "ps1",
    "runtime": 1,
    "title": "ペルソナ2 罪 (Persona 2: Tsumi)",
-   "reads": "the message window, a page at a time; a choice's answers as part of its message",
+   "reads": "the message window, a page at a time; a choice's answers as part of its message; where it's drawn",
    "builds": [
     "f477d5135dc515489f5caeb86ff0d4a9a6f97ce4"
    ],
@@ -2978,7 +2978,7 @@
   },
   "SLPS-02785": {
    "path": "scripts/ps1/SLPS-02785.lua",
-   "sha256": "01363c034e39bc9d015fb5b8793e57822309233c4696265615684db9a63fa414",
+   "sha256": "076f92116296c7da36d304b5603b2c9a3f6d7f4a30d33e41a68e2f784bcdc324",
    "platform": "ps1",
    "runtime": 1,
    "title": "ペルソナ2 罰 (Persona 2: Batsu)",
