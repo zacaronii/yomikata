@@ -693,3 +693,16 @@ the talk windows and the Miis' lines, but leaves out the names the player gave; 
   moves between scenes (one page had its text from x 100).
 - **Next:** find the renderer that draws a character into the texture (its pen x and the width it steps), as
   for Policenauts; then lay out each row from the row's sprite and those widths.
+
+## Final Fantasy IX's layout (PlayStation, SLPS-02000)
+
+- **Begun offline (2026-12-22), no calls:** read from a replay of the route from the state ff9-c (five sayings),
+  with memory kept at each.
+- **What's known:** kana are drawn as one 0x64 sprite each (20-byte packets, two lists, one per frame buffer: at
+  0x8009BA38 and 0x80098A24 on these pages), 13 high and as wide as the glyph (4 to 10), at the pen's x; the
+  sprite's x is where the glyph's ink starts on the picture, and the picture is 8 lower than the sprite's y.
+- **What's missing:** the kanji on the same row (codes 0xFA/0xFB, and the place's own font from 0xFC) aren't in
+  those lists, nor in any other 0x64 to 0x67 sprite near them, so where they are drawn from wasn't found. The
+  windows' records (0x8007AE84, 0x2C each) weren't read for their place.
+- **Next:** find how a kanji is drawn (its primitive and list) and the window record's x and y; then lay out a
+  message from its sprites in order, kana and kanji together.
