@@ -1834,7 +1834,7 @@
   },
   "IRAJ": {
    "path": "scripts/nds/IRAJ.lua",
-   "sha256": "65d1d621509d9183f23af3d27aeccd989c2982ec5a13f6a982d81961ed98d4c1",
+   "sha256": "0de4a91260e8bb83f7aba60e4fd44ed384ab7d0f03916888e5091cacf217bf4b",
    "platform": "nds",
    "runtime": 1,
    "title": "ポケットモンスター ホワイト (Pocket Monsters White)",
@@ -1847,11 +1847,11 @@
   },
   "IRBJ": {
    "path": "scripts/nds/IRBJ.lua",
-   "sha256": "e9c7f8f6c5080f2628f81039172c4bb092360727920485b0bbfee4e4277b2968",
+   "sha256": "ef5cd5c423144ca40eb1ac8ddfc556c368727c001aaf647a4af808d4f2a13b5d",
    "platform": "nds",
    "runtime": 1,
    "title": "ポケットモンスター ブラック (Pocket Monsters Black)",
-   "reads": "the message window's rows once a page has typed out",
+   "reads": "the message window's rows once a page has typed out; where they're drawn",
    "builds": [
     "7749dd46"
    ],
