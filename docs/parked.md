@@ -724,3 +724,24 @@ the talk windows and the Miis' lines, but leaves out the names the player gave; 
   end, the last row's sprite three characters short), so a said line's picture can be short of its end.
 - **Next:** find the renderer that draws a character into the texture (its pen and width), as for Xenogears;
   or follow the last row's sprite width as it types, a character a step, to get each character's x.
+
+## Boku no Natsuyasumi 2: Umi no Bouken-hen (PlayStation 2, SCPS-15026)
+
+- **What works (2026-12-22, offline, harness image):** games/ps2/SCPS-15026.lua on the branch bn2-reader reads the text
+  panel's page: the message at the word at 0x27BBC0, from the code the word at 0x27BBC8 gives (0 for a first page), said
+  while the word at 0x27DA90 is 3 and the panel's opacity at 0x2615D4 is 0x80, after the page has stood 3 frames (the
+  picture trails the words by 2 or 3). Codes are 16-bit little-endian: 0x8001 a new line, 0x8002 a page end (a time word
+  follows), 0x8000 the end. From power-on (memory-card warning left then `a`, title, new game, the name card, then films
+  to frame 30,000) two places play with no presses: the harbour (14 pages) and the boy's room (15). All 29 said with the
+  right page in the picture, offline. States bn2-f30000, bn2-f34400, bn2-free (route.json beside).
+- **What blocks it:** (1) the table: kana and marks are the first game's codes (0x0000-0x0116), the kanji are in an
+  order of this game's own, and only the 60 on those 29 pages are in it; the rest read as U+FFFD. The font is
+  bk_font.tms (and .lzs) in BOKU2.IMG: a directory of 2,843 entries of 32 bytes sits in memory near 0x6FC7C0 (four
+  halfwords, then the name), but its first halfword isn't the file's sector in BOKU2.IMG (the image starts with
+  TIM2 pictures every 353 sectors, and those places hold other data), and no glyphs were found in EE memory by a
+  scan for 4- or 8-bit glyph blocks. (2) No third place: in the room after its scene the boy turns on the pad but
+  never walks, with the stick or the pad, with `pcsx2_analog_mode1` enabled (given, per `status` core) or not, L3
+  pressed, 150-400 frames each way; `exits` (8 ways, stick and pad) found no change, and `place_find` found only
+  stack noise. Circle gives a look-at line in the same room; Start opens the map.
+- **Next:** how the game moves the boy (read the pad handler, or a later save from a memory card), and the font
+  read out of BOKU2.IMG once the directory's numbers are understood; then the table whole and a third place.
