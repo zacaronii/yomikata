@@ -3090,7 +3090,7 @@
   },
   "SLPS-25918": {
    "path": "scripts/ps2/SLPS-25918.lua",
-   "sha256": "66dade87149dbcca1e5804a1b16af60907e0e7b43b9a6e3eda793a762aa547c5",
+   "sha256": "2d5396940548ae72ae4e7d86b012cf01d645a7212f1bac8c8abb5864f99c3334",
    "platform": "ps2",
    "runtime": 1,
    "title": "アマガミ (Amagami)",
