@@ -1,9 +1,8 @@
 -- reader: title ムーンライトシンドローム (Moonlight Syndrome)
--- reader: reads the message window as it fills, a part at a time, and a choice's answers with its cursor
+-- reader: reads the message window as it fills, a part at a time, a choice's answers and cursor, and where it's drawn
 -- reader: version SLPS-01001 (disc 1) and SLPS-01002 (disc 2): the same program
 -- reader: build a8b3924464bf4b2977f03ac14ea8a7e0c09739d7
 -- reader: no hooks
--- reader: no layout where the window draws its characters isn't looked into
 
 -- How the game keeps its text.
 --
@@ -23,6 +22,12 @@
 --
 -- What is new of the page is emitted when the window waits, or has stood still for half a second.
 --
+-- Where it is drawn: each character the window draws is a sprite the game adds to a list at DRAWN, one 16-byte
+-- packet each (x and y at +8 and +10), the list ending at one at 0, 0; a space draws none. It isn't emptied
+-- between pages (a choice's answers go in it too), so what a page has just gained is the list's last sprites.
+-- A character's box is the step to the next in its row (proportional), 14 after a row's last, 16 high. Nothing is
+-- laid out when those sprites don't make the rows the text has. A choice's answers aren't laid out.
+--
 -- Not read: the speaker's name beside some lines (a picture). Run in the prologue only; the other chapters
 -- are checked from the discs' scripts.
 
@@ -35,6 +40,8 @@ local WAITING, CHOICE = 2, 4
 local TEXT_MARK, ANSWER_MARK = "\x80\x00", "\x00\x00\x01"
 local MOST, MOST_ANSWERS = 600, 128
 local STILL = 30 -- frames
+local DRAWN, PACKET, MOST_DRAWN, LAST, HIGH = 0x8008F640, 16, 255, 14, 16
+local BLANK = { [10] = true, [0x20] = true, [0x3000] = true } -- no sprite
 
 -- Three calls in the game's code.
 if mem.u32(0x80017278) ~= 0x0C005CF9 or mem.u32(0x80021C74) ~= 0x0C009385 or mem.u32(0x8002FD3C) ~= 0x0C00BE00 then
@@ -108,12 +115,76 @@ local function text_of(pieces, glyphs)
     return table.concat(out, "\n")
 end
 
+--- Where each character of the page is drawn, from the list of sprites: {x, y} each, in order.
+local function drawn()
+    local list = mem.read(DRAWN, PACKET * MOST_DRAWN) or ""
+    local out = {}
+    for at = 1, #list - PACKET + 1, PACKET do
+        local x, y = string.unpack("<i2i2", list, at + 8)
+        if x == 0 and y == 0 then
+            break
+        end
+        out[#out + 1] = { x, y }
+    end
+    return out
+end
+
 local last, since, said = nil, 0, ""
+local placed = false
+
+local function unplace()
+    if placed then
+        reader.layout("dialogue", nil)
+        placed = false
+    end
+end
+
+--- Lays out `new`, what the page has just gained: its characters are the last sprites in the list, a line break
+--- or a space drawing none. Nothing is laid out when those sprites don't make the rows `new` has.
+local function place(new)
+    local spots, count = drawn(), 0
+    for _, code in utf8.codes(new) do
+        if not BLANK[code] then
+            count = count + 1
+        end
+    end
+    local k = #spots - count + 1
+    if count == 0 or k < 1 then
+        unplace()
+        return
+    end
+    local glyphs, box, before, broke = {}, nil, nil, false
+    for _, code in utf8.codes(new) do
+        if code == 10 then
+            glyphs[#glyphs + 1], broke = false, true
+        elseif BLANK[code] then
+            glyphs[#glyphs + 1] = false
+        else
+            local x, y = spots[k][1], spots[k][2]
+            if before and (broke and y <= before[2] or not broke and (y ~= before[2] or x <= before[1])) then
+                unplace()
+                return
+            end
+            local after = spots[k + 1]
+            local step = after and after[2] == y and after[1] - x or 0
+            local w = (step > 0 and step <= 16) and step or LAST
+            glyphs[#glyphs + 1] = { x, y, w, HIGH }
+            box = box or { x, y, x + w, y + HIGH }
+            box[1], box[2] = math.min(box[1], x), math.min(box[2], y)
+            box[3], box[4] = math.max(box[3], x + w), math.max(box[4], y + HIGH)
+            before, broke, k = { x, y }, false, k + 1
+        end
+    end
+    reader.layout("dialogue", { space = { 320, 240 }, glyphs = glyphs,
+                                box = { box[1], box[2], box[3] - box[1], box[4] - box[2] } })
+    placed = true
+end
 
 local function nothing()
     reader.forget()
     reader.cursor(nil)
     last, since, said = nil, 0, ""
+    unplace()
 end
 
 reader.on_state_loaded(nothing)
@@ -145,6 +216,7 @@ reader.on_frame(function()
     end
     if shown == "" then
         said = ""
+        unplace()
         return
     end
     if state ~= WAITING and since < STILL then
@@ -160,6 +232,7 @@ reader.on_frame(function()
     end
     said = shown
     if new ~= "" then
-        reader.emit{ text = new, id = text.hash(new) }
+        reader.emit{ text = new, id = text.hash(new), window = "dialogue" }
+        place(new)
     end
 end)
