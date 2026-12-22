@@ -312,32 +312,39 @@ local function characters(ot)
 end
 
 local placed, pending, tries = false, nil, 0 -- a layout up; the page said and waiting for one, and for how long
+local placed_last, gone = nil, 0 -- the laid-out page's last cell; frames its characters have not been drawn
 
 local function unplace()
-    pending = nil
+    pending, placed_last, gone = nil, nil, 0
     if placed then
         reader.layout("dialogue", nil)
         placed = false
     end
 end
 
---- Lays out the page said last (`shown`, with a speaker's name before it or not) from the window's characters in
---- the draw lists; true once done.
-local function place(shown, named)
+--- The window's characters in the draw lists, from the tables that hold any, when they agree; else nil.
+local function window_cells()
     local cells = nil
     for k = 0, 2 do
         local ot = mem.u32(OTS + 4 * k)
         local found = ot and characters(ot) or {}
         if #found > 0 then
-            if cells and #cells ~= #found then return false end
+            if cells and #cells ~= #found then return nil end
             if cells then
                 for i = 1, #found do
-                    if found[i][1] ~= cells[i][1] or found[i][2] ~= cells[i][2] then return false end
+                    if found[i][1] ~= cells[i][1] or found[i][2] ~= cells[i][2] then return nil end
                 end
             end
             cells = found
         end
     end
+    return cells
+end
+
+--- Lays out the page said last (`shown`, with a speaker's name before it or not) from the window's characters in
+--- the draw lists; true once done.
+local function place(shown, named)
+    local cells = window_cells()
     if not cells then return false end
     local wanted = named and NAME_CELLS or 0
     for _, code in utf8.codes(shown) do
@@ -371,7 +378,7 @@ local function place(shown, named)
     if right == 0 then return false end
     reader.layout("dialogue", { space = { 640, 448 }, glyphs = glyphs,
                                 box = { left, top, right - left, bottom - top } })
-    placed = true
+    placed, placed_last, gone = true, cells[k - 1], 0
     return true
 end
 
@@ -455,6 +462,18 @@ reader.on_frame(function()
                          id = text.hash(bytes), window = "dialogue" }
             pending, tries = { shown, speaker ~= nil and speaker ~= "" }, 0
             said_run = #run >= 4 and run or (head and head:match("[\x81-\x9F\xE0-\xFC][\x40-\xFC][^\n]*")) or said_run
+        end
+    end
+    if placed then
+        -- The page's window closes or fades (a scene's end) while its list stands: the layout goes once its last
+        -- character has not been drawn for two frames running.
+        local cells = window_cells()
+        local last_cell = cells and cells[#cells]
+        if last_cell and last_cell[1] == placed_last[1] and last_cell[2] == placed_last[2] then
+            gone = 0
+        else
+            gone = gone + 1
+            if gone >= 2 then unplace() end
         end
     end
     if pending and not placed then
