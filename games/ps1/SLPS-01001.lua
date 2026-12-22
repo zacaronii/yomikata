@@ -23,8 +23,9 @@
 -- What is new of the page is emitted when the window waits, or has stood still for half a second.
 --
 -- Where it is drawn: each character the window draws is a sprite the game adds to a list at DRAWN, one 16-byte
--- packet each (x and y at +8 and +10), the list ending at one at 0, 0; a space draws none. It isn't emptied
--- between pages (a choice's answers go in it too), so what a page has just gained is the list's last sprites.
+-- packet each (x and y at +8 and +10); a space draws none. The list is a ring of 256 (the code at 0x80018b7c
+-- counts the slot the next goes in, at NEXT, back to 0 after 255). It isn't emptied between pages (a choice's
+-- answers go in it too), so what a page has just gained is the sprites just before NEXT.
 -- A character's box is the step to the next in its row (proportional), 14 after a row's last, 16 high. Nothing is
 -- laid out when those sprites don't make the rows the text has. A choice's answers aren't laid out.
 --
@@ -40,7 +41,7 @@ local WAITING, CHOICE = 2, 4
 local TEXT_MARK, ANSWER_MARK = "\x80\x00", "\x00\x00\x01"
 local MOST, MOST_ANSWERS = 600, 128
 local STILL = 30 -- frames
-local DRAWN, PACKET, MOST_DRAWN, LAST, HIGH = 0x8008F640, 16, 255, 14, 16
+local DRAWN, PACKET, LAST, HIGH = 0x8008F640, 16, 14, 16
 local BLANK = { [10] = true, [0x20] = true, [0x3000] = true } -- no sprite
 
 -- Three calls in the game's code.
@@ -115,15 +116,17 @@ local function text_of(pieces, glyphs)
     return table.concat(out, "\n")
 end
 
---- Where each character of the page is drawn, from the list of sprites: {x, y} each, in order.
-local function drawn()
-    local list = mem.read(DRAWN, PACKET * MOST_DRAWN) or ""
+--- Where the last `count` sprites were drawn, oldest first: the list is a ring of 256, NEXT the slot the next goes in.
+local NEXT, SLOTS = 0x80092F20, 256
+local function drawn(count)
+    local nxt = mem.u32(NEXT)
+    local list = mem.read(DRAWN, PACKET * SLOTS) or ""
+    if not nxt or nxt >= SLOTS or count > SLOTS or #list < PACKET * SLOTS then
+        return nil
+    end
     local out = {}
-    for at = 1, #list - PACKET + 1, PACKET do
-        local x, y = string.unpack("<i2i2", list, at + 8)
-        if x == 0 and y == 0 then
-            break
-        end
+    for i = count, 1, -1 do
+        local x, y = string.unpack("<i2i2", list, ((nxt - i) % SLOTS) * PACKET + 9)
         out[#out + 1] = { x, y }
     end
     return out
@@ -142,14 +145,14 @@ end
 --- Lays out `new`, what the page has just gained: its characters are the last sprites in the list, a line break
 --- or a space drawing none. Nothing is laid out when those sprites don't make the rows `new` has.
 local function place(new)
-    local spots, count = drawn(), 0
+    local count = 0
     for _, code in utf8.codes(new) do
         if not BLANK[code] then
             count = count + 1
         end
     end
-    local k = #spots - count + 1
-    if count == 0 or k < 1 then
+    local spots, k = count > 0 and drawn(count), 1
+    if not spots then
         unplace()
         return
     end

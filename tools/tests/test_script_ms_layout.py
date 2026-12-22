@@ -1,5 +1,6 @@
 """Moonlight Syndrome's layout (games/ps1/SLPS-01001.lua): each character the window draws is a sprite the game
-adds to a list at 0x8008F640 (16-byte packets, x and y at +8 and +10), ending at one at 0, 0; a space draws none.
+adds to a ring of 256 at 0x8008F640 (16-byte packets, x and y at +8 and +10), the next slot at 0x80092F20; a
+space draws none.
 The list isn't emptied between pages, so what a page gains is its last sprites. A box is the step to the next in
 its row, 14 after a row's last, 16 high. Invented text."""
 
@@ -32,15 +33,17 @@ def cells(text: str) -> bytes:
     return b"".join({"\n": b"\xFF\xFD"}.get(ch) or back[ch] for ch in text)
 
 
-def memory(page: str, spots, state: int = WAITING, up: int = 0x80):
-    """The window reading `page` (to its end), with the list of sprites `spots` drawn."""
+def memory(page: str, spots, state: int = WAITING, up: int = 0x80, ring: bytes | None = None, nxt: int | None = None):
+    """The window reading `page` (to its end), with the list of sprites `spots` drawn (or the whole `ring`)."""
     script = b"\x12\x34\x80\x00" + cells(page) + b"\xFF\xFF"
     offset = len(script) - 2
-    drawn = b"".join(struct.pack("<IIhhI", 0x03000000, 0x7C808080, x, y, 0) for x, y in spots) + bytes(16)
+    drawn = b"".join(struct.pack("<IIhhI", 0x03000000, 0x7C808080, x, y, 0) for x, y in spots)
+    drawn = ring if ring is not None else drawn.ljust(16 * 256, b"\0")
     return sparse({0x80017278: struct.pack("<I", 0x0C005CF9), 0x80021C74: struct.pack("<I", 0x0C009385),
                    0x8002FD3C: struct.pack("<I", 0x0C00BE00), 0x8008BEF0: struct.pack("<III", 0x80150000, offset, 36),
                    0x8008BF00: struct.pack("<i", state), 0x8008F0E4: bytes([up]), 0x8008E33C: bytes([0]),
-                   0x8008F640: drawn + bytes(64), 0x80150000: script + bytes(64)})
+                   0x8008F640: drawn, 0x80092F20: struct.pack("<I", len(spots) if nxt is None else nxt),
+                   0x80150000: script + bytes(64)})
 
 
 def row(y: int, *xs: int):
