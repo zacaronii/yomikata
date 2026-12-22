@@ -17,8 +17,11 @@
 -- at its place and one dot right and one dot down (a shadow), so it covers 13 by 13. Written downwards, the next
 -- character is 13 below and a new line starts at FIRST_Y 14 dots left; written across, the next is 14 right and
 -- a new line starts at FIRST_X 13 below. So a character's box is the pen's cell, 14 wide and 13 high. Other codes
--- of 0x8000 and up are passed over and draw nothing. The game draws the whole page at once. The picture is 320 by
--- 240 (the panel's coordinates are the screen's); another size gets no layout.
+-- of 0x8000 and up are passed over and draw nothing. The routine draws the whole page at once and then sets END
+-- just past the page's end code (and past the word after an 0x8002); a page is laid out once END is there and
+-- has stayed STILL frames, when the picture shows it (seen frame by frame: a new message's panel fades in, a next
+-- page shows the last one's text, until then). The picture is 320 by 240 (the panel's coordinates are the
+-- screen's); another size gets no layout.
 --
 -- Talk while walking around, choices and menus weren't checked. Menus, lists and the few Shift-JIS system
 -- messages aren't read. Six glyphs aren't in the table and read as U+FFFD.
@@ -113,6 +116,8 @@ local tbl = require("lib.tbl")
 local PAGE = 0x800359EC -- word: the page shown, or 0
 local FLAGS, FIRST_X, FIRST_Y = 0x800359E4, 0x800359E8, 0x800359EA -- how and where the page is drawn
 local DOWNWARDS = 0x10
+local END = 0x800359F0 -- word: where the routine stopped walking the page, just past its end
+local STILL = 4 -- frames from the routine walking a page to the picture showing it
 local DOWN, ACROSS = 13, 14 -- the pen's steps: a character's cell is ACROSS wide and DOWN high
 local WIDTH, HEIGHT = 320, 240
 local LONGEST = 512
@@ -131,18 +136,19 @@ if not source then
 end
 local glyphs = tbl.parse(source)
 
---- The codes from the pointer to the page's end.
+--- The codes from the pointer to the page's end, and the code that ends it (nil where none is found).
 local function page_of(bytes)
     for i = 1, #bytes - 1, 2 do
         local code = bytes:sub(i, i + 1)
         if code == END_OF_TEXT or code == END_OF_PAGE then
-            return bytes:sub(1, i - 1)
+            return bytes:sub(1, i - 1), code
         end
     end
-    return bytes:sub(1, #bytes - #bytes % 2)
+    return bytes:sub(1, #bytes - #bytes % 2), nil
 end
 
 local placed = nil -- the page laid out, as a key
+local walked, stood = nil, 0 -- the page the routine has walked, and the frames since
 
 local function unplace()
     if placed then
@@ -153,7 +159,7 @@ end
 
 reader.on_state_loaded(function()
     reader.forget()
-    placed = nil
+    placed, walked, stood = nil, nil, 0
 end)
 
 --- The page's lines, each a list of { text, box } for its codes, a box where the game draws the code, as its
@@ -195,7 +201,7 @@ reader.on_frame(function()
         unplace()
         return
     end
-    local page = page_of(mem.read(at, LONGEST))
+    local page, ending = page_of(mem.read(at, LONGEST))
     if page == "" then
         unplace()
         return
@@ -239,6 +245,18 @@ reader.on_frame(function()
         return
     end
     unplace()
+    -- Drawn: the routine has walked the page (END is just past its end code, and the word after an 0x8002), and
+    -- the picture shows it STILL frames later.
+    local past = ending and at + #page + (ending == END_OF_PAGE and 4 or 2)
+    if not past or mem.u32(END) ~= past then
+        walked, stood = nil, 0
+        return
+    end
+    stood = walked == key and stood + 1 or 0
+    walked = key
+    if stood < STILL then
+        return
+    end
     local x0, y0, x1, y1
     for _, b in ipairs(boxes) do
         if b then
