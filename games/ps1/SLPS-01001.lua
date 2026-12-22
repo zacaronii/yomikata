@@ -27,7 +27,8 @@
 -- counts the slot the next goes in, at NEXT, back to 0 after 255). It isn't emptied between pages (a choice's
 -- answers go in it too), so what a page has just gained is the sprites just before NEXT.
 -- A character's box is the step to the next in its row (proportional), 14 after a row's last, 16 high. Nothing is
--- laid out when those sprites don't make the rows the text has. A choice's answers aren't laid out.
+-- laid out when those sprites don't make the rows the text has, nor before the last of them has faded in (its
+-- colour at +4 reaches 0x80, some 30 frames after it is said). A choice's answers aren't laid out.
 --
 -- Not read: the speaker's name beside some lines (a picture). Run in the prologue only; the other chapters
 -- are checked from the discs' scripts.
@@ -117,7 +118,8 @@ local function text_of(pieces, glyphs)
 end
 
 --- Where the last `count` sprites were drawn, oldest first: the list is a ring of 256, NEXT the slot the next goes in.
-local NEXT, SLOTS = 0x80092F20, 256
+--- Also whether the last has faded in: its colour (+4) climbs from about 0x08 to FULL over some 30 frames.
+local NEXT, SLOTS, FULL = 0x80092F20, 256, 0x80
 local function drawn(count)
     local nxt = mem.u32(NEXT)
     local list = mem.read(DRAWN, PACKET * SLOTS) or ""
@@ -129,11 +131,12 @@ local function drawn(count)
         local x, y = string.unpack("<i2i2", list, ((nxt - i) % SLOTS) * PACKET + 9)
         out[#out + 1] = { x, y }
     end
-    return out
+    return out, list:byte(((nxt - 1) % SLOTS) * PACKET + 5) >= FULL
 end
 
 local last, since, said = nil, 0, ""
 local placed = false
+local pending = nil -- what was said last, not laid out until its last character has faded in
 
 local function unplace()
     if placed then
@@ -143,7 +146,8 @@ local function unplace()
 end
 
 --- Lays out `new`, what the page has just gained: its characters are the last sprites in the list, a line break
---- or a space drawing none. Nothing is laid out when those sprites don't make the rows `new` has.
+--- or a space drawing none. Nothing is laid out when those sprites don't make the rows `new` has. False while
+--- the last of them is still fading in: try again later.
 local function place(new)
     local count = 0
     for _, code in utf8.codes(new) do
@@ -151,10 +155,16 @@ local function place(new)
             count = count + 1
         end
     end
-    local spots, k = count > 0 and drawn(count), 1
+    local spots, shown, k = nil, false, 1
+    if count > 0 then
+        spots, shown = drawn(count)
+    end
     if not spots then
         unplace()
-        return
+        return true
+    end
+    if not shown then
+        return false
     end
     local glyphs, box, before, broke = {}, nil, nil, false
     for _, code in utf8.codes(new) do
@@ -166,7 +176,7 @@ local function place(new)
             local x, y = spots[k][1], spots[k][2]
             if before and (broke and y <= before[2] or not broke and (y ~= before[2] or x <= before[1])) then
                 unplace()
-                return
+                return true
             end
             local after = spots[k + 1]
             local step = after and after[2] == y and after[1] - x or 0
@@ -181,12 +191,19 @@ local function place(new)
     reader.layout("dialogue", { space = { 320, 240 }, glyphs = glyphs,
                                 box = { box[1], box[2], box[3] - box[1], box[4] - box[2] } })
     placed = true
+    return true
+end
+
+local function try()
+    if pending and place(pending) then
+        pending = nil
+    end
 end
 
 local function nothing()
     reader.forget()
     reader.cursor(nil)
-    last, since, said = nil, 0, ""
+    last, since, said, pending = nil, 0, "", nil
     unplace()
 end
 
@@ -218,7 +235,7 @@ reader.on_frame(function()
         since = since + 1
     end
     if shown == "" then
-        said = ""
+        said, pending = "", nil
         unplace()
         return
     end
@@ -226,6 +243,7 @@ reader.on_frame(function()
         return
     end
     if shown == said then
+        try()
         return
     end
     -- What the page has gained since it was last said; the whole of it when it isn't the same page going on.
@@ -236,6 +254,7 @@ reader.on_frame(function()
     said = shown
     if new ~= "" then
         reader.emit{ text = new, id = text.hash(new), window = "dialogue" }
-        place(new)
+        placed, pending = false, new -- the new text takes the window: the last one's boxes go with it
+        try()
     end
 end)
