@@ -2593,7 +2593,7 @@
   },
   "SLPS-00404": {
    "path": "scripts/ps1/SLPS-00404.lua",
-   "sha256": "c2ef1b0fa54818aecc4d0f0b6f3b2308f290178e28e888abf1de77cfe85a259d",
+   "sha256": "64b5c683f48e971846864efcf713e0ec72bcd0785351f77a39fa24134de799fd",
    "platform": "ps1",
    "runtime": 1,
    "title": "学校であった怖い話S (Gakkou de Atta Kowai Hanashi S)",
