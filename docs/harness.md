@@ -939,6 +939,11 @@ nothing more for that game and says so. A refused call isn't in the record. Set 
 to what was agreed, and raise it only when whoever set it has said so. Two games went past theirs before
 this: Shadow Hearts (284 calls for about 150) and Xenogears (420 for 300), both by counting runs.
 
+An answer's `events` holds at most 300. When the script gave more in one call, the same last line says
+`events_left_out` and how many: what came after the last event shown isn't in the answer, so two answers that
+agree on their events may still differ past them. A comparison of a rehearsal with a live run fails when either
+has it; split the call instead.
+
 **Playing outside the harness is playing.** A game run anywhere but the harness, to explore it or find a
 route, is part of what its script cost, and goes into the same record. `yomikata play <plan.json>` runs the
 harness's own tools from a plan, with nobody at the other end: a JSON list of `[tool, arguments]` as the

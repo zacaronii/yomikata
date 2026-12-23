@@ -327,6 +327,10 @@ class Session:
                 self.step_feed.append({"kind": kind, "channel": event.get("channel")})
             if len(out) < MAX_EVENTS:
                 out.append({"kind": kind, "frame": self.machine.frames, **event})
+            else:
+                # Past the cap: the answer's events stop here while the game goes on, so the answer says how
+                # many it left out (a comparison of two answers must not pass on what neither shows).
+                self.events_left_out += 1
 
     def _keep_glyph(self, line: str) -> None:
         """A picture the script had no reading for (lib/glyphs.lua logs it), kept in scratch for `yomikata
@@ -345,6 +349,7 @@ class Session:
         (out of memory, a core given up on) is still counted; record_call then writes its answer's line."""
         self.deadline = time.monotonic() + self.call_seconds
         self._call_id = None
+        self.events_left_out = 0
         if tool is not None:
             self._calls_begun = getattr(self, "_calls_begun", 0) + 1
             self._call_id = f"{self.session_id}-{self._calls_begun}"
@@ -1109,6 +1114,7 @@ class Session:
         return taken
 
     _shots_dropped = 0
+    events_left_out = 0     # events a call's answer had no room for (MAX_EVENTS), counted from begin_call
 
     def _keep_shot(self, shots: list, shot: tuple) -> None:
         """A picture for the sheet. Past MAX_SHOTS the newest takes the last place, so the sheet always ends on
