@@ -3278,7 +3278,7 @@
   },
   "YHLJ": {
    "path": "scripts/nds/YHLJ.lua",
-   "sha256": "a374b90da39a75cde99f0ec5ea13f3e174248a834340b11ce7e7d44cc0eb2033",
+   "sha256": "b48254c03a9192efa53182ced392c7aad96bbd9bd73b8b20d93df3b63abb27e2",
    "platform": "nds",
    "runtime": 1,
    "title": "タイムホロウ 奪われた過去を求めて (Time Hollow: Ubawareta Kako o Motomete)",
