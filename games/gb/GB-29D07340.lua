@@ -34,6 +34,10 @@
 --
 -- Not covered: who speaks (the game doesn't show it), menus and other boxes (a choice, the start menu), the
 -- screens before the story, and battles' text has not been looked at.
+--
+-- Offset evidence unavailable (2026-12-22 review): whether the boxes sit a part of a cell off their glyphs
+-- can't be measured again: its pull request's snaps are gone, and the script lays nothing out on the kept
+-- regression snaps.
 
 local SCREEN = 0xC3A0 -- the copy of the screen's tiles, 20 a row
 local WIDTH = 20

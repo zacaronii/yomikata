@@ -1697,7 +1697,7 @@
   },
   "GB-29D07340": {
    "path": "scripts/gb/GB-29D07340.lua",
-   "sha256": "4cbad47049180c460002495fc72c0cb734adf9faee9e1f695c6c465f56f43366",
+   "sha256": "60a57aaa1225dfe50b5231d6f585914e4c4eda532a8c1a59099016574b4e7f5f",
    "platform": "gb",
    "runtime": 1,
    "title": "ポケットモンスター 赤 (Pocket Monsters Aka, Game Boy)",
@@ -2141,7 +2141,7 @@
   },
   "SFC-F061BF93": {
    "path": "scripts/sfc/SFC-F061BF93.lua",
-   "sha256": "0a3c4a47712f5201e123dcc3a948db44470c1e76d97db60cf8a6e12c2948e008",
+   "sha256": "2f5f9be29f4081d5b3a1fc7b19c1c12a9ff4ebf8940a94d8acff7df360523c34",
    "platform": "sfc",
    "runtime": 1,
    "title": "ドラゴンクエストV 天空の花嫁 (Dragon Quest V: Tenkuu no Hanayome)",
@@ -2179,7 +2179,7 @@
   },
   "SHVC-ACTJ": {
    "path": "scripts/sfc/SHVC-ACTJ.lua",
-   "sha256": "790a7f9086f1a0e641e0fe0d2565d84b82754e2a88a2833823c3908fd1964073",
+   "sha256": "1c174bac1d1366761fb198da84e4b719575157635be8a09625c57c93a9d80bf0",
    "platform": "sfc",
    "runtime": 1,
    "title": "クロノ・トリガー (Chrono Trigger)",
@@ -2197,7 +2197,7 @@
   },
   "SHVC-AMXJ": {
    "path": "scripts/sfc/SHVC-AMXJ.lua",
-   "sha256": "14a6c39be0186f739ecee3649f95b3ba520b79d29cb297c52e8fa26337c47e95",
+   "sha256": "e47f916d7e77b4ee382a990a470a30f96f911416311303781f99266d48858776",
    "platform": "sfc",
    "runtime": 1,
    "title": "真・女神転生if... (Shin Megami Tensei if..., Super Famicom)",

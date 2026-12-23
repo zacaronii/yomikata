@@ -38,6 +38,10 @@
 --
 -- Not covered: who speaks but where the game writes it into the text, menus and choices (drawn elsewhere), the
 -- name entry, fights' messages, the screens before the story.
+--
+-- Offset evidence unavailable (2026-12-22 review): whether the boxes sit a part of a cell off their glyphs
+-- can't be measured again: its pull request's snaps are gone, and the script lays nothing out on the kept
+-- regression snaps.
 
 local __loaded, __module = {}, {}
 local function require(name)
