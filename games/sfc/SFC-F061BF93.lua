@@ -46,6 +46,9 @@
 -- hero's name; a character the table hasn't got comes out as U+FFFD, and the
 -- table has only those met in play so far. Checked from the opening to the pier of the first port: 48 screens
 -- over 9 scenes. A question's answers (yes, no) are in a box of their own and aren't read.
+--
+-- Offset evidence unavailable (2026-12-22 review): whether the boxes sit a part of a cell off their glyphs
+-- can't be measured again: its pull request's snaps are gone and none are kept for the regression check.
 
 local tbl = require("lib.tbl")
 

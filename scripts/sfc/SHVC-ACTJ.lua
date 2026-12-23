@@ -33,6 +33,9 @@
 --
 -- Not covered: menus, battle messages, names of places and items (drawn another way); a character the
 -- table hasn't got comes out as U+FFFD.
+--
+-- Offset evidence unavailable (2026-12-22 review): whether the boxes sit a part of a cell off their glyphs
+-- can't be measured again: only the overlays of one run are left (they show no offset); its snaps' bases are gone.
 
 local __loaded, __module = {}, {}
 local function require(name)
