@@ -1,0 +1,23 @@
+{
+ "id": "YHLJ",
+ "platform": "nds",
+ "title": "タイムホロウ 奪われた過去を求めて",
+ "title_romaji": "Time Hollow: Ubawareta Kako o Motomete",
+ "versions": [
+  {
+   "header_crc32": "d5f4b8c9"
+  }
+ ],
+ "encoding": "shift_jis",
+ "unit": 1,
+ "status": "partial",
+ "sources": [
+  "The harness alone, from the game's file (docs/first-script.md): no reader's snapshots, no memory written; the DS core is melonDS DS",
+  "Found offline in snaps: the shown page, whole as its window opens, in Shift-JIS with the game's tags, at one place in main memory for every window",
+  "Played from power-on through the first scene's talk, the touch tutorial and the first room. The room is left once the things in it have been looked at (the cat, after panning left; the desk's corner, after panning right): then dinner with the family, and the room again at night",
+  "The bar, played live with this script from the room: each snap taken just before the next press, where rehearsal showed every page whole, so each holds one saying",
+  "What the script said in play agreed with the rows read blind off 59 of 59 pictures (the message rows; the name tab, which isn't read, cropped off), the same on all 59, over 3 scenes (the room by day 16, dinner 34, the room at night 9), compared live",
+  "Calls: 34 of a budget of 36 (by the record): 26 finding the text and the way into the room, 5 playing the bar's stretch, 3 reading it"
+ ],
+ "notes": "Read by the script games/nds/YHLJ.lua. The page a window shows is copied whole, as the script writes it, to one place in main memory; the tags are left out and a page is said once it has stood a few frames. Not looked at: who speaks, choices, the menus. The id YHLJ is the card's game code."
+}

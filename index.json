@@ -1238,6 +1238,13 @@
    "platform": "nds",
    "encoding": "shift_jis",
    "status": "partial"
+  },
+  "YHLJ": {
+   "path": "games/nds/YHLJ.json",
+   "sha256": "254879fbf35cfe3036d959adfa50b77cb1c3f53edddcf5fc8e3b7a51a645dc0a",
+   "platform": "nds",
+   "encoding": "shift_jis",
+   "status": "partial"
   }
  },
  "scripts": {
@@ -3265,6 +3272,19 @@
    "reads": "the message window's page once it has had time to type out",
    "builds": [
     "4891ace3"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "YHLJ": {
+   "path": "scripts/nds/YHLJ.lua",
+   "sha256": "a374b90da39a75cde99f0ec5ea13f3e174248a834340b11ce7e7d44cc0eb2033",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "タイムホロウ 奪われた過去を求めて (Time Hollow: Ubawareta Kako o Motomete)",
+   "reads": "the message window's page as it opens",
+   "builds": [
+    "d5f4b8c9"
    ],
    "needs": [],
    "data": {}
