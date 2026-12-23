@@ -56,10 +56,15 @@ def call(session: Session, name: str, arguments: dict) -> dict:
     session.record_call(name, arguments, not answer.get("isError"), time.monotonic() - began, _outcome(name, answer),
                         game=ahead)
     game = session.game or ahead
+    count = {}
     if game:
         # The count after this call, from the record: so that it is before the eyes at every step.
         limit, used = session.budget_of(game), session.calls_so_far(game)
         count = {"calls_so_far": used, **({"budget": limit, "left": max(0, limit - used)} if limit is not None else {})}
+    if getattr(session, "events_left_out", 0):
+        # The script gave more than the answer's events hold: what came after the last one shown isn't in it.
+        count["events_left_out"] = session.events_left_out
+    if count:
         answer["content"].append({"type": "text", "text": json.dumps(count)})
     return answer
 
