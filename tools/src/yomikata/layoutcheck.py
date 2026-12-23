@@ -59,7 +59,8 @@ class Box:
     mask: tuple | None = None       # its picture as ink or not, pixel by pixel; None where it falls off the frame
     cut: bool = False               # ink runs on across its edge
     verdict: str = ""               # "lines up", "differs", "1 px off", "unsure", "blank", "not blank", "empty",
-    #                                 "off its character", "off the frame"
+    #                                 "off its character", "off the frame", "stacked" (over most of another's cell)
+    window: object = None           # the layout's window: boxes are stacked only within one
 
 
 @dataclass
@@ -78,7 +79,7 @@ class Screen:
         cut = sum(b.cut for b in self.boxes if b.verdict == "lines up")
         return {"boxes": len(self.boxes), "earlier": sum(b.earlier for b in self.boxes),
                 "lines up": c["lines up"] + c["blank"] - cut, "unsure": c["unsure"],
-                "misses": c["differs"] + c["1 px off"] + c["not blank"] + c["off the frame"] + c["empty"] + c["off its character"] + cut}
+                "misses": c["differs"] + c["1 px off"] + c["not blank"] + c["off the frame"] + c["empty"] + c["off its character"] + c["stacked"] + cut}
 
     def verdict(self) -> str:
         if self.state == "no frame" and self.unjudged:
@@ -437,7 +438,7 @@ def _screen(path: Path, shown: list[dict], seen: bool) -> Screen:
                                         for e in event.get("earlier", [])]]:
             for char, rect in zip(text, glyphs):
                 if rect and picture:
-                    screen.boxes.append(Box(char, tuple(rect), earlier))
+                    screen.boxes.append(Box(char, tuple(rect), earlier, window=event.get("window")))
                 elif rect:
                     screen.unjudged += 1        # no frame to cut it from
     return screen
@@ -566,8 +567,21 @@ def judge(screens: list[Screen], bleed: int = 0) -> None:
             off[id(box)] = (d[0] - char_shift[char][0], d[1] - char_shift[char][1])
             frame_of[id(box)] = frame_shift[n]
     for screen in screens:
+        # Two boxes of one window over most of the same cell: one of them is on another character's.
+        inked = [b for b in screen.boxes if b.char not in SPACES]
+        stacked = set()
+        for i, a in enumerate(inked):
+            for b in inked[i + 1:]:
+                if a.window != b.window:
+                    continue
+                w = min(a.rect[0] + a.rect[2], b.rect[0] + b.rect[2]) - max(a.rect[0], b.rect[0])
+                h = min(a.rect[1] + a.rect[3], b.rect[1] + b.rect[3]) - max(a.rect[1], b.rect[1])
+                if w > 0 and h > 0 and 2 * w * h > min(a.rect[2] * a.rect[3], b.rect[2] * b.rect[3]):
+                    stacked.update((id(a), id(b)))
         for box in screen.boxes:
-            if box.mask is None:
+            if id(box) in stacked:
+                box.verdict = "stacked"
+            elif box.mask is None:
                 box.verdict = "off the frame"
             elif box.char in SPACES:
                 box.verdict = "blank" if not any(any(row) for row in box.mask) else "not blank"
@@ -668,6 +682,6 @@ def check(script: Path, snaps: list[Path], out: Path | None = None, live: bool =
             [{"screen": s.name, "state": s.state, **s.counts(), "unjudged": s.unjudged, "verdict": s.verdict(),
               "misses": [{"rect": b.rect, "earlier": b.earlier, "verdict": b.verdict, "cut": b.cut}
                          for b in s.boxes if b.verdict in ("differs", "1 px off", "not blank", "off the frame", "empty",
-                                                           "off its character") or
+                                                           "off its character", "stacked") or
                          (b.cut and b.verdict == "lines up")]} for s in screens], indent=1), encoding="utf-8")
     return screens

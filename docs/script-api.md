@@ -342,7 +342,8 @@ runs the script over the snaps in the order of their frames and draws the boxes 
 folder: they are the game's pictures). Each box is held against the others of its character, at other places: a
 character is drawn alike each time, so a box that shows another picture, or cuts through ink, is a miss. A frame
 drawn a pixel off from the others (a screen that shakes) gives "1 px off" for its boxes; text over a picture is told
-by its own colour. It prints
+by its own colour. Two boxes of one window over most of the same cell are both "stacked", a miss: each may show its
+character's picture (a repeat boxed at its first place), but one of them is on another character's. It prints
 a table of counts and a verdict for each screen, without game text, for the pull request.
 
 A font whose shadow or outline runs past its pen's cell into the next (a glyph filling its cell, its shadow a pixel
