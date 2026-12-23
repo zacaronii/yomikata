@@ -1,7 +1,7 @@
 -- reader: title ポケットモンスター 金 (Pocket Monsters Kin, Game Boy Color)
 -- reader: reads the message window's two rows once they have typed out and stand
 -- reader: version CGB-AAUJ
--- reader: build 89c8da80
+-- reader: build db1c8e05
 -- reader: no hooks
 
 -- How the game keeps what it shows. As in Pocket Monsters Aka (games/gb/GB-29D07340.lua), whose script this is,

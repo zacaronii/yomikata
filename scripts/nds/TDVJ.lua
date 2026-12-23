@@ -1,7 +1,7 @@
 -- reader: title デビルサバイバー2 (Devil Survivor 2)
 -- reader: reads the talk window's line and its speaker once the page has typed out
 -- reader: version TDVJ
--- reader: build a03bf74a
+-- reader: build b443aafc
 -- reader: no hooks
 
 -- How the game keeps what it shows: as Megami Ibunroku Devil Survivor does (games/nds/CVIJ.lua), the same

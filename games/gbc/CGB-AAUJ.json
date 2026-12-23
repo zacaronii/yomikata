@@ -5,7 +5,7 @@
  "title_romaji": "Pocket Monsters Kin",
  "versions": [
   {
-   "header_crc32": "89c8da80",
+   "header_crc32": "db1c8e05",
    "note": "the Japanese Gold cartridge (POKEMON_GLDAAUJ, header checksum 0x48)"
   }
  ],

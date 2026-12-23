@@ -132,7 +132,7 @@
   },
   "CGB-AAUJ": {
    "path": "games/gbc/CGB-AAUJ.json",
-   "sha256": "1b66a6b0f0c2bd3341db38fc485ed260a7026a29a03bd8d243dd7362f4b8e9d5",
+   "sha256": "b89d0dad79e951dec0e065665b4fe86b463e766908c5609b572eb360e470fc68",
    "platform": "gbc",
    "encoding": "table",
    "status": "partial",
@@ -142,7 +142,7 @@
   },
   "CGB-AAXJ": {
    "path": "games/gbc/CGB-AAXJ.json",
-   "sha256": "fcb67bb4e538afbb549e1b1459282ded0ccfc2379d465946636254e961421764",
+   "sha256": "e32ffa9a3a9328d8a370a1ba19cbf9e0e5e20a88669c81ffbf2a16fbf85ab331",
    "platform": "gbc",
    "encoding": "table",
    "status": "partial",
@@ -207,7 +207,7 @@
   },
   "CVIJ": {
    "path": "games/nds/CVIJ.json",
-   "sha256": "e5ccef1d33ff301f13565f7a0e2b462d195d6c7a32ec482cd0dce2f53284471d",
+   "sha256": "547b7c233bc59b671e0e0ff6ace90e456dc8814a2ba15893e7683d25cab7c1dd",
    "platform": "nds",
    "encoding": "shift_jis",
    "status": "partial"
@@ -1112,7 +1112,7 @@
   },
   "TDVJ": {
    "path": "games/nds/TDVJ.json",
-   "sha256": "0cf7c87e1bdea24fe177cb24a15e268c53a77249de1799b85b2e8a54f952a97b",
+   "sha256": "63a201b34f0eb72f4db0051a87c1a3b51c96fc4abec27f6cc8bb1851dba83ef8",
    "platform": "nds",
    "encoding": "shift_jis",
    "status": "partial"
@@ -1476,13 +1476,13 @@
   },
   "CGB-AAUJ": {
    "path": "scripts/gbc/CGB-AAUJ.lua",
-   "sha256": "a78822c5b453b559165b6074b2aa49ecac62b7cade3f3f714526043c64969d4c",
+   "sha256": "9cd5b6ed995c62d394f234adcc6bc494e5350574a24f78276940cbc7eaf3099a",
    "platform": "gbc",
    "runtime": 1,
    "title": "ポケットモンスター 金 (Pocket Monsters Kin, Game Boy Color)",
    "reads": "the message window's two rows once they have typed out and stand",
    "builds": [
-    "89c8da80"
+    "db1c8e05"
    ],
    "needs": [],
    "data": {
@@ -1494,13 +1494,13 @@
   },
   "CGB-AAXJ": {
    "path": "scripts/gbc/CGB-AAXJ.lua",
-   "sha256": "7b249e0359bf8f176bd62b6f0944c1bcabf4ef7ad922983aab58874f3f369dc9",
+   "sha256": "037f77f6576d07ac2006783829c3449ad0b4d5a971741605fc873407be19ac0d",
    "platform": "gbc",
    "runtime": 1,
    "title": "ポケットモンスター 銀 (Pocket Monsters Gin, Game Boy Color)",
    "reads": "the message window's two rows once they have typed out and stand",
    "builds": [
-    "dc152f29"
+    "8ec17bac"
    ],
    "needs": [],
    "data": {
@@ -1617,13 +1617,13 @@
   },
   "CVIJ": {
    "path": "scripts/nds/CVIJ.lua",
-   "sha256": "1abb1a5d0ef7facbd70620db3b52bd627f5bf569ca0fe07b833d7a1b577c527a",
+   "sha256": "a9b596f1c1912d60edda122f22cf360d8c6ca460ce0ca2b43164a56df2315057",
    "platform": "nds",
    "runtime": 1,
    "title": "女神異聞録デビルサバイバー (Megami Ibunroku Devil Survivor)",
    "reads": "the talk window's line and its speaker once the page has typed out; where it's drawn",
    "builds": [
-    "98d36fbf"
+    "840b70f8"
    ],
    "needs": [],
    "data": {}
@@ -3116,13 +3116,13 @@
   },
   "TDVJ": {
    "path": "scripts/nds/TDVJ.lua",
-   "sha256": "e60cc059e37da0085e98c3d4f56f669cbbbeb4c8c1413835f19afd342d30f901",
+   "sha256": "73fa0ec56bd0afc587a4537f1f2d19aa193b1192b97751cad5024073605cb16f",
    "platform": "nds",
    "runtime": 1,
    "title": "デビルサバイバー2 (Devil Survivor 2)",
    "reads": "the talk window's line and its speaker once the page has typed out",
    "builds": [
-    "a03bf74a"
+    "b443aafc"
    ],
    "needs": [],
    "data": {}
