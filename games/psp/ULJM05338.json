@@ -6,6 +6,12 @@
  "platform": "psp",
  "title": "CLANNAD",
  "title_romaji": "Clannad",
+ "versions": [
+  {
+   "exe": "EBOOT.BIN",
+   "exe_sha1": "0511468cbface2907de30c23e0fcfbf96c7e5d6c"
+  }
+ ],
  "encoding": "utf16le",
  "hooks": [
   {

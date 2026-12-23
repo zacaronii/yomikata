@@ -1,7 +1,7 @@
 -- reader: title CLANNAD (Clannad, disc 1)
 -- reader: reads the message window's line once it is up
 -- reader: version ULJM05338
--- reader: build ULJM05338
+-- reader: build 0511468cbface2907de30c23e0fcfbf96c7e5d6c
 -- reader: no hooks
 -- reader: no layout the window's place on screen isn't looked into
 

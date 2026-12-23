@@ -3,6 +3,12 @@
   "platform": "psp",
   "title": "ときめきメモリアル4",
   "title_romaji": "Tokimeki Memorial 4",
+  "versions": [
+    {
+      "exe": "EBOOT.BIN",
+      "exe_sha1": "84c4d43e3f1a48f57c1c48475a28c3ca63f8df01"
+    }
+  ],
   "encoding": "shift_jis",
   "hooks": [
     {

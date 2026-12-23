@@ -334,7 +334,7 @@
   },
   "NPJH50127": {
    "path": "games/psp/NPJH50127.json",
-   "sha256": "75ff2a2897d33200260ea2e8db0bc23e56a43ca7fc1bef4aaa4e999fa5d11cfe",
+   "sha256": "b2a4ac876101443de5963524020eb715d712119871c4cc3cf7ef7233d1fba3d3",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "partial"
@@ -1155,14 +1155,14 @@
   },
   "ULJM05338": {
    "path": "games/psp/ULJM05338.json",
-   "sha256": "764ee9e9c423d5fd1a465927497beccacab95ef69bb3b656fbfa2cc59dae3057",
+   "sha256": "608098c8ed7f6d8e138f794d386d5e9781a814358ace8daadc54ad4b33ec9219",
    "platform": "psp",
    "encoding": "utf16le",
    "status": "partial"
   },
   "ULJM05339": {
    "path": "games/psp/ULJM05338.json",
-   "sha256": "764ee9e9c423d5fd1a465927497beccacab95ef69bb3b656fbfa2cc59dae3057",
+   "sha256": "608098c8ed7f6d8e138f794d386d5e9781a814358ace8daadc54ad4b33ec9219",
    "platform": "psp",
    "encoding": "utf16le",
    "status": "partial",
@@ -1860,13 +1860,13 @@
   },
   "NPJH50127": {
    "path": "scripts/psp/NPJH50127.lua",
-   "sha256": "9b7f347fdb8b2520de117ad2d396574b15a5998e381fec6fcc2511b7f069ec03",
+   "sha256": "16034810a2763c3d7efcca9f948359de7b55f393ea3dc79982084e3c31ccd371",
    "platform": "psp",
    "runtime": 1,
    "title": "ときめきメモリアル4 (Tokimeki Memorial 4)",
    "reads": "the message window's page once it has typed out, with the speaker's name",
    "builds": [
-    "NPJH50127"
+    "84c4d43e3f1a48f57c1c48475a28c3ca63f8df01"
    ],
    "needs": [],
    "data": {}
@@ -3186,13 +3186,13 @@
   },
   "ULJM05338": {
    "path": "scripts/psp/ULJM05338.lua",
-   "sha256": "b01d8ccc949d9e76d871cce4420fec1fda63b4052f4bedff3d6725ed31c1c922",
+   "sha256": "45030fc5c1c15cb7c7f0caac219eaa2536afffcccb9311d006691f342267f301",
    "platform": "psp",
    "runtime": 1,
    "title": "CLANNAD (Clannad, disc 1)",
    "reads": "the message window's line once it is up",
    "builds": [
-    "ULJM05338"
+    "0511468cbface2907de30c23e0fcfbf96c7e5d6c"
    ],
    "needs": [],
    "data": {}
