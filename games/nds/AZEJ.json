@@ -1,0 +1,22 @@
+{
+ "id": "AZEJ",
+ "platform": "nds",
+ "title": "ゼルダの伝説 夢幻の砂時計",
+ "title_romaji": "Zelda no Densetsu: Mugen no Sunadokei",
+ "versions": [
+  {
+   "header_crc32": "56565e54"
+  }
+ ],
+ "encoding": "utf16le",
+ "unit": 2,
+ "status": "partial",
+ "sources": [
+  "The card's messages (Japanese/Message/*.bmg, unpacked): UTF-16, the readings inline as tags; the scene's file is loaded whole into main memory",
+  "The harness, from power-on, touch only: the two words pointing into the opening's message file (the narration's and the talk's) found by structure in snaps of the opening",
+  "The bar, played live from the play-style screen with this script: the opening's narration (20 pages, the picture-story) and the talk after it (in the cabin, 7 pages; on the deck, 3). Each snap was taken where rehearsal snaps every 50 frames showed its page whole, so each holds one saying",
+  "What the script said in play agreed with the rows read blind off 30 of 30 pictures (27 the same, 3 differing only in ・・・ against …), over 3 scenes (20, 7 and 3), and with their furigana on 30 of 30, compared live",
+  "Calls: 57 of a budget of 60 (by the record): 45 finding the text and the way, a first bar run met the text but not the furigana (21 of 30: a reading at a row's start took the row break, and the talk window draws no readings), the fixed script's run met both"
+ ],
+ "notes": "Read by the script games/nds/AZEJ.lua: the narration's and the talk window's pages from the scene's message file, each followed by its own word into it, and said as the word comes into the page. The narration's pages are said with their readings; the talk window draws none, so its pages are said without them. Not looked at: who speaks, choices, menus, the map, the touch screen's own messages. The id AZEJ is the card's game code."
+}
