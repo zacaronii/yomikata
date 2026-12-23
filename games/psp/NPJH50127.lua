@@ -1,7 +1,7 @@
 -- reader: title ときめきメモリアル4 (Tokimeki Memorial 4)
 -- reader: reads the message window's page once it has typed out, with the speaker's name
 -- reader: version NPJH50127
--- reader: build NPJH50127
+-- reader: build 84c4d43e3f1a48f57c1c48475a28c3ca63f8df01
 -- reader: no hooks
 
 -- How the game keeps what it shows.
