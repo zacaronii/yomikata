@@ -11,6 +11,8 @@
 -- main memory as the window opens (before it has typed), as the script writes it: Shift-JIS with the game's
 -- tags in angle brackets (a colour, a wait for the button), a row ended by 0x0A and the page by 0x00. The tags
 -- are left out. A page is said once it has stood the same for a few frames and differs from the last said.
+-- A page with a byte no page holds (a control byte, half-width kana, a lead byte without its trail) isn't text:
+-- the place holds something else, as for a moment after a state is loaded, and nothing is said.
 --
 -- Not covered: who speaks (the window's name tab), the choices, the investigation's screens and menus.
 
@@ -42,16 +44,22 @@ local function page_bytes()
             tag = b ~= 0x3E -- until the tag's '>'
             i = i + 1
         elseif lead(b) and i < #raw then
+            local t = raw:byte(i + 1)
+            if t < 0x40 or t == 0x7F or t > 0xFC then
+                return nil -- not a character: the place holds something else (as while a state loads)
+            end
             out[#out + 1] = raw:sub(i, i + 1)
             i = i + 2
         elseif b == 0x3C then -- a tag's '<'
             tag = true
             i = i + 1
-        else
-            if b == 0x0A or b >= 0x20 then
-                out[#out + 1] = string.char(b)
-            end
+        elseif b == 0x0A or (b >= 0x20 and b < 0x7F) then
+            out[#out + 1] = string.char(b)
             i = i + 1
+        else
+            -- A control byte or a lone byte of 0x7F on (half-width kana among them): the game's pages hold none,
+            -- so the place holds something else, left over while a state loads.
+            return nil
         end
     end
     return table.concat(out)
