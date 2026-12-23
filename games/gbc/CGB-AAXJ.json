@@ -5,7 +5,7 @@
  "title_romaji": "Pocket Monsters Gin",
  "versions": [
   {
-   "header_crc32": "dc152f29",
+   "header_crc32": "8ec17bac",
    "note": "the Japanese Silver cartridge (POKEMON_SLVAAXJ, header checksum 0x27)"
   }
  ],

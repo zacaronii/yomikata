@@ -1,7 +1,7 @@
 -- reader: title ポケットモンスター 銀 (Pocket Monsters Gin, Game Boy Color)
 -- reader: reads the message window's two rows once they have typed out and stand
 -- reader: version CGB-AAXJ
--- reader: build dc152f29
+-- reader: build 8ec17bac
 -- reader: no hooks
 
 -- How the game keeps what it shows. As in its sister cartridge Pocket Monsters Kin (games/gbc/CGB-AAUJ.lua), whose

@@ -1,7 +1,7 @@
 -- reader: title 女神異聞録デビルサバイバー (Megami Ibunroku Devil Survivor)
 -- reader: reads the talk window's line and its speaker once the page has typed out; where it's drawn
 -- reader: version CVIJ
--- reader: build 98d36fbf
+-- reader: build 840b70f8
 -- reader: no hooks
 
 -- How the game keeps what it shows.
