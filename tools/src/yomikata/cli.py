@@ -367,6 +367,11 @@ def main(argv: list[str] | None = None) -> int:
                    help="the library's BIOS folder (read): a BIOS a core wants and the system folder lacks is linked from it")
     p.add_argument("--out", type=Path, help="a folder for the pictures the tools answer with")
     p.add_argument("--call-seconds", type=float, default=120.0, help="how long one of the plan's calls may run the game (default 120)")
+    p = sub.add_parser("drift", help="whether a live harness call gave what its rehearsal gave: every event field but its frame, the said snaps' count, why it stopped; names and numbers only (exits 1 on a difference)")
+    p.add_argument("live", type=Path, help="the live answer: the harness's output (JSON-RPC lines) or a file of one answer")
+    p.add_argument("rehearsal", type=Path, help="the rehearsal's raw answer to the same call, in the same forms")
+    p.add_argument("--live-id", type=int, help="the call's id in the live file (default: its last answer)")
+    p.add_argument("--rehearsal-id", type=int, help="the call's id in the rehearsal's file (default: its last answer)")
     p = sub.add_parser("calls", help="the harness's record of calls summed by game: calls, runs of the harness, failures, by tool (JSON lines)")
     p.add_argument("record", type=Path, help="scratch's record/calls.jsonl, or the scratch folder")
     p.add_argument("--game", help="only games whose path has this in it")
@@ -419,6 +424,13 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.flush()
         # As the harness: no teardown of the process, which some cores' libraries never come back from.
         os._exit(0 if lines and all(e["ok"] for e in lines) else 1)
+
+    if args.cmd == "drift":
+        from .drift import answer, compare
+        result = compare(answer(args.live, args.live_id), answer(args.rehearsal, args.rehearsal_id))
+        print(json.dumps(result, ensure_ascii=False))
+        print("same, frames aside" if result["same"] else "DIFF", file=sys.stderr)
+        return 0 if result["same"] else 1
 
     if args.cmd == "calls":
         from .calls import summary
