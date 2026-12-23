@@ -86,6 +86,13 @@
     "tables/nds/AGCJ.tbl": "32b0e47bfe930a33c4b609862227a87d6c6c43e4d2a9b00789f95d7742ff52b1"
    }
   },
+  "AZEJ": {
+   "path": "games/nds/AZEJ.json",
+   "sha256": "58d353dcb36199ad41e0b7552a85d04c5352ff4e57f3c5b6c1e85d5c6daa9f50",
+   "platform": "nds",
+   "encoding": "utf16le",
+   "status": "partial"
+  },
   "BGTJ": {
    "path": "games/nds/BGTJ.json",
    "sha256": "24c4b5c9fe7d473827b6c71064f57ff387e1df6efe1b945ee8bad0f30b346a19",
@@ -1393,6 +1400,19 @@
      "sha256": "32b0e47bfe930a33c4b609862227a87d6c6c43e4d2a9b00789f95d7742ff52b1"
     }
    }
+  },
+  "AZEJ": {
+   "path": "scripts/nds/AZEJ.lua",
+   "sha256": "e17e1d0bf87e01a22e6555e023169906a26fb1b09408e0be1eefd9278a78ea7d",
+   "platform": "nds",
+   "runtime": 1,
+   "title": "ゼルダの伝説 夢幻の砂時計 (Zelda no Densetsu: Mugen no Sunadokei)",
+   "reads": "each page of the narration and the talk window as it begins, with the furigana the narration draws",
+   "builds": [
+    "56565e54"
+   ],
+   "needs": [],
+   "data": {}
   },
   "BGTJ": {
    "path": "scripts/nds/BGTJ.lua",
