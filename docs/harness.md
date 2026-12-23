@@ -944,6 +944,14 @@ An answer's `events` holds at most 300. When the script gave more in one call, t
 agree on their events may still differ past them. A comparison of a rehearsal with a live run fails when either
 has it; split the call instead.
 
+**A live call against its rehearsal.** A call worth spending live is run first offline in the harness image,
+and its raw answer kept. After the live call, `yomikata drift <harness output> <rehearsal answer> [--live-id N]`
+holds the two side by side: every event field counts but its frame and numbers (`frame`, `seq`, `id`), so a
+speaker, ruby, window or space that differs is drift as much as a text or a box; so do the count of said snaps,
+`stopped` and `left`, and an answer with `events_left_out`. It prints names and numbers only, the most the
+frames drifted by (allowed), and exits 1 on a difference. Use it, not a checker of one's own: one that held only
+texts and boxes let a speaker or a said snap that differed through.
+
 **Playing outside the harness is playing.** A game run anywhere but the harness, to explore it or find a
 route, is part of what its script cost, and goes into the same record. `yomikata play <plan.json>` runs the
 harness's own tools from a plan, with nobody at the other end: a JSON list of `[tool, arguments]` as the
