@@ -23,7 +23,15 @@
 -- ("…" as 43 02 01 00 each and 0F 01 08 after the last, "――" as 2B 01 and a byte), with a wait or another command
 -- between at times. The dash's byte may be its length: 2 was seen drawn as ――, others in scripts only, and all
 -- are read as ――. A page is the lines since the last "0x1F 0x00"
--- between lines (a page's end); it is said once it has stood STAND frames and differs from the last said.
+-- between lines (a page's end).
+--
+-- When to say it. PC moves on as the text types (a character's bytes a frame or so) and stops at the commands that
+-- wait: for a press (a row's end and 0x1E 0x00, "02 1B 00 1E 00", or a page's, "02 1F 00"), for a time, or for a
+-- scene to fade in. Only at a press's wait is the page whole on screen: the press's mark is drawn 2 to 4 frames
+-- after PC's last step (seen frame by frame on five pages, two of them ended by a fade). A timed wait at a scene's
+-- start holds the next page's first lines while the window is still hidden. So a page is said once PC has stood
+-- STAND frames just past a press's wait, and differs from the last said. A press's wait inside a line (02 1E 00, the
+-- line going on after the press) isn't one: the page comes whole at the row's end.
 --
 -- Not covered: who speaks (the story's text names them in the line itself or not at all), choices, the TIPs, the
 -- menus and the guide's windows.
@@ -33,7 +41,8 @@ local PC_AT = 0x14
 local LOW, HIGH = 0x08800000, 0x0A000000
 local CHUNK = 0x100000 - 16 -- bytes of memory looked through for the object in a frame (and its words over the edge)
 local BACK = 0x1000 -- bytes of script read before PC
-local STAND = 20
+local STAND = 4 -- frames PC stands at a press's wait before the page is said: its mark is drawn by then
+local PRESS_WAITS = { "\x02\x1B\x00\x1E\x00", "\x02\x1F\x00" } -- the bytes just before PC
 
 if mem.u32(0x08844000) ~= 0x46010001 or mem.u32(0x08904000) ~= 0x0E21EB91 then
     error("this script is for another build of the game", 0)
@@ -183,7 +192,17 @@ local function find_holder()
     return holder
 end
 
---- The page on screen as Shift-JIS lines, or nil.
+--- Whether the script `s`, read up to PC, ends in a press's wait.
+local function at_press_wait(s)
+    for _, w in ipairs(PRESS_WAITS) do
+        if s:sub(-#w) == w then
+            return true
+        end
+    end
+    return false
+end
+
+--- PC and the page on screen as Shift-JIS lines (nil when it isn't at a press's wait), or nil.
 local function page()
     local at = find_holder()
     local pc = at and mem.u32(at + PC_AT)
@@ -192,7 +211,10 @@ local function page()
     end
     local s = mem.read(pc - BACK, BACK)
     if not s or not s:find("K%d%d%u_%d%d%d%d") then
-        return nil
+        return pc
+    end
+    if not at_press_wait(s) then
+        return pc
     end
     local lines, broke, i, from = {}, false, 1, 1 -- from: where the row before, or its page, ended
     while i <= #s do
@@ -215,29 +237,25 @@ local function page()
         end
     end
     if #lines == 0 then
-        return nil
+        return pc
     end
-    return lines
+    return pc, lines
 end
 
-local last_said, waiting, stood = nil, nil, 0
+local last_said, last_pc, stood = nil, nil, 0
 
 reader.on_state_loaded(function()
-    last_said, waiting, stood, holder, sweep = nil, nil, 0, nil, LOW
+    last_said, last_pc, stood, holder, sweep = nil, nil, 0, nil, LOW
 end)
 
 reader.on_frame(function()
-    local lines = page()
-    local key = lines and table.concat(lines, "\n")
-    if not key or key == last_said then
-        waiting, stood = nil, 0
-        return
-    end
-    if key ~= waiting then
-        waiting, stood = key, 0
+    local pc, lines = page()
+    if pc ~= last_pc then
+        last_pc, stood = pc, 0
     end
     stood = stood + 1
-    if stood >= STAND then
+    local key = lines and table.concat(lines, "\n")
+    if key and key ~= last_said and stood >= STAND then
         last_said = key
         reader.emit({ text = text.sjis(key) })
     end

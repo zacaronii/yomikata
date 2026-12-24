@@ -33,7 +33,8 @@ def sparse(chunks):
 def memory(more=b""):
     sj = lambda t: t.encode("shift_jis")
     script = (b"\0" * 0x20 + b"K01A_0010_0010\0" + b"\x23\x01\x03\x01" + sj("「えっ？") + b"\x02\x1e\x00"
-              + b"\x01\x81\x57" + sj("そらだ」") + b"\x02\x1b\x00" + b"\x01" + sj("うみ") + b"\x02\x1b\x00" + more)
+              + b"\x01\x81\x57" + sj("そらだ」") + b"\x02\x1b\x00" + b"\x01" + sj("うみ") + b"\x02\x1b\x00" + more
+              + b"\x1e\x00")  # PC stands past a press's wait
     base, holder = 0x08B73000, 0x08912340
     heap = bytearray(0x200000)
     obj = struct.pack("<4I", 0, 0x00318280, 0, 1) + struct.pack("<II", 7, base + 0x1000 + len(script))
@@ -67,7 +68,7 @@ def test_a_tips_word_a_wait_and_dots_keep_the_line_whole():
             r.frame(frame)
             said += [e["text"] for e in r.take("text")]
     assert said == ["「えっ？\u3000そらだ」\nうみ\n「く……も、ほしだ」"]
-    # the same line still being typed (the script's place inside its chain): the page without it
+    # the same line still being typed (the script's place inside its chain, not at a press's wait): nothing said
     with rd.Reader(memory(line[:12]), platform="psp", game_id="ULJS00219") as r:
         r.load(bundle(ROOT / "games/psp/ULJS00219.lua"), "ULJS00219.lua")
         said = []
@@ -75,4 +76,4 @@ def test_a_tips_word_a_wait_and_dots_keep_the_line_whole():
             r.read = memory(line[:12])
             r.frame(frame)
             said += [e["text"] for e in r.take("text")]
-    assert said == ["「えっ？\u3000そらだ」\nうみ"]
+    assert said == []
