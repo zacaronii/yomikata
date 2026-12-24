@@ -18,10 +18,14 @@
       "exe_sha1": "e8125f743e0e7fda0ec392ea845dd0069470af3b"
     }
   ],
-  "encoding": "compressed",
-  "status": "auto",
+  "encoding": "euc_jp",
+  "status": "partial",
   "sources": [
-    "yomikata scan 0.2.0 of the disc files: shift_jis 153, utf16le 82 characters of prose-like text"
+    "yomikata scan 0.2.0 of the disc files: shift_jis 153, utf16le 82 characters of prose-like text",
+    "The disc read offline: the text is EUC-JP and not compressed (X3.01 and X3.11 hold it; the boot program has the same \"$bg3;$prop1;…\" settings as Episode II's)",
+    "The harness image offline, no live calls: the opening from power-on (memory card warning, title, New Game, the clear-data check, the configuration with subtitles on), the first movie and the first scene in the engine; snaps every 30 frames, and every 2 while a page was typed",
+    "The text objects found by where a line read off a picture stands in memory, the window's byte by comparing snaps with a window up and with none (movie, before the scene, after a close, while one opens), each set against its picture",
+    "An offline run of the script over those snaps said 5 pages with their speakers, as the pictures show them; no bar has been played"
   ],
-  "notes": "Most of the disc is compressed data and little script reads on it; the script is likely compressed on disc. A memory sample from play will settle the encoding."
+  "notes": "A draft, no bar yet. Read by the script games/ps2/SLPS-25640.lua: the talk windows of the scenes played in the engine, with the speaker's name, and the movies' captions. Not read yet: talk in the field, menus, fights."
 }
