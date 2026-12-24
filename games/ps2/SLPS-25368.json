@@ -24,7 +24,10 @@
     "yomikata scan 0.2.0 of the disc files: shift_jis 9, utf16le 25, utf8 33 characters of prose-like text",
     "The disc read offline: the event scripts' lines are EUC-JP and not compressed (XENOSAGA.01, the only stretch of the archives far above chance for kana in any encoding); the ELF's sources are named *.euc.c",
     "The harness: the opening from power-on (memory card warning, title, New Game, the clear-data check, the configuration with subtitles on), the first movie, and the first scene in the engine after the movie is skipped, 17 calls; snaps every 30 frames over a stretch of each",
-    "Whatever plays, the line on screen is set out in one place after a setting of marks, found by where a line read off a picture stands in memory, and set against each snap's picture (the movies' lines come from a track loaded with each, the engine scenes' from the event scripts)"
+    "Whatever plays, the line on screen is set out in one place after a setting of marks, found by where a line read off a picture stands in memory, and set against each snap's picture (the movies' lines come from a track loaded with each, the engine scenes' from the event scripts)",
+    "The bar, played live with this script in two sessions from the state at the first movie's subtitles: a snap at a fixed frame inside each line, rehearsed first so each snap holds one saying; the movie skipped (start, then the skip button) for the scene in the engine",
+    "What the script said in play agreed with the rows read blind off 35 of 35 pictures (the subtitle strip cropped), the same on all 35, over 3 scenes (the man on the call screen 6, the dark corridor 8, the burning city street 21), compared live",
+    "Calls: 26 of a budget of 26 (by the record): 17 finding the text and the way to it, 9 playing the bar's two sessions; the sheets, readings and compare were run in the harness image offline on the live snaps"
   ],
-  "notes": "Read by the script games/ps2/SLPS-25368.lua: the subtitles of the event movies and of the scenes played in the engine, each line as it comes up (a draft: no bar has been run). A line left standing after its scene isn't said again, and its leaving isn't seen. Not read yet: talk in the field, menus, fights."
+  "notes": "Read by the script games/ps2/SLPS-25368.lua: the subtitles of the event movies and of the scenes played in the engine, each line as it comes up. A line left standing after its scene isn't said again, and its leaving isn't seen. Not read yet: talk in the field, menus, fights."
 }
