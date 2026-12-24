@@ -1232,7 +1232,7 @@
   },
   "ULJM05603": {
    "path": "games/psp/ULJM05603.json",
-   "sha256": "6f623f04e873d8966520d41414c1f689a798f06667abba302c1df3c145a9a0f4",
+   "sha256": "c86c24c6bfe02563c5bf97b31963d650d69e16902a3d7077362f5031c3682588",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "partial"
@@ -3463,6 +3463,19 @@
    "reads": "the message window's page as it stands",
    "builds": [
     "0e7de6ff9e951f75069c12e54f9e9f76af7ae042"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "ULJM05603": {
+   "path": "scripts/psp/ULJM05603.lua",
+   "sha256": "12e537f89fd92db019ff09ad27920d27d59ffe7eca5f0eaa50b0e224b0006935",
+   "platform": "psp",
+   "runtime": 1,
+   "title": "My Merry May with be",
+   "reads": "each sentence once it is typed out, with the speaker's name and the script's furigana",
+   "builds": [
+    "ULJM05603"
    ],
    "needs": [],
    "data": {}
