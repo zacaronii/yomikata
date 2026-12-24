@@ -1,5 +1,5 @@
 -- reader: title ムーンライトシンドローム (Moonlight Syndrome)
--- reader: reads the message window as it fills, a part at a time, a choice's answers and cursor, and where it's drawn
+-- reader: reads the message window as it fills, a part at a time, its speaker, a choice's answers and cursor, and where it's drawn
 -- reader: version SLPS-01001 (disc 1) and SLPS-01002 (disc 2): the same program
 -- reader: build a8b3924464bf4b2977f03ac14ea8a7e0c09739d7
 -- reader: no hooks
@@ -20,7 +20,11 @@
 -- 5 answered. UP is nonzero while the window is up. A choice is one operation holding each answer after the
 -- bytes 00 00 01; while it is up OFFSET stands at its end, and CURSOR is the answer the cursor is on.
 --
--- What is new of the page is emitted when the window waits, or has stood still for half a second.
+-- What is new of the page is emitted when the window waits for a press (STATE 2), with the rows it gained since
+-- (from the start of the row it went on along, when it went on without a line break).
+-- Not at a pause inside the page (6) or a timed wait (3): there the rest types on while the last characters are
+-- still fading in (some 30 frames), and a picture of the saying would hold more than was said. A page that ends on
+-- a timed wait and goes without a press is not said (none was met on the prologue's way, 2026-12-24).
 --
 -- Where it is drawn: each character the window draws is a sprite the game adds to a list at DRAWN, one 16-byte
 -- packet each (x and y at +8 and +10); a space draws none. The list is a ring of 256 (the code at 0x80018b7c
@@ -30,8 +34,13 @@
 -- laid out when those sprites don't make the rows the text has, nor before the last of them has faded in (its
 -- colour at +4 reaches 0x80, some 30 frames after it is said). A choice's answers aren't laid out.
 --
--- Not read: the speaker's name beside some lines (a picture). Run in the prologue only; the other chapters
--- are checked from the discs' scripts.
+-- The speaker: the name over the window is a picture (a quad at 24,142 textured from VRAM), but the script
+-- says whose it is. The instruction 00 27 nn stands right before a speaker's text mark, and the texts that
+-- follow on (each right after the one before's end code, across page breaks too) are theirs. Only nn = 0 in the
+-- prologue is known: ミカ, whose name is drawn over each of the 30 pages of the prologue's way (2026-12-24). Any
+-- other nn, or chapter, is said with no speaker: a name missing, never a wrong one.
+--
+-- Run in the prologue only; the other chapters are checked from the discs' scripts.
 
 local __loaded, __module = {}, {}
 local function require(name)
@@ -248,7 +257,6 @@ local STATE, UP, CURSOR = 0x8008BF00, 0x8008F0E4, 0x8008E33C
 local WAITING, CHOICE = 2, 4
 local TEXT_MARK, ANSWER_MARK = "\x80\x00", "\x00\x00\x01"
 local MOST, MOST_ANSWERS = 600, 128
-local STILL = 30 -- frames
 local DRAWN, PACKET, LAST, HIGH = 0x8008F640, 16, 14, 16
 local BLANK = { [10] = true, [0x20] = true, [0x3000] = true } -- no sprite
 
@@ -281,6 +289,10 @@ local CHAPTERS = {
     [53] = function() return reader.data("kaibyo") end,
     [132] = function() return reader.data("shitsow") end,
 }
+
+-- Each chapter's known speakers, by its count of labels: the byte after 00 27 to the name drawn.
+local SPEAKERS = { [36] = { [0] = "ミカ" } }
+local SPEAKER_OP, LOOK, HOPS = "\x00\x27", 2048, 32
 
 local kana = reader.data("kana")
 if not kana then
@@ -316,6 +328,46 @@ local function reading(mark, most, rows)
     return inplace.page(both, size, game, mark, rows)
 end
 
+--- The name of whoever says the text the game is reading, or nil when it isn't known: back from the reading
+--- position to its text's mark, then, while that mark follows an end code, back through the text before, to
+--- the 00 27 nn that opened them.
+local function speaker(labels)
+    local names = SPEAKERS[labels]
+    local script, at = mem.u32(SCRIPT), mem.u32(OFFSET)
+    if not names or not script or not at or at <= 0 then
+        return nil
+    end
+    local size = math.min(LOOK, at)
+    local data = mem.read(script + at - size, size)
+    if #data < size then
+        return nil
+    end
+    local function code(i) -- the 16-bit code ending at byte i (from 0)
+        return i >= 2 and data:sub(i - 1, i) or ""
+    end
+    local p = #data
+    if game.ends[code(p)] then -- the text has just ended
+        p = p - 2
+    end
+    for _ = 1, HOPS do
+        while p >= 2 and code(p) ~= TEXT_MARK and not game.ends[code(p)] do
+            p = p - 2
+        end
+        if code(p) ~= TEXT_MARK then
+            return nil
+        end
+        local q = p - 2 -- where the mark starts
+        if q >= 3 and data:sub(q - 2, q - 1) == SPEAKER_OP then
+            return names[data:byte(q)]
+        end
+        if not game.ends[code(q)] then
+            return nil
+        end
+        p = q - 2 -- on through the text before
+    end
+    return nil
+end
+
 local function text_of(pieces, glyphs)
     local out = {}
     for i, piece in ipairs(pieces) do
@@ -341,7 +393,7 @@ local function drawn(count)
     return out, list:byte(((nxt - 1) % SLOTS) * PACKET + 5) >= FULL
 end
 
-local last, since, said = nil, 0, ""
+local said = ""
 local placed = false
 local pending = nil -- what was said last, not laid out until its last character has faded in
 
@@ -410,7 +462,7 @@ end
 local function nothing()
     reader.forget()
     reader.cursor(nil)
-    last, since, said, pending = nil, 0, "", nil
+    said, pending = "", nil
     unplace()
 end
 
@@ -436,31 +488,32 @@ reader.on_frame(function()
     end
 
     local shown = (mem.u8(UP) or 0) ~= 0 and text_of(reading(TEXT_MARK, MOST, false), glyphs) or ""
-    if shown ~= last then
-        last, since = shown, 0
-    else
-        since = since + 1
-    end
     if shown == "" then
         said, pending = "", nil
         unplace()
         return
     end
-    if state ~= WAITING and since < STILL then
+    if state ~= WAITING then
         return
     end
     if shown == said then
         try()
         return
     end
-    -- What the page has gained since it was last said; the whole of it when it isn't the same page going on.
+    -- What the page has gained since it was last said, from the start of a row: when it goes on along the row it
+    -- was on (after a pause), that whole row. The whole page when it isn't the same page going on.
     local new = shown
     if said ~= "" and shown:sub(1, #said) == said then
-        new = shown:sub(#said + 1):gsub("^\n+", "")
+        local rest = shown:sub(#said + 1)
+        if rest:sub(1, 1) == "\n" then
+            new = (rest:gsub("^\n+", ""))
+        else
+            new = shown:sub(said:match(".*\n()") or 1)
+        end
     end
     said = shown
     if new ~= "" then
-        reader.emit{ text = new, id = text.hash(new), window = "dialogue" }
+        reader.emit{ text = new, speaker = speaker(mem.u32(LABELS)), id = text.hash(new), window = "dialogue" }
         placed, pending = false, new -- the new text takes the window: the last one's boxes go with it
         try()
     end

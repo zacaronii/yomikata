@@ -40,37 +40,6 @@ not only in a handoff or on its branch.
 - **Next:** the room's hotspots from the scene's block (its program lists what each spot starts), then the one
   that leads out, before any more calls.
 
-## Moonlight Syndrome (PlayStation, SLPS-01001)
-
-- **Where it stands (2026-12-05, 27 of a ceiling of 80):** the script (games/ps1/SLPS-01001.lua, unchanged) says
-  the prologue in play: 22 sayings over four places (a street by a stone wall, a street of trees, a man under a
-  light, the school's gate at night), short of the bar's 30.
-- **Boot:** the playlist in the library, `disc` 0; the console's Japanese BIOS mounted read-only (the core's own
-  stands at a black screen in Memories Off; this one was run with it). START skips the film; NEW GAME.
-- **The way:** the prologue alternates talk with side-view walks: at the first walk `right` doesn't move, `left`
-  leads on (a choice: the first answer); at the second, `left` again, through a park to the school (a short film
-  and the title card). In front of the gate (state mls-gate) `up` brings a choice whether to turn round: the first
-  answer shows the road behind and comes back to the gate; the second gives a line and control again; `up` then
-  brings the same choice. `right` doesn't move; `down` walks away from the gate.
-- **Next:** what the gate scene waits for: perhaps a press at the gate itself, or a walk along the fence with a
-  picture every step. States: mls-title, mls-walk-1, mls-walk-2, mls-title-card, mls-gate.
-- **With `exits` (2026-12-05, 29 to 31):** from mls-gate every way ends at the building's door and none changes the
-  place: the gate isn't a way out to find but the story's choice, which comes again at the door with `a`.
-- **The gate, found offline (2026-12-24, 0 calls):** the prologue's script dumped from mls-gate and read with the
-  prologue table: the state stands after the second answer's line; the next talk starts when the girl walks `down`
-  the stairs (700 frames held is enough, 600 isn't) and then `left` along the wall below the school (about 430
-  frames). Turning round, or the second answer again, only brings the choice back. That street has the school
-  front's background: not a place of its own. Behind it, 22 more sayings to the choice 話を聞く / 帰る.
-- **A run from power-on (offline, harness image):** the mls-gate route, then down 800, left 500 and presses: 40
-  sayings over 4 places, two rehearsals alike to the frame. Text and choices fade in for about 30 frames after
-  they are said, so snaps go 30 frames after; the recorded presses came 4 to 15 frames after many sayings and closed
-  the window first. Presses paced on the text state (8 frames, then a wait until 0x8008BF00 is 2, or 4 at a
-  choice, limit 900, then 40 frames) fix that: 28 waits, none ran out.
-- **Why parked:** a saying at a pause inside a page (the script's timed wait in a line) is followed by the rest
-  typing before the fade-in ends: about 8 of the 40 snaps show more than was said, under the bar's nine in ten.
-- **Next:** say a page only at its wait (STATE 2) or choice (4), with the rows gained since, and find what pages
-  ended by a timed wait need; then the paced run again. Scratch: route_v1 and the pacing in the 2026-12-24 session.
-
 ## Gensou Suikoden II (PlayStation, SLPM-86168)
 
 - **Where it stands (2026-12-05, 38 of a ceiling of 80):** the script (games/ps1/SLPM-86168.lua, unchanged) says
