@@ -10,7 +10,8 @@
 -- A field's strings are loaded with the field (its script section at 0x80115000, the strings after a count and
 -- an offset for each), each ending with 0xFF. When a window opens, its string is copied whole to one place
 -- (WINDOW), and stays there after the window closes. So a window's text is read from there once it has stood a
--- few frames and differs from the last one said.
+-- few frames and differs from the last one said, while a byte (OPEN) says a window is open. A fight overwrites
+-- that place with its own data, and leaves OPEN at zero (as every closed moment does, in the 47 snaps looked at).
 --
 -- A character is one byte (0x00 to 0xE6), or two when the first is 0xFA to 0xFE (the kanji, by pages). Which
 -- character a code is, is the table's to say (SLPS-01057.tbl): the game has its own font and order.
@@ -20,8 +21,9 @@
 --   0xFE xx     with xx 0xD2 or more, a command (names and values put in, colours, waits): left out here
 --   0xE8-0xF9   other commands: left out here
 --
--- Not covered: names and values the game puts in (left out); a window's closing isn't seen, so a state loaded
--- after one closed says its text again; more than one window at a time; menus, fights; the movies.
+-- Not covered: names and values the game puts in (left out); more than one window at a time; menus, fights; the
+-- movies. OPEN is one of three bytes that agreed on one window's opening and closing and on a fight; more windows
+-- may single out another.
 
 local __loaded, __module = {}, {}
 local function require(name)
@@ -109,6 +111,7 @@ end
 return tbl
 end
 local WINDOW = 0x800D6DA8 -- where an opening window's string is copied
+local OPEN = 0x80071C94 -- byte: not zero while a window is open
 local MOST = 512 -- bytes of a string
 local STILL = 2 -- frames a string stands before it is said
 local ROW, STOP = 0xE7, 0xFF
@@ -170,6 +173,10 @@ reader.on_state_loaded(function()
 end)
 
 reader.on_frame(function()
+    if (mem.u8(OPEN) or 0) == 0 then
+        seen, since, said = nil, 0, nil -- closed: the next window is said, even with the same string
+        return
+    end
     local bytes = current()
     if bytes ~= seen then
         seen, since = bytes, 0
