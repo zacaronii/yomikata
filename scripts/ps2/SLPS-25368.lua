@@ -1,5 +1,5 @@
 -- reader: title ゼノサーガ エピソードII 善悪の彼岸 (Xenosaga Episode II: Jenseits von Gut und Böse)
--- reader: reads the subtitles of the event movies, each line as it comes up
+-- reader: reads the subtitles of the event movies and of the scenes played in the engine, each line as it comes up
 -- reader: version SLPS-25368 (disc 1; disc 2, SLPS-25369, runs the same program)
 -- reader: build SLPS-25368-36487ccf
 -- reader: no hooks
@@ -7,43 +7,37 @@
 
 -- How the game keeps what it shows.
 --
--- An event movie's subtitles are a track of their own, loaded whole into memory with the movie: records one after
--- another, each a 16-bit time, the byte 0x01, a byte of its own, then a line in EUC-JP ending with a zero. A record
--- with an empty line clears the subtitle; a line of "$…;" marks only is a setting, not shown. CUE is a word that
--- points at the 0x01 of the record in effect: the line it names is the one on screen. Found in snaps of the opening
--- every 30 frames: 16 records in turn, each line on screen while CUE named it, none while it named a clear.
+-- Whatever plays, an event movie or a scene in the engine, the subtitle on screen is set out in one place, LINE:
+-- a setting of "$…;" marks ending with a zero ("$bg3;$prop1;…"), then records, each a 16-bit time, the byte 0x01,
+-- a byte of its own (where the row starts across) and EUC-JP text. A line of two rows is one record whose rows are joined by a
+-- new line and the next row's 0x01 and byte; a record ends with a zero. A record
+-- of "$…;" marks only is a setting, and one with no text (0x01 0xFF 0x00) clears the subtitle. The movies' lines
+-- come from a track loaded with each, the engine's scenes' from the event scripts' lines (as on the disc, in
+-- XENOSAGA.01); both are copied here. Found in snaps of the opening's movie and of the first scene in the engine,
+-- every 30 frames, against their pictures.
 --
--- The scenes played in the engine, and the field, keep their lines elsewhere (the event scripts: lines of the same
--- kind, "[who]text", rows broken by a backslash and n); they aren't read here yet.
+-- When a scene ends, its last line is left here while nothing is shown, and no flag that says a subtitle is up was
+-- found: a line is said once, as it is set out, and its leaving isn't seen.
 --
--- Not covered: the event scripts' talk, menus, fights. Not checked on disc 2.
+-- Not covered: talk in the field, menus, fights. Not checked on disc 2.
 
-local CUE = 0x0011F9E0 -- word: the record in effect, at its 0x01
-local LOW, HIGH = 0x00100000, 0x02000000
-local MOST = 0x100 -- bytes of a line looked at: more than one has
-local STILL = 2 -- frames a record stands before its line is said
+local LINE = 0x008D4800 -- where the setting and the line are found: the setting starts within HEAD bytes
+local HEAD = 0x100
+local MOST = 0x200 -- bytes looked at: the setting and a line of two rows
+local STILL = 2 -- frames a line stands before it is said
 
 -- The build: two words of the game's code.
 if mem.u32(0x00220000) ~= 0x0C0858CC or mem.u32(0x00140000) ~= 0x72725389 then
     error("this script is for another build of the game", 0)
 end
 
---- The line of the record at `at`: its bytes without the "$…;" marks and with rows broken, "" for a clear or a
---- setting, nil if no record is there (the track written over, or not loaded).
-local function line(at)
-    if mem.u8(at) ~= 0x01 then
-        return nil
-    end
-    local raw = mem.read(at + 2, MOST)
-    if not raw then
-        return nil
-    end
+--- The text of one record's bytes (after its 0x01 and byte): rows broken, "$…;" marks left out; nil if the bytes
+--- aren't a record's.
+local function text_of(raw)
     local out, i = {}, 1
     while i <= #raw do
         local b = raw:byte(i)
-        if b == 0 then
-            break
-        elseif b >= 0xA1 and b <= 0xFE then
+        if b >= 0xA1 and b <= 0xFE then
             local t = raw:byte(i + 1)
             if not t or t < 0xA1 or t > 0xFE then
                 return nil
@@ -56,9 +50,9 @@ local function line(at)
                 return nil
             end
             i = e + 1
-        elseif b == 0x5C and raw:byte(i + 1) == 0x6E then -- a backslash and n: a new row
+        elseif b == 0x0A and raw:byte(i + 1) == 0x01 then -- a new row: its 0x01 and byte
             out[#out + 1] = "\n"
-            i = i + 2
+            i = i + 3
         elseif b >= 0x20 and b < 0x7F then
             out[#out + 1] = string.char(b)
             i = i + 1
@@ -66,10 +60,41 @@ local function line(at)
             return nil
         end
     end
-    if i > #raw then
-        return nil -- no end within MOST: no line
-    end
     return table.concat(out)
+end
+
+--- The line set out now: its bytes as kept (for telling one from the next) and its text, "" while it is cleared,
+--- or nil if no setting is there.
+local function current()
+    local raw = mem.read(LINE, MOST)
+    if not raw then
+        return nil
+    end
+    local at = raw:find("$bg", 1, true)
+    if not at or at > HEAD then
+        return nil
+    end
+    local i = raw:find("\0", at, true) -- the setting's end
+    local last_bytes, last_text = nil, ""
+    while i and i + 4 <= #raw and raw:byte(i + 3) == 0x01 do -- a record: its time, 0x01, its byte, its text
+        local e = raw:find("\0", i + 5, true)
+        if not e then
+            return nil
+        end
+        local body = raw:sub(i + 5, e - 1)
+        local t = text_of(body)
+        if t == nil then
+            break
+        end
+        if t ~= "" or body == "" then -- a line, or a clear; a setting is passed over
+            last_bytes, last_text = raw:sub(i + 3, e - 1), t
+        end
+        i = e
+    end
+    if not last_bytes then
+        return nil
+    end
+    return last_bytes, last_text
 end
 
 local last, stood, said = nil, 0, nil
@@ -80,23 +105,19 @@ reader.on_state_loaded(function()
 end)
 
 reader.on_frame(function()
-    local at = (mem.u32(CUE) or 0) & 0x01FFFFFF
-    if at < LOW or at >= HIGH then
+    local bytes, line = current()
+    if not bytes then
         last, stood = nil, 0
         return
     end
-    stood = at == last and stood + 1 or 0
-    last = at
-    if stood ~= STILL or at == said then
+    stood = bytes == last and stood + 1 or 0
+    last = bytes
+    if stood ~= STILL or bytes == said then
         return
     end
-    local bytes = line(at)
-    if not bytes then
-        return
-    end
-    said = at
-    local shown = text.eucjp(bytes):gsub("^%s+", ""):gsub("%s+$", "")
+    said = bytes
+    local shown = text.eucjp(line):gsub("^%s+", ""):gsub("%s+$", "")
     if shown ~= "" then
-        reader.emit{ text = shown, channel = "dialogue", id = text.hash(at .. ":" .. bytes) }
+        reader.emit{ text = shown, channel = "dialogue", id = text.hash(bytes) }
     end
 end)
