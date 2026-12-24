@@ -11,7 +11,8 @@
 -- byte, 0x07, then where it is across and down, 16 bits each, high byte first) and EUC-JP text ending with a
 -- zero. The text starts with 0xFF 0xFF 0xFF and bytes for drawing, up to its first "$"; then "$…;" marks (a
 -- setting: "$bg3;$prop1;…") and what is shown. A caption has further records after it, each the byte 0x01, a
--- byte of its own and text ending with a zero. Rows are broken by a new line. While a page is typed, each
+-- byte of its own and text ending with a zero. Rows are broken by a new line (in a caption, then the row's 0x01 and
+-- byte). While a page is typed, each
 -- character comes in behind a mark 0x0F 0x44 0x01 and its strength, below 0x80 while it fades in: a page with no
 -- such mark left is whole. A colour (0x0C and three bytes) dims a window while another speaks.
 --
@@ -82,9 +83,9 @@ local function shown_of(raw)
                 out[#out + 1] = raw:sub(i, i + 1)
             end
             i = i + 2
-        elseif b == 0x0A then
+        elseif b == 0x0A then -- a new row; in a caption, the row's 0x01 and byte follow
             out[#out + 1] = "\n"
-            i = i + 1
+            i = raw:byte(i + 1) == 0x01 and i + 3 or i + 1
         elseif b >= 0x20 and b < 0x7F then
             if not in_ruby then
                 out[#out + 1] = string.char(b)

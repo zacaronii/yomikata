@@ -1,8 +1,8 @@
 """Xenosaga Episode III's script (games/ps2/SLPS-25640.lua) on made-up memory: a talk window's page is said with its
 speaker once it is whole and has stood, its rows broken; a page still being typed isn't said; nothing is said while
 no window is up, though the objects are left; a page shown again after a close is said again; a movie's caption
-is said and its clear isn't; a page dimmed while another window speaks isn't said again; another build is
-refused. The lines are written for the test."""
+is said, its rows broken, and its clear isn't; a page dimmed while another window speaks isn't said again;
+another build is refused. The lines are written for the test."""
 
 import os
 from pathlib import Path
@@ -52,6 +52,7 @@ PAGE = window("あかいひと", full("そらがあおい\nかぜがふく"))
 TYPING = window("あかいひと", eu("そらが") + b"\x0f\x44\x01\x60" + eu("あ") + b"\x0f\x44\x01\x80")
 OTHER = window("あおいひと", full("ＡＢの１２"))
 MOVIE = caption(eu("Ｘ．Ｙ．１２３４　ほしのなまえ"))
+TWO_ROWS = caption(eu("あめが") + b"\n\x01\x50" + eu("ふる"))
 CLEARED = caption(b"")
 
 
@@ -111,8 +112,8 @@ def test_a_page_dimmed_is_not_said_again():
 
 
 def test_a_caption_is_said_and_its_clear_is_not():
-    moments = [memory(x, shown=False) for x in (MOVIE, CLEARED) for _ in range(5)]
-    assert said(moments) == ["Ｘ．Ｙ．１２３４　ほしのなまえ"]
+    moments = [memory(x, shown=False) for x in (MOVIE, CLEARED, TWO_ROWS) for _ in range(5)]
+    assert said(moments) == ["Ｘ．Ｙ．１２３４　ほしのなまえ", "あめが\nふる"]
 
 
 def test_another_build_is_refused():
