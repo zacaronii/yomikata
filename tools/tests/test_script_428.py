@@ -69,11 +69,11 @@ def test_a_tips_word_a_wait_and_dots_keep_the_line_whole():
             said += [e["text"] for e in r.take("text")]
     assert said == ["「えっ？\u3000そらだ」\nうみ\n「く……も、ほしだ」"]
     # the same line still being typed (the script's place inside its chain, not at a press's wait): nothing said
-    with rd.Reader(memory(line[:12]), platform="psp", game_id="ULJS00219") as r:
+    with rd.Reader(memory(line[:13]), platform="psp", game_id="ULJS00219") as r:
         r.load(bundle(ROOT / "games/psp/ULJS00219.lua"), "ULJS00219.lua")
         said = []
         for frame in range(1, 40):
-            r.read = memory(line[:12])
+            r.read = memory(line[:13])
             r.frame(frame)
             said += [e["text"] for e in r.take("text")]
     assert said == []

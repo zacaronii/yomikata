@@ -26,12 +26,13 @@
 -- between lines (a page's end).
 --
 -- When to say it. PC moves on as the text types (a character's bytes a frame or so) and stops at the commands that
--- wait: for a press (a row's end and 0x1E 0x00, "02 1B 00 1E 00", or a page's, "02 1F 00"), for a time, or for a
--- scene to fade in. Only at a press's wait is the page whole on screen: the press's mark is drawn 2 to 4 frames
--- after PC's last step (seen frame by frame on five pages, two of them ended by a fade). A timed wait at a scene's
--- start holds the next page's first lines while the window is still hidden. So a page is said once PC has stood
--- STAND frames just past a press's wait, and differs from the last said. A press's wait inside a line (02 1E 00, the
--- line going on after the press) isn't one: the page comes whole at the row's end.
+-- wait: for a press (0x1E 0x00: after a row's end, "02 1B 00 1E 00", or a line's text, "02 1E 00", the line going
+-- on after the press), at a page's end (0x1F 0x00, after a line or after other commands), for a time, for a scene to
+-- fade in, or at a label (the title's menu). At a press's wait and a page's end the press's mark is drawn, 2 to 4
+-- frames after PC's last step (seen frame by frame on five pages, two of them ended by a fade); over the whole way
+-- of play, every page drawn stood at one of them. A timed wait holds a scene's first lines while the window is
+-- hidden, and lines that are never drawn. So a page is said once PC has stood STAND frames just past a press's wait
+-- or a page's end, and differs from the last said.
 --
 -- Not covered: who speaks (the story's text names them in the line itself or not at all), choices, the TIPs, the
 -- menus and the guide's windows.
@@ -42,7 +43,8 @@ local LOW, HIGH = 0x08800000, 0x0A000000
 local CHUNK = 0x100000 - 16 -- bytes of memory looked through for the object in a frame (and its words over the edge)
 local BACK = 0x1000 -- bytes of script read before PC
 local STAND = 4 -- frames PC stands at a press's wait before the page is said: its mark is drawn by then
-local PRESS_WAITS = { "\x02\x1B\x00\x1E\x00", "\x02\x1F\x00" } -- the bytes just before PC
+-- The bytes just before PC at a press's wait (after a line's text, after a row's end) and at a page's end.
+local PRESS_WAITS = { "\x02\x1E\x00", "\x1B\x00\x1E\x00", "\x1F\x00" }
 
 if mem.u32(0x08844000) ~= 0x46010001 or mem.u32(0x08904000) ~= 0x0E21EB91 then
     error("this script is for another build of the game", 0)
@@ -132,6 +134,9 @@ local function line_at(s, i)
                         k = k + 1
                     end
                 end
+                if k > #s and s:sub(j) == "\x02\x1E\x00" then
+                    return table.concat(out), k -- PC at a press's wait inside the line: the line so far is drawn
+                end
                 if k > #s or k > j + 96 then
                     return nil, k -- the chain runs on past what is there: the line isn't all there yet
                 end
@@ -192,7 +197,7 @@ local function find_holder()
     return holder
 end
 
---- Whether the script `s`, read up to PC, ends in a press's wait.
+--- Whether the script `s`, read up to PC, ends in a press's wait or a page's end.
 local function at_press_wait(s)
     for _, w in ipairs(PRESS_WAITS) do
         if s:sub(-#w) == w then

@@ -1,7 +1,6 @@
 """428's script (games/psp/ULJS00219.lua) says a page only once the script's place (PC) has stood STAND frames just past
-a press's wait (a row's end and 0x1E 0x00, or a page's end): not while it types, not at a timed wait (where a scene's
-first lines wait while the window is still hidden), not at a press's wait inside a line. The lines are written for the
-test."""
+a press's wait (0x1E 0x00) or a page's end (0x1F 0x00): not while it types, not at a timed wait (where a scene's first
+lines wait while the window is still hidden), not at a label. The lines are written for the test."""
 
 import os
 import struct
@@ -87,9 +86,22 @@ def test_not_said_at_a_timed_wait_where_the_window_is_hidden():
     assert run([script] * 60) == []
 
 
-def test_not_said_at_a_press_wait_inside_a_line():
-    script = b"\x01" + sj("いま、") + b"\x02\x1e\x00"
-    assert run([script] * 60) == []
+def test_a_press_wait_after_a_lines_text_is_one():
+    # the line goes on after the press (or the page ends): what stands is said, and again with what follows
+    first = b"\x01" + sj("いま、") + b"\x02\x1e\x00"
+    second = first + b"\x01" + sj("そら") + ROW_WAIT
+    assert [t for _, t in run([first] * 10 + [second])] == ["いま、", "いま、そら"]
+
+
+def test_a_pages_end_after_other_commands_is_one():
+    script = b"\x01" + sj("うみ") + b"\x02\x18\x00\x25\x00\x04\x00\x10\x00\x1f\x00"
+    assert [t for _, t in run([script] * 30)] == ["うみ"]
+
+
+def test_not_said_at_a_label():
+    # the title's menu: PC at a label past the last page, nothing said however long it stands
+    script = b"\x01" + sj("まえ") + ROW_WAIT + b"\x01" + sj("うみ") + b"\x02\x1b\x00K01A_RESTART\x00"
+    assert [t for _, t in run([script] * 60)] == []
 
 
 def test_a_short_stop_while_typing_is_not_said():
