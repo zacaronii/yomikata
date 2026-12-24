@@ -31,7 +31,9 @@
   ],
   "status": "partial",
   "sources": [
-    "Hook and cleanup adapted from 0xDC00's Agent scripts (MIT), https://github.com/0xDC00/scripts PSP_ULJM06119_Dunamis15.js"
+    "Hook and cleanup adapted from 0xDC00's Agent scripts (MIT), https://github.com/0xDC00/scripts PSP_ULJM06119_Dunamis15.js",
+    "Found offline in four boots with different timings: the line is a Squirrel string held by a text-widget instance, found by its class word and its size (460 by 80); the name window is the same class at 115 by 26",
+    "The bar, one run in one harness session: from power-on, the title and NEW GAME, then the prologue pressed on (a press every 600 frames): every said screen, rows read blind; scenes: the blue sky, the red splatter, the pink room"
   ],
-  "notes": "Ruby comes as [reading]base and colour tags as %0#rrggbbaa; (both removed). The hook did not fire on the 1.01 printing in Genkan's testing; the version it was made for is unknown. Ported into Genkan from a published hook; not yet confirmed in play with Genkan."
+  "notes": "Read by games/psp/ULJM06119.lua: each line as the text window is given it, with the speaker's name; furigana and colour marks taken out. Covered: the prologue from the first line. The hook below was made for another printing and doesn't fire on 1.01. Not read: choices, menus, the title's and chapters' cards."
 }
