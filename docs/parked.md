@@ -767,8 +767,11 @@ compare. Field talk is found; the fights' current line isn't. These notes were i
 - **States**: `shh-0` (the card notice: circle), `shh-2` (after new game), `shh-4` (the first carriage, in play),
   `shh-9` (the special carriage), `shh-11` (the first talk window up), `shh-12` (the roof, the first line),
   `shh-b0` (the boss's menu), `shh-b1`, `shh-a0` (a window after the fight), `shh-b2` (the world map).
-- **Next**: a bar from field talk alone, if 30 screens over 3 scenes come from the states with presses only;
-  otherwise the fights' line first.
+- **Presses only, checked offline (2026-12-24, no counted calls)**: from \`shh-12\` three pages on the roof, then the
+  boss's fight on the ring; from \`shh-a0\` four pages on the roof, the ending film and the title, two windows on the
+  world map (its yes or no answered with circle), then a scene in a forest at night of about 17 pages, after which
+  the hero walks. About 23 screens with no fight or walk between them: short of the bar's 30.
+- **Next**: the fights' current line (then the boss's talk counts), or walking past the forest; not presses alone.
 
 ## Tools to build when needed
 
