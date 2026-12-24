@@ -335,9 +335,15 @@ dictionary are on the branch `chrono-cross-reader` (unmerged, opened as a draft 
   into. Start from k428-kano-b1 and don't press START.
 - **Why parked:** half of the day's ceiling went without a third place: the block stays at Hachiko for well over
   100 pages, and no other protagonist is offered yet.
-- **Next:** find the third place offline before more calls: the flowchart (to.flo, plain) and the scene script's
-  place commands say where the block leaves Hachiko and where the time chart opens. Then a bar run from
-  k428-control-room (the control room, Hachiko, the third place), compared with scrolls (the window keeps rows).
+- **Bar run 2026-12-24 (record 99 of 100):** the route of state k428-party, presses from power-on, replays only with
+  the harness's save data (system/PSP/SAVEDATA/ULJS00219DATA01 and ULJS00219SYSTEM; pinned by sha256, put back after
+  the run, as the route rewrites DATA01). It now ends in the interrogation room, not the hall of k428-party. Moves
+  90-177 gave 33 snaps over ひとみ's room, the police rooms and Hachiko; 29 of 30 screens with text agreed, but the bar
+  wasn't met: text was read on 3 screens that show none. Two (snaps 14 and 21) are pages said before the game draws
+  them at a transition (the snap 40 frames after the saying is blank). One (snap 19) is a row the page gains without a
+  press 49 frames after the last: snap 18 already shows it, so snap 19 gains nothing.
+- **Next:** time the snaps to the drawing at transitions, and say a page's rows gained without a press with the
+  page before them (or snap only after them). Then a bar run from power-on with the pinned saves.
 
 ## Sakura Taisen (Saturn, GS-9037-D1)
 
