@@ -320,10 +320,26 @@
   },
   "HDR-0152-D1": {
    "path": "games/dc/HDR-0152-D1.json",
-   "sha256": "66592c85ff84a662bcb0fec41ba86beccbf356c5750decccccaea4e27fecd78e",
+   "sha256": "9d5c7b9f20f36f89b58d00a5e8b0ad7b65eba44f9bbeb418aa08e6062df030d4",
    "platform": "dc",
    "encoding": "shift_jis",
    "status": "partial"
+  },
+  "HDR-0152-D2": {
+   "path": "games/dc/HDR-0152-D1.json",
+   "sha256": "9d5c7b9f20f36f89b58d00a5e8b0ad7b65eba44f9bbeb418aa08e6062df030d4",
+   "platform": "dc",
+   "encoding": "shift_jis",
+   "status": "partial",
+   "alias_of": "HDR-0152-D1"
+  },
+  "HDR-0152-D3": {
+   "path": "games/dc/HDR-0152-D1.json",
+   "sha256": "9d5c7b9f20f36f89b58d00a5e8b0ad7b65eba44f9bbeb418aa08e6062df030d4",
+   "platform": "dc",
+   "encoding": "shift_jis",
+   "status": "partial",
+   "alias_of": "HDR-0152-D1"
   },
   "IRAJ": {
    "path": "games/nds/IRAJ.json",
@@ -1128,10 +1144,26 @@
   },
   "T-28004G-D1": {
    "path": "games/saturn/T-28004G-D1.json",
-   "sha256": "5fe4d1a293702c7de00530d5f662648527504403b6f13d8f6fbd9e04a903b7d5",
+   "sha256": "186bedac5cfddf8f5af88c1c627242c2c4b6cf49827079f22f77d204d22e16a9",
    "platform": "saturn",
    "encoding": "shift_jis",
    "status": "partial"
+  },
+  "T-28004G-D2": {
+   "path": "games/saturn/T-28004G-D1.json",
+   "sha256": "186bedac5cfddf8f5af88c1c627242c2c4b6cf49827079f22f77d204d22e16a9",
+   "platform": "saturn",
+   "encoding": "shift_jis",
+   "status": "partial",
+   "alias_of": "T-28004G-D1"
+  },
+  "T-28004G-D3": {
+   "path": "games/saturn/T-28004G-D1.json",
+   "sha256": "186bedac5cfddf8f5af88c1c627242c2c4b6cf49827079f22f77d204d22e16a9",
+   "platform": "saturn",
+   "encoding": "shift_jis",
+   "status": "partial",
+   "alias_of": "T-28004G-D1"
   },
   "TDVJ": {
    "path": "games/nds/TDVJ.json",
@@ -1864,7 +1896,7 @@
   },
   "HDR-0152-D1": {
    "path": "scripts/dc/HDR-0152-D1.lua",
-   "sha256": "61aab775e1e507f72a548c045e82eff6ef920a5f8ebfe57b18321ba7122d6bf3",
+   "sha256": "ea752a54ac07d45103ffe787a992bae6cea23228e416f5c1fc8ab10e92de1c75",
    "platform": "dc",
    "runtime": 1,
    "title": "サクラ大戦3 ～巴里は燃えているか～ (Sakura Taisen 3: Paris wa Moeteiru ka, Dreamcast)",
@@ -1874,6 +1906,34 @@
    ],
    "needs": [],
    "data": {}
+  },
+  "HDR-0152-D2": {
+   "path": "scripts/dc/HDR-0152-D1.lua",
+   "sha256": "ea752a54ac07d45103ffe787a992bae6cea23228e416f5c1fc8ab10e92de1c75",
+   "platform": "dc",
+   "runtime": 1,
+   "title": "サクラ大戦3 ～巴里は燃えているか～ (Sakura Taisen 3: Paris wa Moeteiru ka, Dreamcast)",
+   "reads": "the message window's page once it has typed out",
+   "builds": [
+    "HDR-0152-D2-V1.003"
+   ],
+   "needs": [],
+   "data": {},
+   "alias_of": "HDR-0152-D1"
+  },
+  "HDR-0152-D3": {
+   "path": "scripts/dc/HDR-0152-D1.lua",
+   "sha256": "ea752a54ac07d45103ffe787a992bae6cea23228e416f5c1fc8ab10e92de1c75",
+   "platform": "dc",
+   "runtime": 1,
+   "title": "サクラ大戦3 ～巴里は燃えているか～ (Sakura Taisen 3: Paris wa Moeteiru ka, Dreamcast)",
+   "reads": "the message window's page once it has typed out",
+   "builds": [
+    "HDR-0152-D3-V1.003"
+   ],
+   "needs": [],
+   "data": {},
+   "alias_of": "HDR-0152-D1"
   },
   "IRAJ": {
    "path": "scripts/nds/IRAJ.lua",
@@ -3184,7 +3244,7 @@
   },
   "T-28004G-D1": {
    "path": "scripts/saturn/T-28004G-D1.lua",
-   "sha256": "63ad702e423d0f357a85cb1597048629e0373dbd0d64df0ab0eb40a3342b11fe",
+   "sha256": "6629f11eaf397de70357468d451198778a017c40cbbceb24d293fe138f14a226",
    "platform": "saturn",
    "runtime": 1,
    "title": "この世の果てで恋を唄う少女YU-NO (Yu-No: Konoyo no Hate de Koi o Utau Shoujo)",
@@ -3194,6 +3254,34 @@
    ],
    "needs": [],
    "data": {}
+  },
+  "T-28004G-D2": {
+   "path": "scripts/saturn/T-28004G-D1.lua",
+   "sha256": "6629f11eaf397de70357468d451198778a017c40cbbceb24d293fe138f14a226",
+   "platform": "saturn",
+   "runtime": 1,
+   "title": "この世の果てで恋を唄う少女YU-NO (Yu-No: Konoyo no Hate de Koi o Utau Shoujo)",
+   "reads": "the message window's page each time it changes, the speaker's name with it",
+   "builds": [
+    "T-28004G-D2-V1.002"
+   ],
+   "needs": [],
+   "data": {},
+   "alias_of": "T-28004G-D1"
+  },
+  "T-28004G-D3": {
+   "path": "scripts/saturn/T-28004G-D1.lua",
+   "sha256": "6629f11eaf397de70357468d451198778a017c40cbbceb24d293fe138f14a226",
+   "platform": "saturn",
+   "runtime": 1,
+   "title": "この世の果てで恋を唄う少女YU-NO (Yu-No: Konoyo no Hate de Koi o Utau Shoujo)",
+   "reads": "the message window's page each time it changes, the speaker's name with it",
+   "builds": [
+    "T-28004G-D3-V1.002"
+   ],
+   "needs": [],
+   "data": {},
+   "alias_of": "T-28004G-D1"
   },
   "TDVJ": {
    "path": "scripts/nds/TDVJ.lua",
