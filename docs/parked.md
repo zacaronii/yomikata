@@ -558,6 +558,14 @@ the talk windows and the Miis' lines, but leaves out the names the player gave; 
 - **Next:** a new route from eb-1 through the talks (the hill's people, the house), with `walk_to` on the position
   above and each person's place found offline from the sprites; then one replay of it, 30 distinct pages counted
   with the loop once.
+- **The route so far (second offline round, 2026-12-24):** from eb-1 (the bedroom, the menu up): B, `walk_to`
+  993,128 then 980,125, up into the door: the hall at 941,111; `walk_to` 920,112, left to 913,112; the stairs as
+  eb-5 to eb-6's moves (up 8, left 40, twice). Downstairs (eb-7, 927,27) the table stops a walk right on rows 26 and
+  27: round its left end (922,31) and along row 31. A press of A opens the menu, a second picks talk.
+- **Why parked again:** the sister wanders (930,30, then 935,29, then 940,29, then below), so a walk to where a
+  picture showed her finds nobody; 8 tries said only "nobody there". `things_find` gives no people's list (Ness's
+  place is kept only at 0x7E46FA), and `interact` needs one. Next: the people's places in memory (`trend` or
+  `changed` while she walks), then `interact` with them.
 
 ## Pocket Monsters X (3DS, CTR-P-EKJA)
 
