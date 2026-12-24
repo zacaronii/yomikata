@@ -18,7 +18,7 @@
       "exe_sha1": "f0d20ee3e648f5fa4097e4b7a5a64ba956cab13d"
     }
   ],
-  "encoding": "compressed",
+  "encoding": "euc_jp",
   "status": "partial",
   "sources": [
     "yomikata scan 0.2.0 of the disc files: shift_jis 9, utf16le 25, utf8 33 characters of prose-like text",
@@ -26,5 +26,5 @@
     "The harness: the opening from power-on (memory card warning, title, New Game, the clear-data check, the configuration with subtitles on), the first movie, and the first scene in the engine after the movie is skipped, 17 calls; snaps every 30 frames over a stretch of each",
     "Whatever plays, the line on screen is set out in one place after a setting of marks, found by where a line read off a picture stands in memory, and set against each snap's picture (the movies' lines come from a track loaded with each, the engine scenes' from the event scripts)"
   ],
-  "notes": "Read by the script games/ps2/SLPS-25368.lua: the subtitles of the event movies and of the scenes played in the engine, each line as it comes up (a draft: no bar has been run). A line left standing after its scene isn't said again, and its leaving isn't seen. The text in memory is EUC-JP, which the schema's encodings don't name yet. Not read yet: talk in the field, menus, fights."
+  "notes": "Read by the script games/ps2/SLPS-25368.lua: the subtitles of the event movies and of the scenes played in the engine, each line as it comes up (a draft: no bar has been run). A line left standing after its scene isn't said again, and its leaving isn't seen. Not read yet: talk in the field, menus, fights."
 }
