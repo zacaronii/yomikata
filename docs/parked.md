@@ -840,9 +840,13 @@ compare. Field talk is found; the fights' current line isn't. These notes were i
   save's names (0x8009BD98 + i*0x84) put in. From the state ff7-field-start: the street md1_1 (13 pages, two name
   screens: wait for the screen, start, look, then a) and the reactor entrance nmkin_1 (8 + 3 more after doors) were
   all said whole and right against the pictures. Cloud's x/y are at 0x80138264/0x80138268.
-- **What blocks it:** the bar's 30 screens: 24 so far over two places with text (the station md1stin, md1_2 and the
-  bridge show none on this route). In nmkin_1: talk to Biggs (opens door 1), to Jessie (door 2), then up the
-  corridor into the elevator (nmkin_2) with one page; the elevator panel and nmkin_2-5 (nmkin_5 about 25 pages) are
-  not routed. The route has 3-4 random fights: rehearse it twice and require the same fights before a live ask.
-- **Next:** route the elevator and nmkin_2-5 offline (the field scripts decode with the review's dis.py and ff7tools'
-  opcode table; walkmesh from each field's section 1), then count the station's window from power-on (string 30).
+- **What blocks it:** a route that replays. Pages so far, all said whole and right offline: the station window from
+  power-on (1), md1_1 (13), nmkin_1 (8 + Biggs, Jessie and the elevator's page: 11; talk to Biggs for door 1, to
+  Jessie for door 2 and again for the last door), the elevator elevtr1 (5; stand on triangle 8, as the field's
+  GETAI reads it, and press a): 30 over 4 places, with no margin. md1_2, the bridge nrthmk and nmkin_2 have none.
+  The route recorded across many state loads, replayed from power-on in one run, keeps the station and md1_1 but
+  goes another way from md1_2's random fights on: it isn't a bar route.
+- **Next:** record the route as one run from power-on with no state loads, fights played until the field returns,
+  then replay it twice in fresh harnesses for the same sayings at the same frames; nmkin_3 (6 pages, past nmkin_2's
+  ladders) and nmkin_5 (24) would add margin. The field scripts decode with the review's dis.py and ff7tools'
+  opcode table; a field missing from the disc copies can be dumped from memory (its file sits at 0x80114FE4).
