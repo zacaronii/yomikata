@@ -1,12 +1,33 @@
 {
  "id": "T-28004G-D1",
+ "aliases": [
+  "T-28004G-D2",
+  "T-28004G-D3"
+ ],
  "platform": "saturn",
  "title": "この世の果てで恋を唄う少女YU-NO",
  "title_romaji": "Yu-No: Konoyo no Hate de Koi o Utau Shoujo",
  "versions": [
   {
+   "id": "T-28004G-D1",
    "header_crc32": "89b2bbbd",
+   "exe": "0.BIN",
+   "exe_sha1": "7c3b81407b17569de82bb08444df0d329dee0ce3",
    "note": "disc A, 1 of 3, version V1.002 (the build T-28004G-D1-V1.002)"
+  },
+  {
+   "id": "T-28004G-D2",
+   "header_crc32": "99c0d95b",
+   "exe": "0.BIN",
+   "exe_sha1": "7c3b81407b17569de82bb08444df0d329dee0ce3",
+   "note": "disc B, 2 of 3, version V1.002 (the build T-28004G-D2-V1.002): its program (0.BIN) the same byte for byte as disc A's; not played, so the script is unverified there"
+  },
+  {
+   "id": "T-28004G-D3",
+   "header_crc32": "20c1fac6",
+   "exe": "0.BIN",
+   "exe_sha1": "7c3b81407b17569de82bb08444df0d329dee0ce3",
+   "note": "disc C, 3 of 3, version V1.002 (the build T-28004G-D3-V1.002): its program (0.BIN) the same byte for byte as disc A's; not played, so the script is unverified there"
   }
  ],
  "encoding": "shift_jis",
@@ -18,5 +39,5 @@
   "Played from power-on through the opening dream and the morning on the school roof, the page advanced with the pad's R: what the script said agreed with the rows read off 33 of 33 pictures, over 3 scenes, compared live",
   "25 harness calls in all (by the record), to the bar"
  ],
- "notes": "Read by the script games/saturn/T-28004G-D1.lua: the message window's page each time it changes, the speaker's name in brackets with it. The pad's R advances a page on mednafen_saturn. Not read: the rows' breaks (the window wraps a page by its width), choices and the command menu, and discs B and C (builds of their own)."
+ "notes": "Read by the script games/saturn/T-28004G-D1.lua: the message window's page each time it changes, the speaker's name in brackets with it. The pad's R advances a page on mednafen_saturn. Not read: the rows' breaks (the window wraps a page by its width), choices and the command menu, and discs B and C, which run the same program (0.BIN) but weren't played."
 }

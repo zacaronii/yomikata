@@ -1,6 +1,6 @@
 -- reader: title この世の果てで恋を唄う少女YU-NO (Yu-No: Konoyo no Hate de Koi o Utau Shoujo)
 -- reader: reads the message window's page each time it changes, the speaker's name with it
--- reader: version T-28004G-D1
+-- reader: version T-28004G-D1 (disc A; discs B and C run the same program and are not played)
 -- reader: build T-28004G-D1-V1.002
 -- reader: no hooks
 -- reader: no layout the window's place on screen isn't looked into
@@ -20,8 +20,8 @@ local PAGE, MOST = 0x2A20E8, 0x200
 local STILL = 4
 
 -- The build: the disc's boot header, which the console loads into the high work RAM (its product number and
--- version, and which disc of the set).
-if mem.read(0x06000C20, 16) ~= "T-28004G  V1.002" or mem.read(0x06000C38, 6) ~= "CD-1/3" then
+-- version, and which disc of the set: the three run the same program).
+if mem.read(0x06000C20, 16) ~= "T-28004G  V1.002" or not (mem.read(0x06000C38, 6) or ""):match("^CD%-[123]/3$") then
     error("this script is for another build of the game", 0)
 end
 

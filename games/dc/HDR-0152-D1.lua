@@ -1,6 +1,6 @@
 -- reader: title サクラ大戦3 ～巴里は燃えているか～ (Sakura Taisen 3: Paris wa Moeteiru ka, Dreamcast)
 -- reader: reads the message window's page once it has typed out
--- reader: version V1.003 (disc 1)
+-- reader: version V1.003 (disc 1; discs 2 and 3 run the same program and are not played)
 -- reader: build HDR-0152-D1-V1.003
 -- reader: no hooks
 -- reader: no layout the window's place on screen isn't looked into
