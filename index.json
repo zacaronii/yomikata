@@ -830,7 +830,7 @@
   },
   "SLPS-01001": {
    "path": "games/ps1/SLPS-01001.json",
-   "sha256": "f1e76dd5e7bc17cd62de659d77d2a904bc5a9824b5a66d356a060e2a764cf805",
+   "sha256": "55b21643ea988293d49c08d1d9de883ea1922c98dc9cbbf29a26d0c2d4c5c77f",
    "platform": "ps1",
    "encoding": "table",
    "status": "partial",
@@ -840,7 +840,7 @@
   },
   "SLPS-01002": {
    "path": "games/ps1/SLPS-01001.json",
-   "sha256": "f1e76dd5e7bc17cd62de659d77d2a904bc5a9824b5a66d356a060e2a764cf805",
+   "sha256": "55b21643ea988293d49c08d1d9de883ea1922c98dc9cbbf29a26d0c2d4c5c77f",
    "platform": "ps1",
    "encoding": "table",
    "status": "partial",
