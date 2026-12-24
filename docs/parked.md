@@ -567,6 +567,20 @@ the talk windows and the Miis' lines, but leaves out the names the player gave; 
   place is kept only at 0x7E46FA), and `interact` needs one. Next: the people's places in memory (`trend` or
   `changed` while she walks), then `interact` with them.
 
+## Zelda no Densetsu: Twilight Princess (Wii, RZDJ01)
+
+- **Where it stands:** 25 of 25 over 5 scenes from two passes (2026-11-26); a bar wants 30 or more from one run.
+- **One run, played offline (2026-12-24, 0 counted calls):** `load` tp-b (saved live, dolphin a73007fb, today's
+  core; options nunchuk and one CPU thread), `script_try`, `replay` to tp-end then to tp-x13 (tp-x13's route goes
+  on from tp-end's): 23 pages over 3 places (the spring at dusk 15, the house next morning 6, the path 2); then 3
+  more, the path's talk said again. The name screen takes the first 89 moves. About 55 frames a second at 8
+  processors: 7 calls of 120 s from tp-b to tp-end, so a live chunk of 60 s holds about 3,300 frames.
+- **Save:** the game's Wii save folder (title 525a444a, data) is empty and the route writes none.
+- **Why parked:** 7 more pages need a new talk (Ordon village, or the spring with Ilia), past a walk in 3D; no live
+  place pair is known, and stick pushes judged from pictures move the hero slowly (one 360-frame push, a few steps).
+- **Next:** a live place pair (`place_find` over a walk, or the player's actor in memory), then `walk_3d` to the
+  village; one replay from tp-b through it, in chunks of 60 s or less.
+
 ## Pocket Monsters X (3DS, CTR-P-EKJA)
 
 Added from the branch `pokemon-x` (bd8a9fd), where these notes were written and never merged; the record counts 57 calls.
