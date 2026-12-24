@@ -1,5 +1,8 @@
 {
   "id": "SLPM-66602",
+  "aliases": [
+    "SLPM-66603"
+  ],
   "platform": "ps2",
   "title": "龍が如く2",
   "title_romaji": "Ryuu ga Gotoku 2",
@@ -9,6 +12,12 @@
       "exe": "SLPM_666.02",
       "exe_sha1": "6b7d2eade66b4e2bc960e333f4f3db3d79842654",
       "note": "Disc 1. A PS2 emulator names this build SLPM-66602-c6b95c48"
+    },
+    {
+      "id": "SLPM-66603",
+      "exe": "SLPM_666.03",
+      "exe_sha1": "6b7d2eade66b4e2bc960e333f4f3db3d79842654",
+      "note": "Disc 2: the same ELF byte for byte as disc 1's, so a PS2 emulator names it SLPM-66603-c6b95c48; not played, so the script is unverified there"
     }
   ],
   "encoding": "table",
