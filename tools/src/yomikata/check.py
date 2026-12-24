@@ -16,6 +16,7 @@ from difflib import SequenceMatcher
 from pathlib import Path
 
 from . import layout, tbl
+from .rowdiff import tight
 
 SPACE = re.compile(r"\s+")
 
@@ -61,9 +62,10 @@ class Result:
 
 
 def agreement(message: str, lines: list[str]) -> float:
-    """How much of what the reader saw is in the text read, as a share of the reader's characters, spaces aside. A
-    reader's lines hold misreads and may hold more than the message window, so this is a guide, not a verdict."""
-    want, got = SPACE.sub("", "".join(lines)), SPACE.sub("", message)
+    """How much of what the reader saw is in the text read, as a share of the reader's characters, spaces and width
+    aside (a picture shows neither surely: ３ and 3 look alike). A reader's lines hold misreads and may hold more than
+    the message window, so this is a guide, not a verdict."""
+    want, got = tight("".join(lines)), tight(message)
     if not want:
         return 1.0 if not got else 0.0
     return sum(m.size for m in SequenceMatcher(None, want, got, autojunk=False).get_matching_blocks()) / len(want)
