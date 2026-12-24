@@ -321,30 +321,6 @@ dictionary are on the branch `chrono-cross-reader` (unmerged, opened as a draft 
   the pad answering), `cc-v` the walkway, `cc-z` the stairwell's foot, `cc-z6` its top, `cc-z7` the gate room
   entered from there.
 
-## 428: Fuusa Sareta Shibuya de (PSP, ULJS00219)
-
-- **Where it stands:** the script (games/psp/ULJS00219.lua) reads the story's page by the scene's script in memory,
-  the script's place found by the object that holds it wherever the heap puts it; checked on 19 snaps of the first
-  scene. Runs from k428-story took the first protagonist's 10:00 block: Hachiko square (the photos cut between
-  shots of it), the police control room (a second place, state k428-control-room), back at Hachiko, about 120
-  pages in all. Record: 74 calls (54 before 2026-12-05, ceiling 94 that day).
-- **What 2026-12-05 found:** the block's first choice (state k428-choice-1) comes with three guide pages (each
-  closed with ○ = a); then the cursor is on A, and down then a picks B (B goes on; A untried). After B, 33 more
-  pages at Hachiko (state k428-kano-b1). START there turns on auto-play and starts a guide on it (four pages, a
-  each); START again turns it off. After that, a press made no new page in 900 frames (two calls): not looked
-  into. Start from k428-kano-b1 and don't press START.
-- **Why parked:** half of the day's ceiling went without a third place: the block stays at Hachiko for well over
-  100 pages, and no other protagonist is offered yet.
-- **Bar run 2026-12-24 (record 99 of 100):** the route of state k428-party, presses from power-on, replays only with
-  the harness's save data (system/PSP/SAVEDATA/ULJS00219DATA01 and ULJS00219SYSTEM; pinned by sha256, put back after
-  the run, as the route rewrites DATA01). It now ends in the interrogation room, not the hall of k428-party. Moves
-  90-177 gave 33 snaps over ひとみ's room, the police rooms and Hachiko; 29 of 30 screens with text agreed, but the bar
-  wasn't met: text was read on 3 screens that show none. Two (snaps 14 and 21) are pages said before the game draws
-  them at a transition (the snap 40 frames after the saying is blank). One (snap 19) is a row the page gains without a
-  press 49 frames after the last: snap 18 already shows it, so snap 19 gains nothing.
-- **Next:** time the snaps to the drawing at transitions, and say a page's rows gained without a press with the
-  page before them (or snap only after them). Then a bar run from power-on with the pinned saves.
-
 ## Sakura Taisen (Saturn, GS-9037-D1)
 
 Parked at 37 of 300 calls, for a wall in the tools, not the game. Its route: power-on, Start three times from

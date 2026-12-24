@@ -24,7 +24,13 @@
     "What the script said in play agreed with the rows read off 79 of 79 pictures, over 4 scenes (Hachiko square 36, the case and the radio 10, the restaurant 30, the police station 3), compared live",
     "Calls: 89 of a ceiling of 114 (by the record): 74 before 2026-12-11, then a scouting run, a replay with an earlier script (not counted), and the bar's run",
     "Audited after the bar: 8 of the 79 screens read again by a reader shown only the pictures, all 8 the same; a later re-read of all 79 found a fault on two others, where a line that begins with dots was said without them",
-    "Fixed after the bar and checked on the 79 kept snaps, not in play: dots and dashes the game draws by command before a line's first character are now said; the two screens read right and the other 77 as before. A dash there was met in the game's scripts only, not on a picture"
+    "Fixed after the bar and checked on the 79 kept snaps, not in play: dots and dashes the game draws by command before a line's first character are now said; the two screens read right and the other 77 as before. A dash there was met in the game's scripts only, not on a picture",
+    "2026-12-24: a run of the route of state k428-party fell short (3 screens read where none showed: a page said while its window was hidden at a scene's change); see the git history of docs/parked.md",
+    "Found offline after it, frame by frame: the script's place stops at a press's wait (02 1E 00, 1B 00 1E 00) or a page's end (1F 00) once the page is whole, its mark drawn 2 to 4 frames later",
+    "At timed waits a scene's first lines wait behind a hidden window. The script says a page 4 frames after the place stands at a press's wait or a page's end; over the whole route (198 sayings) every page drawn was said",
+    "The bar, live in one session with this script: from state k428-live1-mid, 87 moves of the route, a snap 1 frame after each saying, rows read blind; rehearsed four times offline, all alike",
+    "33 of 33 screens in 3 places agreeing (ひとみ's room 5, the police rooms 16, Hachiko square 12), none showing no text",
+    "Calls: 106 of a ceiling of 107 (by the record)"
   ],
-  "notes": "Read by the script games/psp/ULJS00219.lua: the story's page by the scene's script, where the script has got to, found by the object that holds it wherever it is in the heap. Choices, TIPs, menus and the guide aren't read."
+  "notes": "Read by the script games/psp/ULJS00219.lua: the story's page by the scene's script, where the script has got to, found by the object that holds it wherever it is in the heap; a page is said once the script stands at a press's wait or a page's end. Not said: lines held behind the title's menu and lines built during a fade that are never drawn. A press's wait inside a line says the line so far, then the whole line. Choices, TIPs, menus and the guide aren't read."
 }

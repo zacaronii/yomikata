@@ -28,7 +28,7 @@ def line(text):
 
 
 def said(page):
-    script = b"\0" * 0x20 + b"K01A_0010_0010\0" + page
+    script = b"\0" * 0x20 + b"K01A_0010_0010\0" + page + b"\x1e\x00"  # PC stands past a press's wait
     base, holder = 0x08B73000, 0x08912340
     heap = bytearray(0x200000)
     found = struct.pack("<4I", 0, 0x00318280, 0, 1) + struct.pack("<II", 7, base + 0x1000 + len(script))
