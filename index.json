@@ -1115,14 +1115,14 @@
   },
   "SLPS-25640": {
    "path": "games/ps2/SLPS-25640.json",
-   "sha256": "7bd0b104ad3a336b208ac2edb40b9f18bbb451005d5701ff01310187b4ef77cb",
+   "sha256": "bfca3db3eec0300a997b333feda80678abd5e6c5aa48a761fb9c246e9874115a",
    "platform": "ps2",
    "encoding": "euc_jp",
    "status": "partial"
   },
   "SLPS-25641": {
    "path": "games/ps2/SLPS-25640.json",
-   "sha256": "7bd0b104ad3a336b208ac2edb40b9f18bbb451005d5701ff01310187b4ef77cb",
+   "sha256": "bfca3db3eec0300a997b333feda80678abd5e6c5aa48a761fb9c246e9874115a",
    "platform": "ps2",
    "encoding": "euc_jp",
    "status": "partial",
