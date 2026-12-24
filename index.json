@@ -1137,10 +1137,10 @@
   },
   "SLPS-29002": {
    "path": "games/ps2/SLPS-29002.json",
-   "sha256": "7de518e87b642a6aa03264182ab1019bd655fdcc8ad986d882b40d0685cdcfbf",
+   "sha256": "fc9eda48d76f6ea8b52e3063f3d077ccdae70f1e6e9f0ba44f564568bc22bf40",
    "platform": "ps2",
-   "encoding": "compressed",
-   "status": "auto"
+   "encoding": "euc_jp",
+   "status": "partial"
   },
   "T-28004G-D1": {
    "path": "games/saturn/T-28004G-D1.json",
