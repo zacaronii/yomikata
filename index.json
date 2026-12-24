@@ -3231,7 +3231,7 @@
   },
   "SLPS-25368": {
    "path": "scripts/ps2/SLPS-25368.lua",
-   "sha256": "70bfef141bbc510bc7b8ea04b9f69d5a71540476ee4af8e9d252c1628f31518c",
+   "sha256": "8f4a79b5c8415a9a1ff717cb89bb7a213568b3942dd4a5dc856fccc86507c224",
    "platform": "ps2",
    "runtime": 1,
    "title": "ゼノサーガ エピソードII 善悪の彼岸 (Xenosaga Episode II: Jenseits von Gut und Böse)",
@@ -3244,7 +3244,7 @@
   },
   "SLPS-25369": {
    "path": "scripts/ps2/SLPS-25368.lua",
-   "sha256": "70bfef141bbc510bc7b8ea04b9f69d5a71540476ee4af8e9d252c1628f31518c",
+   "sha256": "8f4a79b5c8415a9a1ff717cb89bb7a213568b3942dd4a5dc856fccc86507c224",
    "platform": "ps2",
    "runtime": 1,
    "title": "ゼノサーガ エピソードII 善悪の彼岸 (Xenosaga Episode II: Jenseits von Gut und Böse)",

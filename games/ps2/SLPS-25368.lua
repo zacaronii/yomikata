@@ -9,9 +9,9 @@
 --
 -- Whatever plays, an event movie or a scene in the engine, the subtitle on screen is set out in one place, LINE:
 -- a setting of "$…;" marks ending with a zero ("$bg3;$prop1;…"), then records, each a 16-bit time, the byte 0x01,
--- a byte of its own (where the row starts across) and EUC-JP text. A line of two rows is one record whose rows are joined by a
--- new line and the next row's 0x01 and byte; a record ends with a zero. A record
--- of "$…;" marks only is a setting, and one with no text (0x01 0xFF 0x00) clears the subtitle. The movies' lines
+-- a byte of its own (where the row starts across) and EUC-JP text. A line of two rows is one record whose rows are
+-- joined by a new line and the next row's 0x01 and byte; a record ends with a zero. A record of "$…;" marks only
+-- is a setting, and one with no text (0x01 0xFF 0x00) clears the subtitle. The movies' lines
 -- come from a track loaded with each, the engine's scenes' from the event scripts' lines (as on the disc, in
 -- XENOSAGA.01); both are copied here. Found in snaps of the opening's movie and of the first scene in the engine,
 -- every 30 frames, against their pictures.
