@@ -745,3 +745,18 @@ the talk windows and the Miis' lines, but leaves out the names the player gave; 
   stack noise. Circle gives a look-at line in the same room; Start opens the map.
 - **Next:** how the game moves the boy (read the pad handler, or a later save from a memory card), and the font
   read out of BOKU2.IMG once the directory's numbers are understood; then the table whole and a third place.
+
+## Final Fantasy VII International (PlayStation, SLPS-01057)
+
+- **What works (2026-12-24, offline, harness image):** games/ps1/SLPS-01057.lua reads field windows. Each of the four
+  windows types its page into its own place (0x800D6AA8 + k*0x100), cleared first, a name typed as the name; a page is
+  said when a cleared place holds, standing, one of the field's own pages (table in memory at 0x80115000) with the
+  save's names (0x8009BD98 + i*0x84) put in. From the state ff7-field-start: the street md1_1 (13 pages, two name
+  screens: wait for the screen, start, look, then a) and the reactor entrance nmkin_1 (8 + 3 more after doors) were
+  all said whole and right against the pictures. Cloud's x/y are at 0x80138264/0x80138268.
+- **What blocks it:** the bar's 30 screens: 24 so far over two places with text (the station md1stin, md1_2 and the
+  bridge show none on this route). In nmkin_1: talk to Biggs (opens door 1), to Jessie (door 2), then up the
+  corridor into the elevator (nmkin_2) with one page; the elevator panel and nmkin_2-5 (nmkin_5 about 25 pages) are
+  not routed. The route has 3-4 random fights: rehearse it twice and require the same fights before a live ask.
+- **Next:** route the elevator and nmkin_2-5 offline (the field scripts decode with the review's dis.py and ff7tools'
+  opcode table; walkmesh from each field's section 1), then count the station's window from power-on (string 30).
