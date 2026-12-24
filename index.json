@@ -3549,6 +3549,19 @@
    "needs": [],
    "data": {}
   },
+  "ULJM06119": {
+   "path": "scripts/psp/ULJM06119.lua",
+   "sha256": "fb3d3748a469c7c7308b1aa4ec7f578744c789a3b0130228ae1f8404a404886b",
+   "platform": "psp",
+   "runtime": 1,
+   "title": "Dunamis 15",
+   "reads": "each line as the text window is given it, with the speaker's name",
+   "builds": [
+    "ULJM06119"
+   ],
+   "needs": [],
+   "data": {}
+  },
   "ULJS00219": {
    "path": "scripts/psp/ULJS00219.lua",
    "sha256": "728280fdd2db34f36a79e26e491aa97c7b552c8f3e0bb79ad2406154e65e3f21",
