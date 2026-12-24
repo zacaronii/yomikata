@@ -57,7 +57,7 @@ or a CRC-32 of the header (cartridges). A client that finds no match should warn
 | `platform` | `ps1`, `ps2`, `psp`, `nds`, `3ds`, `gc`, … (see the schema) |
 | `title`, `title_romaji` | As printed on the release; romanised for searching |
 | `versions` | `{exe, exe_sha1, id?, note?}` or `{header_crc32, …}` |
-| `encoding` | `shift_jis`, `utf16le`, `utf8`, `table`, `compressed` (script only compressed on disc; read from memory), `unknown` |
+| `encoding` | `shift_jis`, `euc_jp`, `utf16le`, `utf32le`, `utf8`, `table`, `compressed` (script only compressed on disc; read from memory), `unknown` |
 | `tables` | Thingy files applied in order; later ones win |
 | `unit` | Bytes of the tables' shortest code (1 or 2); required with `tables`. Every code has that many, but in a table of two widths (see Table) |
 | `controls` | Hex code (memory byte order) → `end`, `newline`, `wait`, `clear`, `page`, `name`, `color`, `pause`, `choice`, `ignore` |
