@@ -3317,6 +3317,19 @@
    "needs": [],
    "data": {}
   },
+  "SLPS-29002": {
+   "path": "scripts/ps2/SLPS-29002.lua",
+   "sha256": "c947c14e35f665a3b3aa87e2826d3a492f097b1a738eca5ff383572287c43600",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "ゼノサーガ エピソードI 力への意志 (Xenosaga Episode I: Der Wille zur Macht)",
+   "reads": "the talk windows, with the speaker's name, and the subtitles of the scenes played in the engine",
+   "builds": [
+    "SLPS-29002-a3d63039"
+   ],
+   "needs": [],
+   "data": {}
+  },
   "T-28004G-D1": {
    "path": "scripts/saturn/T-28004G-D1.lua",
    "sha256": "6629f11eaf397de70357468d451198778a017c40cbbceb24d293fe138f14a226",
