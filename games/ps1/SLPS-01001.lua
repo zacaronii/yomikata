@@ -20,7 +20,10 @@
 -- 5 answered. UP is nonzero while the window is up. A choice is one operation holding each answer after the
 -- bytes 00 00 01; while it is up OFFSET stands at its end, and CURSOR is the answer the cursor is on.
 --
--- What is new of the page is emitted when the window waits, or has stood still for half a second.
+-- What is new of the page is emitted when the window waits for a press (STATE 2), with the rows it gained since.
+-- Not at a pause inside the page (6) or a timed wait (3): there the rest types on while the last characters are
+-- still fading in (some 30 frames), and a picture of the saying would hold more than was said. A page that ends on
+-- a timed wait and goes without a press is not said (none was met on the prologue's way, 2026-12-24).
 --
 -- Where it is drawn: each character the window draws is a sprite the game adds to a list at DRAWN, one 16-byte
 -- packet each (x and y at +8 and +10); a space draws none. The list is a ring of 256 (the code at 0x80018b7c
@@ -41,7 +44,6 @@ local STATE, UP, CURSOR = 0x8008BF00, 0x8008F0E4, 0x8008E33C
 local WAITING, CHOICE = 2, 4
 local TEXT_MARK, ANSWER_MARK = "\x80\x00", "\x00\x00\x01"
 local MOST, MOST_ANSWERS = 600, 128
-local STILL = 30 -- frames
 local DRAWN, PACKET, LAST, HIGH = 0x8008F640, 16, 14, 16
 local BLANK = { [10] = true, [0x20] = true, [0x3000] = true } -- no sprite
 
@@ -134,7 +136,7 @@ local function drawn(count)
     return out, list:byte(((nxt - 1) % SLOTS) * PACKET + 5) >= FULL
 end
 
-local last, since, said = nil, 0, ""
+local said = ""
 local placed = false
 local pending = nil -- what was said last, not laid out until its last character has faded in
 
@@ -203,7 +205,7 @@ end
 local function nothing()
     reader.forget()
     reader.cursor(nil)
-    last, since, said, pending = nil, 0, "", nil
+    said, pending = "", nil
     unplace()
 end
 
@@ -229,17 +231,12 @@ reader.on_frame(function()
     end
 
     local shown = (mem.u8(UP) or 0) ~= 0 and text_of(reading(TEXT_MARK, MOST, false), glyphs) or ""
-    if shown ~= last then
-        last, since = shown, 0
-    else
-        since = since + 1
-    end
     if shown == "" then
         said, pending = "", nil
         unplace()
         return
     end
-    if state ~= WAITING and since < STILL then
+    if state ~= WAITING then
         return
     end
     if shown == said then

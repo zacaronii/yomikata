@@ -2797,7 +2797,7 @@
   },
   "SLPS-01001": {
    "path": "scripts/ps1/SLPS-01001.lua",
-   "sha256": "7249578e026736ed0beccc6e712c7262503f78e340a8aef5159bb64430d52c77",
+   "sha256": "ab2439e3da3dc159240ccb873367ee0dd9c93c61993dfa33b9f0ee4b6fdf4690",
    "platform": "ps1",
    "runtime": 1,
    "title": "ムーンライトシンドローム (Moonlight Syndrome)",
@@ -2863,7 +2863,7 @@
   },
   "SLPS-01002": {
    "path": "scripts/ps1/SLPS-01001.lua",
-   "sha256": "7249578e026736ed0beccc6e712c7262503f78e340a8aef5159bb64430d52c77",
+   "sha256": "ab2439e3da3dc159240ccb873367ee0dd9c93c61993dfa33b9f0ee4b6fdf4690",
    "platform": "ps1",
    "runtime": 1,
    "title": "ムーンライトシンドローム (Moonlight Syndrome)",
