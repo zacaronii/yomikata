@@ -30,10 +30,13 @@
       "exe_sha1": "d7db541c09ee8361b513e3bde468bafc31f89c27"
     }
   ],
-  "encoding": "compressed",
-  "status": "auto",
+  "encoding": "table",
+  "status": "partial",
   "sources": [
-    "yomikata scan 0.1.0 of the disc files: shift_jis 10,190, utf16le 302 characters of prose-like text"
+    "yomikata scan 0.1.0 of the disc files: shift_jis 10,190, utf16le 302 characters of prose-like text",
+    "The disc read offline: a field's file is LZS-compressed, loaded whole with its strings; the font is INIT/WINDOW.BIN, 1302 glyphs, read off sheets into SLPS-01057.tbl (see its head for how the order was proven)",
+    "The harness: from power-on through the title, New Game and the opening movie to the first window at the station, 6 calls; snaps every 30 frames over the window's opening and closing",
+    "Found offline in those snaps: an opening window's string is copied whole to one place in main memory, the field's own string (by its bytes), and stays there after the window closes"
   ],
-  "notes": "Discs 1-3 are largely compressed data with little readable script. The Shift-JIS prose found is on disc 4, the International edition's extra disc, not the game script. The game likely uses its own text table; a memory sample from play will settle it."
+  "notes": "Read by the script games/ps1/SLPS-01057.lua with its table SLPS-01057.tbl: the text a field window shows, as it opens (a draft: no bar has been run). Names the game puts in are left out, and a window's closing isn't seen. Disc 4 (SLPS-01060, the International edition's extra disc) runs another program and isn't read. Not read yet: menus, fights, the movies."
 }

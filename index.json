@@ -851,33 +851,33 @@
   },
   "SLPS-01057": {
    "path": "games/ps1/SLPS-01057.json",
-   "sha256": "65a9d76d245cc3155bea927ea584705b62df79e9b6afcd072fd0efd296793047",
+   "sha256": "b34538c45f899f315d1dd8d4a1b29bf520b3d0c87bda7c02106ff5f9c8e469b9",
    "platform": "ps1",
-   "encoding": "compressed",
-   "status": "auto"
+   "encoding": "table",
+   "status": "partial"
   },
   "SLPS-01058": {
    "path": "games/ps1/SLPS-01057.json",
-   "sha256": "65a9d76d245cc3155bea927ea584705b62df79e9b6afcd072fd0efd296793047",
+   "sha256": "b34538c45f899f315d1dd8d4a1b29bf520b3d0c87bda7c02106ff5f9c8e469b9",
    "platform": "ps1",
-   "encoding": "compressed",
-   "status": "auto",
+   "encoding": "table",
+   "status": "partial",
    "alias_of": "SLPS-01057"
   },
   "SLPS-01059": {
    "path": "games/ps1/SLPS-01057.json",
-   "sha256": "65a9d76d245cc3155bea927ea584705b62df79e9b6afcd072fd0efd296793047",
+   "sha256": "b34538c45f899f315d1dd8d4a1b29bf520b3d0c87bda7c02106ff5f9c8e469b9",
    "platform": "ps1",
-   "encoding": "compressed",
-   "status": "auto",
+   "encoding": "table",
+   "status": "partial",
    "alias_of": "SLPS-01057"
   },
   "SLPS-01060": {
    "path": "games/ps1/SLPS-01057.json",
-   "sha256": "65a9d76d245cc3155bea927ea584705b62df79e9b6afcd072fd0efd296793047",
+   "sha256": "b34538c45f899f315d1dd8d4a1b29bf520b3d0c87bda7c02106ff5f9c8e469b9",
    "platform": "ps1",
-   "encoding": "compressed",
-   "status": "auto",
+   "encoding": "table",
+   "status": "partial",
    "alias_of": "SLPS-01057"
   },
   "SLPS-01100": {
@@ -2927,6 +2927,62 @@
     }
    },
    "alias_of": "SLPS-01001"
+  },
+  "SLPS-01057": {
+   "path": "scripts/ps1/SLPS-01057.lua",
+   "sha256": "a945c6e6c998474ac9d35ac553b06e259dd8a99d930130361c7bfbdea9cb898b",
+   "platform": "ps1",
+   "runtime": 1,
+   "title": "ファイナルファンタジーVII インターナショナル (Final Fantasy VII International)",
+   "reads": "the text a field window shows, as it opens",
+   "builds": [
+    "7b2043c1427820810f4993ea2d258cef2f1eb235"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/ps1/SLPS-01057.tbl",
+     "sha256": "cad8a45380ce823a89ec1be0a0b3026767af4db883102b12070e4d2f793fb3b4"
+    }
+   }
+  },
+  "SLPS-01058": {
+   "path": "scripts/ps1/SLPS-01057.lua",
+   "sha256": "a945c6e6c998474ac9d35ac553b06e259dd8a99d930130361c7bfbdea9cb898b",
+   "platform": "ps1",
+   "runtime": 1,
+   "title": "ファイナルファンタジーVII インターナショナル (Final Fantasy VII International)",
+   "reads": "the text a field window shows, as it opens",
+   "builds": [
+    "7b2043c1427820810f4993ea2d258cef2f1eb235"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/ps1/SLPS-01057.tbl",
+     "sha256": "cad8a45380ce823a89ec1be0a0b3026767af4db883102b12070e4d2f793fb3b4"
+    }
+   },
+   "alias_of": "SLPS-01057"
+  },
+  "SLPS-01059": {
+   "path": "scripts/ps1/SLPS-01057.lua",
+   "sha256": "a945c6e6c998474ac9d35ac553b06e259dd8a99d930130361c7bfbdea9cb898b",
+   "platform": "ps1",
+   "runtime": 1,
+   "title": "ファイナルファンタジーVII インターナショナル (Final Fantasy VII International)",
+   "reads": "the text a field window shows, as it opens",
+   "builds": [
+    "7b2043c1427820810f4993ea2d258cef2f1eb235"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/ps1/SLPS-01057.tbl",
+     "sha256": "cad8a45380ce823a89ec1be0a0b3026767af4db883102b12070e4d2f793fb3b4"
+    }
+   },
+   "alias_of": "SLPS-01057"
   },
   "SLPS-01100": {
    "path": "scripts/ps1/SLPS-01100.lua",
