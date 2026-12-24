@@ -36,7 +36,8 @@
     "yomikata scan 0.1.0 of the disc files: shift_jis 10,190, utf16le 302 characters of prose-like text",
     "The disc read offline: a field's file is LZS-compressed, loaded whole with its strings; the font is INIT/WINDOW.BIN, 1302 glyphs, read off sheets into SLPS-01057.tbl (see its head for how the order was proven)",
     "The harness: from power-on through the title, New Game and the opening movie to the first window at the station, 6 calls; snaps every 30 frames over the window's opening and closing",
-    "Found offline in snaps and frame-by-frame reads: each of the four windows types its page into its own place, cleared first, a character at a time, a name typed as the name; the field's own string table and the save's names are in memory"
+    "Found offline in snaps and frame-by-frame reads: each of the four windows types its page into its own place, cleared first, a character at a time, a name typed as the name; the field's own string table and the save's names are in memory",
+    "The bar, one run in one harness session: from power-on, the station, the street md1_1, the reactor entrance nmkin_1 (Biggs and Jessie talked to for the doors, fights played until the field returns) and the elevator: every said screen, rows read blind"
   ],
-  "notes": "Read by games/ps1/SLPS-01057.lua with SLPS-01057.tbl: a field window's text, each page once whole, names put in (a draft: no bar yet; see docs/parked.md). Pages with values or other commands aren't said. Disc 4 (SLPS-01060) runs another program. Not read: menus, fights, movies."
+  "notes": "Read by games/ps1/SLPS-01057.lua with SLPS-01057.tbl: a field window's text, each page once whole, names put in. Covered: the opening, from the station through the reactor entrance to the elevator. Pages with values or other commands aren't said, nor a button drawn as an icon. Disc 4 (SLPS-01060) runs another program. Not read: menus, fights, movies."
 }

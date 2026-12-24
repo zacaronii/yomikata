@@ -851,14 +851,14 @@
   },
   "SLPS-01057": {
    "path": "games/ps1/SLPS-01057.json",
-   "sha256": "cdc59123d99c2999fcaaa0544a84ac85f1f4975ccdea93b9d311d41e4a820dbb",
+   "sha256": "75ca384bcbefbffb54964bea62e1ae0080fc10657e2976139a82910f2fdaf970",
    "platform": "ps1",
    "encoding": "table",
    "status": "partial"
   },
   "SLPS-01058": {
    "path": "games/ps1/SLPS-01057.json",
-   "sha256": "cdc59123d99c2999fcaaa0544a84ac85f1f4975ccdea93b9d311d41e4a820dbb",
+   "sha256": "75ca384bcbefbffb54964bea62e1ae0080fc10657e2976139a82910f2fdaf970",
    "platform": "ps1",
    "encoding": "table",
    "status": "partial",
@@ -866,7 +866,7 @@
   },
   "SLPS-01059": {
    "path": "games/ps1/SLPS-01057.json",
-   "sha256": "cdc59123d99c2999fcaaa0544a84ac85f1f4975ccdea93b9d311d41e4a820dbb",
+   "sha256": "75ca384bcbefbffb54964bea62e1ae0080fc10657e2976139a82910f2fdaf970",
    "platform": "ps1",
    "encoding": "table",
    "status": "partial",
@@ -874,7 +874,7 @@
   },
   "SLPS-01060": {
    "path": "games/ps1/SLPS-01057.json",
-   "sha256": "cdc59123d99c2999fcaaa0544a84ac85f1f4975ccdea93b9d311d41e4a820dbb",
+   "sha256": "75ca384bcbefbffb54964bea62e1ae0080fc10657e2976139a82910f2fdaf970",
    "platform": "ps1",
    "encoding": "table",
    "status": "partial",
