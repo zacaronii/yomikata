@@ -611,6 +611,23 @@ the way down the stairs to the next talk (mom's, then the neighbours') wasn't fo
   72 (12 kept). The opening still wants a run with the fixed reader.
 - **States**: `px-b` the professor's opening (Japanese, kana), `px-c` the bedroom after the name, `px-g` the
   landing; `px-h` a fresh start's opening through the keyboard.
+- **The core changed (2026-12-24, offline, 0 calls):** the px states were saved on an FCRAM build with sha
+  dca4854e; today's `azahar_fcram_libretro.so` is bbd7b90f, and a 3DS state doesn't load across builds. So a run
+  starts from power-on. px-c's route from power-on still plays on today's core: the bedroom by frame 31,684, the
+  route's end at 41,221. Offline the core runs some 260 frames a second (a steps call stops at about 120 s).
+- **The stairs, found:** not at the zone's warp numbers. From waking at (63, 225), walk down to the room's bottom
+  edge (z 297), then right along it: the height falls (1, -5.7, -11.6) from x 117 to 177, and the place jumps to
+  the floor below (567, 629). Mom's talk starts at once. The earlier runs turned right a row too high.
+- **The reader, a second window (branch `pokemon-x`, c0796d0):** mom's window is a heap block of size 0x420 with
+  0x119 16 bytes in, not the opening's 0x220 with 0x10C, so nothing was said there. Both pairs are now taken,
+  and no other (a test fails on the old reader). Mom says about 3 pages, the last asking about his pyjamas; then
+  the boy has control at the foot of the stairs. Unknown: the way on (back up to change, or the front door).
+- **Why parked again:** three open questions (the way on after mom, the neighbours outside not reached, whether
+  the professor's screens are a place), and the calls: the route to the bedroom is 41k frames, 2 steps calls
+  under 90 s each, so a bar run is about 11 to 13 calls (load, script_try, 4 or more steps, 2 saves, sheet,
+  snap_lines, compare) against 12 left.
+- **Next:** the way out of the house offline from power-on (px-c's route, then the stairs walk above), the pages
+  and places counted to the neighbours, and an exact call plan before any ask.
 
 ## Layton Kyouju to Kiseki no Kamen (3DS, CTR-P-AKKJ)
 
