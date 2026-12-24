@@ -10,12 +10,14 @@
     {
       "id": "SLPS-25368",
       "exe": "SLPS_253.68",
-      "exe_sha1": "f0d20ee3e648f5fa4097e4b7a5a64ba956cab13d"
+      "exe_sha1": "f0d20ee3e648f5fa4097e4b7a5a64ba956cab13d",
+      "note": "Disc 1. A PS2 emulator names this build SLPS-25368-36487ccf"
     },
     {
       "id": "SLPS-25369",
       "exe": "SLPS_253.69",
-      "exe_sha1": "f0d20ee3e648f5fa4097e4b7a5a64ba956cab13d"
+      "exe_sha1": "f0d20ee3e648f5fa4097e4b7a5a64ba956cab13d",
+      "note": "Disc 2: the same ELF byte for byte as disc 1's, so a PS2 emulator names it SLPS-25369-36487ccf; not played, so the script is unverified there"
     }
   ],
   "encoding": "euc_jp",
