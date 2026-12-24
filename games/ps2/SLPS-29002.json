@@ -9,10 +9,16 @@
       "exe_sha1": "ee47118f427688840877be7bf62c4fb708b0b14e"
     }
   ],
-  "encoding": "compressed",
-  "status": "auto",
+  "encoding": "euc_jp",
+  "status": "partial",
   "sources": [
-    "yomikata scan 0.2.0 of the disc files: shift_jis 18, utf16le 69, utf8 33 characters of prose-like text"
+    "yomikata scan 0.2.0 of the disc files: shift_jis 18, utf16le 69, utf8 33 characters of prose-like text",
+    "The disc read offline: the script is EUC-JP and not compressed (XENOSAGA.01); Episode II's and III's \"$bg;$prop;\" settings aren't in it, so only the encoding carries over",
+    "The harness image offline, no live calls: power-on to the title, New Game, the opening's movies skipped (their subtitles are in the pictures: no text in memory changes with them), the training in VR, its fight and the first scenes after it",
+    "The window object found where a talk page read off a picture stands in memory, then a script that wrote out the object every frame it changed (state, phase, kind, rows, name), set against the pictures",
+    "The bar, played live with this script from power-on in one session, rehearsed call for call in the harness image: 15 calls (13 playing, 2 state saves), every call the same as its rehearsal",
+    "What the script said agreed with the rows read blind off 48 of 48 pictures (cropped to the window or subtitles) over 3 scenes (the VR training dome 6, the lab 28, the VR town 14), compared offline on the live snaps after #596; 47 the same, 1 a dakuten the picture doesn't show (ヅ read as ツ)",
+    "Calls: 15 of a budget of 15 (by the record), all of them playing the bar: the text and the way to it were found offline"
   ],
-  "notes": "Most of the disc is compressed data and little script reads on it; the script is likely compressed on disc. A memory sample from play will settle the encoding."
+  "notes": "Read by the script games/ps2/SLPS-29002.lua: the talk windows, with the speaker's name, and the subtitles of the scenes played in the engine. Not read: the movies (their subtitles are drawn in the pictures), the fights' messages (kept elsewhere), menus and choices."
 }

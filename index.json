@@ -1100,32 +1100,32 @@
   },
   "SLPS-25368": {
    "path": "games/ps2/SLPS-25368.json",
-   "sha256": "89e0b0fc7c1fa0e72958ca76e6ce74e3a033766127dc8ea5920554ad4a714fd5",
+   "sha256": "c1f0626093deb5726e5e96454179500a9d1ff81f6d8f618e3c7323d8fbc9128b",
    "platform": "ps2",
-   "encoding": "compressed",
-   "status": "auto"
+   "encoding": "euc_jp",
+   "status": "partial"
   },
   "SLPS-25369": {
    "path": "games/ps2/SLPS-25368.json",
-   "sha256": "89e0b0fc7c1fa0e72958ca76e6ce74e3a033766127dc8ea5920554ad4a714fd5",
+   "sha256": "c1f0626093deb5726e5e96454179500a9d1ff81f6d8f618e3c7323d8fbc9128b",
    "platform": "ps2",
-   "encoding": "compressed",
-   "status": "auto",
+   "encoding": "euc_jp",
+   "status": "partial",
    "alias_of": "SLPS-25368"
   },
   "SLPS-25640": {
    "path": "games/ps2/SLPS-25640.json",
-   "sha256": "1324eafe9a639279f4d59c8567c2b7be1bf8d6b1e0796d8ca61c55000aecdd1c",
+   "sha256": "b9f3bf0a61de0e37215e80d26e795db642ced2e8a4a6a2b3f0769d3ea7444a5f",
    "platform": "ps2",
-   "encoding": "compressed",
-   "status": "auto"
+   "encoding": "euc_jp",
+   "status": "partial"
   },
   "SLPS-25641": {
    "path": "games/ps2/SLPS-25640.json",
-   "sha256": "1324eafe9a639279f4d59c8567c2b7be1bf8d6b1e0796d8ca61c55000aecdd1c",
+   "sha256": "b9f3bf0a61de0e37215e80d26e795db642ced2e8a4a6a2b3f0769d3ea7444a5f",
    "platform": "ps2",
-   "encoding": "compressed",
-   "status": "auto",
+   "encoding": "euc_jp",
+   "status": "partial",
    "alias_of": "SLPS-25640"
   },
   "SLPS-25918": {
@@ -1137,10 +1137,10 @@
   },
   "SLPS-29002": {
    "path": "games/ps2/SLPS-29002.json",
-   "sha256": "7de518e87b642a6aa03264182ab1019bd655fdcc8ad986d882b40d0685cdcfbf",
+   "sha256": "fc9eda48d76f6ea8b52e3063f3d077ccdae70f1e6e9f0ba44f564568bc22bf40",
    "platform": "ps2",
-   "encoding": "compressed",
-   "status": "auto"
+   "encoding": "euc_jp",
+   "status": "partial"
   },
   "T-28004G-D1": {
    "path": "games/saturn/T-28004G-D1.json",
@@ -1232,7 +1232,7 @@
   },
   "ULJM05603": {
    "path": "games/psp/ULJM05603.json",
-   "sha256": "6f623f04e873d8966520d41414c1f689a798f06667abba302c1df3c145a9a0f4",
+   "sha256": "c86c24c6bfe02563c5bf97b31963d650d69e16902a3d7077362f5031c3682588",
    "platform": "psp",
    "encoding": "shift_jis",
    "status": "partial"
@@ -3306,6 +3306,60 @@
    "needs": [],
    "data": {}
   },
+  "SLPS-25368": {
+   "path": "scripts/ps2/SLPS-25368.lua",
+   "sha256": "8f4a79b5c8415a9a1ff717cb89bb7a213568b3942dd4a5dc856fccc86507c224",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "ゼノサーガ エピソードII 善悪の彼岸 (Xenosaga Episode II: Jenseits von Gut und Böse)",
+   "reads": "the subtitles of the event movies and of the scenes played in the engine, each line as it comes up",
+   "builds": [
+    "SLPS-25368-36487ccf"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "SLPS-25369": {
+   "path": "scripts/ps2/SLPS-25368.lua",
+   "sha256": "8f4a79b5c8415a9a1ff717cb89bb7a213568b3942dd4a5dc856fccc86507c224",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "ゼノサーガ エピソードII 善悪の彼岸 (Xenosaga Episode II: Jenseits von Gut und Böse)",
+   "reads": "the subtitles of the event movies and of the scenes played in the engine, each line as it comes up",
+   "builds": [
+    "SLPS-25369-36487ccf"
+   ],
+   "needs": [],
+   "data": {},
+   "alias_of": "SLPS-25368"
+  },
+  "SLPS-25640": {
+   "path": "scripts/ps2/SLPS-25640.lua",
+   "sha256": "0366bf6e61229670aa5677149e191819ed13ea0e10009bda8991c4e0164d4dfa",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "ゼノサーガ エピソードIII ツァラトゥストラはかく語りき (Xenosaga Episode III: Also sprach Zarathustra)",
+   "reads": "the talk windows of the scenes played in the engine, with the speaker's name, and the movies' captions",
+   "builds": [
+    "SLPS-25640-e0347841"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "SLPS-25641": {
+   "path": "scripts/ps2/SLPS-25640.lua",
+   "sha256": "0366bf6e61229670aa5677149e191819ed13ea0e10009bda8991c4e0164d4dfa",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "ゼノサーガ エピソードIII ツァラトゥストラはかく語りき (Xenosaga Episode III: Also sprach Zarathustra)",
+   "reads": "the talk windows of the scenes played in the engine, with the speaker's name, and the movies' captions",
+   "builds": [
+    "SLPS-25641-e0347841"
+   ],
+   "needs": [],
+   "data": {},
+   "alias_of": "SLPS-25640"
+  },
   "SLPS-25918": {
    "path": "scripts/ps2/SLPS-25918.lua",
    "sha256": "2d5396940548ae72ae4e7d86b012cf01d645a7212f1bac8c8abb5864f99c3334",
@@ -3315,6 +3369,19 @@
    "reads": "the message window's page",
    "builds": [
     "SLPS-25918-d72c9e2a"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "SLPS-29002": {
+   "path": "scripts/ps2/SLPS-29002.lua",
+   "sha256": "c947c14e35f665a3b3aa87e2826d3a492f097b1a738eca5ff383572287c43600",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "ゼノサーガ エピソードI 力への意志 (Xenosaga Episode I: Der Wille zur Macht)",
+   "reads": "the talk windows, with the speaker's name, and the subtitles of the scenes played in the engine",
+   "builds": [
+    "SLPS-29002-a3d63039"
    ],
    "needs": [],
    "data": {}
@@ -3452,6 +3519,19 @@
    "reads": "the message window's page as it stands",
    "builds": [
     "0e7de6ff9e951f75069c12e54f9e9f76af7ae042"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "ULJM05603": {
+   "path": "scripts/psp/ULJM05603.lua",
+   "sha256": "12e537f89fd92db019ff09ad27920d27d59ffe7eca5f0eaa50b0e224b0006935",
+   "platform": "psp",
+   "runtime": 1,
+   "title": "My Merry May with be",
+   "reads": "each sentence once it is typed out, with the speaker's name and the script's furigana",
+   "builds": [
+    "ULJM05603"
    ],
    "needs": [],
    "data": {}

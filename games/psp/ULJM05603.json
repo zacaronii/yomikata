@@ -25,7 +25,13 @@
   ],
   "status": "partial",
   "sources": [
-    "Hook adapted from LunaHook's PPSSPP table (GPL-3.0), LunaTranslator src/NativeImpl/LunaHook/LunaHook/emulators/ppsspp_1.cpp"
+    "Hook adapted from LunaHook's PPSSPP table (GPL-3.0), LunaTranslator src/NativeImpl/LunaHook/LunaHook/emulators/ppsspp_1.cpp",
+    "The scenes' script read off the disc: plain Shift-JIS in PSP_GAME/USRDIR/FILES/SCENE*.AFS, marked up as Steins;Gate's is (5pb's PSP engine)",
+    "The page buffer (0x08A49B5C) and the typing counters (0x08A492EA, 0x08A492F2) found in earlier play (docs/parked.md); the counters watched frame by frame from the state mmw-prologue in the harness image offline: both run over the whole page",
+    "Offline, from mmw-prologue: 173 sayings in order against the scene script in memory, none skipped; the text whole on the screen 3 to 15 frames after each saying",
+    "The bar, played live with this script from mmw-prologue, rehearsed call for call in the harness image: 6 calls (4 playing, 2 state saves), every call the same as its rehearsal, 161 sayings",
+    "What the script said agreed with the rows read blind off 51 of 52 pictures over 3 scenes (the school by day 10, the classroom 20, the school at sunset 22), page rows already shown left out; 43 the same, 9 dash or wave-dash shapes only",
+    "Calls: 34 of a budget of 45 (by the record): 28 earlier (#419 and before), 6 for the bar"
   ],
-  "notes": "Ported into Genkan from a published hook; not yet confirmed in play with Genkan."
+  "notes": "Read by the script games/psp/ULJM05603.lua: each sentence of the story once it is typed out, with the speaker's name and the script's furigana. Not read: choices, the menus, and the title's and chapters' cards. The hook above is ported from a published table and isn't confirmed in play."
 }
