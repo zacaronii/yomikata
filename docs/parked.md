@@ -671,6 +671,21 @@ next talk wasn't reached.
   0x1B32F6E0 lie within a box (a `steps` `until` that takes a range, where today it takes one value), then a
   separate short tap with no slide. Aim first at the people's height in front of the fountain, from `lk-f`.
 
+## Twilight Syndrome: Tansaku-hen (PlayStation, SLPS-00102)
+
+- **The reader works in play (offline, 2026-12-24, 0 counted calls):** pcsx_rearmed c655cd42 (today's core); the
+  build check refuses the script at power-on, so wait 1,500 frames, `script_try` (the catalog's bundle and `data`:
+  ch0 to ch4, chx, codes, tbl), then the rest of tsy1-lay-end's route (saved live 2026-12-22), then A every 150
+  frames: the opening's rumours over pictures of four places, the girls in a dark room, a classroom and the
+  corridor, 25 sayings to frame 15,087; walking right to the barred stairs adds 3. 28 sayings, about 27 screens
+  (two sayings are one screen's two rows), over 3 places or more.
+- **Why parked:** a few pages short; the way on (the other stairs "at the far end") isn't found. Left 4,000 frames
+  then up changes the scene (the bar at the top, a dot on the corridor, jumps to the other end); a second floor's
+  length with up and A every 200 frames says nothing; no button examines. `exits` misses this game's cuts (dark,
+  no fade): it said no change where up had changed the scene.
+- **Next:** the floor and the place along the corridor in memory (`trend` while walking, `grouped` over floors),
+  then the way to the third floor's toilet, where the talk goes on.
+
 ## Layton Kyouju vs Gyakuten Saiban (3DS, CTR-P-AVSJ)
 
 From the same branch; the record counts 12 calls.
