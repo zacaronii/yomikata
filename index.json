@@ -2797,11 +2797,11 @@
   },
   "SLPS-01001": {
    "path": "scripts/ps1/SLPS-01001.lua",
-   "sha256": "ab2439e3da3dc159240ccb873367ee0dd9c93c61993dfa33b9f0ee4b6fdf4690",
+   "sha256": "ecc4df136801a5aff1e49b2bd29cb991fd7ab01ed1b0b19c7f2d8eca182694ac",
    "platform": "ps1",
    "runtime": 1,
    "title": "ムーンライトシンドローム (Moonlight Syndrome)",
-   "reads": "the message window as it fills, a part at a time, a choice's answers and cursor, and where it's drawn",
+   "reads": "the message window as it fills, a part at a time, its speaker, a choice's answers and cursor, and where it's drawn",
    "builds": [
     "a8b3924464bf4b2977f03ac14ea8a7e0c09739d7"
    ],
@@ -2863,11 +2863,11 @@
   },
   "SLPS-01002": {
    "path": "scripts/ps1/SLPS-01001.lua",
-   "sha256": "ab2439e3da3dc159240ccb873367ee0dd9c93c61993dfa33b9f0ee4b6fdf4690",
+   "sha256": "ecc4df136801a5aff1e49b2bd29cb991fd7ab01ed1b0b19c7f2d8eca182694ac",
    "platform": "ps1",
    "runtime": 1,
    "title": "ムーンライトシンドローム (Moonlight Syndrome)",
-   "reads": "the message window as it fills, a part at a time, a choice's answers and cursor, and where it's drawn",
+   "reads": "the message window as it fills, a part at a time, its speaker, a choice's answers and cursor, and where it's drawn",
    "builds": [
     "a8b3924464bf4b2977f03ac14ea8a7e0c09739d7"
    ],
