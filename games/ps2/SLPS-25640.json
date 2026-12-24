@@ -25,7 +25,7 @@
     "The disc read offline: the text is EUC-JP and not compressed (X3.01 and X3.11 hold it; the boot program has the same \"$bg3;$prop1;…\" settings as Episode II's)",
     "The harness image offline, no live calls: the opening from power-on (memory card warning, title, New Game, the clear-data check, the configuration with subtitles on), the first movie and the first scene in the engine; snaps every 30 frames, and every 2 while a page was typed",
     "The text objects found by where a line read off a picture stands in memory, the window's byte by comparing snaps with a window up and with none (movie, before the scene, after a close, while one opens), each set against its picture",
-    "An offline run of the script over those snaps said 5 pages with their speakers, as the pictures show them; no bar has been played"
+    "An offline run of the script over those snaps said 14 pages with their speakers and the movie's caption, as the pictures show them; no bar has been played"
   ],
-  "notes": "A draft, no bar yet. Read by the script games/ps2/SLPS-25640.lua: the talk windows of the scenes played in the engine, with the speaker's name, and the movies' captions. Not read yet: talk in the field, menus, fights."
+  "notes": "A draft, no bar yet. Read by the script games/ps2/SLPS-25640.lua: the talk windows of the scenes played in the engine, with the speaker's name, and the movies' captions. While two windows are up, what the first says isn't read. Not read yet: talk in the field, menus, fights."
 }

@@ -1115,14 +1115,14 @@
   },
   "SLPS-25640": {
    "path": "games/ps2/SLPS-25640.json",
-   "sha256": "0a2c0b30b558d9a2b8274eb78f29b6c9aa35d906c4db7147eca705fd44f7aacf",
+   "sha256": "dd1e555aedd779c5445f7d728b296547673ea893a5a3549a5b5db8d7b942bd22",
    "platform": "ps2",
    "encoding": "euc_jp",
    "status": "partial"
   },
   "SLPS-25641": {
    "path": "games/ps2/SLPS-25640.json",
-   "sha256": "0a2c0b30b558d9a2b8274eb78f29b6c9aa35d906c4db7147eca705fd44f7aacf",
+   "sha256": "dd1e555aedd779c5445f7d728b296547673ea893a5a3549a5b5db8d7b942bd22",
    "platform": "ps2",
    "encoding": "euc_jp",
    "status": "partial",
@@ -3279,7 +3279,7 @@
   },
   "SLPS-25640": {
    "path": "scripts/ps2/SLPS-25640.lua",
-   "sha256": "ee6bf7fdfd0be45c1dd921253bb95b88edf00f87d1e6b6ea2c76061c4876734b",
+   "sha256": "1b5972adc8fb57b8d0d9a0b73ee6ae35239cb99f6d8fc733e42f0bb7bda0ca07",
    "platform": "ps2",
    "runtime": 1,
    "title": "ゼノサーガ エピソードIII ツァラトゥストラはかく語りき (Xenosaga Episode III: Also sprach Zarathustra)",
@@ -3292,7 +3292,7 @@
   },
   "SLPS-25641": {
    "path": "scripts/ps2/SLPS-25640.lua",
-   "sha256": "ee6bf7fdfd0be45c1dd921253bb95b88edf00f87d1e6b6ea2c76061c4876734b",
+   "sha256": "1b5972adc8fb57b8d0d9a0b73ee6ae35239cb99f6d8fc733e42f0bb7bda0ca07",
    "platform": "ps2",
    "runtime": 1,
    "title": "ゼノサーガ エピソードIII ツァラトゥストラはかく語りき (Xenosaga Episode III: Also sprach Zarathustra)",

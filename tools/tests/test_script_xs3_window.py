@@ -1,7 +1,8 @@
 """Xenosaga Episode III's script (games/ps2/SLPS-25640.lua) on made-up memory: a talk window's page is said with its
 speaker once it is whole and has stood, its rows broken; a page still being typed isn't said; nothing is said while
 no window is up, though the objects are left; a page shown again after a close is said again; a movie's caption
-is said and its clear isn't; another build is refused. The lines are written for the test."""
+is said and its clear isn't; a page dimmed while another window speaks isn't said again; another build is
+refused. The lines are written for the test."""
 
 import os
 from pathlib import Path
@@ -101,6 +102,12 @@ def test_nothing_while_no_window_is_up():
 def test_a_page_shown_again_after_a_close_is_said_again():
     moments = [memory(PAGE)] * 5 + [memory(PAGE, shown=False)] * 5 + [memory(PAGE)] * 5
     assert said(moments) == ["そらがあおい\nかぜがふく"] * 2
+
+
+def test_a_page_dimmed_is_not_said_again():
+    dim = window("あかいひと", b"\x0c\x50\x50\x70" + full("そらがあおい\nかぜがふく"))
+    moments = [memory(x) for x in (PAGE, dim, PAGE) for _ in range(5)]
+    assert said(moments) == ["そらがあおい\nかぜがふく"]
 
 
 def test_a_caption_is_said_and_its_clear_is_not():

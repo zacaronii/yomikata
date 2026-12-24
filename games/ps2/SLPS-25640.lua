@@ -13,13 +13,16 @@
 -- setting: "$bg3;$prop1;…") and what is shown. A caption has further records after it, each the byte 0x01, a
 -- byte of its own and text ending with a zero. Rows are broken by a new line. While a page is typed, each
 -- character comes in behind a mark 0x0F 0x44 0x01 and its strength, below 0x80 while it fades in: a page with no
--- such mark left is whole.
+-- such mark left is whole. A colour (0x0C and three bytes) dims a window while another speaks.
 --
 -- In a scene in the engine, a talk window is two objects: the speaker's name, then the page. The byte OPEN is 4
 -- while a window is up and 8 while none is; the objects are left as they were when a window closes. A movie's
 -- caption is one object whose first record is a setting with "$bg": its last record is the caption, and one with
 -- no text (0x01 0xFF 0x00) clears it. Found in snaps of the opening's movie and of the first scene in the engine,
 -- every 2 frames while a page was typed and every 30 frames otherwise, against their pictures.
+--
+-- When a second window opens while one is up, the objects are the second window's; what the first says then
+-- isn't among them and isn't said (where it is kept wasn't found).
 --
 -- Not covered: talk in the field, menus, fights. Not checked on disc 2.
 
@@ -56,6 +59,11 @@ local function shown_of(raw)
                 in_ruby = false
             end
             i = e + 1
+        elseif b == 0x0C then -- a colour: three bytes (a window is dimmed while another speaks)
+            if #raw < i + 3 then
+                return nil
+            end
+            i = i + 4
         elseif b == 0x0F then -- a character's strength
             local s = raw:byte(i + 3)
             if not s then
@@ -90,7 +98,8 @@ local function shown_of(raw)
 end
 
 --- The objects set out now: a list of objects, each a list of records { bytes, text, typing, bg }: the object's
---- own text first, then a caption's further records.
+--- own text first, then a caption's further records. A record's bytes, for telling one from the next, are its
+--- object's head and its text: a window dimmed or lit again is the same.
 local function objects()
     local raw = mem.read(TEXT, MOST)
     if not raw then
@@ -108,7 +117,7 @@ local function objects()
             if t == nil then
                 return list
             end
-            records[#records + 1] = { bytes = raw:sub(i, e - 1), text = t, typing = typing, bg = bg }
+            records[#records + 1] = { bytes = raw:sub(i, i + 5) .. t, text = t, typing = typing, bg = bg }
             i, at = e + 1, e + 3 -- a further record: 0x01, a byte, its text
         until raw:byte(i) ~= 0x01 or raw:byte(i + 1) == 0x07
         list[#list + 1] = records
