@@ -1,8 +1,9 @@
 -- The talk window of Pokémon X and Y (one engine; each game its build check).
 --
 -- The page in the window is kept as UTF-16 (little-endian), ended by a zero, in a block of the heap whose header
--- of 0x30 bytes begins with the words 0x5544 and 0x220 (every such block of the heap does) and has 0x10C 16 bytes
--- in (a few others do too): the window's is the one of those that holds a page. The text's codes are the games' own: 0x10, then a count, then that
+-- of 0x30 bytes begins with the word 0x5544 and the block's size, with a word 16 bytes in that goes with the size:
+-- 0x220 and 0x10C, or 0x420 and 0x119 (KINDS; a few other blocks have these too): the window's is the one that holds
+-- a page. The text's codes are the games' own: 0x10, then a count, then that
 -- many words (a name or a number filled in, a colour, the wait for the button that ends a page); a line feed
 -- ends a row. The window's buffer is found by its header, where it was last found or, once that no longer holds,
 -- anew over a stretch of the FCRAM. The page is written whole before it types, so it is said once it has stood
@@ -14,8 +15,10 @@ local MOST = 0x200
 local STILL = 150
 local AGAIN = 30
 local CHUNK = 0xFFF00 -- a read is at most 1 MB: a chunk and the bytes that overlap the next
-local MARK = "\x44\x55\0\0\x20\x02\0\0"
-local KIND = "\x0C\x01\0\0"
+local MARK = "\x44\x55\0\0"
+-- The windows' blocks: their size (the word after 0x5544) to the word 16 bytes in. 0x220: the opening's window;
+-- 0x420: the talk window in the house (seen 2026-12-24).
+local KINDS = { ["\x20\x02\0\0"] = "\x0C\x01\0\0", ["\x20\x04\0\0"] = "\x19\x01\0\0" }
 
 --- The page at `at` as UTF-8: the 0x10 codes and the rows' breaks left out. Nil when what is there isn't text.
 function pokemon3ds.page(at)
@@ -47,7 +50,8 @@ end
 
 local function header(at, raw)
     raw = raw or mem.read(at, 20)
-    return raw and #raw >= 20 and raw:sub(1, 8) == MARK and raw:sub(17, 20) == KIND
+    return raw and #raw >= 20 and raw:sub(1, 4) == MARK and KINDS[raw:sub(5, 8)] ~= nil
+        and KINDS[raw:sub(5, 8)] == raw:sub(17, 20)
 end
 
 local function holds_page(at)
