@@ -1100,17 +1100,17 @@
   },
   "SLPS-25368": {
    "path": "games/ps2/SLPS-25368.json",
-   "sha256": "89e0b0fc7c1fa0e72958ca76e6ce74e3a033766127dc8ea5920554ad4a714fd5",
+   "sha256": "8ff4dc25dc82df6575bf8765a45f68a8cdf4fc84e297235768ac63ccdb31fb46",
    "platform": "ps2",
-   "encoding": "compressed",
-   "status": "auto"
+   "encoding": "euc_jp",
+   "status": "partial"
   },
   "SLPS-25369": {
    "path": "games/ps2/SLPS-25368.json",
-   "sha256": "89e0b0fc7c1fa0e72958ca76e6ce74e3a033766127dc8ea5920554ad4a714fd5",
+   "sha256": "8ff4dc25dc82df6575bf8765a45f68a8cdf4fc84e297235768ac63ccdb31fb46",
    "platform": "ps2",
-   "encoding": "compressed",
-   "status": "auto",
+   "encoding": "euc_jp",
+   "status": "partial",
    "alias_of": "SLPS-25368"
   },
   "SLPS-25640": {
@@ -3249,6 +3249,33 @@
    ],
    "needs": [],
    "data": {}
+  },
+  "SLPS-25368": {
+   "path": "scripts/ps2/SLPS-25368.lua",
+   "sha256": "8f4a79b5c8415a9a1ff717cb89bb7a213568b3942dd4a5dc856fccc86507c224",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "ゼノサーガ エピソードII 善悪の彼岸 (Xenosaga Episode II: Jenseits von Gut und Böse)",
+   "reads": "the subtitles of the event movies and of the scenes played in the engine, each line as it comes up",
+   "builds": [
+    "SLPS-25368-36487ccf"
+   ],
+   "needs": [],
+   "data": {}
+  },
+  "SLPS-25369": {
+   "path": "scripts/ps2/SLPS-25368.lua",
+   "sha256": "8f4a79b5c8415a9a1ff717cb89bb7a213568b3942dd4a5dc856fccc86507c224",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "ゼノサーガ エピソードII 善悪の彼岸 (Xenosaga Episode II: Jenseits von Gut und Böse)",
+   "reads": "the subtitles of the event movies and of the scenes played in the engine, each line as it comes up",
+   "builds": [
+    "SLPS-25369-36487ccf"
+   ],
+   "needs": [],
+   "data": {},
+   "alias_of": "SLPS-25368"
   },
   "SLPS-25918": {
    "path": "scripts/ps2/SLPS-25918.lua",
