@@ -4,6 +4,9 @@ What was found in a game that was begun and not taken to its bar, so that it can
 finding it twice. Addresses and codes only: no lines of the games' text, no names. A state's name is one kept in
 the harness's scratch (`states/`), where it may or may not still be.
 
+This is the one list of such games: a game parked or stopped short of its bar is added here when it is parked,
+not only in a handoff or on its branch.
+
 ## Grisaia no Kajitsu (PSP, ULJM06232)
 
 - **Blocked by the core (2026-12-05, 4 of a ceiling of 80):** on its first boot disc 1 installs data and then
@@ -627,6 +630,145 @@ the talk windows and the Miis' lines, but leaves out the names the player gave; 
   for a second Mii. One page a step: 3 in 7 calls, so 30 pages want more Miis on the island first.
 - **Next:** a second Mii (the maker's touch points above) with names that differ, if the keyboard can be made to give
   them; the names' tags filled in and tested; the fixed reader seen in play; then the bar.
+
+## Pocket Monsters X (3DS, CTR-P-EKJA)
+
+Added from the branch `pokemon-x` (bd8a9fd), where these notes were written and never merged; the record counts 57 calls.
+
+Short of the bar at 60 of 72 calls (12 kept): the reader works (lib/pokemon3ds.lua and the script on branch
+`pokemon-x`), but the opening gives about 16 pages before the game hands the bedroom over to free walking, and
+the way down the stairs to the next talk (mom's, then the neighbours') wasn't found.
+
+- **Look first, then press.** The card's first screen asks which language to play in (English first): a run
+  that pressed A there played in English (4 calls). Japanese is the list's sixth: `down` five times, A, A
+  (begin). The next question (kana or kanji) takes A for kana. The same lesson as Tobidase Doubutsu no
+  Mori's keyboard: measure or read the screen from a picture before pressing.
+- **Check a new reader on a fresh start's snap before a live run.** The header first used (0x5544, 0x220) is
+  every heap block's; the reader took the first one after a fresh start and said nothing for a whole run (4
+  calls). Snaps from the run the reader was found in can't show that.
+- **Cap the presses near a keyboard.** Paced A presses ran on into the name keyboard and typed into it; a stop
+  once the reader has said nothing for a while (a STILL-gated stop) would have saved the steps.
+- **The talk window**: UTF-16 in a heap block whose header begins 0x5544, 0x220 and has 0x10C 16 bytes in (every
+  heap block has the first two words; a few have the third; the window's is the one that holds a page). Codes:
+  0x10, a count, that many words (0x10 0x0001 0xBE01 ends a page); a line feed a row. Found where it was last, or
+  by a scan; said once it has stood 150 frames. The game writes a page before it types it.
+- **The build**: the card's `.code` is BLZ-compressed. Unpacked, X's and Y's programs load at FCRAM 0x1B7C4000
+  and differ at offset 0x8670: a key of 16 characters, 「h0VRqB2YEgq39zvO」 in X, 「Slv7vHlUOfqrKMpz」 in Y. Y's
+  script is X's with its key.
+- **The name keyboard** is the pad's: A types the key under the cursor, START goes to its done key; six characters
+  at most (a seventh A gives a can't-enter message).
+- **The bedroom** (zone 5 of a/0/1/2, `yomikata garc --warps`): one warp, to zone 4's warp 1, its numbers
+  x 63, height -9, z 279. The player's place: floats at 0x1AAE7EBC (x, height, z; a step is 18), with copies.
+  Walked with a snap after each leg (states `px-g` the landing at x 279, z 243; `px-k` the room's lower left):
+  from the landing, up stops at z 207 and down at 243; left goes back through the room to x 45 at z 243; down
+  from there stops at z 261, and right and down from (45, 261) don't move him (the desk and its chair). No warp
+  was crossed. So either the stairs stand past the desk where the warp's numbers say, or the warp's numbers
+  aren't the player's units (the landing's x 279 matching the warp's 279 misled once already). **Next**: snaps
+  at more of the room's corners against the warp's numbers, or the zone's map (collision) data for the room's
+  shape, before more walking. Calls: 51 of 56 (5 kept).
+- **Then** (budget raised to 72): every place logged is a tile's centre (9 plus a multiple of 18), and the warp's
+  (63, 279) is one; the side route (up, right, down, left from `px-k`) stood him exactly on it (state `px-l`),
+  and short pushes down, left, up and right from there (z 297; x 45; no move; x 63) changed no zone. So the warp
+  isn't taken by standing or stepping on its tile in the player's own units: either its numbers are another
+  grid's, or a warp is taken some other way (its record's other fields: 0x0503, a size 1 by 2). Stopped at 60 of
+  72 (12 kept). The opening still wants a run with the fixed reader.
+- **States**: `px-b` the professor's opening (Japanese, kana), `px-c` the bedroom after the name, `px-g` the
+  landing; `px-h` a fresh start's opening through the keyboard.
+
+## Layton Kyouju to Kiseki no Kamen (3DS, CTR-P-AKKJ)
+
+Added from the branch `layton-kamen` (193965e), where these notes were written and never merged; the record counts 48 calls.
+
+Short of the bar at 45 of 60 calls, and parked again at 49 (11 kept; see "Resumed" below): the reader reads the talk window (lib/layton3ds.lua, the script
+on the branch `layton-kamen`), but after the opening's tutorial talk the game goes on only by touch investigation, and the
+next talk wasn't reached.
+
+- **The talk window**: an array of 16-bit Shift-JIS codes at 0x14D62888 (little-endian, the furigana inline and
+  unmarked, tags as small numbers, a stray slot before a tag inside a page, no row breaks, no end) and a 16-bit
+  count of what has typed at 0x1B32DCFA. The reader finds the page's entry in the scene's script (Shift-JIS markup
+  in the heap, `[base/reading]`) by what the array begins with, and says it without the readings. Read offline on
+  4 pages, all as their pictures show them. Build check: the English title at 0x1B153270.
+- **Touch**: `touch` with the stick's place works on the 3DS (the title, the name keyboard, menus). In search mode
+  (the magnifier, lower screen's top right) a slide on the lower screen moves a small cursor on the upper one,
+  about 1.35 px a px; the view turns once the cursor nears an edge; the cursor turns orange over a hotspot, and
+  the end of every slide is a tap that checks what is under it (scenery gives a comment in a bubble, not in the
+  talk window). The lower screen outside search mode is the town's map.
+- **What starts what**: each place's compiled script (lt5_a.fa, res/plc/pNNNN.xq; `yomikata l5 --script`) lists
+  its objects (`Place_ActObjAfter`: a name, a kind, a position in the street, a radius, and what it starts). For
+  the opening's street, p1010:
+
+| Object | Position (x, y, z) | Starts |
+|---|---|---|
+| person: the ringmaster's assistant (the script's first such object) | 35.6, -13.1, -236.6 | the zoom tutorial, part one (events 01_010200-010230, talk window) |
+| the move tutorial's area | 93.4, 183.0, -636.6 | the move tutorial |
+| the tutorial's hint coin | -92.3, -30.0, -689.1 | the hint coins' tutorial |
+| zoom point one | -72.6, -38.7, -489.0 | a zoom toward the south street |
+| person: the first policeman | -56.1, -13.4, -289.8 | two talks of his (the hoofprints; a later day's) |
+| person: the second policeman | -122.4, -15.3, -595.3 | the riding minigame, at night only |
+| four more people by the fountain | about 28-41, -13, -232 to -254 | later days' and nights' talks |
+| Tobj1-6 (scenery) | e.g. the neon -134, -13.6, -350.6; the fountain 14, -15.4, -284.1 | check comments 10-60 |
+| coin1-3 | the left building's top, above the fountain, the right blue roof | hint coins 1-3 |
+
+- **Next**: aim at the ringmaster's assistant. Either project his position through the camera (no 4x4 in the snaps fitted two objects
+  to their pictures: the view and projection may be kept apart), or sweep only the people's height right of the
+  fountain in small steps from state `lk-h`. 20 taps there (`lk-i`) glowed at 8 places and said no talk.
+- **States**: `lk-d` the street before the tutorial's last pages, `lk-e` the street in normal mode, `lk-f` search
+  mode, `lk-h` search mode with the fountain centred, `lk-i` after the 20 taps, `lk-j` after the aimed sweep below.
+- **Resumed (calls 46-49), one aimed session from `lk-f`.** The cursor is a pair of floats (x, y, in upper-screen
+  pixels) at 0x1B32F6E0, copied in several places nearby. A slide of 100 px moved it from (20, 219) to (170, 219),
+  read from the snaps `lkh-0` and `lkh-1`: 1.5 px a px. The 1.35 above was read off pictures while the view turned.
+  (20, 219) looks like the corner the cursor is held to. Twenty slides of 15-25 px (snaps `lkm-*`) took the cursor
+  over the man with the balloons right of the fountain, and it turned orange over him at several slide ends.
+  No talk came: only one slide end in twenty gave a check (a scenery comment in a bubble). So a slide's end is not
+  a reliable tap. The person objects' heights (y about -13) put the assistant at the people's height by the
+  fountain, below the balloons, not on the balloon man.
+- **The tool that would unblock this** (held back by the rule of two until a second game needs to aim by an
+  address): aim by the cursor's address rather than by picture. Slide until the floats at
+  0x1B32F6E0 lie within a box (a `steps` `until` that takes a range, where today it takes one value), then a
+  separate short tap with no slide. Aim first at the people's height in front of the fountain, from `lk-f`.
+
+## Layton Kyouju vs Gyakuten Saiban (3DS, CTR-P-AVSJ)
+
+From the same branch; the record counts 12 calls.
+
+Parked at 13 of 40 calls (27 kept), before any text: after the title's new-game item the screen goes
+black and stays black (15,000 frames watched, A and touch pressed). The core runs fast through it (9,000 frames
+in 34 s): the game waits on something. With the core's log (`load` with `log: "warn"`, status(core)) the core
+says only what it says at any 3DS game's start (stubbed services, no network, no BOSS database, no ClCertA file),
+nothing while it waits, and names no missing system file. Next, offline: what the game's code calls on a new
+game (its opening film: Mobiclip, the MVD service?); that would be the core's to fix, and worth reporting to
+Azahar. States: `lv-a` the title, `lv-b` the black screen.
+
+## Layton Kyouju to Choubunmei A no Isan (3DS)
+
+Stopped at 29 calls by the record (2026-11-28 and -29, 12 runs), before any text: after new game the screen goes
+black and silent, as in Layton Kyouju vs Gyakuten Saiban. Ruled out then: the environment, the pace and the extra
+data; the GL context was suspected. Remus's lead (2026-11-29, from Genkan on the Thor): both Laytons get from new
+game to their name screen within 10 s in the standalone Azahar app, so the stall is the libretro core's path
+(azahar_fcram in the harness), not the games'. States: `al-b`, `al-c` (the boot before the stall).
+**Next**, offline first: the core's options (HLE services, async shaders, CPU clock) against the app's defaults.
+These notes were in a handoff only until 2026-12-24.
+
+## Shadow Hearts (PS2, SLPS-25041)
+
+Parked at 452 calls by the record (2026-11-25 and -26, 59 runs; a budget overrun against about 150), with no
+compare. Field talk is found; the fights' current line isn't. These notes were in a handoff only until 2026-12-24.
+
+- **Field messages**: built on the heap: a run of `%t0%p1`, the speaker's name, 0, the line, 0, … (seen at
+  0x00E00AC0); the word at 0x00E00990 points into the one shown (heap too). A draft script read 3 lines right; it
+  was never committed.
+- **Fight messages**: a copy of the scene's script at 0x00BDD940 (names as marks, %N0 the hero); nothing found that
+  says which line is up. The scene's script itself is near 0x01693D80.
+- **Fights**: random ones are won by mashing circle (hold 4, wait 26, 25 times). The timing ring's hand is a float in
+  degrees on the heap (0x012AFB24 in the first fight, 0x00E6B4F4 in the boss's): `steady` finds it each fight; for the
+  first weapon press at 80, 205 and 310 (`press_at`). `place_find`, `press_at` and `steady` were built for this game.
+- **Walking**: the hero's place is floats at 0x00AB5F30 (x) and 0x00AB5F34 (z); he turns before walking (explore
+  with step 24, grid 16). Holding down for 200 frames walks through the train's carriages.
+- **States**: `shh-0` (the card notice: circle), `shh-2` (after new game), `shh-4` (the first carriage, in play),
+  `shh-9` (the special carriage), `shh-11` (the first talk window up), `shh-12` (the roof, the first line),
+  `shh-b0` (the boss's menu), `shh-b1`, `shh-a0` (a window after the fight), `shh-b2` (the world map).
+- **Next**: a bar from field talk alone, if 30 screens over 3 scenes come from the states with presses only;
+  otherwise the fights' line first.
 
 ## Tools to build when needed
 
