@@ -570,8 +570,12 @@ the talk windows and the Miis' lines, but leaves out the names the player gave; 
   10: two pages), the right guard (close, right 30, up 10: one page). 29 distinct whole pages in all.
 - **Why parked:** one page short. The corridor's way out isn't found: at its foot the hero goes behind the wall's
   edge and out of sight, at every offset tried (4 to 140 frames left or right, then down), and no room changes.
-- **Next:** the hero's place in memory (`place_find` with `cursor` gave only ones that move by 1), then `walk_to`
-  to the exit and the next room's talk; then the run, with snaps at whole pages.
+- **The hero's place (second round):** the word at 0x8018111C, its low byte x and high byte y (`walk_to` with size
+  1 and 0x8018111D). 0x80181B84/88 are the view's scroll, which stops at the room's edge (why the hero leaves the
+  picture). The corridor, by `explore` and `exits`: open floor from y 72 down; a band x 2 to 52 at y 86 to 92; the
+  foot x 16 to 26 at y 106. No push at either end of the band or along the foot changes the room (400 frames each).
+- **Next:** where the way out is (the throne room's door past the guards, or an event), or a talk with someone else
+  in the corridor for the 30th page; then the run, with snaps at whole pages.
 
 ## Pocket Monsters X (3DS, CTR-P-EKJA)
 
