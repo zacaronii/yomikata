@@ -544,6 +544,29 @@ the talk windows and the Miis' lines, but leaves out the names the player gave; 
 - **Next:** a second Mii (the maker's touch points above) with names that differ, if the keyboard can be made to give
   them; the names' tags filled in and tested; the fixed reader seen in play; then the bar.
 
+## Mother 2: Gyiyg no Gyakushuu (Super Famicom, SHVC-MB)
+
+- **Where it stands:** 44 of 44 over 4 scenes, stitched from several sessions' talks, 16 of them one question's loop
+  come round again: 28 distinct, where a bar wants 30 or more from one run.
+- **The kept route (played offline 2026-12-24, 0 counted calls):** the eb-* states (bsnes-mercury balanced,
+  3230c966, today's core; all from mb-x7, which has no route of its own) walk from the hill at night (eb-1 to eb-12,
+  x 920 to 960, y 25 to 36 at 0x7E46FA/0x7E46FC) down to the house (eb-13 on, x 250 to 315) and back up (eb-58 at
+  958, 27). `replay` eb-1 to eb-58 with the script: 745 moves, 30,619 frames in 48 s, 18 sayings, only 2 distinct
+  (the answers to a check). The talks the bar counted were played off this route and not saved into it.
+- **Loading:** `script_try` needs the catalog's bundled script (scripts/sfc/SHVC-MB.lua) and `data` {tbl: the
+  table's text}. No save of the game is in the harness's saves.
+- **Next:** a new route from eb-1 through the talks (the hill's people, the house), with `walk_to` on the position
+  above and each person's place found offline from the sprites; then one replay of it, 30 distinct pages counted
+  with the loop once.
+- **The route so far (second offline round, 2026-12-24):** from eb-1 (the bedroom, the menu up): B, `walk_to`
+  993,128 then 980,125, up into the door: the hall at 941,111; `walk_to` 920,112, left to 913,112; the stairs as
+  eb-5 to eb-6's moves (up 8, left 40, twice). Downstairs (eb-7, 927,27) the table stops a walk right on rows 26 and
+  27: round its left end (922,31) and along row 31. A press of A opens the menu, a second picks talk.
+- **Why parked again:** the sister wanders (930,30, then 935,29, then 940,29, then below), so a walk to where a
+  picture showed her finds nobody; 8 tries said only "nobody there". `things_find` gives no people's list (Ness's
+  place is kept only at 0x7E46FA), and `interact` needs one. Next: the people's places in memory (`trend` or
+  `changed` while she walks), then `interact` with them.
+
 ## Zelda no Densetsu: Twilight Princess (Wii, RZDJ01)
 
 - **Where it stands:** 25 of 25 over 5 scenes from two passes (2026-11-26); a bar wants 30 or more from one run.
