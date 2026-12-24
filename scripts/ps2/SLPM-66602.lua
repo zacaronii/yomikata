@@ -1,6 +1,6 @@
 -- reader: title 龍が如く2 (Ryuu ga Gotoku 2)
 -- reader: reads the subtitles of scenes and what people say in play, with the speaker's name and a question's answers, each page as it is shown
--- reader: version SLPM-66602 (disc 1)
+-- reader: version SLPM-66602 (disc 1; disc 2, SLPM-66603, runs the same program and is not played)
 -- reader: build SLPM-66602-c6b95c48
 -- reader: no hooks
 -- reader: no layout where the rows are drawn isn't looked into

@@ -1,12 +1,21 @@
 {
  "id": "SLPM-86379",
+ "aliases": [
+  "SLPM-86380"
+ ],
  "platform": "ps1",
  "title": "ヴァルキリープロファイル",
  "title_romaji": "Valkyrie Profile",
  "versions": [
   {
+   "id": "SLPM-86379",
    "exe_sha1": "33619ac1f19a4679b798a0f0a000a341a58eb748",
-   "note": "SLPM_863.79 (disc 1; disc 2, SLPM-86380, carries the same executable, not played)"
+   "note": "SLPM_863.79 (disc 1)"
+  },
+  {
+   "id": "SLPM-86380",
+   "exe_sha1": "33619ac1f19a4679b798a0f0a000a341a58eb748",
+   "note": "SLPM_863.80 (disc 2): the same boot program byte for byte as disc 1's; not played, so the script is unverified there"
   }
  ],
  "encoding": "compressed",

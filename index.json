@@ -656,10 +656,18 @@
   },
   "SLPM-66602": {
    "path": "games/ps2/SLPM-66602.json",
-   "sha256": "7564d83956e15356b29e30edc00f3476b909f5c6e62194b033bf6fb592e8cbce",
+   "sha256": "66691bbc1f299b22012766b4f1394ed094ff991500d802787a8b22b6bf9bc66a",
    "platform": "ps2",
    "encoding": "table",
    "status": "partial"
+  },
+  "SLPM-66603": {
+   "path": "games/ps2/SLPM-66602.json",
+   "sha256": "66691bbc1f299b22012766b4f1394ed094ff991500d802787a8b22b6bf9bc66a",
+   "platform": "ps2",
+   "encoding": "table",
+   "status": "partial",
+   "alias_of": "SLPM-66602"
   },
   "SLPM-66620": {
    "path": "games/ps2/SLPM-66620.json",
@@ -708,10 +716,18 @@
   },
   "SLPM-86379": {
    "path": "games/ps1/SLPM-86379.json",
-   "sha256": "f1488a24942e4e1ff16404accaccc0946162be69141644f5860124c2e4b4c63d",
+   "sha256": "651af306763f9c72b3bd360037790a2ee401fb1f2a2780f8434bc2be34e4d888",
    "platform": "ps1",
    "encoding": "compressed",
    "status": "partial"
+  },
+  "SLPM-86380": {
+   "path": "games/ps1/SLPM-86379.json",
+   "sha256": "651af306763f9c72b3bd360037790a2ee401fb1f2a2780f8434bc2be34e4d888",
+   "platform": "ps1",
+   "encoding": "compressed",
+   "status": "partial",
+   "alias_of": "SLPM-86379"
   },
   "SLPM-86500": {
    "path": "games/ps1/SLPM-86500.json",
@@ -2389,7 +2405,7 @@
   },
   "SLPM-66602": {
    "path": "scripts/ps2/SLPM-66602.lua",
-   "sha256": "4acadf65abed9a45a9eeab760c7a3d6d6ce45fc97b4f150318efddda87f13b27",
+   "sha256": "37fb65717e7bc335f80f05984e2e37441dffaa186d4f30020471656ec7465f71",
    "platform": "ps2",
    "runtime": 1,
    "title": "龍が如く2 (Ryuu ga Gotoku 2)",
@@ -2404,6 +2420,25 @@
      "sha256": "8bc9b274a7ade7c6fcfeb42be5a7885de648ecb9e0efc2bef5d67062ffea614e"
     }
    }
+  },
+  "SLPM-66603": {
+   "path": "scripts/ps2/SLPM-66602.lua",
+   "sha256": "37fb65717e7bc335f80f05984e2e37441dffaa186d4f30020471656ec7465f71",
+   "platform": "ps2",
+   "runtime": 1,
+   "title": "龍が如く2 (Ryuu ga Gotoku 2)",
+   "reads": "the subtitles of scenes and what people say in play, with the speaker's name and a question's answers, each page as it is shown",
+   "builds": [
+    "SLPM-66603-c6b95c48"
+   ],
+   "needs": [],
+   "data": {
+    "glyphs": {
+     "path": "games/ps2/SLPM-66602.glyphs",
+     "sha256": "8bc9b274a7ade7c6fcfeb42be5a7885de648ecb9e0efc2bef5d67062ffea614e"
+    }
+   },
+   "alias_of": "SLPM-66602"
   },
   "SLPM-66620": {
    "path": "scripts/ps2/SLPM-66620.lua",
@@ -2516,6 +2551,25 @@
      "sha256": "bdcb633563af8ac672116b6330cf7125dff843ffda0029b90d9d92ae9fceac65"
     }
    }
+  },
+  "SLPM-86380": {
+   "path": "scripts/ps1/SLPM-86379.lua",
+   "sha256": "adbc2b4d507067549b56871f66a31f73b0111913884aa293401d7499f71b113c",
+   "platform": "ps1",
+   "runtime": 1,
+   "title": "ヴァルキリープロファイル (Valkyrie Profile, disc 1)",
+   "reads": "the talk window's rows once a page has typed out, each character by its picture",
+   "builds": [
+    "33619ac1f19a4679b798a0f0a000a341a58eb748"
+   ],
+   "needs": [],
+   "data": {
+    "glyphs": {
+     "path": "games/ps1/SLPM-86379.glyphs",
+     "sha256": "bdcb633563af8ac672116b6330cf7125dff843ffda0029b90d9d92ae9fceac65"
+    }
+   },
+   "alias_of": "SLPM-86379"
   },
   "SLPS-00097": {
    "path": "scripts/ps1/SLPS-00097.lua",
