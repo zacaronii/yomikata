@@ -56,6 +56,20 @@ not only in a handoff or on its branch.
   picture every step. States: mls-title, mls-walk-1, mls-walk-2, mls-title-card, mls-gate.
 - **With `exits` (2026-12-05, 29 to 31):** from mls-gate every way ends at the building's door and none changes the
   place: the gate isn't a way out to find but the story's choice, which comes again at the door with `a`.
+- **The gate, found offline (2026-12-24, 0 calls):** the prologue's script dumped from mls-gate and read with the
+  prologue table: the state stands after the second answer's line; the next talk starts when the girl walks `down`
+  the stairs (700 frames held is enough, 600 isn't) and then `left` along the wall below the school (about 430
+  frames). Turning round, or the second answer again, only brings the choice back. That street has the school
+  front's background: not a place of its own. Behind it, 22 more sayings to the choice 話を聞く / 帰る.
+- **A run from power-on (offline, harness image):** the mls-gate route, then down 800, left 500 and presses: 40
+  sayings over 4 places, two rehearsals alike to the frame. Text and choices fade in for about 30 frames after
+  they are said, so snaps go 30 frames after; the recorded presses came 4 to 15 frames after many sayings and closed
+  the window first. Presses paced on the text state (8 frames, then a wait until 0x8008BF00 is 2, or 4 at a
+  choice, limit 900, then 40 frames) fix that: 28 waits, none ran out.
+- **Why parked:** a saying at a pause inside a page (the script's timed wait in a line) is followed by the rest
+  typing before the fade-in ends: about 8 of the 40 snaps show more than was said, under the bar's nine in ten.
+- **Next:** say a page only at its wait (STATE 2) or choice (4), with the rows gained since, and find what pages
+  ended by a timed wait need; then the paced run again. Scratch: route_v1 and the pacing in the 2026-12-24 session.
 
 ## Gensou Suikoden II (PlayStation, SLPM-86168)
 
