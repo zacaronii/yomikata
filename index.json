@@ -762,7 +762,7 @@
   },
   "SLPS-00097": {
    "path": "games/ps1/SLPS-00097.json",
-   "sha256": "b354f1dd9d2a92d14fd07e663778e40afdd2e5cbb63978e06973a93654df6f10",
+   "sha256": "a8a29fbb7c0c30fb593da5e1d4b4960a862303ead2f7af3d6e7e916408d9f9cc",
    "platform": "ps1",
    "encoding": "table",
    "status": "partial",
