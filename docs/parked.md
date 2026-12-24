@@ -831,3 +831,22 @@ compare. Field talk is found; the fights' current line isn't. These notes were i
   stack noise. Circle gives a look-at line in the same room; Start opens the map.
 - **Next:** how the game moves the boy (read the pad handler, or a later save from a memory card), and the font
   read out of BOKU2.IMG once the directory's numbers are understood; then the table whole and a third place.
+
+## Final Fantasy VII International (PlayStation, SLPS-01057)
+
+- **What works (2026-12-24, offline, harness image):** games/ps1/SLPS-01057.lua reads field windows. Each of the four
+  windows types its page into its own place (0x800D6AA8 + k*0x100), cleared first, a name typed as the name; a page is
+  said when a cleared place holds, standing, one of the field's own pages (table in memory at 0x80115000) with the
+  save's names (0x8009BD98 + i*0x84) put in. From the state ff7-field-start: the street md1_1 (13 pages, two name
+  screens: wait for the screen, start, look, then a) and the reactor entrance nmkin_1 (8 + 3 more after doors) were
+  all said whole and right against the pictures. Cloud's x/y are at 0x80138264/0x80138268.
+- **What blocks it:** a route that replays. Pages so far, all said whole and right offline: the station window from
+  power-on (1), md1_1 (13), nmkin_1 (8 + Biggs, Jessie and the elevator's page: 11; talk to Biggs for door 1, to
+  Jessie for door 2 and again for the last door), the elevator elevtr1 (5; stand on triangle 8, as the field's
+  GETAI reads it, and press a): 30 over 4 places, with no margin. md1_2, the bridge nrthmk and nmkin_2 have none.
+  The route recorded across many state loads, replayed from power-on in one run, keeps the station and md1_1 but
+  goes another way from md1_2's random fights on: it isn't a bar route.
+- **Next:** record the route as one run from power-on with no state loads, fights played until the field returns,
+  then replay it twice in fresh harnesses for the same sayings at the same frames; nmkin_3 (6 pages, past nmkin_2's
+  ladders) and nmkin_5 (24) would add margin. The field scripts decode with the review's dis.py and ff7tools'
+  opcode table; a field missing from the disc copies can be dumped from memory (its file sits at 0x80114FE4).
