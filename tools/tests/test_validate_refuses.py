@@ -173,7 +173,7 @@ def test_a_script_is_listed_under_the_discs_with_the_same_program(copy):
     first = index["scripts"]["SLPS-02000"]
     for disc in ("SLPS-02001", "SLPS-02002", "SLPS-02003"):
         assert index["scripts"][disc] == {**first, "alias_of": "SLPS-02000"}
-    assert "SLPS-01161" in index["entries"] and "SLPS-01161" not in index["scripts"]        # another program
+    # a disc with another program: test_index_alias_build_line.py
     assert list(catalog.build_scripts(copy)) == sorted(f"scripts/{n.split('/', 1)[1]}.lua" for n in FILES
                                                        if (copy / f"{n}.lua").is_file())
 

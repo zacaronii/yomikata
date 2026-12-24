@@ -1,7 +1,8 @@
 -- reader: title ゼノギアス (Xenogears)
 -- reader: reads a message window's text once the game has typed it out, with who speaks
--- reader: version SLPS-01160
+-- reader: version SLPS-01160 (disc 1; disc 2, SLPS-01161, runs the same program and is not played)
 -- reader: build 3f9633f80213427f55894cda9fc8c3346ecf31b4
+-- reader: build 15dae4421e0db5d864b5cada59dfcc786f323c9b
 -- reader: no hooks
 -- reader: no layout where a window is drawn isn't looked into
 

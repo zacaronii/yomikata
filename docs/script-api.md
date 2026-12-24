@@ -106,8 +106,9 @@ end)
   ```
 
   A set of discs has one script, under its first disc's id. The other discs the entry names (`aliases`) are listed
-  with it too, as `alias_of` that id, where the entry's `versions` give them the same boot program. A disc with
-  another program isn't: the script may not fit it.
+  with it too, as `alias_of` that id, where the entry's `versions` give them the same boot program, or where the
+  script has a `build` line for the disc's own program. A disc with another program and no such line isn't: the
+  script may not fit it.
 
   The key is the release's id, as for `entries` and as in the file's name. A host fetches the index, takes the
   script for the running game's id when its `runtime` is no more than the host's runtime gives and one of its

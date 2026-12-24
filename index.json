@@ -889,7 +889,7 @@
   },
   "SLPS-01160": {
    "path": "games/ps1/SLPS-01160.json",
-   "sha256": "b140f72a20f7cbe49ec5fba1dfdd5663a1ca2e29b9154c5d47aa216e9c409473",
+   "sha256": "c9dd4382f84bb4b567ac7340f2882c184192e2425b9464f52fab2e37950036d4",
    "platform": "ps1",
    "encoding": "table",
    "status": "partial",
@@ -899,7 +899,7 @@
   },
   "SLPS-01161": {
    "path": "games/ps1/SLPS-01160.json",
-   "sha256": "b140f72a20f7cbe49ec5fba1dfdd5663a1ca2e29b9154c5d47aa216e9c409473",
+   "sha256": "c9dd4382f84bb4b567ac7340f2882c184192e2425b9464f52fab2e37950036d4",
    "platform": "ps1",
    "encoding": "table",
    "status": "partial",
@@ -2943,13 +2943,14 @@
   },
   "SLPS-01160": {
    "path": "scripts/ps1/SLPS-01160.lua",
-   "sha256": "3f6577eb6fd091d9b8f8569cbecaab07703df48b598f246c98fedc7a1d208814",
+   "sha256": "2f3a57a2665be540522ef3d875b47c9988ce90453980d7fcb1552a70d1fc959a",
    "platform": "ps1",
    "runtime": 1,
    "title": "ゼノギアス (Xenogears)",
    "reads": "a message window's text once the game has typed it out, with who speaks",
    "builds": [
-    "3f9633f80213427f55894cda9fc8c3346ecf31b4"
+    "3f9633f80213427f55894cda9fc8c3346ecf31b4",
+    "15dae4421e0db5d864b5cada59dfcc786f323c9b"
    ],
    "needs": [],
    "data": {
@@ -2958,6 +2959,26 @@
      "sha256": "177a7e02345d6639695da7483c233a7de198201662ff5855506b7b6ca62003bf"
     }
    }
+  },
+  "SLPS-01161": {
+   "path": "scripts/ps1/SLPS-01160.lua",
+   "sha256": "2f3a57a2665be540522ef3d875b47c9988ce90453980d7fcb1552a70d1fc959a",
+   "platform": "ps1",
+   "runtime": 1,
+   "title": "ゼノギアス (Xenogears)",
+   "reads": "a message window's text once the game has typed it out, with who speaks",
+   "builds": [
+    "3f9633f80213427f55894cda9fc8c3346ecf31b4",
+    "15dae4421e0db5d864b5cada59dfcc786f323c9b"
+   ],
+   "needs": [],
+   "data": {
+    "tbl": {
+     "path": "games/ps1/SLPS-01160.tbl",
+     "sha256": "177a7e02345d6639695da7483c233a7de198201662ff5855506b7b6ca62003bf"
+    }
+   },
+   "alias_of": "SLPS-01160"
   },
   "SLPS-02000": {
    "path": "scripts/ps1/SLPS-02000.lua",

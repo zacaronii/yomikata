@@ -311,11 +311,13 @@ def build_scripts(root: Path) -> dict[str, str]:
 
 def build_index(root: Path) -> dict:
     """id (and alias) -> entry path and SHA-256, so clients fetch one small file first and refetch only changes. A
-    script is listed under an alias too where the alias's disc has the same boot program."""
+    script is listed under an alias too where the alias's disc has the same boot program, or the script has a
+    build line for the alias's own."""
     root = Path(root)
     out: dict[str, dict] = {}
     aliases: dict[str, dict] = {}
     same: dict[str, list[str]] = {}
+    alias_programs: dict[str, dict[str, set[str]]] = {}
     for p, e in entries(root):
         rec = {"path": str(p.relative_to(root)), "sha256": hashlib.sha256(p.read_bytes()).hexdigest(),
                "platform": e["platform"], "encoding": e["encoding"], "status": e["status"]}
@@ -325,6 +327,7 @@ def build_index(root: Path) -> dict:
         programs = {a: {v["exe_sha1"] for v in e.get("versions", []) if v.get("exe_sha1") and v.get("id", e["id"]) == a}
                     for a in (e["id"], *e.get("aliases", []))}
         same[e["id"]] = [a for a in e.get("aliases", []) if programs[a] & programs[e["id"]]]
+        alias_programs[e["id"]] = {a: programs[a] for a in e.get("aliases", [])}
         out[e["id"]] = rec
         for a in e.get("aliases", []):
             aliases.setdefault(a, {**rec, "alias_of": e["id"]})
@@ -349,6 +352,9 @@ def build_index(root: Path) -> dict:
             rec = listed[gid]
             builds = [a + b[len(gid):] if b.startswith(gid + "-") else b for b in rec["builds"]]
             listed.setdefault(a, {**rec, "builds": builds, "alias_of": gid})
+        for a, own in alias_programs.get(gid, {}).items():      # another program, a build line checked for it
+            if own & set(listed[gid]["builds"]):
+                listed.setdefault(a, {**listed[gid], "alias_of": gid})
     if listed:
         index["scripts"] = dict(sorted(listed.items()))
     return index
