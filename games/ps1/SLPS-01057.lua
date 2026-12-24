@@ -7,29 +7,38 @@
 
 -- How the game keeps what it shows.
 --
--- A field's strings are loaded with the field (its script section at 0x80115000, the strings after a count and
--- an offset for each), each ending with 0xFF. When a window opens, its string is copied whole to one place
--- (WINDOW), and stays there after the window closes. So a window's text is read from there once it has stood a
--- few frames and differs from the last one said, while a byte (OPEN) says a window is open. A fight overwrites
--- that place with its own data, and leaves OPEN at zero (as every closed moment does, in the 47 snaps looked at).
+-- A field's strings are loaded with the field: its script section at 0x80115000 holds at +4 where they start (from
+-- the section), and there a count, an offset for each (from there) and the strings, each ending with 0xFF. A string
+-- is one or more pages, cut at 0xE8.
+--
+-- Each of the four windows has its own place (WINDOWS, 0x100 apart). As a window opens on a page, it clears its
+-- place (0xFF first) and types the page into it a character at a time, a name code typed as the name it stands for;
+-- the place keeps the page after the window closes, until it is used again. So a page is said when a place that was
+-- cleared holds, standing a few frames, one of the field's own pages with its names put in; then not again until
+-- that place is cleared. A part typed, what a fight leaves there (its own data), and a page left in a place since an
+-- earlier window aren't the field's page newly typed, so aren't said. A byte (OPEN) is not zero while a window is
+-- open (one of three bytes that agreed on that in the first 47 snaps looked at); nothing is said while it is zero.
 --
 -- A character is one byte (0x00 to 0xE6), or two when the first is 0xFA to 0xFE (the kanji, by pages). Which
 -- character a code is, is the table's to say (SLPS-01057.tbl): the game has its own font and order.
 -- Other bytes:
 --   0xE7        a new row
+--   0xE8        a new page
+--   0xEA-0xF2   the name of one of the nine characters, from the save (NAMES, 0x84 apart, 12 bytes, 0xFF after)
 --   0xFF        the string's end
---   0xFE xx     with xx 0xD2 or more, a command (names and values put in, colours, waits): left out here
---   0xE8-0xF9   other commands: left out here
+--   0xFE xx     with xx 0xD2 or more, a command (values put in, colours, waits): a page with one isn't said
+--   0xE9, 0xF3-0xF9  other commands: a page with one isn't said
 --
--- Not covered: names and values the game puts in (left out); more than one window at a time; menus, fights; the
--- movies. OPEN is one of three bytes that agreed on one window's opening and closing and on a fight; more windows
--- may single out another.
+-- Not covered: a page with values the game puts in, or another command but a name (not said); a window already
+-- open when the script starts or a state is loaded (not said); menus, fights; the movies.
 
-local WINDOW = 0x800D6DA8 -- where an opening window's string is copied
+local WINDOWS = { 0x800D6AA8, 0x800D6BA8, 0x800D6CA8, 0x800D6DA8 } -- each window's place
+local PLACE = 0x100 -- bytes of a place
 local OPEN = 0x80071C94 -- byte: not zero while a window is open
-local MOST = 512 -- bytes of a string
-local STILL = 2 -- frames a string stands before it is said
-local ROW, STOP = 0xE7, 0xFF
+local SECTION = 0x80115000 -- the field's script section
+local NAMES = 0x8009BD98 -- the first character's name in the save
+local STILL = 2 -- frames a page stands before it is said
+local ROW, PAGE, STOP = 0xE7, 0xE8, 0xFF
 
 -- Two words of the program's code, as the disc has it: the build's mark.
 if mem.u32(0x80011000) ~= 0x30253D6D or mem.u32(0x80030000) ~= 0x26109620 then
@@ -43,14 +52,59 @@ if not source then
 end
 local characters = tbl.parse(source).chars
 
---- The string at WINDOW up to its end, or nil when there is none.
-local function current()
-    local raw = mem.read(WINDOW, MOST)
+--- What a place holds up to its end: "" when it was cleared, nil when no end is in it.
+local function held(place)
+    local raw = mem.read(place, PLACE)
     local stop = raw and raw:find("\xFF", 1, true)
-    if not stop or stop == 1 then
+    if not stop then
         return nil
     end
     return raw:sub(1, stop - 1)
+end
+
+--- The names the save holds now, by their codes.
+local function names()
+    local out = {}
+    for i = 0, 8 do
+        local raw = mem.read(NAMES + i * 0x84, 12) or ""
+        local stop = raw:find("\xFF", 1, true)
+        out[0xEA + i] = stop and raw:sub(1, stop - 1) or raw
+    end
+    return out
+end
+
+--- Whether bytes are one of the field's own pages, its names put in.
+local function fields_page(bytes)
+    local start = mem.u16(SECTION + 4)
+    local count = start and mem.u16(SECTION + start)
+    if not count or count == 0 or count > 1024 then
+        return false
+    end
+    local put = names()
+    for n = 0, count - 1 do
+        local at = SECTION + start + mem.u16(SECTION + start + 2 + n * 2)
+        local raw = mem.read(at, 1024) or ""
+        local page, i = {}, 1
+        while i <= #raw do
+            local b = raw:byte(i)
+            if b == STOP or b == PAGE then
+                if table.concat(page) == bytes then
+                    return true
+                end
+                if b == STOP then
+                    break
+                end
+                page, i = {}, i + 1
+            elseif b >= 0xFA and b <= 0xFE then
+                page[#page + 1] = raw:sub(i, i + 1)
+                i = i + 2
+            else
+                page[#page + 1] = put[b] or raw:sub(i, i)
+                i = i + 1
+            end
+        end
+    end
+    return false
 end
 
 --- Text by the table: rows broken, commands left out, a code it hasn't got as U+FFFD.
@@ -80,30 +134,42 @@ local function decode(bytes)
     return table.concat(out)
 end
 
-local seen, since, said = nil, 0, nil
+local places = {} -- for each window: what its place held, how long, whether it was cleared since a page was said
+
+local function forget_all()
+    for k = 1, #WINDOWS do
+        places[k] = { seen = nil, since = 0, cleared = false, tried = nil }
+    end
+end
+forget_all()
 
 reader.on_state_loaded(function()
     reader.forget()
-    seen, since, said = nil, 0, nil
+    forget_all()
 end)
 
 reader.on_frame(function()
-    if (mem.u8(OPEN) or 0) == 0 then
-        seen, since, said = nil, 0, nil -- closed: the next window is said, even with the same string
-        return
-    end
-    local bytes = current()
-    if bytes ~= seen then
-        seen, since = bytes, 0
-        return
-    end
-    since = since + 1
-    if not bytes or since < STILL or bytes == said then
-        return
-    end
-    said = bytes
-    local shown = decode(bytes)
-    if shown ~= "" then
-        reader.emit{ text = shown, channel = "dialogue", id = text.hash(bytes) }
+    local open = (mem.u8(OPEN) or 0) ~= 0
+    for k, place in ipairs(WINDOWS) do
+        local p = places[k]
+        local bytes = held(place)
+        if bytes == "" then
+            p.cleared = true
+        end
+        if bytes ~= p.seen then
+            p.seen, p.since = bytes, 0
+        else
+            p.since = p.since + 1
+            if open and p.cleared and bytes and bytes ~= "" and p.since >= STILL and bytes ~= p.tried then
+                p.tried = bytes
+                if fields_page(bytes) then
+                    p.cleared, p.tried = false, nil
+                    local shown = decode(bytes)
+                    if shown ~= "" then
+                        reader.emit{ text = shown, channel = "dialogue", id = text.hash(bytes) }
+                    end
+                end
+            end
+        end
     end
 end)
