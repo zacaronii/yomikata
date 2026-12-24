@@ -16,7 +16,8 @@
  "status": "auto",
  "sources": [
   "The card's font (Static/Font_Funakosi.bin, LZ10 0x20 into its pack's entry) and text (Apl_Fuk/mestxt.bin): 16-bit codes of the game's own",
-  "The harness, from the first talk at the crossing: the scene's text unpacked for a moment as each bubble begins, and a counter that steps with the bubbles"
+  "The harness, from the first talk at the crossing: the scene's text unpacked for a moment as each bubble begins, and a counter that steps with the bubbles",
+  "Checked offline on 2026-12-23 over the 348 snaps kept from play: the script said nothing. In a run snapped every 4 frames the scene's text stood in the buffer only from frame 5406 to 5422, and the counter stepped at 5430, after it was written over; so which bubble is up is still not known"
  ],
- "notes": "Read by the script games/nds/AWLJ.lua: each speech bubble's text from the scene's text as the game unpacks it; kana by rule, signs and kanji by the table beside it. Not looked at: menus, the phone's mails, battles. The id AWLJ is the card's game code."
+ "notes": "Read by the script games/nds/AWLJ.lua: each speech bubble's text from the scene's text as the game unpacks it; kana by rule, signs and kanji by the table beside it. Not looked at: menus, the phone's mails, battles. The id AWLJ is the card's game code. Parked, not to be merged: the bubble shown isn't found (the counter steps after the scene's text is gone), and the table has 10 kanji, so every other kanji is U+FFFD. Next, offline: the shown bubble's index from RAM diffs around presses, then the whole kanji table from the font."
 }
