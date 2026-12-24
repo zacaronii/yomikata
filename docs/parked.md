@@ -28,6 +28,13 @@ not only in a handoff or on its branch.
   plays by moving the cursor onto units and enemies, not by pressing on.
 - **Next:** the battle played with `fight`-like steps (the tutorial says each move), or a later chapter's talk
   reached that way; then one replay from fk-a through it.
+- **Played offline (2026-12-24, 0 counted calls, fk-e saved live on mgba c840f305, today's core):** the
+  tutorial plays by cursor. From fk-e, dismiss the page and wait about 150 frames (presses while a window closes are
+  lost), then left 5 and `a` moves Lyn; up beside the brigand and `a` offers the attack; up 2, left 3 is the heal
+  tile; down, `a`, `a` uses the vulnerary. The reader says each tutorial page (about 20 more, one map). The turn,
+  the enemy phase and the boss still lie before any third place: the 15k offline cap ran out first.
+- **Next:** script the rest of the chapter's moves offline (end turn, the boss) in one long `steps` route, then
+  two rehearsals from fk-e; the cart save changed after the states, so pin it if the route saves.
 
 ## Policenauts (PlayStation, SLPS-00215)
 
