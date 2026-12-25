@@ -23,7 +23,9 @@
 -- at +0x11 wide and +0x12 high (12 and 14): row r's cell c is drawn at X + c * width, Y + r * height (the game's
 -- code at 0x8008A304). They are the GPU's coordinates, which it offsets by the middle of the screen (ORIGIN: 160,
 -- 120) to draw. A character's box is its cell, but on a question the answer under the cursor is drawn a pixel
--- higher (measured on both rows), and its boxes with it. The picture is 320 by 240; another size gets no layout.
+-- higher (measured on both rows), and its boxes with it: its sprites stand at the cell + 1, not + 2 (GPU packets,
+-- y 49 against 64). Such a box takes in the highlight bar's top pixel, so layout-check finds it "differs" on a
+-- question screen, by design. The picture is 320 by 240; another size gets no layout.
 -- Laid out with the line (or the answers) it boxes, again when the cursor moves; closed when the rows change or
 -- the window goes, and when the window takes a press: the byte at +0x01 then counts down from 13 as the window
 -- closes, the text leaving the picture at 11, or (going on to more of the speech) the bits that say it waits
