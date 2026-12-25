@@ -1,8 +1,8 @@
 """Whether a live harness call gave what its rehearsal gave (`yomikata drift`).
 
 A rehearsal runs a call offline before it is run live; the two answers are then held side by side. Every event
-field counts but its frame and its numbers (`frame`, `seq`, `id`): a speaker, ruby, window or space that differs
-is drift as much as a text or a box. So do the said snaps' count and why the call stopped (`stopped`, `left`).
+field counts but its frame and its numbers (`frame`, `seq`, `id`, also in a layout's `earlier` texts): a speaker,
+ruby, window or space that differs is drift as much as a text or a box. So do the said snaps' count and why the call stopped (`stopped`, `left`).
 An answer that left events out (`events_left_out`, past the cap) can't be held against anything: it fails, and
 the call is to be split. What is printed is names and numbers, never the game's text.
 """
@@ -27,6 +27,8 @@ def answer(path: Path, call: int | None = None) -> dict:
     if isinstance(whole, dict) and "result" not in whole:
         return whole
     found = whole if isinstance(whole, dict) else None
+    if found is not None and call is not None and found.get("id") != call:
+        found = None
     if found is None:
         for line in text.splitlines():
             if not line.strip():
@@ -52,8 +54,17 @@ def answer(path: Path, call: int | None = None) -> dict:
     return out
 
 
+def _bare(v):
+    """`v` without the frames and numbers, at any depth: a layout's `earlier` texts carry their own `seq` and `id`."""
+    if isinstance(v, dict):
+        return {k: _bare(x) for k, x in v.items() if k not in IGNORED}
+    if isinstance(v, list):
+        return [_bare(x) for x in v]
+    return v
+
+
 def _event(e: dict) -> str:
-    return json.dumps({k: v for k, v in e.items() if k not in IGNORED}, sort_keys=True, ensure_ascii=False)
+    return json.dumps(_bare(e), sort_keys=True, ensure_ascii=False)
 
 
 def compare(live: dict, rehearsal: dict) -> dict:
@@ -66,7 +77,7 @@ def compare(live: dict, rehearsal: dict) -> dict:
         reasons.append(f"events: {len(a)} live, {len(b)} rehearsed")
     for n, (x, y) in enumerate(zip(a, b)):
         if _event(x) != _event(y):
-            fields = sorted(k for k in set(x) | set(y) if k not in IGNORED and x.get(k) != y.get(k))
+            fields = sorted(k for k in set(x) | set(y) if k not in IGNORED and _bare(x.get(k)) != _bare(y.get(k)))
             reasons.append(f"event {n} ({x.get('kind')}): {', '.join(fields)}")
     for key in ("stopped", "left"):
         if live.get(key) != rehearsal.get(key):

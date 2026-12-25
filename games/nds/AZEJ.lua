@@ -40,7 +40,8 @@ end
 local SEARCH = 0x20000
 local file = nil
 local function file_around(at)
-    if file and at >= file.text and at < file.finish then
+    -- Kept while its table of messages still reads the same: another scene's file can be loaded over the same place.
+    if file and at >= file.text and at < file.finish and mem.read(file.inf_at, #file.inf) == file.inf then
         return file
     end
     local from = math.max(LOW, at - SEARCH)
@@ -61,13 +62,14 @@ local function file_around(at)
     end
     local head = from + last - 1
     local size = mem.u32(head + 8)
-    local block, starts, text = head + 0x20, {}, nil
+    local block, starts, text, inf_at, inf = head + 0x20, {}, nil, nil, nil
     for _ = 1, 8 do
         local tag, length = mem.read(block, 4), mem.u32(block + 4)
         if not tag or not length or length < 8 then
             break
         end
         if tag == "INF1" then
+            inf_at, inf = block, mem.read(block, length)
             local count, each = mem.u16(block + 8), mem.u16(block + 10)
             for k = 0, count - 1 do
                 starts[#starts + 1] = mem.u32(block + 16 + k * each)
@@ -77,11 +79,11 @@ local function file_around(at)
         end
         block = block + length
     end
-    if not text or #starts == 0 then
+    if not text or #starts == 0 or not inf then
         return nil
     end
     table.sort(starts)
-    file = { text = text, finish = head + size, starts = starts }
+    file = { text = text, finish = head + size, starts = starts, inf_at = inf_at, inf = inf }
     return file
 end
 
@@ -132,7 +134,11 @@ local function page(at)
                 break
             end
             if group == 0xFE then
-                local name = text.utf16le(mem.wstr(NAME, 32) or ""):gsub("[ \u{3000}]+$", "")
+                -- Trimmed a whole character at a time: a byte class would also eat the last byte of ダ or む.
+                local name = text.utf16le(mem.wstr(NAME, 32) or "")
+                while name:sub(-1) == " " or name:sub(-3) == "\u{3000}" do
+                    name = name:sub(1, name:sub(-1) == " " and -2 or -4)
+                end
                 for _, c in utf8.codes(name) do
                     put(utf8.char(c))
                 end
@@ -193,6 +199,10 @@ end)
 --- Says the page the word at `word` has moved into, if it has.
 local function follow(word)
     local at = mem.u32(word)
+    if at == 0 and word == TALK then
+        said[word] = nil -- the talk window has closed: the same page shown again is said again
+        return
+    end
     if not at or at < LOW + 2 or at >= HIGH or at % 2 ~= 0 then
         return
     end

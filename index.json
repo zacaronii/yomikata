@@ -1013,7 +1013,7 @@
    "encoding": "table",
    "status": "partial",
    "tables": {
-    "tables/ps1/SLPS-02377.tbl": "6741b62a158ac3fda185dcb17fb1b0b672cd05eb6956050bc159d4815ac4d006"
+    "tables/ps1/SLPS-02377.tbl": "d4a8d2d81634fc43b988b63d6012297cbeff4ca1564d0028f315e5d37f894b5b"
    }
   },
   "SLPS-02785": {
@@ -1458,7 +1458,7 @@
   },
   "AZEJ": {
    "path": "scripts/nds/AZEJ.lua",
-   "sha256": "e17e1d0bf87e01a22e6555e023169906a26fb1b09408e0be1eefd9278a78ea7d",
+   "sha256": "ab4e025f7455921de2e823c8bf7f025cf240345b5cefe21f55dfaf1378877c4c",
    "platform": "nds",
    "runtime": 1,
    "title": "ゼルダの伝説 夢幻の砂時計 (Zelda no Densetsu: Mugen no Sunadokei)",
@@ -2734,7 +2734,7 @@
   },
   "SLPS-00404": {
    "path": "scripts/ps1/SLPS-00404.lua",
-   "sha256": "64b5c683f48e971846864efcf713e0ec72bcd0785351f77a39fa24134de799fd",
+   "sha256": "9667c826ef2111adc18fec6e6a13c801afba3fc75d42d1287d0a9f93654323d7",
    "platform": "ps1",
    "runtime": 1,
    "title": "学校であった怖い話S (Gakkou de Atta Kowai Hanashi S)",
@@ -2797,7 +2797,7 @@
   },
   "SLPS-01001": {
    "path": "scripts/ps1/SLPS-01001.lua",
-   "sha256": "ecc4df136801a5aff1e49b2bd29cb991fd7ab01ed1b0b19c7f2d8eca182694ac",
+   "sha256": "9b1bf9e044ea76a4de59f8f56941b2630cd541bb97b42b479c5b50c468f5be49",
    "platform": "ps1",
    "runtime": 1,
    "title": "ムーンライトシンドローム (Moonlight Syndrome)",
@@ -2863,7 +2863,7 @@
   },
   "SLPS-01002": {
    "path": "scripts/ps1/SLPS-01001.lua",
-   "sha256": "ecc4df136801a5aff1e49b2bd29cb991fd7ab01ed1b0b19c7f2d8eca182694ac",
+   "sha256": "9b1bf9e044ea76a4de59f8f56941b2630cd541bb97b42b479c5b50c468f5be49",
    "platform": "ps1",
    "runtime": 1,
    "title": "ムーンライトシンドローム (Moonlight Syndrome)",
@@ -2986,7 +2986,7 @@
   },
   "SLPS-01100": {
    "path": "scripts/ps1/SLPS-01100.lua",
-   "sha256": "b31db3c9de928caa0be7bfdc45f5c3b7ee1aef72aa6045056abc7f475bbda30d",
+   "sha256": "ba1d9c8c0f06f54f44488945e03f023cffbe87238f82a235c0eaf2eadf152cd7",
    "platform": "ps1",
    "runtime": 1,
    "title": "テイルズ オブ デスティニー (Tales of Destiny)",
@@ -2999,7 +2999,7 @@
   },
   "SLPS-01160": {
    "path": "scripts/ps1/SLPS-01160.lua",
-   "sha256": "2f3a57a2665be540522ef3d875b47c9988ce90453980d7fcb1552a70d1fc959a",
+   "sha256": "93bd3edea9cfdbda9d3542b556e86c5c4bc34db65a0a3e568f9240b1cde43b99",
    "platform": "ps1",
    "runtime": 1,
    "title": "ゼノギアス (Xenogears)",
@@ -3018,7 +3018,7 @@
   },
   "SLPS-01161": {
    "path": "scripts/ps1/SLPS-01160.lua",
-   "sha256": "2f3a57a2665be540522ef3d875b47c9988ce90453980d7fcb1552a70d1fc959a",
+   "sha256": "93bd3edea9cfdbda9d3542b556e86c5c4bc34db65a0a3e568f9240b1cde43b99",
    "platform": "ps1",
    "runtime": 1,
    "title": "ゼノギアス (Xenogears)",
@@ -3178,7 +3178,7 @@
   },
   "SLPS-02377": {
    "path": "scripts/ps1/SLPS-02377.lua",
-   "sha256": "bdbbc45e3fa5755b0a18e5d91a55302b4a82d0acfcc3477ced97db54fae7a979",
+   "sha256": "541dd18b671b44ec9c8124e799c38abb16b3f89e6a82a8fafaaf6548a0ab4311",
    "platform": "ps1",
    "runtime": 1,
    "title": "ベイグラントストーリー (Vagrant Story)",
@@ -3190,7 +3190,7 @@
    "data": {
     "tbl": {
      "path": "games/ps1/SLPS-02377.tbl",
-     "sha256": "6741b62a158ac3fda185dcb17fb1b0b672cd05eb6956050bc159d4815ac4d006"
+     "sha256": "d4a8d2d81634fc43b988b63d6012297cbeff4ca1564d0028f315e5d37f894b5b"
     }
    }
   },
@@ -3525,7 +3525,7 @@
   },
   "ULJM05603": {
    "path": "scripts/psp/ULJM05603.lua",
-   "sha256": "12e537f89fd92db019ff09ad27920d27d59ffe7eca5f0eaa50b0e224b0006935",
+   "sha256": "792262292715935ff4b32d50466d168833bd462eb385283e8c3b2f8c2716c0f1",
    "platform": "psp",
    "runtime": 1,
    "title": "My Merry May with be",
@@ -3551,7 +3551,7 @@
   },
   "ULJM06119": {
    "path": "scripts/psp/ULJM06119.lua",
-   "sha256": "fb3d3748a469c7c7308b1aa4ec7f578744c789a3b0130228ae1f8404a404886b",
+   "sha256": "71f5a41e39b7e9dc077691dc852fb3412e9ca1672b4187c24ee7a267382dfc1c",
    "platform": "psp",
    "runtime": 1,
    "title": "Dunamis 15",
