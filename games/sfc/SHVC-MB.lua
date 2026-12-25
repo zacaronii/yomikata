@@ -23,7 +23,8 @@
 -- of the screen in work RAM, 32 tiles a row: a cell of it is the buffer's cell + 0x2000. A character has a box only
 -- where the map has its cell, so one that another window covers has none. The picture starts one line into that map:
 -- the console's doing, not a crop, as the font's pixels stand there alike in Snes9x and in bsnes, each with a
--- picture of 224 lines. The layer's own scroll, 0 in all that was seen, is taken off.
+-- picture of 224 lines; on one with the overscan (239 lines, Snes9x with its crop off) all is 7 lines lower
+-- (lib/overscan.lua). The layer's own scroll, 0 in all that was seen, is taken off.
 --
 -- A text said is followed as the window scrolls: its rows go up with the window's, and one that has left it has no
 -- boxes any more. An answer taken or a cursor moved takes away the boxes of the characters that went. A row still
@@ -39,6 +40,7 @@
 
 local tiles = require("lib.tiles")
 local tbl = require("lib.tbl")
+local overscan = require("lib.overscan")
 
 local SLOT_OF, MESSAGE_WINDOW = 0x7E8C26, 1 -- u16 each
 local BUFFERS, BUFFER_SIZE, SLOTS = 0x7E61F6, 0x3F0, 8
@@ -205,7 +207,8 @@ local function lay_out(slot, buffer)
         return
     end
     local across, down = string.unpack("<i2 i2", scroll)
-    local left, top = (x + 1) * TILE - across, (y + 1) * TILE - FIRST_LINE - down
+    local lines, below = overscan.picture() -- 239 lines, all 7 lower, where the host shows the overscan
+    local left, top = (x + 1) * TILE - across, (y + 1) * TILE - FIRST_LINE - down + below
     local taken, key = {}, {}
     -- A text's boxes, and whether any character has one. A cell is the last text's that was said there.
     local function boxes_of(one)
@@ -241,7 +244,7 @@ local function lay_out(slot, buffer)
     key = table.concat(box, ",") .. ":" .. table.concat(key, " ")
     if key ~= reported then
         reported = key
-        reader.layout("message", { space = { 256, 224 }, box = box, glyphs = glyphs, earlier = earlier })
+        reader.layout("message", { space = { 256, lines }, box = box, glyphs = glyphs, earlier = earlier })
     end
 end
 

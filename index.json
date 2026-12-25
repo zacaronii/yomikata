@@ -592,7 +592,7 @@
   },
   "SHVC-MB": {
    "path": "games/sfc/SHVC-MB.json",
-   "sha256": "87016375374b0f3982adff869ccf7b0bf32fe36b5c3fa2eea40454363bc68d31",
+   "sha256": "b1d83b2791a0020b5df3e11014b302393a58f303351f40adca85f57319fc22e7",
    "platform": "sfc",
    "encoding": "table",
    "status": "partial",
@@ -2244,7 +2244,7 @@
   },
   "SFC-F061BF93": {
    "path": "scripts/sfc/SFC-F061BF93.lua",
-   "sha256": "2f5f9be29f4081d5b3a1fc7b19c1c12a9ff4ebf8940a94d8acff7df360523c34",
+   "sha256": "44ff993d010a489ee48622bcd164b24a25de5ce87fc261c61df3e17838a8c450",
    "platform": "sfc",
    "runtime": 1,
    "title": "ドラゴンクエストV 天空の花嫁 (Dragon Quest V: Tenkuu no Hanayome)",
@@ -2336,7 +2336,7 @@
   },
   "SHVC-MB": {
    "path": "scripts/sfc/SHVC-MB.lua",
-   "sha256": "e89062660c5ab93825d01b9baf82a197ad15a1f095f165df4ecf43c8da7f8b8b",
+   "sha256": "3aef6e686bad0a28c8c14ec1d15b531f15be8d2198c7ff523d9a8762097ed0b7",
    "platform": "sfc",
    "runtime": 1,
    "title": "MOTHER2 ギーグの逆襲 (Mother 2: Gyiyg no Gyakushuu)",
