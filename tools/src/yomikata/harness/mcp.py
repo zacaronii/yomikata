@@ -12,6 +12,7 @@ import os
 import sys
 import threading
 import time
+from pathlib import Path
 from typing import IO
 
 from .session import HarnessError, Session, aliases, tools
@@ -156,13 +157,14 @@ def finish(session: Session, leave=os._exit, wait: float = CLOSING, log: IO[str]
     record's lines, states, snaps) is put on the disk first: each record line went out in one write already, so
     none is ever cut short. True when the core ended in time."""
     done = threading.Event()
+    scratch, started = getattr(getattr(session, "roots", None), "scratch", None), getattr(session, "started", None)
 
     def watch() -> None:
         if done.wait(wait):
             return
         print(f"the core didn't end within {wait:g} seconds of the last call; leaving without it "
               "(the record, states and snaps are on disk)", file=log or sys.stderr, flush=True)
-        _sync()
+        _sync(scratch, started)
         leave(0)
 
     threading.Thread(target=watch, daemon=True).start()
@@ -170,18 +172,55 @@ def finish(session: Session, leave=os._exit, wait: float = CLOSING, log: IO[str]
         session.close()
     finally:
         done.set()
-        _sync()
+        _sync(scratch, started)
     return True
 
 
-def _sync() -> None:
-    """Everything written to the disk: the record, states, snaps."""
+def _sync(scratch: Path | None = None, since: float | None = None) -> None:
+    """What this run of the harness wrote put on the disk: the files under scratch changed since it started (the
+    record, states, snaps, saves) and their folders, each with fsync. Never os.sync(): that flushes every file
+    system of the machine, and on a busy server took minutes (96 to 178 s, 2026-12-25)."""
     try:
         sys.stdout.flush()
     except (OSError, ValueError):
         pass
-    if hasattr(os, "sync"):
-        os.sync()
+    if scratch is None or since is None:
+        return
+    folders = set()
+    for path in written(scratch, since):
+        _fsync(path)
+        folders.add(path.parent)
+    for folder in sorted(folders):
+        _fsync(folder)
+
+
+def written(scratch: Path, since: float) -> list[Path]:
+    """The files under scratch changed since `since` (seconds, as time.time() gives them)."""
+    out = []
+    for root, _, files in os.walk(scratch):
+        for name in files:
+            path = Path(root) / name
+            try:
+                if path.stat().st_mtime >= since:
+                    out.append(path)
+            except OSError:
+                continue
+    return out
+
+
+def _fsync(path: Path) -> None:
+    """One file or folder put on the disk; one gone since, or that can't be opened so (a folder on Windows), is
+    passed over."""
+    try:
+        fd = os.open(path, os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(fd)
+    except OSError:
+        pass
+    finally:
+        os.close(fd)
 
 
 class Watch:
