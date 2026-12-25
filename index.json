@@ -40,7 +40,7 @@
   },
   "AGB-AE7J": {
    "path": "games/gba/AGB-AE7J.json",
-   "sha256": "b443f333f1a4d9b8be375c3291d2bd2029f5b8b567921484b8476c08ea5f9919",
+   "sha256": "790acc3255e4ae0a11bd4f59a66c5b7925876063f189ffac8dcd25e8197e86f9",
    "platform": "gba",
    "encoding": "shift_jis",
    "status": "partial"
