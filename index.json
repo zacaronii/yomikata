@@ -2999,7 +2999,7 @@
   },
   "SLPS-01160": {
    "path": "scripts/ps1/SLPS-01160.lua",
-   "sha256": "2f3a57a2665be540522ef3d875b47c9988ce90453980d7fcb1552a70d1fc959a",
+   "sha256": "93bd3edea9cfdbda9d3542b556e86c5c4bc34db65a0a3e568f9240b1cde43b99",
    "platform": "ps1",
    "runtime": 1,
    "title": "ゼノギアス (Xenogears)",
@@ -3018,7 +3018,7 @@
   },
   "SLPS-01161": {
    "path": "scripts/ps1/SLPS-01160.lua",
-   "sha256": "2f3a57a2665be540522ef3d875b47c9988ce90453980d7fcb1552a70d1fc959a",
+   "sha256": "93bd3edea9cfdbda9d3542b556e86c5c4bc34db65a0a3e568f9240b1cde43b99",
    "platform": "ps1",
    "runtime": 1,
    "title": "ゼノギアス (Xenogears)",
