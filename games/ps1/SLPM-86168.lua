@@ -22,10 +22,14 @@
 -- Where it shows. The window's rows start at the halfwords at +0x54 and +0x56 (X and Y), a cell being the bytes
 -- at +0x11 wide and +0x12 high (12 and 14): row r's cell c is drawn at X + c * width, Y + r * height (the game's
 -- code at 0x8008A304). They are the GPU's coordinates, which it offsets by the middle of the screen (ORIGIN: 160,
--- 120) to draw. A character's box is its cell. The picture is 320 by 240; another size gets no layout. Laid out
--- with the line (or the answers) it boxes; closed when the rows change or the window goes, and when the window
--- takes a press: the byte at +0x01 then counts down from 13 as the window closes, the text leaving the picture
--- at 11, or (going on to more of the speech) the bits that say it waits clear with the rows still up.
+-- 120) to draw. A character's box is its cell, but on a question the answer under the cursor is drawn a pixel
+-- higher (measured on both rows), and its boxes with it: its sprites stand at the cell + 1, not + 2 (GPU packets,
+-- y 49 against 64). Such a box takes in the highlight bar's top pixel, so layout-check finds it "differs" on a
+-- question screen, by design. The picture is 320 by 240; another size gets no layout.
+-- Laid out with the line (or the answers) it boxes, again when the cursor moves; closed when the rows change or
+-- the window goes, and when the window takes a press: the byte at +0x01 then counts down from 13 as the window
+-- closes, the text leaving the picture at 11, or (going on to more of the speech) the bits that say it waits
+-- clear with the rows still up.
 --
 -- Notices in their own window aren't read. Towns, shops, battles, the war and duel screens weren't reached.
 -- Window frame pieces, cursor marks and item icons aren't in the table and read as U+FFFD.
@@ -81,8 +85,8 @@ local function nothing()
 end
 
 --- Each row's text, decoded a cell at a time, with each code point's box (its cell); rows trimmed of the wide
---- spaces they end with, and no empty rows at the end.
-local function rows_of(raw, window)
+--- spaces they end with, and no empty rows at the end. The row `raised` (a question's cursor) stands a pixel higher.
+local function rows_of(raw, window, raised)
     local x, y = mem.s16(window + X), mem.s16(window + Y)
     local w, h = mem.u8(window + CELL_W), mem.u8(window + CELL_H)
     local rows = {}
@@ -91,7 +95,9 @@ local function rows_of(raw, window)
         for cell = 0, CELLS - 1 do
             local at = row * ROW_SIZE + 2 * cell
             local character = tbl.decode(raw:sub(at + 1, at + 2), glyphs, 2)
-            local box = x and y and w and h and { ORIGIN_X + x + cell * w, ORIGIN_Y + y + row * h, w, h } or false
+            local lift = row == raised and 1 or 0
+            local box = x and y and w and h and { ORIGIN_X + x + cell * w, ORIGIN_Y + y + row * h - lift, w, h }
+                or false
             cells[#cells + 1] = { text = character, box = box }
         end
         while #cells > 0 and cells[#cells].text == "\u{3000}" do
@@ -105,14 +111,14 @@ local function rows_of(raw, window)
     return rows
 end
 
---- Lays the rows out (once for the same rows).
-local function lay_out(rows, raw)
+--- Lays the rows out (once for the same rows and cursor).
+local function lay_out(rows, raw, key)
     local width, height = reader.picture()
     if width ~= WIDTH or height ~= HEIGHT or shut == raw then
         unplace()
         return
     end
-    if placed == raw then
+    if placed == key then
         return
     end
     unplace()
@@ -136,7 +142,7 @@ local function lay_out(rows, raw)
         return
     end
     reader.layout("dialogue", { space = { width, height }, box = { x0, y0, x1 - x0, y1 - y0 }, glyphs = boxes })
-    placed = raw
+    placed = key
 end
 
 reader.on_state_loaded(nothing)
@@ -173,7 +179,8 @@ reader.on_frame(function()
     if not waiting and not choosing and since < STILL then
         return
     end
-    local rows = rows_of(raw, window)
+    local cursor = choosing and (mem.u8(window + CURSOR) or -1) or nil
+    local rows = rows_of(raw, window, cursor)
     if #rows == 0 then
         return
     end
@@ -190,8 +197,8 @@ reader.on_frame(function()
             reader.emit{ text = table.concat(texts, "\n"), channel = "choice", id = text.hash(raw),
                          window = "dialogue" }
         end
-        reader.cursor(mem.u8(window + CURSOR) or -1)
-        lay_out(rows, raw)
+        reader.cursor(cursor)
+        lay_out(rows, raw, raw .. "\0" .. cursor)
         return
     end
     local name_at = pointer(window + NAME)
@@ -199,5 +206,5 @@ reader.on_frame(function()
     if reader.changed("line", name .. "\n" .. raw) then
         reader.emit{ text = table.concat(texts, "\n"), speaker = name, id = text.hash(raw), window = "dialogue" }
     end
-    lay_out(rows, raw)
+    lay_out(rows, raw, raw)
 end)

@@ -722,7 +722,7 @@
   },
   "SLPM-86168": {
    "path": "games/ps1/SLPM-86168.json",
-   "sha256": "7b23b39532b3107deed54c2cdb5f91281133bac08506039f61e46e26b8ae5132",
+   "sha256": "fbc8d7109459fcef60ec2c24ec3b6615dd017f262656afb54785cd5c8d3fe6da",
    "platform": "ps1",
    "encoding": "table",
    "status": "partial",
@@ -2578,7 +2578,7 @@
   },
   "SLPM-86168": {
    "path": "scripts/ps1/SLPM-86168.lua",
-   "sha256": "ad0876322a3c21919305897803a326ed2e336e28272722eda6d4c1de312fe751",
+   "sha256": "73b99bbcf7c3660dd5fc75b723ea2ce433ae4687910ea173b66a9a7cb92728e5",
    "platform": "ps1",
    "runtime": 1,
    "title": "幻想水滸伝II (Gensou Suikoden II)",
