@@ -592,7 +592,7 @@
   },
   "SHVC-MB": {
    "path": "games/sfc/SHVC-MB.json",
-   "sha256": "7fb998de07950d2499933ee8ba5c5a039ade33c1197c288b754457cce67a04e1",
+   "sha256": "87016375374b0f3982adff869ccf7b0bf32fe36b5c3fa2eea40454363bc68d31",
    "platform": "sfc",
    "encoding": "table",
    "status": "partial",
