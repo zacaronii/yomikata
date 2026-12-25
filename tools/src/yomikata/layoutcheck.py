@@ -568,12 +568,13 @@ def judge(screens: list[Screen], bleed: int = 0) -> None:
             frame_of[id(box)] = frame_shift[n]
     for screen in screens:
         # Two boxes of one window over most of the same cell: one of them is on another character's. Two characters
-        # side by side given the very same cell are one sign the game draws in one cell (Devil Survivor's ！？).
+        # side by side given the very same cell, two different ones, are one sign the game draws in one cell
+        # (Devil Survivor's ！？); the same character twice there is still a wrong layout.
         inked = [(k, b) for k, b in enumerate(screen.boxes) if b.char not in SPACES]
         stacked = set()
         for i, (ka, a) in enumerate(inked):
             for kb, b in inked[i + 1:]:
-                if a.window != b.window or (kb == ka + 1 and a.rect == b.rect):
+                if a.window != b.window or (kb == ka + 1 and a.rect == b.rect and a.char != b.char):
                     continue
                 w = min(a.rect[0] + a.rect[2], b.rect[0] + b.rect[2]) - max(a.rect[0], b.rect[0])
                 h = min(a.rect[1] + a.rect[3], b.rect[1] + b.rect[3]) - max(a.rect[1], b.rect[1])

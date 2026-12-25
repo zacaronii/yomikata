@@ -70,3 +70,20 @@ def test_two_boxes_on_one_cell_apart_are_still_stacked(tmp_path):
     boxes[3] = Box(boxes[3].char, boxes[1].rect, False, window=boxes[3].window)   # not beside the box it lies on
     judge(screens)
     assert boxes[1].verdict == "stacked" and boxes[3].verdict == "stacked"
+
+
+def test_a_doubled_character_boxed_twice_on_one_cell_is_still_stacked(tmp_path):
+    """A repeated character side by side (as …… or ！！) boxed at its first cell both times is a wrong layout: the
+    exemption is for two different characters only. Invented glyphs, on test_layout_check_stacked.py's helpers."""
+    from test_layout_check_stacked import page, W, H
+
+    def first(lines):
+        seen = {}
+
+        def place(k, c, row, x, y):
+            return seen.setdefault(c, (x, y, W, H))
+        return place
+    pages = [["aabcd", "efg"], ["bccda", "gfe"], ["cdeeb", "agf"]]
+    screens = [page(tmp_path, n, p, first(p)) for n, p in enumerate(pages)]
+    judge(screens)
+    assert all(s.counts()["misses"] > 0 for s in screens), [[(b.char, b.verdict) for b in s.boxes] for s in screens]
