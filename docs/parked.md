@@ -683,8 +683,13 @@ next talk wasn't reached.
   then up changes the scene (the bar at the top, a dot on the corridor, jumps to the other end); a second floor's
   length with up and A every 200 frames says nothing; no button examines. `exits` misses this game's cuts (dark,
   no fade): it said no change where up had changed the scene.
-- **Next:** the floor and the place along the corridor in memory (`trend` while walking, `grouped` over floors),
-  then the way to the third floor's toilet, where the talk goes on.
+- **Parked again (offline, 2026-12-25, 0 counted calls):** the run to the barred stairs replays the same (28
+  sayings). No place along the corridor was found in memory: `trend` even (float, u8, u16, u32) over snaps taken
+  while walking left, 20 and 120 frames apart, finds only timers. The bar at the top is no map: its bright mark is
+  a streak that goes across it every 200 frames whatever the girls do, so it says nothing of where they are.
+- **Next, if anyone comes back:** the cuts an up press makes (at the corridor's left end it changes the scene):
+  `changed` or `grouped` between snaps either side of a cut, for a floor or scene number; then the way to the
+  third floor's toilet, where the talk goes on.
 
 ## Layton Kyouju vs Gyakuten Saiban (3DS, CTR-P-AVSJ)
 
