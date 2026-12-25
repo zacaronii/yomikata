@@ -1458,7 +1458,7 @@
   },
   "AZEJ": {
    "path": "scripts/nds/AZEJ.lua",
-   "sha256": "e17e1d0bf87e01a22e6555e023169906a26fb1b09408e0be1eefd9278a78ea7d",
+   "sha256": "ab4e025f7455921de2e823c8bf7f025cf240345b5cefe21f55dfaf1378877c4c",
    "platform": "nds",
    "runtime": 1,
    "title": "ゼルダの伝説 夢幻の砂時計 (Zelda no Densetsu: Mugen no Sunadokei)",
