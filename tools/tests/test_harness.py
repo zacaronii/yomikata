@@ -679,11 +679,16 @@ def test_a_call_that_never_comes_back_is_given_up(session):
     assert answers[0]["result"]["isError"] and "didn't come back" in answers[0]["result"]["content"][0]["text"]
 
 
-def test_a_core_that_never_ends_is_left_when_the_calls_are_over_and_the_record_is_whole(session, tmp_path, capsys):
+def test_a_core_that_never_ends_is_left_when_the_calls_are_over_and_the_record_is_whole(session, tmp_path, capsys,
+                                                                                         monkeypatch):
     """At the end of the lines the core is ended; one that doesn't come back from that (flycast's) is waited
     for only `closing` seconds, then the harness leaves, saying so, with every call's line in the record."""
     import threading
     import time
+    # Before leaving, the watch puts everything on the disk with os.sync(), which flushes every file system of the
+    # machine: on a busy server it took over two minutes (2026-12-25), and this test then saw no leave within
+    # its 5 seconds. What is timed here is the leave, not the disk, so the sync is left out.
+    monkeypatch.setattr(mcp, "_sync", lambda: None)
     release, left = threading.Event(), []
     session.machine.close = lambda: release.wait(30)                 # a deinit that hangs
     lines = [json.dumps({"jsonrpc": "2.0", "id": i, "method": "tools/call",
