@@ -494,6 +494,10 @@ reader.on_frame(function()
         return
     end
     if state ~= WAITING then
+        if said ~= "" and shown:sub(1, #said) ~= said then
+            pending = nil
+            unplace() -- another page types: the boxes of the one before aren't over it
+        end
         return
     end
     if shown == said then

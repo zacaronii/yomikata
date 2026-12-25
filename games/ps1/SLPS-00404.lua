@@ -167,5 +167,8 @@ reader.on_frame(function()
         end
     elseif shown ~= said and ((mem.u32(WAITING) or 0) ~= 0 or since >= STILL) then
         say(shown)
+    elseif placed and shown:sub(1, #said) ~= said then
+        reader.layout("dialogue", nil) -- another page types: the boxes of the one before aren't over it
+        placed = false
     end
 end)
