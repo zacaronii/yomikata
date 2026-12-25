@@ -52,6 +52,7 @@ local function say(raw)
     if name then
         speaker, sentence = name, rest
     end
+    sentence = sentence:gsub("^%s+", "") -- before the build, so the ruby's places count from the first shown character
     local built, k = reader.builder(), 1
     while k <= #sentence do
         local b, e, base, reading = sentence:find("^{(.-)}%[(.-)%]", k)
@@ -64,7 +65,7 @@ local function say(raw)
             k = k + #c
         end
     end
-    local shown = built:text():gsub("^%s+", ""):gsub("%s+$", "")
+    local shown = built:text():gsub("%s+$", "")
     if shown:find("%S") then
         reader.emit{ text = shown, speaker = speaker, ruby = built:ruby(), channel = "dialogue",
                      id = text.hash((speaker or "") .. "\n" .. shown) }
