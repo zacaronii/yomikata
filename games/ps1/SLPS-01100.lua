@@ -59,12 +59,14 @@ local function page_at(stretch, at)
 end
 
 local placed = false
+local said = nil -- the page said last, whose layout is up
 
 local function unplace()
     if placed then
         reader.layout("dialogue", nil)
         placed = false
     end
+    said = nil
 end
 
 --- The characters of a Shift-JIS row, each its two bytes; nil when it has a one-byte character.
@@ -127,10 +129,14 @@ reader.on_frame(function()
     end
     local page, ends = page_at(mem.cstr(TEXT, LONGEST), reading - TEXT)
     if not page or (reading ~= 0 and reading - TEXT < ends) then
+        if page ~= said then
+            unplace() -- the next page types: the boxes of the one before aren't over it
+        end
         return -- no page, or still typing
     end
     if reader.changed("page", page) then
         reader.emit{ text = text.sjis(page), id = text.hash(page), window = "dialogue" }
         place(page)
+        said = page
     end
 end)
