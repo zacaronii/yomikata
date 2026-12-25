@@ -108,9 +108,6 @@ reader.on_frame(function()
             return
         end
     end
-    if name and not sized(name, NAME) then
-        name = find(NAME)
-    end
     local p, raw = held(line)
     -- A line is its string and what it holds: a new string can be made where the last one was freed.
     local key = p and string.format("%08X", p) .. raw or nil
@@ -126,6 +123,9 @@ reader.on_frame(function()
     local shown = clean(raw)
     if not shown:find("%S") then
         return
+    end
+    if not (name and sized(name, NAME)) then
+        name = find(NAME) -- looked for again at each line said: the name window can be made after the line window
     end
     local _, who = held(name)
     who = who and clean(who) or nil
