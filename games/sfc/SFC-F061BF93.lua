@@ -32,15 +32,14 @@
 -- lines up, the picture moves up a few pixels a frame: the boxes move with it, by as much as all the ink before is
 -- found moved. Where the window shows is found from the map: the place of the window's first tile (WINDOW_TILE),
 -- the rows whose tiles hold the picture the script read, and the layer scrolled up by LIFT pixels; in a picture
--- that shows the console's overscan (this game turns it on), all of it is BELOW lines lower. The boxes are laid out
--- once the message has been drawn and the picture stands STILL frames, and go when the picture changes or the map
--- stops showing the window; they come back when the picture the message stood with does. The hero's name, drawn for
--- one code, can be parted into its characters by its runs of ink; that waits on HERO_LAYOUT, until it is seen in
--- play. Where several codes leave in one frame, … counts as three runs (its dots). A message with no layout: one
--- begun before the script, one with the hero's name (or, with HERO_LAYOUT, whose name doesn't part into a run for
--- each of its characters), one with characters said that were drawn together in one frame whose ink doesn't part
--- into a run each, or one whose picture was wiped while it was drawn. Where the host gives no video memory, there
--- is no layout.
+-- that shows the console's overscan (this game turns it on), all of it is 7 lines lower (lib/overscan.lua). The boxes
+-- are laid out once the message has been drawn and the picture stands STILL frames, and go when the picture changes or
+-- the map stops showing the window; they come back when the picture the message stood with does. The hero's name, drawn
+-- for one code, can be parted into its characters by its runs of ink; that waits on HERO_LAYOUT, until it is seen in
+-- play. Where several codes leave in one frame, … counts as three runs (its dots). A message with no layout: one begun
+-- before the script, one with the hero's name (or, with HERO_LAYOUT, whose name doesn't part into a run for each of its
+-- characters), one with characters said that were drawn together in one frame whose ink doesn't part into a run each,
+-- or one whose picture was wiped while it was drawn. Where the host gives no video memory, there is no layout.
 --
 -- Not covered: menus, battle messages, names and shops (other codes, drawn as tiles); a voiced kana in the
 -- hero's name; a character the table hasn't got comes out as U+FFFD, and the
@@ -51,6 +50,7 @@
 -- can't be measured again: its pull request's snaps are gone and none are kept for the regression check.
 
 local tbl = require("lib.tbl")
+local overscan = require("lib.overscan")
 
 local QUEUE = 0x7E0E4B -- 16-bit codes still to be drawn, the next one first
 local LENGTH = 192     -- codes of it that are read
@@ -74,7 +74,6 @@ local RUNS = { [0x366] = 3 } -- characters whose ink is more than one run of col
 -- Whether a message with the hero's name is laid out, its name parted by its runs of ink: not yet, until that is
 -- seen in play.
 local HERO_LAYOUT = false
-local TALL, BELOW = 239, 7 -- a picture with the overscan: its lines, and how far down the rest of it is drawn
 local vram = mem.region("vram")
 
 -- The cartridge's own header, where a host gives the cartridge; else a table the game writes into work RAM.
@@ -563,10 +562,8 @@ local function lay_out(bytes)
         return unplace()
     end
     -- The coordinates are the picture's: 256 by 224, or where the host gives the console's overscan too (this game
-    -- turns it on), 256 by 239 with the rest of the picture BELOW lines down.
-    local width, height = reader.picture()
-    local tall = width and height and height * 256 / width > 232
-    local down = tall and BELOW or 0
+    -- turns it on), 256 by 239 with the rest of the picture 7 lines down.
+    local lines, down = overscan.picture()
     local glyphs = {}
     for k, box in ipairs(standing) do
         local shows = box and box[2] >= 0
@@ -579,7 +576,7 @@ local function lay_out(bytes)
             or false
     end
     placed, shown_now = place.key, bytes
-    reader.layout("message", { space = { 256, tall and TALL or 224 }, glyphs = glyphs,
+    reader.layout("message", { space = { 256, lines }, glyphs = glyphs,
                                box = { place.x, place.y + down, 8 * ACROSS, 8 * DOWN } })
 end
 
