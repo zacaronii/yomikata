@@ -21,7 +21,7 @@ except rd.ReaderUnavailable as e:        # pragma: no cover
 from test_scripts import ROOT  # noqa: E402
 
 BUBBLES, STRING, SCREEN_Y, NARROW, WIDTHS = 0x800F65D0, 0x80110000, 0x8005E18A, 0x800EC028, 0x800EBF84
-TABLE = "3E=あ\n3F=い\n40=う\n41=え\n26=。\nEE04=空\n".encode()
+TABLE = "3E=あ\n3F=い\n40=う\n41=え\n26=。\n8F=　\nEE04=空\n".encode()
 A, I, U, E, DOT, SPACE = 0x3E, 0x3F, 0x40, 0x41, 0x26, 0x8F
 
 
@@ -82,7 +82,7 @@ def test_centred_rows_go_in_by_half_the_columns_left():
 def test_a_space_is_a_step_with_no_box_and_a_picture_of_its_own_width_moves_the_pen():
     # 0xF7 0x51: a picture 30 wide (no character in the text); 0xFA 0xF4: 12 back
     said, [layout] = run([memory([A, SPACE, I, 0xF7, 0x51, U, 0xFA, 0xF4, E])] * 10)
-    assert said == ["あ\ufffdいうえ"]
+    assert said == ["あ\u3000いうえ"]
     y = 38
     assert layout["glyphs"] == [cell(20, y), None, cell(44, y), cell(86, y), cell(86, y)]
 
