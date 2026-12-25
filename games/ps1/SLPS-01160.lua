@@ -188,7 +188,9 @@ reader.on_frame(function()
         bytes = mem.read(from, at - from + 1)
         list = pieces(bytes or "")
         local last = list[#list]
-        if not last or last[2] > at - from + 1 or (last[2] < at - from + 1 and last[1] ~= "end") then
+        -- Only an end, a row or a page holds its place; a character or a command ending here has eaten AT's byte.
+        local placed = last and (last[1] == "end" or last[1] == "row" or last[1] == "page")
+        if not placed or last[2] > at - from + 1 or (last[2] < at - from + 1 and last[1] ~= "end") then
             return
         end
         if last[2] == at - from + 1 then
