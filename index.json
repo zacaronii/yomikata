@@ -71,7 +71,7 @@
   },
   "AGB-BE8J": {
    "path": "games/gba/AGB-BE8J.json",
-   "sha256": "7ab5f31ae181f335014519f103c793e5371c25209f675ac5402f143a0a106c10",
+   "sha256": "31f926eba6ce709408d278c2aa3452914f1c7b7fdd47003cfef0bbb98a55968e",
    "platform": "gba",
    "encoding": "shift_jis",
    "status": "partial"
