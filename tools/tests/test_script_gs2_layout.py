@@ -142,7 +142,8 @@ def test_answers_are_boxed_too():
     run.tick(2)
     texts = [e for kind, e in run.events if kind == "text"]
     assert texts[0]["channel"] == "choice" and texts[0]["text"] == "あい\nかん"
-    assert run.layouts()[0]["glyphs"] == [cell(0, 0), cell(1, 0), None, cell(0, 1), cell(1, 1)]
+    up = [[x, y - 1, w, h] for x, y, w, h in (cell(0, 0), cell(1, 0))]    # the answer under the cursor
+    assert run.layouts()[0]["glyphs"] == up + [None, cell(0, 1), cell(1, 1)]
 
 
 def test_another_picture_size_gets_the_line_and_no_layout():
