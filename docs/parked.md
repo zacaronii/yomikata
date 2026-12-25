@@ -47,56 +47,6 @@ not only in a handoff or on its branch.
 - **Next:** the room's hotspots from the scene's block (its program lists what each spot starts), then the one
   that leads out, before any more calls.
 
-## Gensou Suikoden II (PlayStation, SLPM-86168)
-
-- **Where it stands (2026-12-05, 38 of a ceiling of 80):** the script (games/ps1/SLPM-86168.lua, unchanged) says
-  the tent's talk in play: 14 sayings, all in the brigade's tent at night (the friend's talk, the sleep prompt,
-  the attack's first lines). One place; the bar wants three.
-- **The way:** power-on, START skips the film; at the title START then **up** (the cursor opens on CONTINUE,
-  which asks for a memory card's save), `a` on NEW GAME; the name entry starts empty: `a` enters あ, `up` wraps
-  to the bottom row, `right` three times to 決定, `a`, then はい; "load the first game's data?" stands on いいえ:
-  `a`. The story opens in the tent (state gs2-camp, gs2-tent); outside is the camp at night (gs2-camp-out).
-  Walking back into the tent brings the friend's prompt with two answers, going out or sleeping (`down`, `a`
-  to sleep);
-  then the night attack (state gs2-attack: the party notice up).
-- **Stuck:** after the attack's lines and the notice, the hero has control in the tent but `down` at the bottom
-  edge doesn't take him out (tried at the left, middle and right of the bottom row). Whether the exit moved, or
-  something in the tent must come first, isn't known.
-- **Next:** a picture after each single step along the tent's bottom edge, and the party's place in memory
-  (two snaps a step apart), to walk out with `walk_to`; then the camp under attack and the flight are new places.
-- **With `exits` (2026-12-05, record 40 to 58):** from gs2-attack (after the notice is closed) no way out from where
-  the hero stands, nor from the bottom edge left of the table; one step right along the bottom and then down
-  fades out (state gs3-exitc-down: 7 calls, where pushes by hand had found nothing in 10). Outside, the burning
-  camp: five pages of the captain and the friend (to flee by the east forest to the mountain path), then control
-  (state gs3-camp-fire). The camp scrolls, so no way changes the place within 900 frames; east a fire and a tree
-  stand in the way, and from a little further up the way east reaches a soldier of the camp, whose one line comes
-  again at each press. Sayings in all: 14 in the tent, 5 at the burning camp.
-- **Next:** a walk round the camp to its east edge (the party's place in memory and `walk_to`), not more pushes.
-- **With `explore` (2026-12-05, record 58 to 69, parked at half of the 22 left):** the party's place is
-  0x80023862 (x) and 0x80023864 (y), s16 pixels, the first of a list of objects; `place_find` with `cursor` picked
-  0x8000E23A, which isn't it (found by comparing two earlier snaps offline). `explore` with `grid` 16, `whole`,
-  `step` 24 (12 frames from a standstill move half a cell and round back, so only 9 cells were found) mapped the
-  whole camp and the forest east of it: 600 cells, columns 0 to 40, rows 2 to 42. Its only doors are three
-  tents (cells [12, 33], [23, 26], [26, 36], pushing up). East ends at [39, 32], where a young soldier stands
-  in the forest path and says one line at each press. The top is [20, 2] (state gs5-top), where pushing up
-  was not tried.
-- **Next:** from gs5-top, a push up held long, with a picture after the fade (a door whose fade outlasts a push
-  isn't seen as a door by `explore`). Then the unvisited tent at [23, 26]. Then whether something must be done
-  (the friend, the captain) before the soldier gives way.
-- **2026-12-11 (record 69 to 71 of 80):** two calls lost to a load of gs5-top, a state that was never saved (`explore`'s
-  `keep` writes one only when it stops on time). Not tried, then: a push up held long from the camp's top (cell
-  [20, 2]). With 9 calls left, no bar run fits; parked. Next time, walk to [20, 2] with `walk_to` on the party's place
-  (0x80023862, 0x80023864) and save a state there first.
-- **2026-12-12 (record 71 to 80 of 95, parked):** from gs3-camp-fire, `walk_to` on the party's place toward the top
-  stops at (320, 424) among the tents (state gs7-top is there, not at the top: misnamed). `explore` with `to` reaches
-  the top cell [20, 2] (state gs7-top2): a dark cliff, and `up` held 600 frames there changes nothing. `explore` to
-  the unvisited tent [23, 26] and `up`: inside, a burning storage tent with no one in it (state gs7-tent3 at its door);
-  `a` there says nothing. So the camp's places are the brigade's tent, the burning camp and this empty tent: the
-  third has no text.
-- **Next:** the soldier at the east path's end [39, 32] is the likely way on: what lets him give way (talking to the
-  captain or the friend in the camp first, or a choice in the tent's talk). Each try is a call or two from
-  gs3-camp-fire with `explore` `to`.
-
 ## Final Fantasy VI (Super Famicom, SFC-0ACC8D36)
 
 Parked at 111 of its 300 calls, resumed and parked again at 153 and at 180, and again at 220 (a stretch of 60,
