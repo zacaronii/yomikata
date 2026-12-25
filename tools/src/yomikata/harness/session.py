@@ -190,6 +190,8 @@ class Session:
         self.machine = None
         self.game = None
         self.session_id = uuid.uuid4().hex[:12]    # names this run of the harness in the record of calls
+        # When it began (less a little for coarse file times): what it wrote since is put on the disk at the end.
+        self.started = time.time() - 2
         self.loaded = None                      # what load was last given: repeat loads it again from power-on
         self.once = False                       # a core was loaded that can't be loaded again in this process
         # The way here: where it starts ("power-on", or a state it can't see behind) and every move since, as
