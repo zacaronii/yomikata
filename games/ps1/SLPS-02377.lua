@@ -126,6 +126,27 @@ local function cells(raw, i)
     return w // STEP
 end
 
+--- Whether `s` is blank: white space, the full-width space (0x8F) among it.
+local function blank(s)
+    return s:gsub("\u{3000}", " "):match("^%s*$") ~= nil
+end
+
+--- `s` without blank characters at either end, the full-width space among them.
+local function trim(s)
+    local before
+    repeat
+        before = s
+        s = s:gsub("^%s+", ""):gsub("%s+$", "")
+        if s:sub(1, 3) == "\u{3000}" then
+            s = s:sub(4)
+        end
+        if s:sub(-3) == "\u{3000}" then
+            s = s:sub(1, -4)
+        end
+    until s == before
+    return s
+end
+
 --- The pen's walk over `raw` (a string to its 0xE7) from the corner `x0`, `y0`: each character of the text with
 --- its cell, or false where nothing is drawn; nil when the string puts in what the text hasn't got.
 local function walk(raw, x0, y0, columns)
@@ -205,10 +226,10 @@ local function place(k, slot, raw, shown)
         return
     end
     local first, last = 1, #units
-    while first <= last and units[first][1]:match("^%s*$") do
+    while first <= last and blank(units[first][1]) do
         first = first + 1
     end
-    while last >= first and units[last][1]:match("^%s*$") do
+    while last >= first and blank(units[last][1]) do
         last = last - 1
     end
     local parts, glyphs, box = {}, {}, nil
@@ -264,7 +285,7 @@ reader.on_frame(function()
             before[k] = key
             if stood[k] >= STAND and said[k] ~= key then
                 said[k] = key
-                local shown = page:gsub("^%s+", ""):gsub("%s+$", "")
+                local shown = trim(page)
                 if shown ~= "" then
                     reader.emit{ text = shown, channel = "dialogue", id = text.hash(key), window = "bubble" .. k }
                     place(k, slot, raw, shown)
