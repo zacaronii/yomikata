@@ -3551,7 +3551,7 @@
   },
   "ULJM06119": {
    "path": "scripts/psp/ULJM06119.lua",
-   "sha256": "fb3d3748a469c7c7308b1aa4ec7f578744c789a3b0130228ae1f8404a404886b",
+   "sha256": "71f5a41e39b7e9dc077691dc852fb3412e9ca1672b4187c24ee7a267382dfc1c",
    "platform": "psp",
    "runtime": 1,
    "title": "Dunamis 15",
