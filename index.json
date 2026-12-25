@@ -722,7 +722,7 @@
   },
   "SLPM-86168": {
    "path": "games/ps1/SLPM-86168.json",
-   "sha256": "cb63ebff43f71b0df9550f768f8a2cd016d578975bfbe6655f428e84d5dac53e",
+   "sha256": "7b23b39532b3107deed54c2cdb5f91281133bac08506039f61e46e26b8ae5132",
    "platform": "ps1",
    "encoding": "table",
    "status": "partial",
